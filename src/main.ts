@@ -14,7 +14,17 @@ import {
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import { Clock, Car, createWorld, dt, idle, tuning } from './physics'
-import { route, line, heading, nearby, trackSurface, pitEntry, pitExit } from './track'
+import {
+  mountain,
+  roadHeight,
+  route,
+  line,
+  heading,
+  nearby,
+  trackSurface,
+  pitEntry,
+  pitExit,
+} from './track'
 import { drawParts, parts, stock, modifiers, slots, type Part } from './parts'
 import { Entry } from './race'
 import { updateDraft } from './drafting'
@@ -31,7 +41,11 @@ import { loadModel, cockpit } from './model'
 const ui = document.querySelector<HTMLElement>('#ui')!
 async function boot() {
   await platform.init()
-  const [, model, fairgrounds] = await Promise.all([R.init(), loadModel(), loadFairgrounds()])
+  const [, model, fairgrounds] = await Promise.all([
+    R.init(),
+    loadModel(),
+    mountain ? Promise.resolve(new T.Group()) : loadFairgrounds(),
+  ])
   const renderer = new T.WebGLRenderer({
     canvas: document.querySelector('canvas')!,
     antialias: false,
@@ -50,7 +64,10 @@ async function boot() {
   const camera = new T.PerspectiveCamera(53, 1, 0.06, 480),
     iso = new T.OrthographicCamera(-20, 20, 14, -14, 0.1, 480)
   const world = createWorld()
-  setupFixtures(scene, world)
+  if (mountain) {
+    const { mountainScenery } = await import('./mountain')
+    mountainScenery(scene, world)
+  } else setupFixtures(scene, world)
   const profile = readProfile()
   let eventId = '',
     firstFinish = 0
@@ -162,7 +179,12 @@ async function boot() {
         f = route.getTangentAt(t),
         a = Math.atan2(f.x, f.z),
         off = i % 2 ? 2 : -2
-      e.car.reset(p.x + off * Math.cos(a), p.z - off * Math.sin(a), a)
+      e.car.reset(
+        p.x + off * Math.cos(a),
+        p.z - off * Math.sin(a),
+        a,
+        roadHeight(p.z - off * Math.sin(a)),
+      )
       e.car.modeSpeed = 1
       Object.assign(e.car.config, tuning)
       e.car.energy = 50
@@ -182,7 +204,7 @@ async function boot() {
       e.lap = 1
       e.finish = 0
       e.lastDistance = 0
-      e.stuck = 0
+      e.stuck = e.overturned = 0
       e.index = nearby(p.x, p.z).index
     })
   }
@@ -197,6 +219,13 @@ async function boot() {
     return b
   }
   function home() {
+    if (mountain && mode !== 'home') {
+      const url = new URL(location.href)
+      url.searchParams.delete('track')
+      url.searchParams.set('menu', '1')
+      location.assign(url)
+      return
+    }
     testing = false
     place()
     keys.clear()
@@ -307,6 +336,12 @@ async function boot() {
         eventMode = 'GP'
         start()
       }),
+      button('Cactus County · Mountain GP', () => {
+        const url = new URL(location.href)
+        url.searchParams.set('track', 'cactus')
+        url.searchParams.delete('menu')
+        location.assign(url)
+      }),
       button('Checkpoint Rush', () => {
         eventMode = 'CP'
         start()
@@ -335,6 +370,8 @@ async function boot() {
     details.textContent =
       'Fastest lap · ' +
       (profile.lapBest ? profile.lapBest.toFixed(2) + ' s' : '—') +
+      ' / Mountain GP · ' +
+      (profile.mountainBest ? profile.mountainBest.toFixed(2) + ' s' : '—') +
       ' / Crown hold · ' +
       profile.crownBest.toFixed(1) +
       ' s'
@@ -614,18 +651,30 @@ async function boot() {
       cc = eventMode === 'CC',
       rank = cp ? cpOrder.indexOf(0) + 1 : cc ? crown.rank(0) : order.indexOf(player) + 1,
       completed = cp || cc || player.finish > 0,
-      reward = award(profile, eventId, rank, cp || cc ? 0 : player.finish, completed, {
+      reward = award(profile, eventId, rank, cp || cc || mountain ? 0 : player.finish, completed, {
         driftSeconds: player.car.scoredDrift,
         comeback: eventMode === 'GP' && comeback,
         shortcut: eventMode === 'GP' && player.branchCount > 0,
         clean: eventMode === 'GP' && player.resets === 0,
         crownSeconds: cc ? crown.scores[0] : 0,
-        bestLap: cp || cc ? 0 : player.bestLap,
-      }),
-      saved = saveProfile(profile)
+        bestLap: cp || cc || mountain ? 0 : player.bestLap,
+      })
+    if (
+      mountain &&
+      player.finish &&
+      (!profile.mountainBest || player.finish < profile.mountainBest)
+    )
+      profile.mountainBest = player.finish
+    const saved = saveProfile(profile)
     ui.innerHTML =
       '<section class="poster center"><small>CHEQUERED FLAG</small><h2>' +
-      (cp ? 'Checkpoint Rush' : cc ? 'Crown Chase' : 'Motorville Grand Prix') +
+      (cp
+        ? 'Checkpoint Rush'
+        : cc
+          ? 'Crown Chase'
+          : mountain
+            ? 'Cactus County Mountain GP'
+            : 'Motorville Grand Prix') +
       '</h2><p>Place ' +
       rank +
       ' / 8 · ' +
@@ -645,7 +694,10 @@ async function boot() {
         ? checkpoint.cycle + ' checkpoint windows'
         : cc
           ? 'Best crown hold ' + profile.crownBest.toFixed(1) + ' s'
-          : 'Local GP best ' + (profile.best ? profile.best.toFixed(2) + ' s' : '—')) +
+          : mountain
+            ? 'Mountain GP best ' +
+              (profile.mountainBest ? profile.mountainBest.toFixed(2) + ' s' : '—')
+            : 'Local GP best ' + (profile.best ? profile.best.toFixed(2) + ' s' : '—')) +
       (saved ? '' : ' · storage unavailable') +
       '</p></section>'
     const standings = document.createElement('ol')
@@ -675,6 +727,13 @@ async function boot() {
     ui.querySelector('section')!.append(
       button('Rematch', start, true),
       button('Garage', () => {
+        if (mountain) {
+          const url = new URL(location.href)
+          url.searchParams.delete('track')
+          url.searchParams.set('menu', 'garage')
+          location.assign(url)
+          return
+        }
         home()
         garage()
       }),
@@ -745,7 +804,7 @@ async function boot() {
               .join('   /   ')
     ui.querySelector('.count')!.textContent =
       mode === 'grid' ? String(Math.ceil(count)) : !testing && time < 0.7 ? 'GO!' : ''
-    ui.querySelector<HTMLElement>('.dash')!.hidden = cam !== 2
+    ui.querySelector<HTMLElement>('.dash')!.hidden = cam !== 2 || touch
     ui.querySelector('#dial')!.textContent = speed + ' kph'
     ui.querySelector('#rpm')!.textContent =
       Math.round(900 + (6500 * Math.min(1, Math.abs(c.speed) / 28.6)) / 1) + ' rpm'
@@ -809,6 +868,16 @@ async function boot() {
         clock.dropped.toFixed(3) +
         ' s'
   }
+  function recover(i: number) {
+    const entry = entries[i]
+    if (testing) return entry.reset(entries, { ...labOrigin, yaw: 0 })
+    if (eventMode === 'CC') {
+      const restored = entry.reset(entries, crownGrid(i))
+      if (restored) crown.drop(entries, i)
+      return restored
+    }
+    return entry.reset(entries)
+  }
   function tick() {
     if (mode !== 'grid' && mode !== 'race') return
     cars.forEach((c, i) => {
@@ -817,10 +886,16 @@ async function boot() {
     })
     const active = mode === 'race',
       pressed = (...ks: string[]) => ks.some((k) => keys.has(k))
+    // Set preserves press order. During an overlapping direction change the newer key wins.
+    let turn = 0
+    for (const key of keys) {
+      if (key === 'KeyA' || key === 'ArrowLeft') turn = 1
+      else if (key === 'KeyD' || key === 'ArrowRight') turn = -1
+    }
     const input = {
       gas: Number(pressed('KeyW', 'ArrowUp') || autoGas),
       brake: Number(pressed('KeyS', 'ArrowDown')),
-      turn: Number(pressed('KeyA', 'ArrowLeft')) - Number(pressed('KeyD', 'ArrowRight')),
+      turn,
       drift: pressed('Space'),
       boost: pressed('ShiftLeft', 'ShiftRight'),
     }
@@ -838,12 +913,15 @@ async function boot() {
         if (!input.brake || car.speed <= 0.2) brakeFrom = null
       }
       if (
-        Math.abs(p.x - labOrigin.x) > 70 ||
-        p.z < labOrigin.z - 85 ||
-        p.z > labOrigin.z + 505 ||
-        p.y < -5
+        player.needsRecovery(
+          input.gas > 0 && !input.brake,
+          Math.abs(p.x - labOrigin.x) > 70 ||
+            p.z < labOrigin.z - 85 ||
+            p.z > labOrigin.z + 505 ||
+            p.y < -5,
+        )
       )
-        car.reset(labOrigin.x, labOrigin.z, 0)
+        recover(0)
       return
     }
     entries.forEach((e, i) =>
@@ -872,42 +950,26 @@ async function boot() {
     if (!active) return
     time += dt
     updateDraft(cars)
-    if (eventMode === 'CP') {
-      for (const e of entries) {
-        const p = e.car.body.translation()
-        e.index = nearby(p.x, p.z).index
-        if (Math.abs(p.x) > 170 || Math.abs(p.z) > 145 || p.y < -4) e.reset()
+    entries.forEach((e, i) => {
+      const p = e.car.body.translation()
+      const outside = p.y < -3 || Math.abs(p.x) > 170 || Math.abs(p.z) > 145
+      if (e.needsRecovery(i > 0 || (input.gas > 0 && !input.brake), outside)) {
+        recover(i)
+        return
       }
+      if (eventMode === 'GP') e.update(time)
+      else e.index = nearby(p.x, p.z).index
+    })
+    if (eventMode === 'CP') {
       checkpoint.tick(entries)
       if (checkpoint.done) finish()
       return
     }
     if (eventMode === 'CC') {
       crown.tick(entries)
-      for (const e of entries) {
-        const p = e.car.body.translation()
-        e.index = nearby(p.x, p.z).index
-        if (Math.abs(p.x) > 170 || Math.abs(p.z) > 145 || p.y < -4) {
-          crown.drop(entries, entries.indexOf(e))
-          e.car.reset(0, -50, 0)
-        }
-      }
       if (crown.done) finish()
       return
     }
-    entries.forEach((e, i) => {
-      e.update(time)
-      const p = e.car.body.translation(),
-        up = new T.Vector3(0, 1, 0).applyQuaternion(new T.Quaternion().copy(e.car.body.rotation()))
-      e.stuck = up.y < 0.25 || (i > 0 && Math.abs(e.car.speed) < 0.4) ? e.stuck + dt : 0
-      if (
-        p.y < -3 ||
-        Math.abs(p.x) > 170 ||
-        Math.abs(p.z) > 145 ||
-        e.stuck > (up.y < 0.25 ? 1.2 : 4)
-      )
-        e.reset()
-    })
     const position = 1 + entries.slice(1).filter((e) => e.progress > player.progress).length
     if (position >= 7) fellBehind = true
     if (fellBehind && position <= 3) comeback = true
@@ -1001,13 +1063,7 @@ async function boot() {
       }
       if (mode === 'race' || mode === 'grid') {
         if (e.code === 'KeyC') cycle()
-        if (e.code === 'KeyR' && mode === 'race') {
-          if (testing) player.car.reset(labOrigin.x, labOrigin.z, 0)
-          else if (eventMode === 'CC') {
-            crown.drop(entries, 0)
-            player.car.reset(0, -55, 0)
-          } else player.reset()
-        }
+        if (e.code === 'KeyR' && mode === 'race') recover(0)
         if (e.code === 'F3') {
           e.preventDefault()
           debug = !debug
@@ -1039,6 +1095,7 @@ async function boot() {
   window.addEventListener('resize', resize)
   place()
   home()
+  if (!mountain && new URLSearchParams(location.search).get('menu') === 'garage') garage()
   platform.loaded()
   let firstVisit = true
   try {
@@ -1046,7 +1103,7 @@ async function boot() {
   } catch {
     /* Session-only mode */
   }
-  if (firstVisit && !new URLSearchParams(location.search).has('menu')) start()
+  if (mountain || (firstVisit && !new URLSearchParams(location.search).has('menu'))) start()
   const unlockSound = () => {
     if (audio.state === 'suspended') void audio.resume()
   }
@@ -1150,6 +1207,7 @@ async function boot() {
         airTicks: player.car.airTicks,
         landingSpeed: player.car.landingSpeed,
         slip: player.car.slip,
+        drift: player.car.drift,
         boost: player.car.boosting,
         drawCalls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,

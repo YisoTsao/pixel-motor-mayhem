@@ -2,12 +2,13 @@
   "id": "P06",
   "dt": 0.016666666666666666,
   "rapier": "0.21.0",
-  "node": "v22.22.2",
+  "node": "v22.22.1",
   "arch": "arm64",
   "startEnergy": 50,
-  "energy": 79.20000000000041,
-  "validTicks": 146,
-  "maxSlipDeg": 35.264380149930496,
-  "blend": 0.9999999366172488,
-  "recoveredBlend": 0.006737946572015812
+  "energy": 79.40000000000042,
+  "validTicks": 147,
+  "stage": 2,
+  "maxSlipDeg": 35.26645034564961,
+  "blend": 0.999999942222515,
+  "recoveredBlend": 0.0067379466097838014
 }

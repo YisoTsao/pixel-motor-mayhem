@@ -1,0 +1,84 @@
+{
+  "before": [
+    {
+      "direction": -1,
+      "turbo": false,
+      "peakSlip": 13.485310235855467,
+      "minContact": 4,
+      "cornerSpeed": 24.70544066856142,
+      "reversal": 0.13333333333333333,
+      "radius": 77.48332703637672
+    },
+    {
+      "direction": -1,
+      "turbo": true,
+      "peakSlip": 15.893576643604012,
+      "minContact": 4,
+      "cornerSpeed": 25.65999708950288,
+      "reversal": 0.16666666666666666,
+      "radius": 76.24063391829351
+    },
+    {
+      "direction": 1,
+      "turbo": false,
+      "peakSlip": 13.485312762868038,
+      "minContact": 4,
+      "cornerSpeed": 24.705438713231576,
+      "reversal": 0.13333333333333333,
+      "radius": 77.48334246293766
+    },
+    {
+      "direction": 1,
+      "turbo": true,
+      "peakSlip": 15.893558865600854,
+      "minContact": 4,
+      "cornerSpeed": 25.660002821836247,
+      "reversal": 0.16666666666666666,
+      "radius": 76.24066522088077
+    }
+  ],
+  "after": [
+    {
+      "direction": -1,
+      "turbo": false,
+      "peakSlip": 16.068349852032124,
+      "minContact": 4,
+      "cornerSpeed": 14.609789076788244,
+      "reversal": 0.16666666666666666,
+      "radius": 26.479932119507698
+    },
+    {
+      "direction": -1,
+      "turbo": true,
+      "peakSlip": 18.717371934723175,
+      "minContact": 4,
+      "cornerSpeed": 14.994641607391397,
+      "reversal": 0.18333333333333332,
+      "radius": 26.856493174221825
+    },
+    {
+      "direction": 1,
+      "turbo": false,
+      "peakSlip": 16.068365827837745,
+      "minContact": 4,
+      "cornerSpeed": 14.60978742201035,
+      "reversal": 0.16666666666666666,
+      "radius": 26.47993206966184
+    },
+    {
+      "direction": 1,
+      "turbo": true,
+      "peakSlip": 18.717419670900032,
+      "minContact": 4,
+      "cornerSpeed": 14.994634717262842,
+      "reversal": 0.18333333333333332,
+      "radius": 26.85652264210887
+    }
+  ],
+  "units": {
+    "cornerSpeed": "m/s",
+    "radius": "m (arc length / integrated absolute yaw during final two seconds)",
+    "reversal": "seconds until opposite yaw exceeds 0.15 rad/s",
+    "peakSlip": "degrees"
+  }
+}

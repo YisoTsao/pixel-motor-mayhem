@@ -1,0 +1,79 @@
+{
+  "before": [
+    {
+      "direction": -1,
+      "turbo": false,
+      "peakSlip": 16.068349852032124,
+      "minContact": 4,
+      "cornerSpeed": 14.609789076788244,
+      "reversal": 0.16666666666666666,
+      "radius": 26.479932119507698
+    },
+    {
+      "direction": -1,
+      "turbo": true,
+      "peakSlip": 18.717371934723175,
+      "minContact": 4,
+      "cornerSpeed": 14.994641607391397,
+      "reversal": 0.18333333333333332,
+      "radius": 26.856493174221825
+    },
+    {
+      "direction": 1,
+      "turbo": false,
+      "peakSlip": 16.068365827837745,
+      "minContact": 4,
+      "cornerSpeed": 14.60978742201035,
+      "reversal": 0.16666666666666666,
+      "radius": 26.47993206966184
+    },
+    {
+      "direction": 1,
+      "turbo": true,
+      "peakSlip": 18.717419670900032,
+      "minContact": 4,
+      "cornerSpeed": 14.994634717262842,
+      "reversal": 0.18333333333333332,
+      "radius": 26.85652264210887
+    }
+  ],
+  "after": [
+    {
+      "direction": -1,
+      "turbo": false,
+      "peakSlip": 16.01899602919652,
+      "minContact": 4,
+      "cornerSpeed": 14.609789076788244,
+      "reversal": 0.05,
+      "radius": 26.479932119507698
+    },
+    {
+      "direction": -1,
+      "turbo": true,
+      "peakSlip": 18.686408442955535,
+      "minContact": 4,
+      "cornerSpeed": 14.994641607391397,
+      "reversal": 0.06666666666666667,
+      "radius": 26.856493174221825
+    },
+    {
+      "direction": 1,
+      "turbo": false,
+      "peakSlip": 16.019021380540586,
+      "minContact": 4,
+      "cornerSpeed": 14.60978742201035,
+      "reversal": 0.05,
+      "radius": 26.47993206966184
+    },
+    {
+      "direction": 1,
+      "turbo": true,
+      "peakSlip": 18.686446209148997,
+      "minContact": 4,
+      "cornerSpeed": 14.994634717262842,
+      "reversal": 0.06666666666666667,
+      "radius": 26.85652264210887
+    }
+  ],
+  "conditions": "60 Hz, V01 asphalt, full throttle, 10 s full steering then opposite direction. Reversal seconds until chassis yaw exceeds 0.15 rad/s in the new direction."
+}

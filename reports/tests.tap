@@ -1,176 +1,196 @@
-
-> pixel-motor-mayhem@0.1.0 test
-> tsx --test tests/*.test.ts
-
 TAP version 13
-# Subtest: CP reachable seeded gates award the first three only and close after three minutes
-ok 1 - CP reachable seeded gates award the first three only and close after three minutes
+# Subtest: P08 first three chassis use their own mass and wheel geometry on road, grass and dirt
+ok 1 - P08 first three chassis use their own mass and wheel geometry on road, grass and dirt
   ---
-  duration_ms: 9403.664166
+  duration_ms: 1605.531125
+  type: 'test'
+  ...
+# Subtest: CP reachable seeded gates award the first three only and close after three minutes
+ok 2 - CP reachable seeded gates award the first three only and close after three minutes
+  ---
+  duration_ms: 5582.514667
   type: 'test'
   ...
 # Subtest: eight physical drivers contest a timed crown and produce ranked scores
-ok 2 - eight physical drivers contest a timed crown and produce ranked scores
+ok 3 - eight physical drivers contest a timed crown and produce ranked scores
   ---
-  duration_ms: 7916.790416
+  duration_ms: 4911.753208
   type: 'test'
   ...
 # Subtest: eight V01 drivers finish the three lap perimeter with seeded pit choices
-ok 3 - eight V01 drivers finish the three lap perimeter with seeded pit choices
+ok 4 - eight V01 drivers finish the three lap perimeter with seeded pit choices
   ---
-  duration_ms: 82534.3395
+  duration_ms: 31297.401667
   type: 'test'
   ...
 # Subtest: P19 eight dynamic cars run for three five-minute sessions
-ok 4 - P19 eight dynamic cars run for three five-minute sessions
+ok 5 - P19 eight dynamic cars run for three five-minute sessions
   ---
-  duration_ms: 14996.53175
+  duration_ms: 6719.730666
   type: 'test'
   ...
 # Subtest: P01 combined tire demand stays inside friction circle
-ok 5 - P01 combined tire demand stays inside friction circle
+ok 6 - P01 combined tire demand stays inside friction circle
   ---
-  duration_ms: 1.255625
+  duration_ms: 6.077958
   type: 'test'
   ...
 # Subtest: P05 settled suspension supports chassis weight
-ok 6 - P05 settled suspension supports chassis weight
+ok 7 - P05 settled suspension supports chassis weight
   ---
-  duration_ms: 458.250083
+  duration_ms: 169.768416
   type: 'test'
   ...
 # Subtest: P02 straight-line acceleration, coast and stopping distance
-ok 7 - P02 straight-line acceleration, coast and stopping distance
+ok 8 - P02 straight-line acceleration, coast and stopping distance
   ---
-  duration_ms: 507.035625
+  duration_ms: 497.357208
   type: 'test'
   ...
 # Subtest: P03 reverse limited, P07 boost latch and consumption
-ok 8 - P03 reverse limited, P07 boost latch and consumption
+ok 9 - P03 reverse limited, P07 boost latch and consumption
   ---
-  duration_ms: 255.062042
+  duration_ms: 152.797875
   type: 'test'
   ...
 # Subtest: P08 grass reduces sustained speed
-ok 9 - P08 grass reduces sustained speed
+ok 10 - P08 grass reduces sustained speed
   ---
-  duration_ms: 215.273458
+  duration_ms: 245.419583
   type: 'test'
   ...
 # Subtest: P15 replay under different render schedules
-ok 10 - P15 replay under different render schedules
+ok 11 - P15 replay under different render schedules
   ---
-  duration_ms: 287.334334
+  duration_ms: 195.415208
   type: 'test'
   ...
 # Subtest: P09 unpowered free flight follows gravity
-ok 11 - P09 unpowered free flight follows gravity
+ok 12 - P09 unpowered free flight follows gravity
   ---
-  duration_ms: 3.404292
+  duration_ms: 1.711125
   type: 'test'
   ...
 # Subtest: P11 maximum speed impacts against a 20 cm barrier
-ok 12 - P11 maximum speed impacts against a 20 cm barrier
+ok 13 - P11 maximum speed impacts against a 20 cm barrier
   ---
-  duration_ms: 4769.978333
+  duration_ms: 2398.962833
   type: 'test'
   ...
 # Subtest: P19 single car 3 × 5 minute endurance
-ok 13 - P19 single car 3 × 5 minute endurance
+ok 14 - P19 single car 3 × 5 minute endurance
   ---
-  duration_ms: 2680.877875
+  duration_ms: 1505.611791
   type: 'test'
   ...
 # Subtest: P10 suspension recovers after 8 and 15 degree ramps
-ok 14 - P10 suspension recovers after 8 and 15 degree ramps
+ok 15 - P10 suspension recovers after 8 and 15 degree ramps
   ---
-  duration_ms: 810.915333
+  duration_ms: 252.549917
   type: 'test'
   ...
 # Subtest: P17 fitting a part leaves the rigid body continuous
-ok 15 - P17 fitting a part leaves the rigid body continuous
+ok 16 - P17 fitting a part leaves the rigid body continuous
   ---
-  duration_ms: 198.301042
+  duration_ms: 43.911583
   type: 'test'
   ...
 # Subtest: P04/P06 steering and drift on sustained asphalt input
-ok 16 - P04/P06 steering and drift on sustained asphalt input
+ok 17 - P04/P06 steering and drift on sustained asphalt input
   ---
-  duration_ms: 41.83525
+  duration_ms: 32.062125
   type: 'test'
   ...
 # Subtest: P13 reset restores a stationary legal pose and clears protection after 60 ticks
-ok 17 - P13 reset restores a stationary legal pose and clears protection after 60 ticks
+ok 18 - P13 reset restores a stationary legal pose and clears protection after 60 ticks
   ---
-  duration_ms: 28.658167
+  duration_ms: 21.027709
   type: 'test'
   ...
 # Subtest: P07 a charged turbo increases speed without changing position at activation
-ok 18 - P07 a charged turbo increases speed without changing position at activation
+ok 19 - P07 a charged turbo increases speed without changing position at activation
   ---
-  duration_ms: 163.787833
+  duration_ms: 57.760459
   type: 'test'
   ...
 # Subtest: P04 low-speed, high-speed, and reversing share a speed-limited steering model
-ok 19 - P04 low-speed, high-speed, and reversing share a speed-limited steering model
+ok 20 - P04 low-speed, high-speed, and reversing share a speed-limited steering model
   ---
-  duration_ms: 103.15275
+  duration_ms: 57.581291
   type: 'test'
   ...
 # Subtest: P12 deterministic car contact transfers momentum
-ok 20 - P12 deterministic car contact transfers momentum
+ok 21 - P12 deterministic car contact transfers momentum
   ---
-  duration_ms: 406.476
+  duration_ms: 61.690292
   type: 'test'
   ...
 # Subtest: moving ground contributes contact velocity instead of artificial traction
-ok 21 - moving ground contributes contact velocity instead of artificial traction
+ok 22 - moving ground contributes contact velocity instead of artificial traction
   ---
-  duration_ms: 269.294667
+  duration_ms: 60.753708
+  type: 'test'
+  ...
+# Subtest: P17 all twelve parts run stock-comparable asphalt and dirt corner trials
+ok 23 - P17 all twelve parts run stock-comparable asphalt and dirt corner trials
+  ---
+  duration_ms: 951.461958
+  type: 'test'
+  ...
+# Subtest: P04 V01 holds 25 m and 45 m circles within the road grip budget
+ok 24 - P04 V01 holds 25 m and 45 m circles within the road grip budget
+  ---
+  duration_ms: 225.279583
   type: 'test'
   ...
 # Subtest: first finish unlocks an affordable paint and remounting results pays once
-ok 22 - first finish unlocks an affordable paint and remounting results pays once
+ok 25 - first finish unlocks an affordable paint and remounting results pays once
   ---
-  duration_ms: 0.55075
+  duration_ms: 0.483917
   type: 'test'
   ...
 # Subtest: DNF preserves the debut award; completed challenges only pay once
-ok 23 - DNF preserves the debut award; completed challenges only pay once
+ok 26 - DNF preserves the debut award; completed challenges only pay once
   ---
-  duration_ms: 2.696208
+  duration_ms: 2.982583
   type: 'test'
   ...
 # Subtest: V01 bot drives three ordered laps under wheel physics
-ok 24 - V01 bot drives three ordered laps under wheel physics
+ok 27 - V01 bot drives three ordered laps under wheel physics
   ---
-  duration_ms: 2015.459667
+  duration_ms: 1364.966417
+  type: 'test'
+  ...
+# Subtest: P13 recovery counts consecutive ticks and preserves the earned branch and pit award
+ok 28 - P13 recovery counts consecutive ticks and preserves the earned branch and pit award
+  ---
+  duration_ms: 4.954667
   type: 'test'
   ...
 # Subtest: pit surfaces follow the visuals and each race offers one shared set of cards
-ok 25 - pit surfaces follow the visuals and each race offers one shared set of cards
+ok 29 - pit surfaces follow the visuals and each race offers one shared set of cards
   ---
-  duration_ms: 6.410167
+  duration_ms: 1.847583
   type: 'test'
   ...
 # Subtest: spatial index agrees with a full search through each bend and verge
-ok 26 - spatial index agrees with a full search through each bend and verge
+ok 30 - spatial index agrees with a full search through each bend and verge
   ---
-  duration_ms: 53.067667
+  duration_ms: 178.837541
   type: 'test'
   ...
 # Subtest: reverse gate, skipped pit award and repeated pit crossing
-ok 27 - reverse gate, skipped pit award and repeated pit crossing
+ok 31 - reverse gate, skipped pit award and repeated pit crossing
   ---
-  duration_ms: 511.765166
+  duration_ms: 411.809916
   type: 'test'
   ...
-1..27
-# tests 27
+1..31
+# tests 31
 # suites 0
-# pass 27
+# pass 31
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 98666.494292
+# duration_ms 38572.34125

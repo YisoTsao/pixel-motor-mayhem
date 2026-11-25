@@ -37,6 +37,7 @@
       "colliders": "src/fixtures.ts",
       "preview": "screenshots/chase.png",
       "origin": "original procedural roads, props, signs, buildings and landscape",
+      "referenceNotes": "docs/qa/ART_REVIEW.md",
       "visualSignOff": "pending"
     },
     {
@@ -78,6 +79,14 @@
       "source": "src/scenery.ts",
       "preview": "inspect.html?asset=station",
       "origin": "project-authored geometry and lettering",
+      "visualSignOff": "pending"
+    },
+    {
+      "id": "track_cactus_county_mountain",
+      "source": "src/mountain.ts",
+      "logic": "src/track.ts",
+      "preview": "screenshots/cactus-mountain.png",
+      "origin": "Original procedural sandstone mesas, rock arch, saguaros, donut diner and mountain circuit",
       "visualSignOff": "pending"
     }
   ],

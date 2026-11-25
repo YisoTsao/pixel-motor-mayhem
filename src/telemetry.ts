@@ -15,6 +15,8 @@ function sample(c: Car, input: Input, tick: number) {
     wheelLoadN: [...c.wheelLoad],
     compressionM: [...c.compression],
     drift: c.drift,
+    driftComboSeconds: c.driftTicks * dt,
+    sparkStage: c.sparkStage,
     boost: c.boosting,
   }
 }

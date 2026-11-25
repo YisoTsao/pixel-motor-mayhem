@@ -61,6 +61,7 @@ function sign(
   h: number,
   bg: string,
   fg: string,
+  wayfinding = false,
 ) {
   const c = document.createElement('canvas')
   c.width = 512
@@ -72,7 +73,9 @@ function sign(
   ctx.lineWidth = 5
   ctx.strokeRect(7, 7, 498, c.height - 14)
   ctx.fillStyle = fg
-  ctx.font = 'italic 900 ' + Math.round(c.height * 0.68) + 'px Georgia'
+  ctx.font = wayfinding
+    ? '900 ' + Math.round(c.height * 0.67) + 'px sans-serif'
+    : 'italic 900 ' + Math.round(c.height * 0.68) + 'px Georgia'
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'center'
   ctx.fillText(title, 256, c.height * 0.5, 474)
@@ -193,6 +196,33 @@ function tent(g: T.Group, x: number, z: number, color: string) {
   box(p, color, 0, 0.8, 0.8, 5.8, 1.6, 1.8)
   box(p, cream, 0, 1.65, 0.8, 6, 0.16, 2)
 }
+function cornerBoard(parent: T.Group, index: number, side: number) {
+  const board = new T.Group()
+  parent.add(board)
+  board.position.copy(trackPoint(index, side * 9.6))
+  board.rotation.y = heading(index) + Math.PI
+  for (const x of [-1.2, 1.2]) {
+    box(board, cream, x, 0.95, 0, 0.16, 1.9, 0.16)
+    box(board, ink, x, 0.29, 0, 0.21, 0.58, 0.21)
+  }
+  box(board, cream, 0, 1.96, 0, 3.35, 1.34, 0.19)
+  box(board, ink, 0, 1.96, 0.11, 3.12, 1.12, 0.07)
+  const arrow = new T.Shape()
+  arrow.moveTo(-0.28, -0.42)
+  arrow.lineTo(0, -0.42)
+  arrow.lineTo(0.46, 0)
+  arrow.lineTo(0, 0.42)
+  arrow.lineTo(-0.28, 0.42)
+  arrow.lineTo(0.18, 0)
+  arrow.closePath()
+  const geometry = new T.ExtrudeGeometry(arrow, { depth: 0.04, bevelEnabled: false })
+  for (const x of [-0.85, 0, 0.85]) {
+    const chevron = mesh(board, geometry.clone(), gold, x, 1.96, 0.15)
+    if (side < 0) chevron.rotation.z = Math.PI
+  }
+  geometry.dispose()
+}
+
 export function scenery(scene: T.Scene) {
   const g = new T.Group()
   scene.add(g)
@@ -220,24 +250,33 @@ export function scenery(scene: T.Scene) {
     geo.computeVertexNormals()
     mesh(g, geo, color, 0, 0, 0)
   }
+  // Paved shoulders and timing lines distinguish the club circuit from a public road.
+  ribbon(-8.4, 8.4, '#727c81', 0.012)
   ribbon(-7.1, 7.1, cream, 0.025)
   ribbon(-6.7, 6.7, '#56616a', 0.045)
   for (let i = 0; i < line.length; i++) {
     const a = heading(i),
       p = line[i]
-    if (i % 4 === 0) box(g, '#e2d7ba', p.x, 0.058, p.z, 0.15, 0.015, 2.0).rotation.y = a
-    for (const s of [-1, 1])
-      if (i % 2 === 0)
+    if (i >= pitEntry - 8 && i <= pitEntry + 8 && i % 2 === 0) {
+      const entry = trackPoint(i, -5.5)
+      box(g, cream, entry.x, 0.072, entry.z, 0.22, 0.02, 1.8).rotation.y = a
+    }
+    for (const side of [-1, 1]) {
+      const apex = side < 0 ? i >= 19 && i <= 31 : i >= 44 && i <= 60
+      if (apex || i % 2 === 0) {
+        const edge = trackPoint(i, side * 7)
         box(
           g,
-          red,
-          p.x + s * 7 * Math.cos(a),
+          i % 2 ? cream : red,
+          edge.x,
           0.06,
-          p.z - s * 7 * Math.sin(a),
-          0.45,
+          edge.z,
+          apex ? 0.8 : 0.45,
           0.08,
-          2.1,
+          apex ? 2.16 : 2.1,
         ).rotation.y = a
+      }
+    }
     if (i % 4 === 0) {
       const dx = Math.cos(a),
         dz = -Math.sin(a)
@@ -449,6 +488,83 @@ export function scenery(scene: T.Scene) {
     )
     geom.computeVertexNormals()
     mesh(mast, geom, index % 2 ? red : gold, 0, 0, 0)
+  }
+  for (const [index, side] of [
+    [10, 1],
+    [17, 1],
+    [34, -1],
+    [42, -1],
+  ])
+    cornerBoard(g, index, side)
+
+  const dinerPylon = new T.Group()
+  dinerPylon.position.copy(trackPoint(51, 15.8))
+  dinerPylon.rotation.y = heading(51) + Math.PI - 0.17
+  g.add(dinerPylon)
+  box(dinerPylon, '#99aca7', 0, 3, 0, 0.32, 6, 0.32)
+  box(dinerPylon, red, 0, 5.92, 0, 4.7, 1.54, 0.33)
+  box(dinerPylon, cream, 0, 6.74, 0, 4.86, 0.14, 0.42)
+  box(dinerPylon, teal, 0, 5.1, 0, 3.6, 0.14, 0.36)
+  sign(dinerPylon, 'MOONPIE', 0, 5.92, 0.19, 4.4, 1.24, red, cream)
+  for (const [index, offset, title, color] of [
+    [214, -11.4, 'JUMP', gold],
+    [pitEntry - 9, -9.6, 'PIT  A·B·C', teal],
+  ] as const) {
+    const approach = new T.Group()
+    approach.position.copy(trackPoint(index, offset))
+    approach.rotation.y = heading(index) + Math.PI
+    g.add(approach)
+    for (const x of [-1.48, 1.48]) box(approach, cream, x, 1.06, 0, 0.19, 2.12, 0.2)
+    box(approach, ink, 0, 2.16, 0, 4.15, 1.22, 0.2)
+    sign(approach, title, 0, 2.16, 0.12, 4, 1.08, color, ink, true)
+  }
+  for (const index of [228, 232, 236]) {
+    for (const side of [-1, 1]) {
+      const stripe = trackPoint(index, -9.4 + 1.8 * side)
+      box(g, cream, stripe.x, 0.02, stripe.z, 0.32, 0.04, 1.45).rotation.y = heading(index)
+    }
+  }
+  for (let row = 0; row < 4; row++) {
+    for (const side of [-1, 1]) {
+      const index = line.length - 2 - row * 3
+      const stall = new T.Group()
+      stall.position.copy(trackPoint(index, side * 2))
+      stall.rotation.y = heading(index)
+      g.add(stall)
+      box(stall, cream, 0, 0.081, 0, 2.5, 0.032, 0.15)
+      for (const x of [-1.18, 1.18]) box(stall, cream, x, 0.081, -0.62, 0.15, 0.032, 1.3)
+    }
+  }
+  for (const index of [76, 94, 153, 166, 208, 239]) {
+    for (let j = 0; j < 5; j++) {
+      const k = index + j
+      const p = trackPoint(k, 9.6)
+      const wall = new T.Group()
+      wall.position.copy(p)
+      wall.rotation.y = heading(k)
+      g.add(wall)
+      box(wall, j % 2 ? cream : red, 0, 0.48, 0, 0.65, 0.96, 2.05)
+      box(wall, '#485057', 0, 0.12, 0, 0.82, 0.24, 2.12)
+    }
+  }
+  // The pit garage faces the three service lanes with individual enamel bay doors.
+  const garage = new T.Group()
+  garage.position.copy(trackPoint(pitPick, -24))
+  garage.rotation.y = heading(pitPick) + Math.PI / 2
+  g.add(garage)
+  box(garage, cream, 0, 2, 0, 16.8, 4, 5.2)
+  box(garage, teal, 0, 4.15, 0.4, 17.5, 0.5, 6.4)
+  box(garage, cream, 0, 4.45, 0.4, 17.7, 0.12, 6.6)
+  for (const [bay, color] of [red, gold, teal].entries()) {
+    const x = (bay - 1) * 5.35
+    box(garage, ink, x, 1.65, 2.65, 4.7, 3.25, 0.14)
+    for (let slat = 0; slat < 6; slat++)
+      box(garage, '#748782', x, 0.36 + slat * 0.46, 2.75, 4.5, 0.40, 0.1)
+    box(garage, color, x, 3.45, 2.73, 4.7, 0.37, 0.15)
+    for (const side of [-1, 1]) {
+      box(garage, ink, x + side * 1.18, 2.44, 2.86, 1.6, 0.46, 0.07)
+      box(garage, '#96b9b5', x + side * 1.18, 2.48, 2.91, 1.4, 0.29, 0.06)
+    }
   }
   batch(g)
 }

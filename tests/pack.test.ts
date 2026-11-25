@@ -3,25 +3,28 @@ import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import R from '@dimforge/rapier3d-compat'
 import { Car, createWorld, dt, idle } from '../src/physics'
-import { route, trackSurface, nearby } from '../src/track'
+import { mountain, roadHeight, route, trackSurface, nearby } from '../src/track'
 import { Scene } from 'three'
+import { mountainScenery } from '../src/mountain'
 import { setupFixtures } from '../src/fixtures'
 import { Entry } from '../src/race'
 await R.init()
 function runPack(seed: number) {
   const world = createWorld()
-  setupFixtures(new Scene(), world)
+  if (mountain) mountainScenery(new Scene(), world)
+  else setupFixtures(new Scene(), world)
   const pack = Array.from({ length: 8 }, (_, i) => {
     const t = 1 - (4 + Math.floor(i / 2) * 5.5) / route.getLength(),
       p = route.getPointAt(t),
       v = route.getTangentAt(t),
       a = Math.atan2(v.x, v.z),
       off = i % 2 ? 2 : -2
-    return new Entry(
-      new Car(world, p.x + off * Math.cos(a), p.z - off * Math.sin(a), a, trackSurface),
-      String(i),
-      (i % 2 ? 1 : -1) * (1.4 + i * 0.12),
-    )
+    const car = new Car(world, p.x + off * Math.cos(a), p.z - off * Math.sin(a), a, trackSurface)
+    if (mountain) {
+      const pos = car.body.translation()
+      car.reset(pos.x, pos.z, a, roadHeight(pos.z))
+    }
+    return new Entry(car, String(i), (i % 2 ? 1 : -1) * (1.4 + i * 0.12))
   })
   for (const e of pack) e.seed = seed
   for (let i = 0; i < 60 * 260; i++) {
@@ -29,13 +32,7 @@ function runPack(seed: number) {
     world.step()
     for (const e of pack) {
       e.update((i + 1) * dt)
-      if (!e.finish && i > 180) {
-        e.stuck = Math.abs(e.car.speed) < 0.4 ? e.stuck + dt : 0
-        if (e.stuck > 4) {
-          e.reset()
-          e.stuck = 0
-        }
-      }
+      if (i > 180 && e.needsRecovery(true, false)) e.reset(pack)
     }
     if (pack.every((e) => e.finish)) break
   }
@@ -55,8 +52,9 @@ function runPack(seed: number) {
 test('eight V01 drivers finish the three lap perimeter with seeded pit choices', () => {
   const total = process.env.PMM_FULL_QA === '1' ? 20 : 1
   const runs = Array.from({ length: total }, (_, seed) => ({ seed, drivers: runPack(seed) }))
-  writeFileSync('reports/pack.json', JSON.stringify(runs[0].drivers, null, 2))
-  if (total > 1) writeFileSync('reports/pack-20.json', JSON.stringify(runs, null, 2))
+  const prefix = mountain ? 'reports/cactus-pack' : 'reports/pack'
+  writeFileSync(prefix + '.json', JSON.stringify(runs[0].drivers, null, 2))
+  if (total > 1) writeFileSync(prefix + '-20.json', JSON.stringify(runs, null, 2))
   for (const run of runs)
     assert.ok(
       run.drivers.every((e) => e.finish),

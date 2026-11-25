@@ -52,7 +52,17 @@ export class Car {
     this.kit[parts[part].slot] = part
     this.installed = modifiers(this.kit)
   }
+  private heldSteer = 0
+  private turnAssistTicks = 0
   scoredDrift = 0
+  driftTicks = 0
+  private missedDriftTicks = 0
+  driftEnergyThisTick = 0
+  get sparkStage() {
+    if (this.driftTicks >= 150) return 3
+    if (this.driftTicks >= 84) return 2
+    return this.driftTicks >= 36 ? 1 : 0
+  }
   draftTime = 0
   modeSpeed = 1
   config:typeof laboratoryChassis.V01
@@ -108,12 +118,17 @@ export class Car {
       this.body,
     )
   }
-  reset(x: number, z: number, yaw: number) {
-    this.body.setTranslation({ x, y: this.config.com+.08, z }, true)
+  reset(x: number, z: number, yaw: number, height = 0) {
+    this.heldSteer = this.turnAssistTicks = 0
+    this.body.setTranslation({ x, y: height + this.config.com+.08, z }, true)
     this.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true)
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true)
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true)
     this.body.collider(0).setCollisionGroups(0x0002fffd)
+    this.driftTicks = this.missedDriftTicks = this.driftEnergyThisTick = 0
+    this.lastVelocity.set(0, 0, 0)
+    this.airTicks = this.impactCooldown = this.draftTime = this.boostTime = 0
+    this.didLand = this.boostLatch = false
     this.freeze = 60
     this.throttle = this.braking = this.steer = this.reverseWait = this.drift = this.boostBlend = 0
     this.boosting = false
@@ -202,7 +217,15 @@ export class Car {
     if (this.lastVelocity.distanceTo(vel) > 2 && this.airTicks === 0) this.impactCooldown = 0.25
     this.impactCooldown = Math.max(0, this.impactCooldown - dt)
     this.lastVelocity.copy(vel)
-    this.steer = approach(this.steer, input.turn, 0.1)
+    const reversingSteer = input.turn * this.steer < 0
+    // A deliberate countersteer takes priority over the outgoing turn's momentum.
+    const directSteer = ground && v > 4 && !input.drift && this.drift < 0.1 &&
+      this.impactCooldown === 0 && Math.abs(input.turn) >= 0.8
+    if (!directSteer) this.turnAssistTicks = 0
+    if (directSteer && reversingSteer && Math.abs(this.steer) >= 0.45)
+      this.turnAssistTicks = 6
+    const steerTime = reversingSteer ? 0.045 : 0.07 - 0.02 * this.boostBlend
+    this.steer = this.turnAssistTicks ? input.turn : approach(this.steer, input.turn, steerTime)
     this.throttle = approach(this.throttle, input.gas, 0.08)
     this.braking = approach(this.braking, input.brake, 0.05)
     this.reverseWait = input.brake && v < 0.5 ? this.reverseWait + dt : 0
@@ -225,6 +248,7 @@ export class Car {
     const drifting =
       ground && this.impactCooldown === 0 && input.drift && v >= 10 && Math.abs(this.steer) >= 0.15
     this.drift = approach(this.drift, drifting ? 1 : 0, drifting ? 0.18 : 0.3)
+    this.driftEnergyThisTick = 0
     if (
       drifting &&
       !this.boosting &&
@@ -232,7 +256,12 @@ export class Car {
       Math.abs(this.slip) <= Math.PI / 4
     ) {
       this.scoredDrift += dt
-      this.energy = Math.min(100, this.energy + 12 * mod.energy * dt)
+      this.driftTicks++
+      this.missedDriftTicks = 0
+      this.driftEnergyThisTick = 12 * mod.energy * dt
+      this.energy = Math.min(100, this.energy + this.driftEnergyThisTick)
+    } else if (++this.missedDriftTicks > 12) {
+      this.driftTicks = 0
     }
     if (this.load)
       this.surfaceFactor = approach(
@@ -240,9 +269,14 @@ export class Car {
         wheels.reduce((s, w) => s + w.load * w.factor, 0) / this.load,
         0.2,
       )
+    // Ease off the accelerator in a held hairpin so the player can keep holding gas.
+    this.heldSteer = ground && input.gas > 0.8 && !input.brake && !input.drift && Math.abs(input.turn) > 0.8
+      ? Math.min(3, this.heldSteer + dt)
+      : Math.max(0, this.heldSteer - 3 * dt)
+    const cornerAssist = 1 - 0.38 * smooth((this.heldSteer - 0.9) / 1.5)
     const target =
         (reverse ? 6 : t.target * mod.speed * this.surfaceFactor * this.modeSpeed) *
-        (1 + mod.boost * this.boostBlend),
+        (1 + mod.boost * this.boostBlend) * cornerAssist,
       q = Math.abs(v) / target
     const drag = (s: number) => 0.3 + 0.0012 * s * s
     const power = reverse ? -this.braking * 0.55 : input.brake || v < -0.5 ? 0 : this.throttle
@@ -267,6 +301,11 @@ export class Car {
     const slipError = Math.sign(this.slip) * Math.max(0, Math.abs(this.slip) - slipLimit)
     const requestedYaw = clamp((v * Math.tan(this.angle)) / t.base, -yawCap, yawCap) + slipError * 2
     const excessYaw = this.actualYaw - requestedYaw
+    // Boost trades some front drive for cornering within the same tire grip budget.
+    const frontDrive =
+      request > 0
+        ? 1 - 0.9 * this.boostBlend * smooth(Math.abs(this.steer)) * smooth((v - 10) / 5)
+        : 1
     let used = 0
     for (const w of wheels) {
       const f = forward
@@ -291,7 +330,8 @@ export class Car {
       const driveBudget =
         1 -
         smooth(((Math.abs(this.slip) * 180) / Math.PI - 16) / 24) * (v > 3 && power > 0 ? 0.88 : 0)
-      const lon = (driveBudget * t.mass * request * w.load) / Math.max(1, this.load),
+      const driveShare = w.i < 2 ? frontDrive : 1
+      const lon = (driveShare * driveBudget * t.mass * request * w.load) / Math.max(1, this.load),
         limit = w.mu * w.load * (1 - this.drift * (w.i >= 2 ? 0.42 * (1 - recovery) : 0.1)),
         s = gripScale(lon / mod.ellipse, lat, limit)
       used += Math.min(1, Math.hypot(lon, lat) / Math.max(1, limit))
@@ -313,7 +353,18 @@ export class Car {
         -0.25 * t.mass * 9.81 * t.base,
         0.25 * t.mass * 9.81 * t.base,
       )
-      b.applyTorqueImpulse(up.multiplyScalar(torque * (1 - used / wheels.length) * dt), true)
+      const direction = Math.sign(input.turn)
+      const yawInNewDirection = this.actualYaw * direction
+      const assistTarget = Math.min(0.24, Math.abs(targetYaw))
+      if (this.turnAssistTicks && yawInNewDirection < assistTarget) {
+        const limit = 0.85 * t.mass * 9.81 * t.base
+        const assist = Math.min(limit, 1500 * (assistTarget - yawInNewDirection) / (2 * dt))
+        b.applyTorqueImpulse(up.multiplyScalar(direction * assist * dt), true)
+        this.turnAssistTicks--
+      } else {
+        this.turnAssistTicks = 0
+        b.applyTorqueImpulse(up.multiplyScalar(torque * (1 - used / wheels.length) * dt), true)
+      }
     } else if (!wheels.length && Math.abs(omega.y) < (25 * Math.PI) / 180) {
       b.applyTorqueImpulse({ x: 0, y: this.steer * 90 * dt, z: 0 }, true)
     }

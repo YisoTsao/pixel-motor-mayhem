@@ -152,9 +152,11 @@ export class Feedback {
             ? i % 2
               ? '#ffc254'
               : '#e64e36'
-            : car.surfaceFactor < 0.8
-              ? '#ba9464'
-              : '#dbd2bc',
+            : car.contacts && car.driftEnergyThisTick && car.sparkStage
+              ? ['#fff0bc', '#e8b84d', '#ee8648', '#55c5b6'][car.sparkStage]
+              : car.surfaceFactor < 0.8
+                ? '#ba9464'
+                : '#dbd2bc',
         ),
       )
     }

@@ -20,3 +20,12 @@ V01 長引擎蓋、短尾、雙燈組、水平格柵、白邊胎、07 號牌及�
 ## 真人簽核項目
 
 以實際遊戲及 inspect.html 比對前後方向、車輪接地、車窗亮度、前低後高輪廓、低角近距離畫面。於主場地檢查起跑、分支、維修、跳台、合流的道路可讀性。記錄裝置、所用鏡頭、問題、是否核准與日期。尚無簽核紀錄。
+
+
+## M01 道路指示候選
+
+西側彎道的方向牌使用金色立體折箭、深色板面與奶油色框，兩側彎心使用交替紅白路緣。Moonpie 直立招牌從換向前的車內視角可見。維修道和跳台各有提前提示，跳台標線沿實際坡面投影。駕駛艙降低方向盤及儀表台，橫式觸控保留 3D 車艙與主速度 HUD，收起會與觸控鍵重疊的裝飾儀表。
+
+- Watkins Glen 舊道路賽事的地標指路方式供場景研究。[International Motor Racing Research Center](https://www.racingarchives.org/old-course/)
+- 美式 diner 的高位招牌與路邊建築比例來自公開圖集研究。[Library of Congress Free to Use and Reuse](https://www.loc.gov/free-to-use/diners-drive-ins-restaurants/)
+- 遊戲內模型、標誌和字圖由專案生成。網站圖片僅供參考，人工美術簽核 pending。

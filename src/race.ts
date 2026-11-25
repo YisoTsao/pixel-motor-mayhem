@@ -1,5 +1,8 @@
+import R from '@dimforge/rapier3d-compat'
 import { Car, idle } from './physics'
 import {
+  mountain,
+  roadHeight,
   line,
   nearby,
   heading,
@@ -29,6 +32,7 @@ export class Entry {
   lastGate = 0
   index = 0
   stuck = 0
+  overturned = 0
   lastDistance = 0
   onBranch = false
   branchDistance = 0
@@ -61,7 +65,7 @@ export class Entry {
     }
     this.index = index
     const branchGate = this.next - 3
-    if (this.next === 3 && index >= 67 && index <= 85 && index !== this.lastGate) {
+    if (!mountain && this.next === 3 && index >= 67 && index <= 85 && index !== this.lastGate) {
       const projection = branchProjection(p.x, p.z)
       if (projection.distance < 4 && projection.along > 4 && projection.along < 21)
         this.onBranch = true
@@ -119,7 +123,7 @@ export class Entry {
     const car = this.car,
       p = car.body.translation(),
       i = this.index,
-      look = Math.floor(4 + Math.max(0, car.speed) * 0.24)
+      look = mountain ? Math.floor(3 + Math.max(0, car.speed) * 0.17) : Math.floor(4 + Math.max(0, car.speed) * 0.24)
     const target = line[(i + look) % line.length],
       a = heading((i + look) % line.length)
     const ahead = (i + look) % line.length,
@@ -129,9 +133,22 @@ export class Entry {
           : this.lane
     const chooseDirt =
       this.lane < -1.8 && (this.car.kit.tires === 'T03' || (this.seed % 3 === 1 && this.lap === 2))
-    if (chooseDirt && this.next >= 3 && this.next <= 5 && ((i >= 65 && i <= 75) || this.onBranch)) {
+    if (
+      !mountain &&
+      chooseDirt &&
+      this.next >= 3 &&
+      this.next <= 5 &&
+      ((i >= 65 && i <= 75) || this.onBranch)
+    ) {
       const q = branchProjection(p.x, p.z)
       if (q.along < q.total - 1 || this.next < 5) {
+        const marker = branchGates[this.next - 3]
+        if (marker && Math.hypot(marker.p.x - p.x, marker.p.z - p.z) < 28) {
+          // Meet the gate on its incoming tangent before looking around the bend.
+          const x = marker.p.x + 4 * Math.sin(marker.a)
+          const z = marker.p.z + 4 * Math.cos(marker.a)
+          return this.steerToward(Math.atan2(x - p.x, z - p.z), 12)
+        }
         const aim = branchPoint(q.along + 8 + Math.max(0, car.speed) * 0.57)
         return this.steerToward(Math.atan2(aim.x - p.x, aim.z - p.z))
       }
@@ -140,34 +157,83 @@ export class Entry {
       target.x + Math.cos(a) * offset - p.x,
       target.z - Math.sin(a) * offset - p.z,
     )
+    if (mountain) {
+      const bend = heading((ahead + 4) % line.length) - heading(i)
+      const severity = Math.abs(Math.atan2(Math.sin(bend), Math.cos(bend)))
+      return this.steerToward(yaw, Math.max(11, 19 - severity * 6))
+    }
     return this.steerToward(yaw)
   }
-  steerToward(yaw: number) {
+  steerToward(yaw: number, speedLimit = 18) {
     const car = this.car
     const f = new Vector3(0, 0, 1).applyQuaternion(new Quaternion().copy(car.body.rotation()))
     const error = Math.atan2(
       Math.sin(yaw - Math.atan2(f.x, f.z)),
       Math.cos(yaw - Math.atan2(f.x, f.z)),
     )
-    const desired = Math.max(8, 18 - 9 * Math.abs(error))
+    const desired = Math.max(8, speedLimit - 9 * Math.abs(error))
     const input = idle()
     input.gas = car.speed < desired ? 1 : 0
     input.brake = car.speed > desired + 2 ? 0.65 : 0
     input.turn = Math.max(-1, Math.min(1, error * 1.45 - car.actualYaw * 0.38))
     return input
   }
-  reset() {
-    this.resets++
-    this.stuck = 0
-    if (this.savedBranch >= 0) {
-      const m = branchGates[this.savedBranch]
-      this.car.reset(m.p.x, m.p.z, m.a)
-      this.branchDistance = 0
-      return
+  needsRecovery(driving: boolean, outside: boolean) {
+    if (this.finish) return false
+    if (outside) return true
+    if (this.car.freeze) return false
+    const q = this.car.body.rotation()
+    const tipped = 1 - 2 * (q.x * q.x + q.z * q.z) < 0.25
+    const velocity = this.car.body.linvel()
+    this.overturned = tipped ? this.overturned + 1 : 0
+    this.stuck = driving && Math.hypot(velocity.x, velocity.z) < 0.4 ? this.stuck + 1 : 0
+    return this.overturned >= 72 || this.stuck >= 240
+  }
+  reset(traffic: readonly Entry[] = [], anchor?: { x: number; z: number; yaw: number }) {
+    const marker = branchGates[this.savedBranch]
+    const p = anchor ?? marker?.p ?? line[this.lastGate]
+    const yaw = anchor?.yaw ?? marker?.a ?? heading(this.lastGate)
+    const rotation = { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }
+    const shape = this.car.body.collider(0).shape
+    // Search behind the earned gate so a recovery can never skip a checkpoint.
+    for (let row = 0; row < 8; row++) {
+      for (const side of [0, -2.4, 2.4]) {
+        const spot = {
+          x: p.x + side * Math.cos(yaw) - row * 5 * Math.sin(yaw),
+          y: this.car.config.com + 0.08,
+          z: p.z - side * Math.sin(yaw) - row * 5 * Math.cos(yaw),
+        }
+        if (!anchor) spot.y += roadHeight(spot.z)
+        const blocked = this.car.world.intersectionWithShape(
+          spot,
+          rotation,
+          shape,
+          R.QueryFilterFlags.EXCLUDE_DYNAMIC | R.QueryFilterFlags.EXCLUDE_SENSORS,
+        )
+        if (
+          blocked ||
+          traffic.some(
+            ({ car }) =>
+              car !== this.car &&
+              shape.intersectsShape(
+                spot,
+                rotation,
+                car.body.collider(0).shape,
+                car.body.translation(),
+                car.body.rotation(),
+              ),
+          )
+        )
+          continue
+        this.car.reset(spot.x, spot.z, yaw, spot.y - this.car.config.com - 0.08)
+        this.resets++
+        this.stuck = this.overturned = this.lastDistance = this.branchDistance = 0
+        this.index = nearby(spot.x, spot.z).index
+        this.onBranch = !!marker
+        return true
+      }
     }
-    const p = line[this.lastGate]
-    this.car.reset(p.x, p.z, heading(this.lastGate))
-    this.lastDistance = 0
+    return false
   }
   get progress() {
     if (this.onBranch && this.next >= 3 && this.next <= 5)

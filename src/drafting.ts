@@ -33,6 +33,9 @@ export function updateDraft(cars: Car[]) {
         )
       })
     c.draftTime = candidate ? c.draftTime + dt : 0
-    if (c.draftTime >= 0.8) c.energy = Math.min(100, c.energy + 4 * dt)
+    if (c.draftTime >= 0.8) {
+      const remaining = Math.max(0, 16 * dt - c.driftEnergyThisTick)
+      c.energy = Math.min(100, c.energy + Math.min(4 * dt, remaining))
+    }
   }
 }

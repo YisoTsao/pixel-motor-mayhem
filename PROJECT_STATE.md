@@ -1,6 +1,6 @@
 # Pixel Motor Mayhem 開發狀態
 
-更新日期 2026-11-25。**可玩開發版；完整產品 DoD 尚未達成。** 現在可在 M01 以 V01 遊玩三圈 GP 或限時 CC，領取代幣、購買塗裝並於下次開啟保留。詳 README.md 啟動說明。
+更新日期 2026-11-25。**可玩開發版；完整產品 DoD 尚未達成。** 現在可在 M01 以 V01 遊玩三圈 GP、限時 CC 或 CP，領取代幣、購買塗裝並於下次開啟保留。第二條 Cactus County 山路可從 Events 進入三圈 GP。詳 README.md 啟動說明。
 
 ## 當前階段
 
@@ -12,7 +12,7 @@
 | 60 Hz 動態剛體、四輪懸吊、抓地圓、地表、漂移、氮氣、碰撞、試駕調校與遙測 | npm run test:physics；reports/physics/v01-r1/ |
 | M01 主環、局部土路、維修三車道、站房、汽水瓶塔、市集、看台、diner 與跳台 | src/track.ts、src/scenery.ts、src/fixtures.ts；screenshots/chase.png |
 | 同世界三鏡頭、鍵盤、觸控、暫停、車庫轉台、塗裝與紀錄 | npm run test:e2e；screenshots/{cockpit,isometric,mobile,garage}.png |
-| V01 同控制器八車 GP、兩次局內零件選擇、完賽和消費 | reports/pack-20.json、reports/finish-flow.json；20 種子共 160 台次皆完賽，測於 11/24 調校版本 |
+| V01 同控制器八車 GP、兩次局內零件選擇、完賽和消費 | reports/pack-20.json、reports/finish-flow.json；20 種子共 160 台次皆完賽，本次以現行控制器重跑 |
 | CC 持冠累計、實際接觸移轉、冷卻、同分延長、完賽與獎勵 | reports/crown.json、reports/crown-flow.json、screenshots/crown-results.png |
 | CrazyGames HTML5 SDK 本機模式 | reports/platform-local.json：loading/gameplay start/stop、靜音與資料 round trip；crown-flow.json：本機 rewarded callback 後領取代幣 |
 | 靜態包與平台候選包 | npm run lint、npm run build、npm run build:platform；reports/build*.log |
@@ -21,12 +21,58 @@
 
 - P02 平路 0→20 m/s 為 2.35 秒；從該速度煞停為 2.10 秒、20.95 公尺。P05 四輪靜態合力約 9810 N。P11 最大速撞 0.20 m 牆 100 次。
 - 2026-11-25 追查全油門持續甩尾：原測試最大側滑約 86°。限制會繼續放大過度轉向的前輪橫向力後，同輸入達 35.26°。兩者沿用同一接地積分及抓地限制，人工手感仍 pending。
-- 過往 1280×720、Chrome 無頭軟體渲染、120 frame 取樣：合併車輛材質前 draw calls 237、frame p95 50 ms；合併後 73、33.4 ms。桌機實機 GPU 與手機實機仍 pending。
+- 過往 1280×720、Chrome 無頭軟體渲染、120 frame 取樣：合併車輛材質前 draw calls 237、frame p95 50 ms；合併後 73、33.4 ms。本次桌機 GPU 採樣見下；手機實機仍 pending。
 - 已目視檢查實際遊戲與資產檢視器截圖，修復過首幀載入失敗、GLB 錯色、車庫構圖遮擋、前燈辨識及 Bot 出彎漏 gate。
+
+## 2026-11-25 現階段功能與回歸
+
+- 修正 M01 開賽載入。Vite 回應帶有 Content-Encoding: gzip，瀏覽器已解壓；一般靜態伺服器回傳原始 gzip 檔。兩種路徑都通過 Chrome 實際開賽。
+- GP、CC、CP 與試車共用翻覆／受困判定。受困 240 ticks 或翻覆 72 ticks 時尋找可容納車身的重置位置，保留合法 gate 與維修紀錄。玩家停車等待時不累積受困時間；CC 重置持冠者會歸還王冠。P13 新測例在 tests/race.test.ts。
+- 有效甩尾 36／84／150 ticks 依序顯示黃、橘、湖綠火花；中斷超過 12 ticks 清空段位。試車匯出 combo 時間與段位。甩尾與尾流合計每秒最高 16 能量。
+- V01 以約 10 m/s 通過 25／45 m 定圓；穩態最大半徑誤差分別為 0.22／0.13 m 以內，原始數據見 reports/physics/v01-r1/P04-circles.json。
+- 現有十二件 MVP 零件全部跑過相同 V01 柏油、boost 與泥地轉彎輸入，數據見 reports/physics/v01-r1/P17.json。原廠馬達柏油 28.46 m/s，Turbo 馬達 31.86 m/s。正式賽道三車平衡仍待驗。
+- 命令：`PMM_FULL_QA=1 node --import tsx --test tests/*.test.ts`（reports/tests.tap）、`npm run lint`、`npm run build`、`npm run build:platform`。GP 20 種子共 160 台次完賽；八車 3 × 5 分鐘耐久通過。
+- Chrome：開發服 5186 跑 `node tools/replay-check.mjs`、`node tools/controls-check.mjs`。20 次換鏡重播終點差 0 m；橫式手機模擬以多指觸控觸發甩尾，油門、轉向、煞車、甩尾、Turbo 取消後皆釋放。證據見 reports/camera-replay.json、reports/touch-workbench.json 與 screenshots/settings.png、screenshots/workbench.png。
+- 靜態包：以 `python3 -m http.server 5187 --bind 127.0.0.1 --directory dist` 啟動，執行 `GAME_URL='http://127.0.0.1:5187/?telemetry' npm run test:e2e`。Chrome 158、Apple M2 Metal、1280×720、重置後 120 幀，frame p95 16.7 ms、physics step p95 0.5 ms，最後一幀 77 draw calls，無 page error。報告 reports/browser.json，畫面 screenshots/{home,chase,isometric,cockpit,mobile}.png。
+
+## 2026-11-25 轉向手感調校
+
+- V01 一般轉向平滑時間常數由 100 ms 改為 70 ms，反向輸入初段 45 ms，氮氣全效時一般轉向 50 ms。氮氣急轉逐步降低前輪推進請求，讓前輪在同一抓地圓內保留轉向空間。Bot 在土路 gate 前沿進入方向對準檢查點，頂速目標降至 12 m/s，以通過現有 gate 寬度。
+- 固定步長重跑 `node --import tsx tools/handling-check.ts /private/tmp/pmm-handling-after.json`。普通 S 彎換向 167→133 ms，氮氣 S 彎 150→117 ms，氮氣單彎轉向反應 67→50 ms。氮氣單彎出彎 30.95→29.48 m/s，同速起始的無氮氣組約 24.93 m/s。計時以車身 yaw rate 達到 0.15 rad/s 為準。前後原始摘要、軌跡取樣與瀏覽器遙測見 reports/physics/v01-r1/P04-P07-handling.json。
+- Chrome 桌面以鍵盤事件重播試車場的 W、Shift、A→D，加速中左右兩段皆保持四輪接地，第二段 104 km/h。畫面見 screenshots/handling-boost-s.png。20 次鏡頭切換重播終點差 0 m。`npm run test:finish` 的鍵盤事件重播完成 M01 三圈，123.58 s，並通過獎勵及存檔流程，見 reports/finish-flow.json。本次沿用桌面瀏覽器，未另跑效能取樣或實機手機測試。
+- `PMM_FULL_QA=1 node --import tsx --test tests/*.test.ts` 通過 31 項，GP 20 種子共 160 台次完賽，八車 3 × 5 分鐘耐久通過。`npm run lint`、`npm run build`、`npm run build:platform` 通過。真人手感評分 pending。
+- 依追車、駕駛艙、俯視與車庫截圖審查，美術下一個驗收切片是 M01 彎道可讀性。優先做入彎方向牌、彎心路緣和出彎地標，再驗證車艙方向盤加儀表對路面視野的遮擋。V01 現有車身造型、雙條紋和白邊胎延續作為視覺基準候選。
+
+## 2026-11-25 M01 場景指示與車艙
+
+- 西側 S 彎加入四座金色方向牌、兩側交替紅白彎心及 Moonpie 直立招牌。維修道與跳台加入提前指示，跳台坡面與落地側有奶油色線標。降低 V01 的方向盤與儀表台，橫式觸控收起會與按鍵相疊的裝飾儀表。模型及字圖為專案生成，外部參考來源記錄於 docs/qa/ART_REVIEW.md。新增小型告示目前作視覺指示，主道路線、抓地與碰撞體沿用原有配置。
+- `node --import tsx tools/bake-track.ts` 烘焙出 104,592 頂點、11 張招牌貼圖，場景壓縮包 289,428 bytes。靜態包與 CrazyGames 候選包均通過 build，lint 通過。完整回歸 `PMM_FULL_QA=1 node --import tsx --test tests/*.test.ts` 31 項通過，包含 GP 20 種子 160 台次完賽與八車耐久。
+- 從靜態包執行 `node tools/capture-track-markers.mjs` 與 `node tools/capture-track-markers.mjs --mobile`，透過正式鍵盤輸入重播到西側彎、跳台與維修入口。畫面見 screenshots/west-bends-*.png、screenshots/jump-approach-chase.png、screenshots/pit-approach-chase.png。另以 `GAME_URL='http://127.0.0.1:5187/?telemetry' npm run test:e2e` 驗證桌面和橫式觸控。Chrome 158、Apple M2 Metal、1280×720、120 幀，frame p95 16.8 ms、physics step p95 0.5 ms、末幀 80 draw calls，無 page error，見 reports/browser.json。
+- 西側轉向、招牌和主 HUD 在 844×390 Chrome 橫式模擬可讀。真人高速判讀、實機手機與參考圖簽核 pending。後續 M01 仍需全區碰撞與完整路段簽核。
+
+## 2026-11-25 持續轉向、俱樂部賽道與山路 GP
+
+- 全油門長按左右各十秒，再直接反打七秒；另測反打期間持續氮氣。以長彎最後兩秒路程除以累積車頭角度估計半徑，普通組 77.5→26.5 m，氮氣組 76.2→26.9 m，最大側滑 18.8° 以內，四輪持續接地。收油輔助在一般駕駛滿舵約 0.9 秒後漸進介入。鍵盤方向重疊時新按的方向優先，放開後仍按住的方向立即接手。真人鍵盤和觸控手感 pending。
+- M01 增加鋪裝路肩、八個起跑格、六段帶碰撞的紅白護牆與三間捲門車房。賽道內保留維修道分流線。畫面 screenshots/chase.png、screenshots/pit-approach-chase.png。
+- 第二條山路採用規格 M02 Cactus County 的砂岩夕照題材。實作 837 m 閉環、約 15.75 m 落差、折返彎、三路維修與獨立最佳時間。巨型甜甜圈餐廳、青綠仙人掌、分層砂岩、岩拱與遠山為原創模型。由 Events 或 `/?track=cactus` 開賽。山路交付範圍為 GP；規格另列的沙地捷徑、鐵路機關、特技模式仍待開發。
+- 重跑 `node --import tsx tools/held-turn.ts`、`node tools/steering-input.mjs`、`PMM_FULL_QA=1 node --import tsx --test tests/*.test.ts`（31/31）、`PMM_FULL_QA=1 node --import ./tools/cactus-test-location.mjs --import tsx --test --test-name-pattern 'seeded pit choices' tests/pack.test.ts`。兩圖各 20 種子、各 160 台次完成三圈。數據 reports/held-turn.json、reports/cactus-pack-20.json。
+- 靜態包 `node tools/finish-race.mjs --mountain` 經選賽、三圈、領獎與存檔重開，鍵盤自駕 182.77 s，正式 30 秒完賽窗口內 7/8 完賽。三視角實際畫面 screenshots/cactus-{mountain,isometric,arch}.png，結算 reports/cactus-flow.json。Chrome 158 桌面 1280×720、120 幀，山路起跑後 frame p95 16.7 ms、單步物理 p95 0.4 ms。M01 瀏覽器及觸控模擬回歸通過，山路實機手機、真人試駕與美術簽核 pending。lint、靜態 build 和平台 build 均通過。
+
+## 2026-11-25 街機反打
+
+- 一般向前行駛時，滿舵反打在下一個 60 Hz 物理步立即切換前輪方向，並以最多六步的有限轉向衝量幫車頭進入新彎。接地、撞擊冷卻與甩尾狀態決定是否介入。控制器仍由 Rapier 積分。
+- `node --import tsx tools/held-turn.ts` 實測全油門打滿十秒再反打。左右對稱，普通組車頭達到反向 0.15 rad/s 從 167 ms 降至 50 ms，氮氣組從 183 ms 降至 67 ms。四輪持續接地。另跑 `node --import tsx tools/handling-check.ts`，一般及氮氣 S 彎反打均為 33 ms。原始前後數字在 reports/arcade-countersteer.json。
+- `GAME_URL='http://127.0.0.1:5187/?telemetry&menu' node tools/steering-input.mjs` 以瀏覽器鍵盤事件驗證按住油門和左鍵時能加氮氣反打右鍵，放右時左鍵於下一步接手，放完方向後回正。畫面在 screenshots/arcade-countersteer.png。真人手感和手機實機 pending。
+- lint、靜態與平台 build 通過。完整測試 31/31，M01 與 M02 各 20 種子、各 160 台次完賽。靜態包 `npm run test:e2e` 桌面與觸控模擬通過。Chrome 158、Apple M2、1280×720、120 幀 p95 16.7 ms，單步物理 p95 0.8 ms，末幀 81 draw calls，見 reports/browser.json。
+
+## 2026-11-25 Vercel 部署
+
+- 以 `npm run build` 產出 Vite 靜態包並上傳至既有 Vercel 專案。正式部署 `dpl_9PyhPDz3AX4iyTXGXisZsuNndy21` 已達 READY。[正式遊戲](https://pixel-motor-mayhem.vercel.app/) · [Vercel 部署紀錄](https://vercel.com/yisotsaos-projects/pixel-motor-mayhem/9PyhPDz3AX4iyTXGXisZsuNndy21)
+- Chrome 以兩個新分頁驗證 Motorville 與 Cactus County。兩個入口均回傳 HTTP 200，完成倒數並以鍵盤加速至 4 m/s 以上，無 page error。本次為線上開賽驗證，沿用前次回歸的截圖與效能報告。真人與手機實機驗收 pending。
 
 ## 尚未驗收與下一步
 
-1. 核對新版轉向對 Bot 完賽、鏡頭重播、維修通道、跳台及裝置效能的回歸。持續補齊物理矩陣與完整影片。
-2. 外部驗收 pending：核准 reference、候選資產 human visual sign-off、真人鍵盤／手機手感、實機效能。自動駕駛採測試時鐘，不能算作真人遊玩。
-3. M01 的合法捷徑群組、全區碰撞覆蓋、完整場景資產預算與冠賽 AI 平衡還需工作。V02–V12、M02–M08、六個其餘模式、完整零件與成長、音樂、完整 UI／語系、多人及發行稽核未交付。詳 TASK_BACKLOG.md。
-4. 實際平台 Preview、雲端帳號同步和真實廣告未驗證；本專案沒有公開發布。
+1. Phase 1 人工驗收 pending：參考圖與 V01 美術簽核、真人鍵盤／手機駕駛及手機實機效能。試車入口 Garage → Test drive；三視角既有影片在 reports/footage/。人工評分項目見 docs/PHYSICS_TEST_SPEC.md 第 4 節。
+2. M01 已有土路等效 gate 和維修升級。仍需驗收各區碰撞覆蓋、捷徑及維修道耗時、完整路段美術與 CC 平衡。
+3. V02/V03 已有實驗底盤；正式模型、選車及三車平衡未交付。車庫已有十款塗裝、六項挑戰、十二件 MVP 零件及試車工作台。配樂已有程式合成版本。繁中 UI、車型相關挑戰、後續車／圖、其餘五種模式、完整產品成長及多人仍待完成。
+4. 實際平台 Preview、雲端帳號同步和真實廣告未驗證；CrazyGames 尚未公開發布。

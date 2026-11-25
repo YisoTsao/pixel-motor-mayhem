@@ -13,9 +13,15 @@ export async function loadFairgrounds() {
   if (!layout.ok || !packed.ok || !packed.body)
     throw new Error('Motorville track asset is unavailable')
   const meta: { vertices: number; groups: Chunk[] } = await layout.json()
-  const bytes = await new Response(
-    packed.body.pipeThrough(new DecompressionStream('gzip')),
-  ).arrayBuffer()
+  // Some static servers serve .gz with Content-Encoding; fetch then decodes it.
+  const payload = await packed.arrayBuffer()
+  const header = new Uint8Array(payload)
+  const bytes =
+    header[0] === 0x1f && header[1] === 0x8b
+      ? await new Response(
+          new Blob([payload]).stream().pipeThrough(new DecompressionStream('gzip')),
+        ).arrayBuffer()
+      : payload
   if (bytes.byteLength !== meta.vertices * 16)
     throw new Error('Motorville track asset is incomplete')
   const group = new T.Group()

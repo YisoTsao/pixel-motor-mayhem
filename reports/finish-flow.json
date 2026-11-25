@@ -1,17 +1,28 @@
 {
   "profile": {
     "version": 1,
-    "tokens": 45,
+    "completed": [
+      "debut",
+      "clean"
+    ],
+    "claimed": [
+      "debut"
+    ],
+    "driftSeconds": 0,
+    "crownBest": 0,
+    "lapBest": 38.93333333333112,
+    "tokens": 35,
     "wins": 0,
     "races": 1,
-    "best": 122.23333333332768,
+    "best": 123.5833333333276,
     "unlocked": [
       0
     ],
     "paint": 0,
-    "lastEvent": "0dde0aa1-9e0a-4570-80c7-82003c326e99"
+    "lastEvent": "1c5f4ab0-f7b1-48b4-be10-4c3c879c221c"
   },
-  "result": "CHEQUERED FLAG\nMotorville Grand Prix\n\nPlace 3 / 8 · 122.23 s\n\nGarage tokens +45 · Balance 45\n\nLocal best 122.23 s\n\nRematchGarageHome",
+  "rewarded": false,
+  "result": "CHEQUERED FLAG\nMotorville Grand Prix\n\nPlace 8 / 8 · 123.58 s\n\nGarage tokens +35 · Balance 35\n\nLocal GP best 123.58 s\n\nAxle · 117.07 s\nLucky · 117.30 s\nMabel · 117.53 s\nDot · 122.23 s\nSparks · 122.58 s\nPenny · 122.82 s\nRed · 123.18 s\nYou · 123.58 s\nRematchGarageHome",
   "purchaseSurvivesReload": true,
   "method": "production input handlers, accelerated RAF (~6 fixed ticks per frame)"
 }

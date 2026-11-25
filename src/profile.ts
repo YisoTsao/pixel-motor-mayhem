@@ -67,6 +67,7 @@ export interface Profile {
   driftSeconds: number
   crownBest: number
   lapBest: number
+  mountainBest: number
   tokens: number
   wins: number
   races: number
@@ -82,6 +83,7 @@ export const newProfile = (): Profile => ({
   driftSeconds: 0,
   crownBest: 0,
   lapBest: 0,
+  mountainBest: 0,
   tokens: 0,
   wins: 0,
   races: 0,
@@ -108,6 +110,7 @@ export function readProfile(): Profile {
       'driftSeconds',
       'crownBest',
       'lapBest',
+      'mountainBest',
     ] as const)
       if (Number.isFinite(stored[k]) && stored[k] >= 0) p[k] = stored[k]
     for (const key of ['completed', 'claimed'] as const)

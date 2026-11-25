@@ -1,15 +1,36 @@
 import { CatmullRomCurve3, Vector3 } from 'three'
-export const gates = [
-  [-75, 75],
-  [-110, 40],
-  [-105, -50],
-  [-65, -85],
-  [35, -85],
-  [105, -50],
-  [110, 15],
-  [75, 75],
-  [15, 92],
-]
+export const mountain =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).get('track') === 'cactus'
+export const roadHeight = (z: number) => (mountain ? 15 + 0.085 * z : 0)
+export const gates = mountain
+  ? [
+      [-62, 80],
+      [-116, 48],
+      [-125, -40],
+      [-92, -89],
+      [-44, -78],
+      [-25, -36],
+      [13, -25],
+      [44, -78],
+      [96, -84],
+      [127, -40],
+      [115, 5],
+      [64, 24],
+      [84, 66],
+      [49, 94],
+      [-7, 80],
+    ]
+  : [
+      [-75, 75],
+      [-110, 40],
+      [-105, -50],
+      [-65, -85],
+      [35, -85],
+      [105, -50],
+      [110, 15],
+      [75, 75],
+      [15, 92],
+    ]
 export const route = new CatmullRomCurve3(
   gates.map(([x, z]) => new Vector3(x, 0, z)),
   true,
@@ -73,6 +94,7 @@ export function trackSurface(x: number, z: number) {
   const side = offsetAt(x, z, index)
   if (index >= pitEntry && index <= pitExit && side <= 0 && side >= pitOffset(index, 2) - 1.65)
     return 'road' as const
+  if (mountain) return 'dirt' as const
   if (x > -107 && x < 110 && z < -47 && z > -75 && branchProjection(x, z).distance < 3.7)
     return 'dirt' as const
   for (const [idx, bx, bz] of dirtLinks) {
@@ -93,7 +115,9 @@ export const dirtLinks = [
   [256, 36, 24],
 ]
 export function nearestGateIndices() {
-  return gates.map(([x, z]) => nearby(x, z).index)
+  const indices = gates.map(([x, z]) => nearby(x, z).index)
+  // The pit and bypass share the sector between pit entry and the finish.
+  return mountain ? indices.filter((index) => index < pitEntry - 7) : indices
 }
 
 // B–E dirt chord. Logical C/D checkpoints correspond to the two interior bends.

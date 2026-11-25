@@ -207,13 +207,19 @@ test('P04/P06 steering and drift on sustained asphalt input', () => {
     maxSlip = Math.max(maxSlip, Math.abs(c.slip))
     if (c.energy > previousEnergy) validTicks++
   }
+  const stage = c.sparkStage
+  assert.equal(stage, 2)
   const blend = c.drift,
     energy = c.energy
-  run(90, { ...idle(), gas: 0.5 })
+  run(12, { ...idle(), gas: 0.5 })
+  assert.equal(c.sparkStage, stage)
+  run(78, { ...idle(), gas: 0.5 })
+  assert.equal(c.sparkStage, 0)
   report('P06', {
     startEnergy,
     energy,
     validTicks,
+    stage,
     maxSlipDeg: (maxSlip * 180) / Math.PI,
     blend,
     recoveredBlend: c.drift,
@@ -323,4 +329,101 @@ test('moving ground contributes contact velocity instead of artificial traction'
   }
   assert.ok(Math.abs(c.body.linvel().x - 1.4) < 0.15)
   w.free()
+})
+
+test('P17 all twelve parts run stock-comparable asphalt and dirt corner trials', async () => {
+  const { parts } = await import('../src/parts')
+  const rows = {} as Record<
+    keyof typeof parts,
+    { road: number; dirt: number; turn: number; boost: number; energy: number }
+  >
+  for (const id of Object.keys(parts) as (keyof typeof parts)[]) {
+    const world = createWorld()
+    let surface: 'road' | 'dirt' = 'road'
+    const car = new Car(world, 0, 0, 0, () => surface)
+    const drive = (ticks: number, input = { ...idle(), gas: 1 }) => {
+      for (let tick = 0; tick < ticks; tick++) {
+        car.step(input)
+        world.step()
+      }
+      assert.ok(Number.isFinite(car.speed) && car.contacts >= 2)
+    }
+    try {
+      drive(180)
+      const velocity = car.body.linvel()
+      car.install(id)
+      assert.deepEqual(car.body.linvel(), velocity)
+      drive(900)
+      const road = car.speed
+      car.energy = 100
+      drive(120, { ...idle(), gas: 1, boost: true })
+      const boost = car.speed,
+        energy = car.energy
+      surface = 'dirt'
+      drive(900)
+      const dirt = car.speed
+      drive(180, { ...idle(), gas: 0.65, turn: 0.35 })
+      rows[id] = { road, dirt, turn: car.actualYaw, boost, energy }
+    } finally {
+      world.free()
+    }
+  }
+  const stock = rows.E01
+  for (const id of ['T01', 'S01', 'R01'] as const) assert.deepEqual(rows[id], stock)
+  assert.ok(rows.E02.road > stock.road && rows.E03.road < stock.road)
+  assert.ok(rows.T03.dirt > stock.dirt && rows.T03.road < stock.road)
+  assert.ok(rows.S02.dirt < stock.dirt && rows.S03.dirt > stock.dirt)
+  assert.ok(rows.R02.boost > stock.boost && rows.R02.energy < stock.energy)
+  assert.ok(rows.R03.road < stock.road)
+  report('P17', { chassis: 'V01', rows })
+})
+
+test('P04 V01 holds 25 m and 45 m circles within the road grip budget', () => {
+  const rows = []
+  for (const radius of [25, 45]) {
+    const { w, c, run } = fixture()
+    const targetSpeed = 10
+    let totalRadius = 0,
+      peakRadialError = 0,
+      peakLateralAccel = 0
+    try {
+      for (let i = 0; i < 3000; i++) {
+        const p = c.body.translation()
+        const dx = p.x - radius
+        const distance = Math.hypot(dx, p.z)
+        const tangent = Math.atan2(p.z, -dx)
+        const correction = Math.atan((distance - radius) / 7)
+        const q = c.body.rotation()
+        const yaw = Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.x * q.x + q.y * q.y))
+        const error = tangent + correction - yaw
+        const turn = Math.max(
+          -1,
+          Math.min(1, (0.2 * 25) / radius + 2 * Math.atan2(Math.sin(error), Math.cos(error))),
+        )
+        const gas = Math.max(0, Math.min(1, (targetSpeed - c.speed) * 0.6))
+        const before = c.body.linvel()
+        run(1, { ...idle(), turn, gas })
+        if (i >= 1200) {
+          const after = c.body.linvel()
+          const radialAccel =
+            ((after.x - before.x) * dx + (after.z - before.z) * p.z) / (distance * dt)
+          totalRadius += distance
+          peakRadialError = Math.max(peakRadialError, Math.abs(distance - radius))
+          peakLateralAccel = Math.max(peakLateralAccel, Math.abs(radialAccel))
+        }
+      }
+      rows.push({
+        radius,
+        meanRadius: totalRadius / 1800,
+        peakRadialError,
+        peakLateralAccel,
+        speed: c.speed,
+      })
+      assert.ok(peakRadialError < 2 && Math.abs(c.speed - targetSpeed) < 1, JSON.stringify(rows))
+      assert.ok(peakLateralAccel < 9.81 && peakLateralAccel > 1)
+    } finally {
+      w.free()
+    }
+  }
+  report('P04-circles', { rows })
 })

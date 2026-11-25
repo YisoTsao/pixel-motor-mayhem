@@ -13,8 +13,11 @@ npm run dev -- --port 5184
 
 開啟 http://127.0.0.1:5184/ 。首次要先看首頁可開啟 `/?menu`。資產檢視器在 `/inspect.html`，支援正、側、後、頂、低角、四分之三視圖、拖曳轉台、純切片、爆炸圖和封閉表面比較。
 
+第二條賽道在 Events → Cactus County · Mountain GP。也可開啟 `/?track=cactus` 直接開賽。獨立山路計時、三圈、七名 Bot、維修道與三種鏡頭均可用。
+
 ## 駕駛
 
+- 持續給油並打滿方向約一秒會逐步收油縮小轉彎半徑。左右鍵交疊時後按的方向優先，放開後回到仍按住的方向。
 - W／↑ 加速，S／↓ 煞車；停穩後持續按住可倒車。A、D 或方向鍵轉向。
 - Space 甩尾，Shift 氮氣。C 循環追車、正交俯視和車內視角。R 回到最近合法檢查點，Esc 暫停。失焦會暫停。
 - 觸控預設自動油門，可從 Settings 改為手動。透過 Pause → Home → Discard 離開賽事。
@@ -53,4 +56,4 @@ ASSET_URL=http://127.0.0.1:5186/inspect.html node tools/capture-asset.mjs
 
 ## 規格及證據
 
-MASTER_PROMPT.md 定義完整版 12 車、8 圖、8 模式。MASTER_PLAN.md 列出全範圍驗收順序，TASK_BACKLOG.md 區分實作與驗證。reports/ 保存機器結果，screenshots/ 保存實際遊戲和資產檢視器畫面。原始規格彙編保存在 COMPLETE_SPEC.md。
+所有文件的分類與說明見 [docs/README.md](docs/README.md)。完整產品規格在 docs/ 的 01–12 號文件；完整版 12 車、8 圖、8 模式的目標定義於 docs/prompts/MASTER_PROMPT.md。全範圍驗收順序見 docs/planning/MASTER_PLAN.md，實作與驗證狀態見 docs/planning/TASK_BACKLOG.md。reports/ 保存機器結果，screenshots/ 保存實際遊戲和資產檢視器畫面。專案總覽（技術、資料結構、功能與未完成項目）見 docs/PROJECT_OVERVIEW.md。

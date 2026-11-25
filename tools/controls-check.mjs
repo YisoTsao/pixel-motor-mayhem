@@ -51,7 +51,24 @@ try {
   await touch('Gas', 'throttle', 0.55)
   await touch('◀', 'steer', 0.3)
   await touch('Brake', 'braking', 0.3)
-  report.canceledInputs = ['gas', 'steering', 'brake']
+  const points = []
+  for (const label of ['Gas', '▶', 'Drift']) {
+    const box = await btn(label).boundingBox()
+    points.push({ id: points.length + 1, x: box.x + box.width / 2, y: box.y + box.height / 2 })
+  }
+  await client.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: points.slice(0, 1),
+  })
+  await p.waitForFunction(() => window.raceTelemetry.speed > 12)
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points })
+  await p.waitForFunction(() => window.raceTelemetry.drift > 0.4)
+  await client.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+  await p.waitForFunction(
+    () => window.raceTelemetry.drift < 0.01 && window.raceTelemetry.throttle < 0.01,
+  )
+  await touch('Turbo', 'boost', 0)
+  report.canceledInputs = ['gas', 'steering', 'brake', 'drift', 'turbo']
   report.preferencesSurvivedReload = true
   await btn('Tune').tap()
   await btn('Leave test drive').tap()

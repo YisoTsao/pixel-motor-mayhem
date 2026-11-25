@@ -3,7 +3,7 @@ import type RAPIER from '@dimforge/rapier3d-compat'
 import R from '@dimforge/rapier3d-compat'
 import * as T from 'three'
 import { box, batch } from './scenery'
-import { line, heading, trackPoint } from './track'
+import { line, heading, pitPick, trackPoint } from './track'
 export const labOrigin = { x: 420, z: -180 }
 export interface Fixture {
   center: T.Vector3
@@ -86,11 +86,20 @@ export function setupFixtures(scene: T.Scene, world: RAPIER.World) {
   }
   items.push(block(lab.x, 1, lab.z + 475, 17, 2, 0.2, '#963b34'))
   const jump = trackPoint(224, -9.4)
-  items.push(ramp(jump.x, jump.z, heading(224), 12, 8, 5))
+  const jumpRamp = ramp(jump.x, jump.z, heading(224), 12, 8, 5)
+  items.push(jumpRamp)
   for (const f of items) {
     const m = box(g, f.color, f.center.x, f.center.y, f.center.z, f.size.x, f.size.y, f.size.z)
     m.quaternion.copy(f.rotation)
     addCollider(world, f)
+    if (f === jumpRamp) {
+      // Painted ramp edges follow the pitch of the physical jump surface.
+      for (const side of [-1, 1]) {
+        const local = new T.Vector3(side * (f.size.x / 2 - 0.24), f.size.y / 2 + 0.012, 0)
+        const stripe = local.applyQuaternion(f.rotation).add(f.center)
+        box(g, '#f5e6c8', stripe.x, stripe.y, stripe.z, 0.2, 0.022, f.size.z).quaternion.copy(f.rotation)
+      }
+    }
   }
   const { x: dx, z: dz, yaw: da } = dinerSite
   addCollider(world, block(dx, 1.77, dz, 16, 3.54, 6.7, '', da))
@@ -150,5 +159,13 @@ export function setupFixtures(scene: T.Scene, world: RAPIER.World) {
     const p = trackPoint(i, 11.5)
     addCollider(world, block(p.x, 0.64, p.z, 0.32, 1.28, 7.5, '', heading(i)))
   }
+  for (const index of [76, 94, 153, 166, 208, 239]) {
+    for (let k = index; k < index + 5; k++) {
+      const p = trackPoint(k, 9.6)
+      addCollider(world, block(p.x, 0.48, p.z, 0.7, 0.96, 2.05, '', heading(k)))
+    }
+  }
+  const pitGarage = trackPoint(pitPick, -24)
+  addCollider(world, block(pitGarage.x, 2, pitGarage.z, 16.8, 4, 5.2, '', heading(pitPick) + Math.PI / 2))
   batch(g)
 }

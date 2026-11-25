@@ -48,7 +48,22 @@ try {
   })
   const isCrown = process.argv.includes('--crown')
   const isRush = process.argv.includes('--checkpoint')
-  if (isCrown || isRush) {
+  const isMountain = process.argv.includes('--mountain')
+  if (isMountain) {
+    await page.getByText('Events', { exact: true }).click()
+    await page.getByText('Cactus County · Mountain GP', { exact: true }).click()
+    await page.waitForFunction(() => window.raceTelemetry?.time > 4)
+    await page.screenshot({ path: 'screenshots/cactus-mountain.png' })
+    await page.keyboard.press('c')
+    await page.screenshot({ path: 'screenshots/cactus-isometric.png' })
+    await page.keyboard.press('c')
+    await page.waitForFunction(() => {
+      const p = window.raceTelemetry.position
+      return p.x > 55 && p.x < 81 && p.z > 31 && p.z < 48
+    })
+    await page.screenshot({ path: 'screenshots/cactus-arch.png' })
+    await page.keyboard.press('c')
+  } else if (isCrown || isRush) {
     await page.getByText('Events', { exact: true }).click()
     await page.getByText(isRush ? 'Checkpoint Rush' : 'Crown Chase', { exact: true }).click()
     await page.waitForFunction(() => window.raceTelemetry.time > 4)
@@ -62,16 +77,22 @@ try {
   const text = await page.locator('.poster').innerText()
   assert.ok(!text.includes('Finish window closed'), text)
   await page.screenshot({
-    path: isRush
-      ? 'screenshots/checkpoint-results.png'
-      : isCrown
-        ? 'screenshots/crown-results.png'
-        : 'screenshots/results.png',
+    path: isMountain
+      ? 'screenshots/cactus-results.png'
+      : isRush
+        ? 'screenshots/checkpoint-results.png'
+        : isCrown
+          ? 'screenshots/crown-results.png'
+          : 'screenshots/results.png',
   })
   const profile = await page.evaluate(() =>
     JSON.parse((window.CrazyGames?.SDK.data ?? localStorage).getItem('motorville.profile.1')),
   )
-  assert.ok(profile.tokens >= 30 && (isRush || isCrown || profile.best > 0) && profile.races === 1)
+  assert.ok(
+    profile.tokens >= 30 &&
+      (isMountain || isRush || isCrown || profile.best > 0) &&
+      profile.races === 1,
+  )
   let rewarded = false
   if (await page.getByText('Watch ad · +10 garage tokens', { exact: true }).isVisible()) {
     await page.getByText('Watch ad · +10 garage tokens', { exact: true }).click()
@@ -82,14 +103,16 @@ try {
   await page.getByText('Seafoam · 30', { exact: true }).click()
   await page.screenshot({ path: 'screenshots/garage.png' })
   await page.reload({ waitUntil: 'commit' })
-  await page.getByText('Garage', { exact: true }).click()
+  if (!isMountain) await page.getByText('Garage', { exact: true }).click()
   assert.ok(await page.getByText('Seafoam ✓', { exact: true }).isDisabled())
   writeFileSync(
-    isRush
-      ? 'reports/checkpoint-flow.json'
-      : isCrown
-        ? 'reports/crown-flow.json'
-        : 'reports/finish-flow.json',
+    isMountain
+      ? 'reports/cactus-flow.json'
+      : isRush
+        ? 'reports/checkpoint-flow.json'
+        : isCrown
+          ? 'reports/crown-flow.json'
+          : 'reports/finish-flow.json',
     JSON.stringify(
       {
         profile,
