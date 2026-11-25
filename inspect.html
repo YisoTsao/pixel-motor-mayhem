@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>V01 asset inspection</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font: 16px system-ui;
+        color: #f5e6c8;
+        background: #263447;
+      }
+      canvas {
+        width: 100vw;
+        height: 100vh;
+        display: block;
+        image-rendering: pixelated;
+      }
+      header {
+        position: absolute;
+        left: 16px;
+        top: 12px;
+      }
+      nav {
+        position: absolute;
+        bottom: 16px;
+        left: 16px;
+        right: 16px;
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      button {
+        background: #f5e6c8;
+        border: 2px solid #263447;
+        padding: 8px;
+        color: #263447;
+        font: inherit;
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        background: #e8b84d;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas></canvas>
+    <header>Cherry Bomb · V01</header>
+    <nav></nav>
+    <script type="module" src="/src/inspect.ts"></script>
+  </body>
+</html>

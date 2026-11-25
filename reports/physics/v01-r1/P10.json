@@ -1,0 +1,149 @@
+{
+  "id": "P10",
+  "dt": 0.016666666666666666,
+  "rapier": "0.21.0",
+  "node": "v22.22.2",
+  "arch": "arm64",
+  "records": [
+    {
+      "angle": 8,
+      "trial": 0,
+      "airborne": 45,
+      "landing": 256,
+      "recovered": 261
+    },
+    {
+      "angle": 8,
+      "trial": 1,
+      "airborne": 45,
+      "landing": 256,
+      "recovered": 261
+    },
+    {
+      "angle": 8,
+      "trial": 2,
+      "airborne": 45,
+      "landing": 256,
+      "recovered": 261
+    },
+    {
+      "angle": 8,
+      "trial": 3,
+      "airborne": 45,
+      "landing": 256,
+      "recovered": 261
+    },
+    {
+      "angle": 8,
+      "trial": 4,
+      "airborne": 45,
+      "landing": 256,
+      "recovered": 261
+    },
+    {
+      "angle": 8,
+      "trial": 5,
+      "airborne": 45,
+      "landing": 256,
+      "recovered": 261
+    },
+    {
+      "angle": 8,
+      "trial": 6,
+      "airborne": 45,
+      "landing": 256,
+      "recovered": 261
+    },
+    {
+      "angle": 8,
+      "trial": 7,
+      "airborne": 45,
+      "landing": 256,
+      "recovered": 261
+    },
+    {
+      "angle": 8,
+      "trial": 8,
+      "airborne": 45,
+      "landing": 256,
+      "recovered": 261
+    },
+    {
+      "angle": 8,
+      "trial": 9,
+      "airborne": 45,
+      "landing": 256,
+      "recovered": 261
+    },
+    {
+      "angle": 15,
+      "trial": 0,
+      "airborne": 85,
+      "landing": 298,
+      "recovered": 303
+    },
+    {
+      "angle": 15,
+      "trial": 1,
+      "airborne": 85,
+      "landing": 298,
+      "recovered": 303
+    },
+    {
+      "angle": 15,
+      "trial": 2,
+      "airborne": 85,
+      "landing": 298,
+      "recovered": 303
+    },
+    {
+      "angle": 15,
+      "trial": 3,
+      "airborne": 85,
+      "landing": 298,
+      "recovered": 303
+    },
+    {
+      "angle": 15,
+      "trial": 4,
+      "airborne": 85,
+      "landing": 298,
+      "recovered": 303
+    },
+    {
+      "angle": 15,
+      "trial": 5,
+      "airborne": 85,
+      "landing": 298,
+      "recovered": 303
+    },
+    {
+      "angle": 15,
+      "trial": 6,
+      "airborne": 85,
+      "landing": 298,
+      "recovered": 303
+    },
+    {
+      "angle": 15,
+      "trial": 7,
+      "airborne": 85,
+      "landing": 298,
+      "recovered": 303
+    },
+    {
+      "angle": 15,
+      "trial": 8,
+      "airborne": 85,
+      "landing": 298,
+      "recovered": 303
+    },
+    {
+      "angle": 15,
+      "trial": 9,
+      "airborne": 85,
+      "landing": 298,
+      "recovered": 303
+    }
+  ]
+}

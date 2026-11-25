@@ -1,0 +1,27 @@
+
+> pixel-motor-mayhem@0.1.0 build:platform
+> npm run typecheck && vite build --mode crazygames --outDir dist-crazygames
+
+
+> pixel-motor-mayhem@0.1.0 typecheck
+> tsc --noEmit
+
+vite v7.3.8 building client environment for crazygames...
+transforming...
+✓ 58 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-crazygames/index.html                      0.94 kB │ gzip:     0.48 kB
+dist-crazygames/inspect.html                    1.38 kB │ gzip:     0.62 kB
+dist-crazygames/assets/game-Bn3DLHad.css        4.63 kB │ gzip:     1.76 kB
+dist-crazygames/assets/inspect-BN5-Ergo.js      2.55 kB │ gzip:     1.44 kB
+dist-crazygames/assets/model-f7O1G0gd.js       13.35 kB │ gzip:     6.06 kB
+dist-crazygames/assets/game-UDpfPSIN.js       275.02 kB │ gzip:    89.76 kB
+dist-crazygames/assets/three-B_Wpm_su.js      649.83 kB │ gzip:   163.14 kB
+dist-crazygames/assets/rapier-OnF19VgH.js   4,334.40 kB │ gzip: 1,644.49 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.57s

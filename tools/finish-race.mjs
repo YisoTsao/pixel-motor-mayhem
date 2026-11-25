@@ -1,0 +1,108 @@
+import { launchGameBrowser } from './browser.mjs'
+import { writeFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+const browser = await launchGameBrowser()
+try {
+  const page = await browser.newPage({ viewport: { width: 1024, height: 576 } })
+  page.setDefaultTimeout(180000)
+  // Accelerate the render clock. Rapier continues at 60 Hz. Every player action
+  // goes through the production keyboard handler. Render every simulated frame.
+  await page.addInitScript(() => {
+    const nativeFrame = requestAnimationFrame.bind(window)
+    let stamp = performance.now(),
+      last = -1,
+      error = 0
+    const held = new Set()
+    window.requestAnimationFrame = (fn) =>
+      nativeFrame((real) => {
+        if (real !== last) {
+          stamp += 100
+          last = real
+        }
+        const tele = window.raceTelemetry
+        if (tele?.mode === 'race') {
+          const guide = tele.guide
+          error += guide.turn
+          const pulse = Math.abs(error) > 0.5 ? Math.sign(error) : 0
+          error -= pulse
+          for (const [code, on] of [
+            ['KeyW', guide.gas > 0],
+            ['KeyS', guide.brake > 0.1],
+            ['KeyA', pulse > 0],
+            ['KeyD', pulse < 0],
+          ]) {
+            if (held.has(code) !== on) {
+              if (on) held.add(code)
+              else held.delete(code)
+              document.dispatchEvent(
+                new KeyboardEvent(on ? 'keydown' : 'keyup', { code, bubbles: true }),
+              )
+            }
+          }
+        }
+        fn(stamp)
+      })
+  })
+  await page.goto(process.env.GAME_URL || 'http://127.0.0.1:5186/?telemetry&menu', {
+    waitUntil: 'commit',
+  })
+  const isCrown = process.argv.includes('--crown')
+  const isRush = process.argv.includes('--checkpoint')
+  if (isCrown || isRush) {
+    await page.getByText('Events', { exact: true }).click()
+    await page.getByText(isRush ? 'Checkpoint Rush' : 'Crown Chase', { exact: true }).click()
+    await page.waitForFunction(() => window.raceTelemetry.time > 4)
+    await page.screenshot({
+      path: isRush ? 'screenshots/checkpoint-rush.png' : 'screenshots/crown-chase.png',
+    })
+  } else await page.getByText('Quick race', { exact: true }).click()
+  await page.waitForFunction(() => window.raceTelemetry?.mode === 'results', null, {
+    timeout: 360000,
+  })
+  const text = await page.locator('.poster').innerText()
+  assert.ok(!text.includes('Finish window closed'), text)
+  await page.screenshot({
+    path: isRush
+      ? 'screenshots/checkpoint-results.png'
+      : isCrown
+        ? 'screenshots/crown-results.png'
+        : 'screenshots/results.png',
+  })
+  const profile = await page.evaluate(() =>
+    JSON.parse((window.CrazyGames?.SDK.data ?? localStorage).getItem('motorville.profile.1')),
+  )
+  assert.ok(profile.tokens >= 30 && (isRush || isCrown || profile.best > 0) && profile.races === 1)
+  let rewarded = false
+  if (await page.getByText('Watch ad · +10 garage tokens', { exact: true }).isVisible()) {
+    await page.getByText('Watch ad · +10 garage tokens', { exact: true }).click()
+    await page.getByText(/Bonus claimed/).waitFor()
+    rewarded = true
+  }
+  await page.getByText('Garage', { exact: true }).click()
+  await page.getByText('Seafoam · 30', { exact: true }).click()
+  await page.screenshot({ path: 'screenshots/garage.png' })
+  await page.reload({ waitUntil: 'commit' })
+  await page.getByText('Garage', { exact: true }).click()
+  assert.ok(await page.getByText('Seafoam ✓', { exact: true }).isDisabled())
+  writeFileSync(
+    isRush
+      ? 'reports/checkpoint-flow.json'
+      : isCrown
+        ? 'reports/crown-flow.json'
+        : 'reports/finish-flow.json',
+    JSON.stringify(
+      {
+        profile,
+        rewarded,
+        result: text,
+        purchaseSurvivesReload: true,
+        method: 'production input handlers, accelerated RAF (~6 fixed ticks per frame)',
+      },
+      null,
+      2,
+    ),
+  )
+  console.log(text)
+} finally {
+  await browser.close()
+}

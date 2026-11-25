@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "status": "candidate",
+  "approvedReferences": [],
+  "assets": [
+    {
+      "id": "vehicle_cherry_bomb_body",
+      "source": "tools/vehicle.py",
+      "generator": "tools/blender_asset.py",
+      "runtime": "public/assets/cherry.glb",
+      "metadata": "public/assets/cherry.json",
+      "atlas": "public/assets/cherry-stack.png",
+      "preview": "screenshots/v01-quarter.png",
+      "units": "m",
+      "voxelSize": 0.0625,
+      "lod": "merged exterior quads",
+      "origin": "original project geometry and palette",
+      "visualSignOff": "pending",
+      "authoring": "art/vehicles/cherry-bomb-body.blend",
+      "concept": "references/concept/v01-cherry-bomb-candidate.png"
+    },
+    {
+      "id": "vehicle_cherry_bomb_running_gear",
+      "source": "src/model.ts",
+      "preview": "screenshots/v01-side.png",
+      "origin": "original procedural wheels, numbered door plates, lights, trim and cockpit"
+    },
+    {
+      "id": "track_motorville_fairgrounds",
+      "source": "src/scenery.ts",
+      "generator": "tools/bake-track.ts",
+      "runtime": [
+        "public/assets/motorville.json",
+        "public/assets/motorville.mesh.gz"
+      ],
+      "logic": "src/track.ts",
+      "colliders": "src/fixtures.ts",
+      "preview": "screenshots/chase.png",
+      "origin": "original procedural roads, props, signs, buildings and landscape",
+      "visualSignOff": "pending"
+    },
+    {
+      "id": "garage_motorville_service",
+      "source": "src/showroom.ts",
+      "preview": "screenshots/garage.png",
+      "origin": "original procedural turntable and workshop"
+    },
+    {
+      "id": "fx_motorville",
+      "source": "src/feedback.ts",
+      "origin": "original synthesized motor, tires, impact, countdown, finish cues, eight-bar shuffle and instanced particles"
+    },
+    {
+      "id": "ui_motor_club",
+      "source": [
+        "src/main.ts",
+        "src/style.css"
+      ],
+      "origin": "original interface and CSS, system font fallback"
+    },
+    {
+      "id": "motorville_colour_families",
+      "source": "tools/palette.py",
+      "files": [
+        "art/materials/palette.json",
+        "art/materials/palette.png"
+      ],
+      "origin": "14 art bible families with four authored shades each"
+    },
+    {
+      "id": "motorville_v01_kit",
+      "source": "src/kitModel.ts",
+      "rules": "src/parts.ts",
+      "origin": "project-authored removable practice and pit equipment"
+    },
+    {
+      "id": "motorville_service_station",
+      "source": "src/scenery.ts",
+      "preview": "inspect.html?asset=station",
+      "origin": "project-authored geometry and lettering",
+      "visualSignOff": "pending"
+    }
+  ],
+  "distribution": "Development candidate. Review bundled dependency notices and baked sign lettering before external distribution."
+}

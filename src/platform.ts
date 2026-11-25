@@ -1,0 +1,88 @@
+type StorageApi = Pick<Storage, 'getItem' | 'setItem'>
+interface SDK {
+  init(): Promise<void>
+  environment: string
+  data: StorageApi
+  game: {
+    loadingStart(): void
+    loadingStop(): void
+    gameplayStart(): void
+    gameplayStop(): void
+    settings: { muteAudio: boolean }
+  }
+  ad: {
+    requestAd(
+      kind: 'rewarded',
+      cb: { adStarted(): void; adFinished(): void; adError(error: unknown): void },
+    ): void
+  }
+}
+declare global {
+  interface Window {
+    CrazyGames?: { SDK: SDK }
+  }
+}
+let sdk: SDK | undefined,
+  playing = false
+export const platform = {
+  get storage(): StorageApi {
+    return sdk?.data ?? localStorage
+  },
+  get offersRewards() {
+    return Boolean(
+      sdk && (sdk.environment === 'local' || import.meta.env.VITE_CRAZYGAMES_RELEASE === 'full'),
+    )
+  },
+  get muted() {
+    return Boolean(sdk?.game.settings.muteAudio) || this.adActive
+  },
+  adActive: false,
+  async init() {
+    if (
+      import.meta.env.MODE !== 'crazygames' &&
+      new URLSearchParams(location.search).get('platform') !== 'crazygames'
+    )
+      return
+    await new Promise<void>((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = 'https://sdk.crazygames.com/crazygames-sdk-v3.js'
+      script.onload = () => resolve()
+      script.onerror = () => reject(new Error('CrazyGames SDK could not load'))
+      document.head.append(script)
+    })
+    const candidate = window.CrazyGames?.SDK
+    if (!candidate) throw new Error('CrazyGames SDK unavailable')
+    await candidate.init()
+    if (candidate.environment === 'disabled') return
+    sdk = candidate
+    sdk.game.loadingStart()
+  },
+  loaded() {
+    sdk?.game.loadingStop()
+  },
+  play(active: boolean) {
+    if (active === playing) return
+    playing = active
+    if (active) sdk?.game.gameplayStart()
+    else sdk?.game.gameplayStop()
+  },
+  reward(): Promise<boolean> {
+    if (!sdk || !this.offersRewards || this.adActive) return Promise.resolve(false)
+    this.adActive = true
+    return new Promise((resolve) => {
+      const finish = (value: boolean) => {
+        this.adActive = false
+        resolve(value)
+      }
+      try {
+        sdk!.ad.requestAd('rewarded', {
+          adStarted: () => {},
+          adFinished: () => finish(true),
+          adError: () => finish(false),
+        })
+      } catch {
+        finish(false)
+      }
+    })
+  },
+}

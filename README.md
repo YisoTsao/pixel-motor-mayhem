@@ -1,0 +1,56 @@
+# Pixel Motor Mayhem
+
+Motorville 開發版。首次進入會在起跑格開始三秒倒數。可駕駛 Cherry Bomb，與七個使用相同 Rapier 車輛控制器的 Bot 進行三圈 Grand Prix，或從 Events 選擇 150 秒的 Crown Chase。本機保留完賽代幣、塗裝與最佳 GP 時間。完整產品的驗收進度在 PROJECT_STATE.md。
+
+## 啟動
+
+需要 Node 22.12+ 與 npm。遊玩已匯出的資產無需 Blender。
+
+```sh
+npm ci
+npm run dev -- --port 5184
+```
+
+開啟 http://127.0.0.1:5184/ 。首次要先看首頁可開啟 `/?menu`。資產檢視器在 `/inspect.html`，支援正、側、後、頂、低角、四分之三視圖、拖曳轉台、純切片、爆炸圖和封閉表面比較。
+
+## 駕駛
+
+- W／↑ 加速，S／↓ 煞車；停穩後持續按住可倒車。A、D 或方向鍵轉向。
+- Space 甩尾，Shift 氮氣。C 循環追車、正交俯視和車內視角。R 回到最近合法檢查點，Esc 暫停。失焦會暫停。
+- 觸控預設自動油門，可從 Settings 改為手動。透過 Pause → Home → Discard 離開賽事。
+- GP 依序通過九個 gate。前兩圈在最後一段可進入彩色維修道，穿過 A／B／C 門安裝該局共用抽選的零件。
+- CC 從中央廣場取得王冠，持有秒數最高者勝。達到撞擊門檻才能搶冠，轉移後有兩秒保護。
+- Garage → Test drive 提供長直線與左右坡道。Tune 可在暫停時調整試駕參數；Export 匯出最近五分鐘固定 tick 的輸入、姿態、輪荷重、滑移、能量和速度。正式賽事會恢復基準調校。
+- F3 切換除錯遙測。塗裝不影響性能。中途離開不發完賽代幣。
+
+## 重跑驗證與打包
+
+```sh
+npm run typecheck
+npm run lint
+npm test
+PMM_FULL_QA=1 npm test
+npm run build
+npm run build:platform
+```
+
+靜態包在 dist/，CrazyGames 候選包在 dist-crazygames/。兩者須經 HTTP 啟動。瀏覽器驗證使用 Playwright，macOS 預設系統 Chrome，其他環境可透過 CHROME_BIN 指定瀏覽器，或先執行 npx playwright install chromium。
+
+```sh
+python3 -m http.server 5186 --bind 127.0.0.1 --directory dist
+# 在另一個終端執行
+GAME_URL='http://127.0.0.1:5186/?telemetry' npm run test:e2e
+npm run test:finish
+node tools/replay-check.mjs
+npm run test:platform
+GAME_URL='http://127.0.0.1:5186/?menu&telemetry&platform=crazygames' node tools/finish-race.mjs --crown
+ASSET_URL=http://127.0.0.1:5186/inspect.html node tools/capture-asset.mjs
+```
+
+## 重製美術
+
+`npm run assets` 會跑 Python 切片、Blender 無頭 GLB 匯出、逐面比對和 TypeScript 賽道烘焙。需要 Python 3、Pillow 與 Blender；非預設安裝位置可指定 BLENDER_BIN。最終 3D 車身和檢視器都使用 public/assets 中的專案資產。光影、駕駛艙、輪組、旗幟、場景和引擎音效的程式在 src/。來源與授權狀態在 ASSET_MANIFEST.json。
+
+## 規格及證據
+
+MASTER_PROMPT.md 定義完整版 12 車、8 圖、8 模式。MASTER_PLAN.md 列出全範圍驗收順序，TASK_BACKLOG.md 區分實作與驗證。reports/ 保存機器結果，screenshots/ 保存實際遊戲和資產檢視器畫面。原始規格彙編保存在 COMPLETE_SPEC.md。

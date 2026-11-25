@@ -1,0 +1,122 @@
+[
+  {
+    "name": "0",
+    "lap": 4,
+    "finish": 119.95,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T01",
+      "suspension": "S01",
+      "rear": "R01"
+    },
+    "pitLap": 0,
+    "index": 22
+  },
+  {
+    "name": "1",
+    "lap": 4,
+    "finish": 124.01666666666667,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T03",
+      "suspension": "S03",
+      "rear": "R01"
+    },
+    "pitLap": 2,
+    "index": 13
+  },
+  {
+    "name": "2",
+    "lap": 4,
+    "finish": 120.16666666666667,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T01",
+      "suspension": "S01",
+      "rear": "R01"
+    },
+    "pitLap": 0,
+    "index": 20
+  },
+  {
+    "name": "3",
+    "lap": 4,
+    "finish": 125.23333333333333,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E03",
+      "tires": "T01",
+      "suspension": "S02",
+      "rear": "R01"
+    },
+    "pitLap": 2,
+    "index": 4
+  },
+  {
+    "name": "4",
+    "lap": 4,
+    "finish": 120.39999999999999,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T01",
+      "suspension": "S01",
+      "rear": "R01"
+    },
+    "pitLap": 0,
+    "index": 18
+  },
+  {
+    "name": "5",
+    "lap": 4,
+    "finish": 125.8,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T02",
+      "suspension": "S03",
+      "rear": "R01"
+    },
+    "pitLap": 2,
+    "index": 0
+  },
+  {
+    "name": "6",
+    "lap": 4,
+    "finish": 120.63333333333333,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T01",
+      "suspension": "S01",
+      "rear": "R01"
+    },
+    "pitLap": 0,
+    "index": 17
+  },
+  {
+    "name": "7",
+    "lap": 4,
+    "finish": 125.56666666666666,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T02",
+      "suspension": "S03",
+      "rear": "R01"
+    },
+    "pitLap": 2,
+    "index": 2
+  }
+]

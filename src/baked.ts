@@ -1,0 +1,62 @@
+import * as T from 'three'
+interface Chunk {
+  start: number
+  count: number
+  texture?: string
+}
+export async function loadFairgrounds() {
+  const base = import.meta.env.BASE_URL + 'assets/'
+  const [layout, packed] = await Promise.all([
+    fetch(base + 'motorville.json'),
+    fetch(base + 'motorville.mesh.gz'),
+  ])
+  if (!layout.ok || !packed.ok || !packed.body)
+    throw new Error('Motorville track asset is unavailable')
+  const meta: { vertices: number; groups: Chunk[] } = await layout.json()
+  const bytes = await new Response(
+    packed.body.pipeThrough(new DecompressionStream('gzip')),
+  ).arrayBuffer()
+  if (bytes.byteLength !== meta.vertices * 16)
+    throw new Error('Motorville track asset is incomplete')
+  const group = new T.Group()
+  const plain = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })
+  const materials: T.Material[] = [plain]
+  const geometry = new T.BufferGeometry()
+  function attribute(
+    data: Int16Array | Int8Array | Uint8Array | Uint16Array,
+    stride: number,
+    size: number,
+    offset: number,
+    normalized: boolean,
+  ) {
+    return new T.InterleavedBufferAttribute(
+      new T.InterleavedBuffer(data, stride),
+      size,
+      offset,
+      normalized,
+    )
+  }
+  geometry.setAttribute('position', attribute(new Int16Array(bytes), 8, 3, 0, false))
+  geometry.setAttribute('normal', attribute(new Int8Array(bytes), 16, 3, 6, true))
+  geometry.setAttribute('color', attribute(new Uint8Array(bytes), 16, 3, 9, true))
+  geometry.setAttribute('uv', attribute(new Uint16Array(bytes), 8, 2, 6, true))
+  const signs = await Promise.all(
+    meta.groups.map(async (chunk) => {
+      if (!chunk.texture) return 0
+      const map = await new T.TextureLoader().loadAsync(base + chunk.texture)
+      map.colorSpace = T.SRGBColorSpace
+      map.magFilter = T.NearestFilter
+      return materials.push(new T.MeshBasicMaterial({ map, side: T.DoubleSide })) - 1
+    }),
+  )
+  for (const [index, chunk] of meta.groups.entries()) {
+    const mat = signs[index]
+    const last = geometry.groups.at(-1)
+    if (last && last.materialIndex === mat) last.count += chunk.count
+    else geometry.addGroup(chunk.start, chunk.count, mat)
+  }
+  const m = new T.Mesh(geometry, materials)
+  m.scale.setScalar(1 / 64)
+  group.add(m)
+  return group
+}

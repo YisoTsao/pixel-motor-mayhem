@@ -1,0 +1,35 @@
+import { platform } from './platform'
+export interface Preferences {
+  sound: boolean
+  music: boolean
+  effects: boolean
+  autoThrottle: boolean
+  quality: 'auto' | 'low' | 'standard' | 'high'
+}
+export const defaults: Preferences = {
+  sound: true,
+  music: true,
+  effects: true,
+  autoThrottle: true,
+  quality: 'auto',
+}
+export function readPrefs(): Preferences {
+  const result = { ...defaults }
+  try {
+    const value = JSON.parse(platform.storage.getItem('pmm.settings') ?? '{}')
+    for (const key of ['sound', 'music', 'effects', 'autoThrottle'] as const)
+      if (typeof value[key] === 'boolean') result[key] = value[key]
+    if (['low', 'standard', 'high'].includes(value.quality)) result.quality = value.quality
+  } catch {
+    /* Default settings remain usable with blocked or malformed storage. */
+  }
+  return result
+}
+export function storePrefs(p: Preferences) {
+  try {
+    platform.storage.setItem('pmm.settings', JSON.stringify(p))
+    return true
+  } catch {
+    return false
+  }
+}

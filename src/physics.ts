@@ -1,0 +1,333 @@
+import { stock, modifiers, parts, type Part } from './parts'
+import R from '@dimforge/rapier3d-compat'
+import { Vector3 as V, Quaternion } from 'three'
+export const dt = 1 / 60
+export const tuning = {
+  mass: 1000,
+  target: 28.6,
+  accel: 9,
+  brake: 14,
+  track: 1.6,
+  base: 2.65,
+  radius: 0.34,
+  com: 0.52,
+  frequency: 3.2,
+  damping: 0.85,
+  rest: 0.32,
+  travel: 0.22,
+  steering: 0.9,
+  stiffnessScale: 4,
+}
+// Geometry and SI baselines from VEHICLE_TUNING. Only V01 currently has
+// a finished runtime assembly. Other chassis are exercised in the physics lab.
+const laboratoryChassis = {
+  V01:{...tuning,grip:1,offroad:.9},
+  V02:{...tuning,target:24.7,accel:9.27,mass:1100,base:2.35,track:1.68,com:.68,radius:.43,steering:1.05,grip:1.04,offroad:1.22,travel:.28,frequency:2.8},
+  V03:{...tuning,target:26,accel:10.44,mass:650,base:1.70,track:1.32,com:.35,radius:.25,steering:1.18,grip:1.08,offroad:.92,travel:.12,frequency:3.8}
+}
+export type ChassisId=keyof typeof laboratoryChassis
+export const idle = () => ({ gas: 0, brake: 0, turn: 0, drift: false, boost: false })
+export type Input = ReturnType<typeof idle>
+const clamp = (x: number, min: number, max: number) => Math.min(max, Math.max(min, x))
+const smooth = (x: number) => {
+  const t = clamp(x, 0, 1)
+  return t * t * (3 - 2 * t)
+}
+const approach = (x: number, t: number, tau: number) => t + (x - t) * Math.exp(-dt / tau)
+export function gripScale(long: number, lat: number, limit: number) {
+  return Math.min(1, Math.max(0, limit) / Math.max(1e-9, Math.hypot(long, lat)))
+}
+const vec = (p: R.Vector) => new V(p.x, p.y, p.z)
+export function createWorld() {
+  const world = new R.World({ x: 0, y: -9.81, z: 0 })
+  world.timestep = dt
+  world.createCollider(R.ColliderDesc.cuboid(1200, 0.5, 1200).setTranslation(0, -0.5, 0))
+  return world
+}
+export class Car {
+  kit = stock()
+  factors = modifiers(this.kit)
+  installed = modifiers(this.kit)
+  install(part: Part) {
+    this.kit[parts[part].slot] = part
+    this.installed = modifiers(this.kit)
+  }
+  scoredDrift = 0
+  draftTime = 0
+  modeSpeed = 1
+  config:typeof laboratoryChassis.V01
+  landingSpeed = 0
+  airTicks = 0
+  impactCooldown = 0
+  lastVelocity = new V()
+  didLand = false
+  body: R.RigidBody
+  energy = 50
+  speed = 0
+  slip = 0
+  contacts = 0
+  load = 0
+  boostTime = 0
+  boosting = false
+  boostLatch = false
+  boostBlend = 0
+  drift = 0
+  steer = 0
+  throttle = 0
+  braking = 0
+  reverseWait = 0
+  surfaceFactor = 1
+  actualYaw = 0
+  freeze = 0
+  wheelLoad = [0, 0, 0, 0]
+  compression = [0, 0, 0, 0]
+  angle = 0
+  constructor(
+    public world: R.World,
+    x = 0,
+    z = 0,
+    yaw = 0,
+    public surface: (x: number, z: number) => 'road' | 'grass' | 'dirt' = () => 'road',
+    chassis:ChassisId='V01',
+  ) {
+    this.config={...laboratoryChassis[chassis]}
+    const {com,track,base,mass}=this.config
+    this.body = world.createRigidBody(
+      R.RigidBodyDesc.dynamic()
+        .setTranslation(x, com+0.08, z)
+        .setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) })
+        .setCcdEnabled(true)
+        .setCanSleep(false),
+    )
+    world.createCollider(
+      R.ColliderDesc.roundCuboid(track*.55,com*(.24/.52),base*(1.91/2.65),.055)
+        .setCollisionGroups(0x0002ffff)
+        .setMass(mass)
+        .setRestitution(0.08)
+        .setFriction(0.15),
+      this.body,
+    )
+  }
+  reset(x: number, z: number, yaw: number) {
+    this.body.setTranslation({ x, y: this.config.com+.08, z }, true)
+    this.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true)
+    this.body.setLinvel({ x: 0, y: 0, z: 0 }, true)
+    this.body.setAngvel({ x: 0, y: 0, z: 0 }, true)
+    this.body.collider(0).setCollisionGroups(0x0002fffd)
+    this.freeze = 60
+    this.throttle = this.braking = this.steer = this.reverseWait = this.drift = this.boostBlend = 0
+    this.boosting = false
+  }
+  step(command: Input) {
+    const mod = this.factors
+    for (const field of Object.keys(mod) as (keyof typeof mod)[])
+      mod[field] = approach(mod[field], this.installed[field], 0.25)
+    const input = this.freeze > 0 ? idle() : command
+    if (this.freeze > 0 && --this.freeze === 0) this.body.collider(0).setCollisionGroups(0x0002ffff)
+    const b = this.body,
+      pos = vec(b.translation()),
+      rot = new Quaternion().copy(b.rotation()),
+      vel = vec(b.linvel()),
+      omega = vec(b.angvel())
+    const up = new V(0, 1, 0).applyQuaternion(rot),
+      forward = new V(0, 0, 1).applyQuaternion(rot),
+      left = new V(1, 0, 0).applyQuaternion(rot)
+    const v = vel.dot(forward)
+    this.speed = v
+    this.actualYaw = omega.dot(up)
+    this.slip = Math.atan2(vel.dot(left), Math.max(1.5, Math.abs(v)))
+    const wheels = []
+    const t = this.config,
+      k = (t.mass / 4) * (2 * Math.PI * t.frequency) ** 2,
+      c = 2 * t.damping * Math.sqrt((k * t.mass) / 4)
+    const rayDir = up.clone().negate()
+    this.wheelLoad.fill(0)
+    this.compression.fill(-t.travel)
+    for (let i = 0; i < 4; i++) {
+      const anchor = new V(
+        ((i % 2 ? 1 : -1) * t.track) / 2,
+        t.rest + t.radius - t.com - 9.81 / (2 * Math.PI * t.frequency) ** 2,
+        ((i < 2 ? 1 : -1) * t.base) / 2,
+      )
+        .applyQuaternion(rot)
+        .add(pos)
+      const hit = this.world.castRayAndGetNormal(
+        new R.Ray(anchor, rayDir),
+        t.radius + t.rest + t.travel,
+        true,
+        R.QueryFilterFlags.EXCLUDE_DYNAMIC | R.QueryFilterFlags.EXCLUDE_SENSORS,
+      )
+      if (!hit || hit.normal.y < 0.707 || up.dot(hit.normal) < 0.5) continue
+      const point = anchor.addScaledVector(rayDir, hit.timeOfImpact),
+        n = vec(hit.normal),
+        pv = omega.clone().cross(point.clone().sub(pos)).add(vel)
+      const groundBody = hit.collider.parent()
+      if (groundBody?.isKinematic()) {
+        const platformVelocity = vec(groundBody.angvel())
+          .cross(point.clone().sub(groundBody.worldCom()))
+          .add(groundBody.linvel())
+        pv.sub(platformVelocity)
+      }
+      const x = clamp(t.rest + t.radius - hit.timeOfImpact, -t.travel, t.travel)
+      const load = clamp(k * x - c * pv.dot(up), 0, (2.5 * t.mass * 9.81) / 4)
+      const surface = this.surface(point.x, point.z)
+      this.compression[i] = x
+      this.wheelLoad[i] = load
+      wheels.push({
+        i,
+        n,
+        pv,
+        point,
+        load,
+        mu: t.grip*(surface === 'road' ? mod.grip : surface === 'grass' ? 0.8 : 0.72),
+        factor:
+          surface === 'road'
+            ? mod.asphalt
+            : Math.min(1, (surface === 'grass' ? 0.70 : 0.76) * t.offroad * mod.offroad),
+      })
+    }
+    this.load = wheels.reduce((s, w) => s + w.load, 0)
+    this.contacts = wheels.length
+    const ground = this.contacts >= 2
+    this.didLand = ground && this.airTicks >= 3
+    if (this.didLand) {
+      this.landingSpeed = Math.max(0, -vel.y)
+      this.impactCooldown = Math.max(
+        this.impactCooldown,
+        this.landingSpeed > 7 ? 0.5 : this.landingSpeed > 3 ? 0.3 : 0.15,
+      )
+    }
+    if (ground) this.airTicks = 0
+    else this.airTicks++
+    if (this.lastVelocity.distanceTo(vel) > 2 && this.airTicks === 0) this.impactCooldown = 0.25
+    this.impactCooldown = Math.max(0, this.impactCooldown - dt)
+    this.lastVelocity.copy(vel)
+    this.steer = approach(this.steer, input.turn, 0.1)
+    this.throttle = approach(this.throttle, input.gas, 0.08)
+    this.braking = approach(this.braking, input.brake, 0.05)
+    this.reverseWait = input.brake && v < 0.5 ? this.reverseWait + dt : 0
+    const reverse = this.reverseWait >= 0.15
+    if (!input.boost) {
+      this.boostLatch = false
+      this.boosting = false
+    }
+    if (input.boost && !this.boostLatch && this.energy >= 25) {
+      this.boosting = true
+      this.boostLatch = true
+      this.boostTime = 0
+    }
+    if (this.boosting) {
+      this.boostTime += dt
+      if (ground) this.energy = Math.max(0, this.energy - 30 * mod.drain * dt)
+      if (this.energy <= 0 || this.boostTime >= 3 - 1e-9) this.boosting = false
+    }
+    this.boostBlend = approach(this.boostBlend, this.boosting ? 1 : 0, this.boosting ? 0.15 : 0.25)
+    const drifting =
+      ground && this.impactCooldown === 0 && input.drift && v >= 10 && Math.abs(this.steer) >= 0.15
+    this.drift = approach(this.drift, drifting ? 1 : 0, drifting ? 0.18 : 0.3)
+    if (
+      drifting &&
+      !this.boosting &&
+      Math.abs(this.slip) >= Math.PI / 15 &&
+      Math.abs(this.slip) <= Math.PI / 4
+    ) {
+      this.scoredDrift += dt
+      this.energy = Math.min(100, this.energy + 12 * mod.energy * dt)
+    }
+    if (this.load)
+      this.surfaceFactor = approach(
+        this.surfaceFactor,
+        wheels.reduce((s, w) => s + w.load * w.factor, 0) / this.load,
+        0.2,
+      )
+    const target =
+        (reverse ? 6 : t.target * mod.speed * this.surfaceFactor * this.modeSpeed) *
+        (1 + mod.boost * this.boostBlend),
+      q = Math.abs(v) / target
+    const drag = (s: number) => 0.3 + 0.0012 * s * s
+    const power = reverse ? -this.braking * 0.55 : input.brake || v < -0.5 ? 0 : this.throttle
+    let request =
+      power *
+      (t.accel * mod.accel * (1 + 0.35 * this.boostBlend) * (1 - smooth((q - 0.65) / 0.35)) +
+        drag(target) * smooth(q))
+    const brake = reverse ? 0 : v < -0.5 ? this.throttle : this.braking
+    request -=
+      Math.sign(v) *
+      Math.min(Math.abs(v) / dt, drag(v) + t.brake * brake + 3 * Math.max(0, Math.abs(v) - target))
+    this.angle =
+      (this.steer * t.steering * mod.steer * (35 - 21 * smooth(Math.abs(v) / t.target)) * Math.PI) /
+      180
+    const recovery = smooth(((Math.abs(this.slip) * 180) / Math.PI - 45) / 20)
+    // Blend countersteer into the actual front wheel angle as the rear breaks away.
+    // Recovery consumes the same contact patch budget as a driver steering input.
+    const countersteer = this.drift * smooth(((Math.abs(this.slip) * 180) / Math.PI - 27) / 23)
+    this.angle += (clamp(this.slip, -0.52, 0.52) - this.angle) * countersteer
+    const yawCap = 9.81 / Math.max(2, Math.abs(v))
+    const slipLimit = (this.drift * 20 * Math.PI) / 180
+    const slipError = Math.sign(this.slip) * Math.max(0, Math.abs(this.slip) - slipLimit)
+    const requestedYaw = clamp((v * Math.tan(this.angle)) / t.base, -yawCap, yawCap) + slipError * 2
+    const excessYaw = this.actualYaw - requestedYaw
+    let used = 0
+    for (const w of wheels) {
+      const f = forward
+          .clone()
+          .applyAxisAngle(up, w.i < 2 ? this.angle : 0)
+          .projectOnPlane(w.n)
+          .normalize(),
+        r = w.n.clone().cross(f)
+      const side = w.pv.dot(r),
+        u = w.pv.dot(f),
+        alpha = Math.atan2(side, Math.max(Math.abs(u), 1.5))
+      let lat =
+        -t.mass *
+        9.81 *
+        0.35 *
+        alpha *
+        t.stiffnessScale *
+        (1 - (w.i >= 2 ? 0.45 : 0) * this.drift * (1 - recovery))
+      // Unload front lateral demand when it would amplify excess yaw. The rear
+      // tires then supply a restoring moment without exceeding their grip circle.
+      if (w.i < 2 && excessYaw * lat > 0 && v > 4) lat *= 1 - smooth(Math.abs(excessYaw) / 0.7)
+      const driveBudget =
+        1 -
+        smooth(((Math.abs(this.slip) * 180) / Math.PI - 16) / 24) * (v > 3 && power > 0 ? 0.88 : 0)
+      const lon = (driveBudget * t.mass * request * w.load) / Math.max(1, this.load),
+        limit = w.mu * w.load * (1 - this.drift * (w.i >= 2 ? 0.42 * (1 - recovery) : 0.1)),
+        s = gripScale(lon / mod.ellipse, lat, limit)
+      used += Math.min(1, Math.hypot(lon, lat) / Math.max(1, limit))
+      const force = up
+        .clone()
+        .multiplyScalar(w.load)
+        .addScaledVector(f, lon * s)
+        .addScaledVector(r, lat * s)
+      b.applyImpulseAtPoint(force.multiplyScalar(dt), w.point, true)
+    }
+    if (ground) {
+      const cap = Math.min(
+        (((105 - 50 * smooth(Math.abs(v) / t.target)) * Math.PI) / 180) * t.steering,
+        9.81 / Math.max(2, Math.abs(v)),
+      )
+      const targetYaw = clamp((v * Math.tan(this.angle)) / t.base, -cap, cap)
+      const torque = clamp(
+        (1500 * (targetYaw - this.actualYaw) * mod.yaw) / 0.22,
+        -0.25 * t.mass * 9.81 * t.base,
+        0.25 * t.mass * 9.81 * t.base,
+      )
+      b.applyTorqueImpulse(up.multiplyScalar(torque * (1 - used / wheels.length) * dt), true)
+    } else if (!wheels.length && Math.abs(omega.y) < (25 * Math.PI) / 180) {
+      b.applyTorqueImpulse({ x: 0, y: this.steer * 90 * dt, z: 0 }, true)
+    }
+  }
+}
+export class Clock {
+  remainder = 0
+  dropped = 0
+  advance(seconds: number, step: () => void) {
+    this.dropped += Math.max(0, seconds - 0.1)
+    this.remainder += Math.min(0.1, Math.max(0, seconds))
+    while (this.remainder + 1e-10 >= dt) {
+      step()
+      this.remainder -= dt
+    }
+  }
+}

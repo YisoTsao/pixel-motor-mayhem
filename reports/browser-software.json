@@ -1,0 +1,41 @@
+{
+  "renderer": "headless Chrome SwiftShader",
+  "chrome": "158.0.8127.37",
+  "size": [
+    1280,
+    720
+  ],
+  "samples": 120,
+  "frameMedian": 16.70000000001164,
+  "frameP95": 66.59999999999127,
+  "physicsFrameP95": 31.899999998509884,
+  "last": {
+    "mode": "race",
+    "time": 6.583333333333315,
+    "cam": 2,
+    "lap": 1,
+    "nextGate": 1,
+    "guide": {
+      "gas": 1,
+      "brake": 0,
+      "turn": -0.26292473970801833,
+      "drift": false,
+      "boost": false
+    },
+    "dropped": 26.098700000000015,
+    "frameMs": 16.59999999999127,
+    "physicsMs": 0.29999999701976776,
+    "drawCalls": 77,
+    "triangles": 64352,
+    "position": {
+      "x": -75,
+      "y": 0.525184154510498,
+      "z": 75
+    },
+    "speed": 5.364162414831454e-11,
+    "energy": 50,
+    "contacts": 4
+  },
+  "errors": [],
+  "touchCamera": 1
+}

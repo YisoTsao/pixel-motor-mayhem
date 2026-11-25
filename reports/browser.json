@@ -1,0 +1,47 @@
+{
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+  "chrome": "158.0.8127.37",
+  "size": [
+    1280,
+    720
+  ],
+  "samples": 120,
+  "frameMedian": 16.69999999999709,
+  "frameP95": 66.59999999999127,
+  "physicsFrameP95": 28.299999997019768,
+  "physicsStepP95": 11.5,
+  "last": {
+    "mode": "race",
+    "time": 5.666666666666652,
+    "cam": 2,
+    "lap": 1,
+    "nextGate": 1,
+    "guide": {
+      "gas": 1,
+      "brake": 0,
+      "turn": -0.26292473970801833,
+      "drift": false,
+      "boost": false
+    },
+    "dropped": 31.498500000000035,
+    "frameMs": 16.69999999999709,
+    "stepMs": 15.900000005960464,
+    "physicsMs": 19.5,
+    "airTicks": 0,
+    "landingSpeed": 0,
+    "slip": 3.8724327843747315e-11,
+    "boost": false,
+    "drawCalls": 77,
+    "triangles": 67382,
+    "position": {
+      "x": -75,
+      "y": 0.525184154510498,
+      "z": 75
+    },
+    "speed": 5.364162414831454e-11,
+    "energy": 50,
+    "contacts": 4
+  },
+  "errors": [],
+  "touchCamera": 1
+}

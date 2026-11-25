@@ -1,0 +1,64 @@
+import { launchGameBrowser } from './browser.mjs'
+import assert from 'node:assert/strict'
+import { writeFileSync } from 'node:fs'
+const browser = await launchGameBrowser(),
+  report = {}
+try {
+  const context = await browser.newContext({
+    viewport: { width: 844, height: 390 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const p = await context.newPage()
+  p.setDefaultTimeout(90000)
+  await p.goto('http://127.0.0.1:5186/?menu&telemetry')
+  const btn = (name) => p.getByRole('button', { name, exact: true })
+  await btn('Settings').tap()
+  await p.getByLabel('Pixel resolution').selectOption('high')
+  await p.getByLabel('Touch auto throttle').uncheck()
+  await p.getByLabel('Club music').uncheck()
+  await p.screenshot({ path: 'screenshots/settings.png' })
+  await btn('Back').tap()
+  await p.reload()
+  await btn('Settings').tap()
+  assert.equal(await p.getByLabel('Pixel resolution').inputValue(), 'high')
+  assert.equal(await p.getByLabel('Touch auto throttle').isChecked(), false)
+  assert.equal(await p.getByLabel('Club music').isChecked(), false)
+  await p.getByLabel('Pixel resolution').selectOption('low')
+  await btn('Back').tap()
+  await btn('Garage').tap()
+  await btn('Workbench').tap()
+  await p.getByLabel('engine').selectOption('E02')
+  await p.getByLabel('rear').selectOption('R02')
+  await p.screenshot({ path: 'screenshots/workbench.png' })
+  await btn('Test drive').tap()
+  await p.waitForFunction(() => window.raceTelemetry.time > 1.2)
+  report.practiceKit = await p.evaluate(() => window.raceTelemetry.kit)
+  assert.equal(report.practiceKit.engine, 'E02')
+  assert.equal(report.practiceKit.rear, 'R02')
+  assert.equal(await p.evaluate(() => window.raceTelemetry.throttle), 0)
+  const client = await context.newCDPSession(p)
+  async function touch(label, field, threshold) {
+    const b = await btn(label).boundingBox()
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }],
+    })
+    await p.waitForFunction(([k, t]) => Math.abs(window.raceTelemetry[k]) > t, [field, threshold])
+    await client.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+    await p.waitForFunction((k) => Math.abs(window.raceTelemetry[k]) < 0.01, field)
+  }
+  await touch('Gas', 'throttle', 0.55)
+  await touch('◀', 'steer', 0.3)
+  await touch('Brake', 'braking', 0.3)
+  report.canceledInputs = ['gas', 'steering', 'brake']
+  report.preferencesSurvivedReload = true
+  await btn('Tune').tap()
+  await btn('Leave test drive').tap()
+  await btn('Quick race').tap()
+  report.raceKit = await p.evaluate(() => window.raceTelemetry.kit)
+  assert.deepEqual(report.raceKit, { engine: 'E01', tires: 'T01', suspension: 'S01', rear: 'R01' })
+  writeFileSync('reports/touch-workbench.json', JSON.stringify(report, null, 2))
+} finally {
+  await browser.close()
+}

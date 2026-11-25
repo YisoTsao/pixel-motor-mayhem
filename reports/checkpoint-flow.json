@@ -1,0 +1,27 @@
+{
+  "profile": {
+    "version": 1,
+    "completed": [
+      "debut"
+    ],
+    "claimed": [
+      "debut"
+    ],
+    "driftSeconds": 0,
+    "crownBest": 0,
+    "lapBest": 0,
+    "tokens": 45,
+    "wins": 0,
+    "races": 1,
+    "best": 0,
+    "unlocked": [
+      0
+    ],
+    "paint": 0,
+    "lastEvent": "f6e858e6-3810-4bd6-8ec6-82b47bbddba1"
+  },
+  "rewarded": false,
+  "result": "CHEQUERED FLAG\nCheckpoint Rush\n\nPlace 3 / 8 · 108 pts\n\nGarage tokens +45 · Balance 45\n\n54 checkpoint windows\n\nAxle · 221 pts\nLucky · 110 pts\nYou · 108 pts\nMabel · 29 pts\nPenny · 9 pts\nDot · 0 pts\nRed · 0 pts\nSparks · 0 pts\nRematchGarageHome",
+  "purchaseSurvivesReload": true,
+  "method": "production input handlers, accelerated RAF (~6 fixed ticks per frame)"
+}

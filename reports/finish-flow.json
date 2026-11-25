@@ -1,0 +1,17 @@
+{
+  "profile": {
+    "version": 1,
+    "tokens": 45,
+    "wins": 0,
+    "races": 1,
+    "best": 122.23333333332768,
+    "unlocked": [
+      0
+    ],
+    "paint": 0,
+    "lastEvent": "0dde0aa1-9e0a-4570-80c7-82003c326e99"
+  },
+  "result": "CHEQUERED FLAG\nMotorville Grand Prix\n\nPlace 3 / 8 · 122.23 s\n\nGarage tokens +45 · Balance 45\n\nLocal best 122.23 s\n\nRematchGarageHome",
+  "purchaseSurvivesReload": true,
+  "method": "production input handlers, accelerated RAF (~6 fixed ticks per frame)"
+}

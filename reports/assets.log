@@ -1,0 +1,22 @@
+
+> pixel-motor-mayhem@0.1.0 assets
+> node tools/assets.mjs
+
+23618 occupied cells, 858 merged quads
+/Users/tsaoyiso/Desktop/Gary-dev/game/pixel_motor_mayhem/tools/blender_asset.py:24: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes=True
+INFO Draco is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_draco_bridge.dylib
+INFO MeshOptimizer is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_meshopt_bridge.dylib
+07:38:27 | INFO: Starting glTF 2.0 export
+07:38:27 | INFO: Extracting primitive: Cherry Bomb exterior
+07:38:27 | INFO: Primitives created: 10
+07:38:27 | INFO: Extracting primitive: Fitted glass and window channels
+07:38:27 | INFO: Primitives created: 3
+07:38:27 | INFO: Finished glTF 2.0 export in 0.01730203628540039 s
+
+Info: Saved as "cherry-bomb-body.blend"
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:31:22)
+
+Blender quit
+23618 occupied cells; 7432 exposed unit faces; 7432 unique; GLB palette verified
+99306 baked vertices, 8 signs

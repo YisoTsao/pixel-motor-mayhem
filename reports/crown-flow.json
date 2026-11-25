@@ -1,0 +1,18 @@
+{
+  "profile": {
+    "version": 1,
+    "tokens": 65,
+    "wins": 1,
+    "races": 1,
+    "best": 0,
+    "unlocked": [
+      0
+    ],
+    "paint": 0,
+    "lastEvent": "42e589be-81e1-445a-aab0-91dfe8980a05"
+  },
+  "rewarded": true,
+  "result": "CHEQUERED FLAG\nCrown Chase\n\nPlace 1 / 8 · 137.3 s held\n\nGarage tokens +65 · Balance 65\n\nLocal best —\n\nRematchGarageHomeWatch ad · +10 garage tokens",
+  "purchaseSurvivesReload": true,
+  "method": "production input handlers, accelerated RAF (~6 fixed ticks per frame)"
+}

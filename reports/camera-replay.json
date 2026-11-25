@@ -1,0 +1,100 @@
+{
+  "switches": 20,
+  "distance": 0,
+  "ends": [
+    {
+      "mode": "race",
+      "time": 5.033333333333321,
+      "cam": 0,
+      "lap": 1,
+      "nextGate": 2,
+      "guide": {
+        "gas": 0,
+        "brake": 0.65,
+        "turn": -0.49854155917324555,
+        "drift": false,
+        "boost": false
+      },
+      "dropped": 0,
+      "frameMs": 50,
+      "steer": -2.4668536005249316e-13,
+      "throttle": 0.9999999999999998,
+      "braking": 0,
+      "kit": {
+        "engine": "E01",
+        "tires": "T01",
+        "suspension": "S01",
+        "rear": "R01"
+      },
+      "stepMs": 5.600000001490116,
+      "physicsMs": 28.799999997019768,
+      "airTicks": 0,
+      "landingSpeed": 0,
+      "slip": -0.028247321933664724,
+      "boost": false,
+      "drawCalls": 24,
+      "triangles": 37868,
+      "position": {
+        "x": -124.87012481689453,
+        "y": 0.5242868661880493,
+        "z": 14.421311378479004
+      },
+      "speed": 18.081908680966528,
+      "energy": 26,
+      "contacts": 4,
+      "origin": {
+        "x": -70.5831527709961,
+        "y": 0.6000000238418579,
+        "z": 74.95281219482422
+      },
+      "peak": 29.901843141296617
+    },
+    {
+      "mode": "race",
+      "time": 5.033333333333321,
+      "cam": 2,
+      "lap": 1,
+      "nextGate": 2,
+      "guide": {
+        "gas": 0,
+        "brake": 0.65,
+        "turn": -0.49854155917324555,
+        "drift": false,
+        "boost": false
+      },
+      "dropped": 0,
+      "frameMs": 50,
+      "steer": -2.4668536005249316e-13,
+      "throttle": 0.9999999999999998,
+      "braking": 0,
+      "kit": {
+        "engine": "E01",
+        "tires": "T01",
+        "suspension": "S01",
+        "rear": "R01"
+      },
+      "stepMs": 0.30000000447034836,
+      "physicsMs": 11.800000004470348,
+      "airTicks": 0,
+      "landingSpeed": 0,
+      "slip": -0.028247321933664724,
+      "boost": false,
+      "drawCalls": 30,
+      "triangles": 37656,
+      "position": {
+        "x": -124.87012481689453,
+        "y": 0.5242868661880493,
+        "z": 14.421311378479004
+      },
+      "speed": 18.081908680966528,
+      "energy": 26,
+      "contacts": 4,
+      "origin": {
+        "x": -70.5831527709961,
+        "y": 0.6000000238418579,
+        "z": 74.95281219482422
+      },
+      "peak": 29.901843141296617
+    }
+  ]
+}
