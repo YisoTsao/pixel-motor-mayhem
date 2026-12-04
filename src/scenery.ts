@@ -91,6 +91,51 @@ function sign(
   p.add(m)
   return m
 }
+export function pointAlong(points: readonly T.Vector3[], metres: number) {
+  for (let i = 0; i < points.length - 1; i++) {
+    const len = points[i].distanceTo(points[i + 1])
+    if (metres <= len) return points[i].clone().lerp(points[i + 1], Math.max(0, metres) / len)
+    metres -= len
+  }
+  return points[points.length - 1].clone()
+}
+export function pathLength(points: readonly T.Vector3[]) {
+  let total = 0
+  for (let i = 0; i < points.length - 1; i++) total += points[i].distanceTo(points[i + 1])
+  return total
+}
+/** A flat strip of `width` along a polyline, `lift` above `height(z)`. */
+export function ribbon(
+  art: T.Object3D,
+  points: readonly T.Vector3[],
+  width: number,
+  color: string,
+  lift: number,
+  height: (z: number) => number = () => 0,
+) {
+  const vertices: number[] = [],
+    total = pathLength(points)
+  let last: T.Vector3[] | undefined
+  for (let m = 0; m <= total + 0.75; m += 1.5) {
+    const at = Math.min(m, total),
+      p = pointAlong(points, at),
+      q = pointAlong(points, Math.min(total, at + 1)),
+      o = pointAlong(points, Math.max(0, at - 1))
+    const a = Math.atan2(q.x - o.x, q.z - o.z)
+    const edge = [-1, 1].map((s) => {
+      const x = p.x + (Math.cos(a) * s * width) / 2,
+        z = p.z - (Math.sin(a) * s * width) / 2
+      return new T.Vector3(x, height(z) + lift, z)
+    })
+    if (last) for (const v of [last[0], edge[0], last[1], last[1], edge[0], edge[1]]) vertices.push(v.x, v.y, v.z)
+    last = edge
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  geometry.computeVertexNormals()
+  const m = mesh(art, geometry, color, 0, 0, 0)
+  return m
+}
 export function batch(group: T.Group) {
   group.updateMatrixWorld(true)
   const inv = group.matrixWorld.clone().invert(),

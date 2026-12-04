@@ -70,12 +70,22 @@
 - 以 `npm run build` 產出 Vite 靜態包並上傳至既有 Vercel 專案。正式部署 `dpl_9PyhPDz3AX4iyTXGXisZsuNndy21` 已達 READY。[正式遊戲](https://pixel-motor-mayhem.vercel.app/) · [Vercel 部署紀錄](https://vercel.com/yisotsaos-projects/pixel-motor-mayhem/9PyhPDz3AX4iyTXGXisZsuNndy21)
 - Chrome 以兩個新分頁驗證 Motorville 與 Cactus County。兩個入口均回傳 HTTP 200，完成倒數並以鍵盤加速至 4 m/s 以上，無 page error。本次為線上開賽驗證，沿用前次回歸的截圖與效能報告。真人與手機實機驗收 pending。
 
+## 2026-12-04 Phase 4（第二批）：開合橋、平交道、捷徑、落水重置與碰撞稽核
+
+- 共用機關（src/crossing.ts）：主線上一段可封閉路段，週期為開放 → 3 秒預告（燈號閃爍、HUD 提示、欄杆放下）→ 欄杆下方沒有車才變成實體 → 路段淨空後才動作 → 欄杆升起。旁路永遠開放，主線永遠可達；檢查點不會落在旁路的分岔與合流之間。依 60 Hz 物理步推進，Bot 與測試看到同一個時序。
+- M03：賽道放大到 850 m（規格長度，單圈約 53 s），最小彎半徑約 25 m。港口水道上加開合橋（24 s 開放、3 s 預告、橋面升起 2 s、停 4 s、放下 2 s），旁邊是沙灘捷徑，經沙洲涉水越過水道口；海面、水道與內港為落水重置區（車身中心進水即回到上個檢查點）。小地圖改為依賽道範圍自動縮放。
+- M02：峽谷髮夾彎頂端加舊貨運鐵路平交道（22 s 開放、3 s 預告、火車 8 s 通過），旁路為砂地峽谷捷徑，兩側低矮砂岩牆有碰撞。另加鐵軌、車擋、廢棄車站與三節貨運列車。M02 單圈已約 57 s（規格上限 60 s），因此依 TRACK_DESIGN「長度以實測圈時調整」不再拉長到 1,100 m。
+- Bot：在分岔前估計到達時間，若到達時路段會關閉就改走旁路；越野胎或特定種子也會主動走捷徑。被欄杆擋在主線上時煞停等候，必要時走正常的卡住重置。
+- 碰撞稽核：新增 tests/collision.test.ts，以車體大小的探測方塊掃過主線（±5.5 m）、維修三車道、M01 泥地捷徑與 M02/M03 旁路，確認沒有任何固定碰撞體擋路；並確認欄杆只擋住封閉路段、旁路在封閉時仍暢通。`npm test` 跑 M01，`npm run test:tracks` 跑 M02、M03，三張圖全數通過。
+- 驗證（雲端 Linux、Chromium 軟體渲染）：`npm test` 43 通過 2 跳過、lint、build、build:platform。20 種子（V01 與混合車陣各 160 台次）全完賽：M03 V01 161.4 s、混合 V01 160.1／V02 161.4／V03 160.0 s，每台都至少走過一次沙灘捷徑，0 次重置；M02 V01 168.9 s、混合 166.0／168.8／166.5 s，旁路共 254 次，1 次重置；M01 20 種子結果與改動前相同。靜態包 controls-check、`npm run test:e2e`、finish-race（M01 120.97 s、`--mountain` 175.50 s、`--seabreeze` 160.70 s）通過。畫面 screenshots/seabreeze-{chase,iso,cockpit,bridge,start,lighthouse,results}.png、cactus-{mountain,isometric,arch,train,results}.png。
+- 尚未做：M03 貨箱交付點（CG 模式用）、M02 峽谷跳台，CG／TT／ST 等模式本身還沒有。美術簽核、真人試駕、手機實機 pending。
+
 ## 2026-12-04 Phase 4（第一批）：賽道資料化與 M03 Seabreeze Boardwalk
 
 - 賽道切換：src/track.ts 以 `TrackId`（motorville／cactus／seabreeze）與 `tracks` 表記錄代號、名稱、賽事名，`?track=` 選圖；`motorville`、`mountain`、`seabreeze`、`touring` 旗標取代原本只有 `mountain` 的二分判斷。M01 專屬的分岔捷徑與烘焙場地只在 M01 啟用，Bot 彎道限速套用到所有非 M01 賽道。
 - M03 Seabreeze Boardwalk 海風木棧港（src/seabreeze.ts）：749 m 平面閉環（規格 850 m，先以 11 個節點做出可完賽版本），最小彎半徑約 18.7 m。北側沿海岸，外側有木棧道、欄杆與救生圈（有碰撞），海面、白浪線、沙灘；地標為紅白條紋燈塔與礁石，另有碼頭、三艘小船、沙灘椅與陽傘、冰淇淋車、魚市場、26 棟藍白木屋與南側倉庫、貨櫃堆、路燈、遠方岬角，全部為原創程式幾何。維修道在內側。Events → Seabreeze Boardwalk · GP 或 `/?track=seabreeze` 開賽，最佳成績另存 `seabreezeBest`，Club log 與結算顯示。
 - 驗證（雲端 Linux、Chromium 軟體渲染）：`PMM_FULL_QA=1 node --import ./tools/seabreeze-test-location.mjs --import tsx --test --test-name-pattern 'seeded pit choices' tests/pack.test.ts` V01 與混合車陣各 20 種子、各 160 台次完賽，V01 平均 138.8 s、V02 140.8 s、V03 139.2 s（reports/seabreeze-pack-20.json、seabreeze-mixed-pack.json）。`npm test` 41 通過 1 跳過、Cactus pack、lint、build、build:platform 通過。靜態包 controls-check、`npm run test:e2e`、finish-race（M01）、`--mountain`、新增 `--seabreeze`（經 Events 選圖、三圈 138.73 s、第 4 名、最佳成績存檔，reports/seabreeze-flow.json）通過。三視角 screenshots/seabreeze-{chase,iso,cockpit}.png，另有 seabreeze-start／lighthouse／results.png。
-- 尚未做（M03 規格項目）：沙灘捷徑、開合橋機關、落水重置區、貨箱交付點，長度未達 850 m；M01、M02 的捷徑／機關／碰撞稽核補完仍待下一批。美術簽核、真人試駕、手機實機 pending。
+- 尚未做（M03 規格項目）：沙灘捷徑、開合橋機關、落水重置區、貨箱交付點，長度未達 850 m；M01、M02 的捷徑／機關／碰撞稽核補完仍待下一批。（第二批已補上前述除貨箱交付點以外的項目。）美術簽核、真人試駕、手機實機 pending。
 
 ## 2026-12-04 Phase 3（第二批）：路面材質、陰影、自動畫質、選單風格
 

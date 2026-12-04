@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs'
 import R from '@dimforge/rapier3d-compat'
 import { Car, createWorld, dt, idle, type ChassisId } from '../src/physics'
 import { gridVehicle } from '../src/vehicles'
-import { mountain, seabreeze, motorville, trackId, roadHeight, route, trackSurface, nearby } from '../src/track'
+import { mountain, seabreeze, motorville, trackId, roadHeight, route, trackSurface, nearby, inWater, bounds } from '../src/track'
 import { Scene } from 'three'
 import { mountainScenery } from '../src/mountain'
 import { seabreezeScenery } from '../src/seabreeze'
@@ -13,9 +13,12 @@ import { Entry } from '../src/race'
 await R.init()
 function runPack(seed: number, grid: (i: number) => ChassisId = () => 'V01') {
   const world = createWorld()
-  if (mountain) mountainScenery(new Scene(), world)
-  else if (seabreeze) seabreezeScenery(new Scene(), world)
-  else setupFixtures(new Scene(), world)
+  const crossing = seabreeze
+    ? seabreezeScenery(new Scene(), world)
+    : mountain
+      ? mountainScenery(new Scene(), world)
+      : undefined
+  if (!crossing) setupFixtures(new Scene(), world)
   const pack = Array.from({ length: 8 }, (_, i) => {
     const t = 1 - (4 + Math.floor(i / 2) * 5.5) / route.getLength(),
       p = route.getPointAt(t),
@@ -40,13 +43,19 @@ function runPack(seed: number, grid: (i: number) => ChassisId = () => 'V01') {
   for (let i = 0; i < 60 * 260; i++) {
     for (const e of pack) e.car.step(i < 180 || e.finish ? idle() : e.drive())
     world.step()
+    if (i >= 180) crossing?.update(dt, pack.map((e) => e.car.body.translation()))
     for (const e of pack) {
       e.update((i + 1) * dt)
-      if (i > 180 && e.needsRecovery(true, false)) e.reset(pack)
+      const p = e.car.body.translation()
+      const outside =
+        p.y < -3 || Math.abs(p.x) > bounds.x || Math.abs(p.z) > bounds.z || inWater(p.x, p.z, crossing?.deckDown ?? true)
+      if (i > 180 && e.needsRecovery(true, outside)) e.reset(pack)
     }
     if (pack.every((e) => e.finish)) break
   }
   const results = pack.map((e) => ({
+    bypassCount: e.bypassCount,
+    resets: e.resets,
     name: e.name,
     lap: e.lap,
     finish: e.finish,

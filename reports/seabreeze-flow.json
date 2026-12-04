@@ -3,7 +3,7 @@
     "version": 1,
     "completed": [
       "debut",
-      "comeback",
+      "shortcut",
       "clean"
     ],
     "claimed": [
@@ -13,7 +13,7 @@
     "crownBest": 0,
     "lapBest": 0,
     "mountainBest": 0,
-    "seabreezeBest": 138.73333333333588,
+    "seabreezeBest": 160.70000000002003,
     "tokens": 35,
     "wins": 0,
     "races": 1,
@@ -22,7 +22,7 @@
       0
     ],
     "paint": 0,
-    "lastEvent": "7c271a1a-f0e0-46d3-ad15-b650c6537a3a",
+    "lastEvent": "0d7a7f11-c16a-45d8-9fc0-afbb3733c14f",
     "vehicle": "V01",
     "cars": [
       "V01"
@@ -32,7 +32,7 @@
     "kits": {}
   },
   "rewarded": false,
-  "result": "CHEQUERED FLAG\nSeabreeze Boardwalk GP\n\nPlace 4 / 8 · 138.73 s\n\nGarage tokens +35 · Balance 35\n\nSeabreeze Boardwalk best 138.73 s\n\nAxle · 133.13 s\nLucky · 135.02 s\nMabel · 135.62 s\nYou · 138.73 s\nRed · 139.15 s\nDot · 139.32 s\nPenny · 139.53 s\nSparks · 139.83 s\nRematchGarageHome",
+  "result": "CHEQUERED FLAG\nSeabreeze Boardwalk GP\n\nPlace 7 / 8 · 160.70 s\n\nGarage tokens +35 · Balance 35\n\nSeabreeze Boardwalk best 160.70 s\n\nAxle · 153.57 s\nLucky · 155.78 s\nMabel · 156.82 s\nDot · 159.32 s\nRed · 159.50 s\nPenny · 160.33 s\nYou · 160.70 s\nSparks · 160.72 s\nRematchGarageHome",
   "purchaseSurvivesReload": true,
   "method": "production input handlers, accelerated RAF (~6 fixed ticks per frame)"
 }

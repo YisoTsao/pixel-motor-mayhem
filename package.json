@@ -16,7 +16,8 @@
     "build:platform": "npm run typecheck && vite build --mode crazygames --outDir dist-crazygames",
     "lint": "eslint src tests tools vite.config.ts",
     "test:finish": "node tools/finish-race.mjs",
-    "test:platform": "node tools/platform-check.mjs"
+    "test:platform": "node tools/platform-check.mjs",
+    "test:tracks": "node --import ./tools/cactus-test-location.mjs --import tsx --test tests/collision.test.ts && node --import ./tools/seabreeze-test-location.mjs --import tsx --test tests/collision.test.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

@@ -16,7 +16,12 @@ import {
   branchProjection,
   branchPoint,
   branchGates,
+  crossing,
+  route,
+  polyProjection,
+  polyPoint,
 } from './track'
+import { activeCrossing } from './crossing'
 import { drawParts, type Part } from './parts'
 import { Vector3, Quaternion } from 'three'
 export const gateIndices = nearestGateIndices()
@@ -40,6 +45,9 @@ export class Entry {
   branchProgress = 0
   branchCount = 0
   savedBranch = -1
+  /** On a crossing bypass (M03 beach). */
+  onBypass = false
+  bypassCount = 0
   constructor(
     public car: Car,
     public name: string,
@@ -158,12 +166,47 @@ export class Entry {
       target.x + Math.cos(a) * offset - p.x,
       target.z - Math.sin(a) * offset - p.z,
     )
+    if (crossing) {
+      const detour = this.crossingRoute(p, i)
+      if (detour) return detour
+    }
     if (!motorville) {
       const bend = heading((ahead + 4) % line.length) - heading(i)
       const severity = Math.abs(Math.atan2(Math.sin(bend), Math.cos(bend)))
       return this.steerToward(yaw, Math.max(11, 19 - severity * 6))
     }
     return this.steerToward(yaw)
+  }
+  /** Bypass choice and barrier stops around a timed crossing. */
+  private crossingRoute(p: { x: number; z: number }, i: number) {
+    const layout = crossing!,
+      c = activeCrossing,
+      car = this.car
+    if (!this.onBypass && i >= layout.fork - 14 && i <= layout.fork) {
+      const metres = ((layout.span[0] - i) * route.getLength()) / line.length,
+        eta = metres / Math.max(6, car.speed)
+      const prefer =
+        this.lane < -1.8 && (car.kit.tires === 'T03' || (this.seed % 3 === 1 && this.lap === 2))
+      if (i >= layout.fork - 1 && (prefer || c?.blockedWithin(eta + 1.5))) {
+        this.onBypass = true
+        this.bypassCount++
+      }
+    }
+    if (this.onBypass) {
+      const q = polyProjection(layout.bypass, p.x, p.z)
+      if (q.along >= q.total - 3 || i > layout.merge + 4 || i < layout.fork - 16) this.onBypass = false
+      else {
+        const aim = polyPoint(layout.bypass, q.along + 6 + Math.max(0, car.speed) * 0.45)
+        return this.steerToward(Math.atan2(aim.x - p.x, aim.z - p.z), 13)
+      }
+    }
+    // Caught on the road by the barriers: stop short and wait (or recover).
+    if (c?.blocked && i >= layout.fork - 1 && i < layout.span[0]) {
+      const input = idle()
+      input.brake = car.speed > 0.3 ? 1 : 0
+      return input
+    }
+    return undefined
   }
   steerToward(yaw: number, speedLimit = 18) {
     const car = this.car
@@ -231,6 +274,7 @@ export class Entry {
         this.stuck = this.overturned = this.lastDistance = this.branchDistance = 0
         this.index = nearby(spot.x, spot.z).index
         this.onBranch = !!marker
+        this.onBypass = false
         return true
       }
     }

@@ -18,8 +18,21 @@ export function drawMinimap(map: HTMLCanvasElement, line: Point[], state: Minima
   if (!ctx) return
   ctx.clearRect(0, 0, 155, 120)
   ctx.save()
+  // Fit the course to the 155×120 map; M01 keeps its original 0.57 scale.
+  let minX = Infinity,
+    maxX = -Infinity,
+    minZ = Infinity,
+    maxZ = -Infinity
+  for (const p of line) {
+    minX = Math.min(minX, p.x)
+    maxX = Math.max(maxX, p.x)
+    minZ = Math.min(minZ, p.z)
+    maxZ = Math.max(maxZ, p.z)
+  }
+  const scale = Math.min(0.57, 143 / (maxX - minX + 12), 108 / (maxZ - minZ + 12))
   ctx.translate(77, 60)
-  ctx.scale(0.57, 0.57)
+  ctx.scale(scale, scale)
+  ctx.translate(-(minX + maxX) / 2 * (scale < 0.57 ? 1 : 0), -(minZ + maxZ) / 2 * (scale < 0.57 ? 1 : 0))
   ctx.lineWidth = 6
   ctx.strokeStyle = '#ecdec4'
   ctx.beginPath()

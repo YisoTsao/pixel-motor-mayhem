@@ -4,6 +4,7 @@
     "completed": [
       "debut",
       "comeback",
+      "shortcut",
       "clean"
     ],
     "claimed": [
@@ -12,7 +13,8 @@
     "driftSeconds": 0,
     "crownBest": 0,
     "lapBest": 0,
-    "mountainBest": 182.76666666670425,
+    "mountainBest": 175.5000000000318,
+    "seabreezeBest": 0,
     "tokens": 35,
     "wins": 0,
     "races": 1,
@@ -21,10 +23,17 @@
       0
     ],
     "paint": 0,
-    "lastEvent": "2d0daf92-5fee-454b-94e0-87bd932a6bf3"
+    "lastEvent": "d4d271d1-3bc1-423e-a615-2781c825384c",
+    "vehicle": "V01",
+    "cars": [
+      "V01"
+    ],
+    "paintBy": {},
+    "parts": [],
+    "kits": {}
   },
   "rewarded": false,
-  "result": "CHEQUERED FLAG\nCactus County Mountain GP\n\nPlace 6 / 8 · 182.77 s\n\nGarage tokens +35 · Balance 35\n\nMountain GP best 182.77 s\n\nMabel · 172.95 s\nLucky · 174.68 s\nAxle · 175.05 s\nRed · 181.43 s\nSparks · 182.18 s\nYou · 182.77 s\nDot · 183.13 s\nPenny · DNF\nRematchGarageHome",
+  "result": "CHEQUERED FLAG\nCactus County Mountain GP\n\nPlace 8 / 8 · 175.50 s\n\nGarage tokens +35 · Balance 35\n\nCactus County best 175.50 s\n\nMabel · 157.38 s\nAxle · 157.60 s\nLucky · 163.77 s\nPenny · 164.57 s\nRed · 166.98 s\nDot · 170.15 s\nSparks · 170.45 s\nYou · 175.50 s\nRematchGarageHome",
   "purchaseSurvivesReload": true,
   "method": "production input handlers, accelerated RAF (~6 fixed ticks per frame)"
 }
