@@ -1,0 +1,54 @@
+[
+  {
+    "turbo": false,
+    "direction": -1,
+    "entryKmh": 99.4,
+    "cornerKmh": 74.2,
+    "turnInSec": 0.03333333333333333,
+    "releaseSec": 0.06666666666666667,
+    "countersteerSec": 0.03333333333333333,
+    "peakYawDegPerSec": 41.6,
+    "radiusM": 34.1,
+    "peakSlipDeg": 14.1,
+    "minContact": 4
+  },
+  {
+    "turbo": false,
+    "direction": 1,
+    "entryKmh": 99.4,
+    "cornerKmh": 74.2,
+    "turnInSec": 0.03333333333333333,
+    "releaseSec": 0.06666666666666667,
+    "countersteerSec": 0.03333333333333333,
+    "peakYawDegPerSec": 41.6,
+    "radiusM": 34.1,
+    "peakSlipDeg": 14.1,
+    "minContact": 4
+  },
+  {
+    "turbo": true,
+    "direction": -1,
+    "entryKmh": 112.9,
+    "cornerKmh": 76.9,
+    "turnInSec": 0.03333333333333333,
+    "releaseSec": 0.06666666666666667,
+    "countersteerSec": 0.03333333333333333,
+    "peakYawDegPerSec": 38.4,
+    "radiusM": 44.3,
+    "peakSlipDeg": 14.1,
+    "minContact": 4
+  },
+  {
+    "turbo": true,
+    "direction": 1,
+    "entryKmh": 112.9,
+    "cornerKmh": 76.9,
+    "turnInSec": 0.03333333333333333,
+    "releaseSec": 0.06666666666666667,
+    "countersteerSec": 0.03333333333333333,
+    "peakYawDegPerSec": 38.4,
+    "radiusM": 44.3,
+    "peakSlipDeg": 14.1,
+    "minContact": 4
+  }
+]

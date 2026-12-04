@@ -2,7 +2,7 @@
   {
     "name": "0",
     "lap": 4,
-    "finish": 175.16666666666666,
+    "finish": 170.13333333333333,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -12,72 +12,12 @@
       "rear": "R01"
     },
     "pitLap": 0,
-    "index": 31
+    "index": 27
   },
   {
     "name": "1",
     "lap": 4,
-    "finish": 181.43333333333334,
-    "next": 1,
-    "branchCount": 0,
-    "kit": {
-      "engine": "E01",
-      "tires": "T01",
-      "suspension": "S02",
-      "rear": "R01"
-    },
-    "pitLap": 2,
-    "index": 16
-  },
-  {
-    "name": "2",
-    "lap": 4,
-    "finish": 176.7,
-    "next": 1,
-    "branchCount": 0,
-    "kit": {
-      "engine": "E01",
-      "tires": "T01",
-      "suspension": "S01",
-      "rear": "R01"
-    },
-    "pitLap": 0,
-    "index": 29
-  },
-  {
-    "name": "3",
-    "lap": 4,
-    "finish": 184.51666666666665,
-    "next": 1,
-    "branchCount": 0,
-    "kit": {
-      "engine": "E01",
-      "tires": "T01",
-      "suspension": "S01",
-      "rear": "R01"
-    },
-    "pitLap": 0,
-    "index": 0
-  },
-  {
-    "name": "4",
-    "lap": 4,
-    "finish": 179.15,
-    "next": 1,
-    "branchCount": 0,
-    "kit": {
-      "engine": "E01",
-      "tires": "T01",
-      "suspension": "S01",
-      "rear": "R01"
-    },
-    "pitLap": 0,
-    "index": 24
-  },
-  {
-    "name": "5",
-    "lap": 4,
-    "finish": 182.86666666666667,
+    "finish": 175.48333333333332,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -87,12 +27,72 @@
       "rear": "R01"
     },
     "pitLap": 2,
-    "index": 9
+    "index": 11
+  },
+  {
+    "name": "2",
+    "lap": 4,
+    "finish": 170.51666666666665,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T01",
+      "suspension": "S01",
+      "rear": "R01"
+    },
+    "pitLap": 0,
+    "index": 26
+  },
+  {
+    "name": "3",
+    "lap": 4,
+    "finish": 176.38333333333333,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E03",
+      "tires": "T01",
+      "suspension": "S02",
+      "rear": "R01"
+    },
+    "pitLap": 2,
+    "index": 6
+  },
+  {
+    "name": "4",
+    "lap": 4,
+    "finish": 170.95,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T01",
+      "suspension": "S01",
+      "rear": "R01"
+    },
+    "pitLap": 0,
+    "index": 26
+  },
+  {
+    "name": "5",
+    "lap": 4,
+    "finish": 176.95,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T02",
+      "suspension": "S03",
+      "rear": "R01"
+    },
+    "pitLap": 2,
+    "index": 3
   },
   {
     "name": "6",
     "lap": 4,
-    "finish": 178.88333333333333,
+    "finish": 171.36666666666667,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -107,16 +107,16 @@
   {
     "name": "7",
     "lap": 4,
-    "finish": 184.16666666666666,
+    "finish": 177.38333333333333,
     "next": 1,
     "branchCount": 0,
     "kit": {
       "engine": "E01",
-      "tires": "T03",
+      "tires": "T02",
       "suspension": "S03",
       "rear": "R01"
     },
     "pitLap": 2,
-    "index": 2
+    "index": 0
   }
 ]

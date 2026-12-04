@@ -2,7 +2,7 @@
   {
     "name": "0",
     "lap": 4,
-    "finish": 119.93333333333334,
+    "finish": 119.23333333333333,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -17,7 +17,7 @@
   {
     "name": "1",
     "lap": 4,
-    "finish": 123.96666666666667,
+    "finish": 122.8,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -27,12 +27,12 @@
       "rear": "R01"
     },
     "pitLap": 2,
-    "index": 14
+    "index": 11
   },
   {
     "name": "2",
     "lap": 4,
-    "finish": 120.16666666666667,
+    "finish": 119.45,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -47,7 +47,7 @@
   {
     "name": "3",
     "lap": 4,
-    "finish": 125.33333333333333,
+    "finish": 123.7,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -62,7 +62,7 @@
   {
     "name": "4",
     "lap": 4,
-    "finish": 120.39999999999999,
+    "finish": 119.68333333333334,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -77,7 +77,7 @@
   {
     "name": "5",
     "lap": 4,
-    "finish": 125.68333333333334,
+    "finish": 124.01666666666667,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -92,7 +92,7 @@
   {
     "name": "6",
     "lap": 4,
-    "finish": 120.61666666666666,
+    "finish": 119.91666666666667,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -102,12 +102,12 @@
       "rear": "R01"
     },
     "pitLap": 0,
-    "index": 17
+    "index": 16
   },
   {
     "name": "7",
     "lap": 4,
-    "finish": 125.96666666666667,
+    "finish": 124.31666666666666,
     "next": 1,
     "branchCount": 0,
     "kit": {
