@@ -70,6 +70,15 @@
 - 以 `npm run build` 產出 Vite 靜態包並上傳至既有 Vercel 專案。正式部署 `dpl_9PyhPDz3AX4iyTXGXisZsuNndy21` 已達 READY。[正式遊戲](https://pixel-motor-mayhem.vercel.app/) · [Vercel 部署紀錄](https://vercel.com/yisotsaos-projects/pixel-motor-mayhem/9PyhPDz3AX4iyTXGXisZsuNndy21)
 - Chrome 以兩個新分頁驗證 Motorville 與 Cactus County。兩個入口均回傳 HTTP 200，完成倒數並以鍵盤加速至 4 m/s 以上，無 page error。本次為線上開賽驗證，沿用前次回歸的截圖與效能報告。真人與手機實機驗收 pending。
 
+## 2026-12-04 視野、鏡頭與賽中 HUD
+
+- 第一人稱：使用者回報引擎蓋與儀表板佔掉下半畫面、看不到前方。三台車的視點提高（V01 1.31→1.62 m、V02 1.5→1.72 m、V03 0.98→1.2 m），視線下壓 4–8°，地平線由畫面約 50% 高度提到約 42%；V01 儀表板加深，補上引擎蓋後緣的縫。
+- 追車鏡頭：由 7.7 m 後、3.55 m 高改為 6.9 m 後、2.75 m 高，瞄準點由車前 5 m 拉到 9 m；FOV 由 55° 隨速度增加，全速約 64°、超速最多約 68°（Motion effects 關閉時只加 3–4°），氮氣再加 6°。甩尾時鏡頭往行進方向偏，能看到車身側面；過彎時瞄準點提前轉向彎內；撞擊時短暫震動（只影響畫面）。螢幕比 16:10 以下自動加寬垂直 FOV（上限 100°），直式螢幕鏡頭再拉高、下壓，避免一半畫面是天空。
+- HUD：左上名次（大字）與小地圖，上方中央圈數、速度、氮氣條，右上視角與暫停改成像素圖示按鈕（src/icons.ts，9×9 點陣 SVG，不用 emoji）。所有位置走 safe-area inset，#ui 使用 100dvh。鍵盤提示 8 秒後淡出。試駕不再預設開啟除錯資訊框，F3 仍可切換。
+- 手機觸控：改成常見虛擬手把，左下兩個方向鍵，右下圓形油門（最大）、煞車、甩尾、氮氣，尺寸依 min(17vh, 19vw) 縮放，不再擋住賽道。手機預設仍是手動油門（Yiso 先前要求油門與煞車按鍵），自動油門維持在設定中。多點觸控沿用 pointer capture；旋轉裝置或頁面失焦時放開所有按鍵。
+- 驗證（雲端 Linux、Chromium 軟體渲染）：`npm test` 48 通過、lint、build、build:platform；controls-check（觸控油門、方向、煞車、滑動換向、三指同按、觸控取消）、`npm run test:e2e`、finish-race 玩家完賽 M01 118.35 s、`--mountain` 175.28 s、`--seabreeze` 161.20 s。畫面 screenshots/{chase,cockpit,mobile,hud-landscape,hud-landscape-cockpit,hud-portrait}.png。
+- 尚未做（下一批）：遠景多層視差、路肩／輪胎牆／護欄美化、完美起跑、甩尾集氣與尾流的畫面提示、音效改善；iOS Safari／Android 實機與 60 FPS 實測需真機。
+
 ## 2026-12-04 完賽畫面、獎勵明細與繁體中文
 
 - 原因：過去要等全部車完賽，或第一位完賽後 30 秒，才進結算，玩家衝線後畫面沒有任何回饋。現在玩家一過線就出現「FINISHED／完賽！」橫幅（名次、時間、查看結算按鈕、倒數），6 秒後自動進結算，也可立即按鈕進入；其他車仍照常跑完。

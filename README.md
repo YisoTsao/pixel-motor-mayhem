@@ -20,7 +20,7 @@ npm run dev -- --port 5184
 - 街機轉向：左右鍵在下一個物理步就轉動前輪，放開立即回正。持續給油並打滿方向約一秒會小幅收油。左右鍵交疊時後按的方向優先，放開後回到仍按住的方向。
 - W／↑ 加速，S／↓ 煞車；停穩後持續按住可倒車。A、D 或方向鍵轉向。
 - Space 甩尾，Shift 氮氣。C 循環追車、正交俯視和車內視角。R 回到最近合法檢查點，Esc 暫停。失焦會暫停。
-- 手機：左手在左下方向條按住或滑動切換左右，右手為大型油門與煞車踏板，上方為甩尾與 Turbo。預設手動油門，可在 Settings 開啟自動油門。開發時可用 `?touch=1` 強制顯示觸控鍵。透過 Pause → Home → Discard 離開賽事。
+- 手機：左下兩個方向鍵（按住或滑動切換左右），右下圓形油門、煞車，上方為甩尾與氮氣。預設手動油門，可在 Settings 開啟自動油門。開發時可用 `?touch=1` 強制顯示觸控鍵。透過 Pause → Home → Discard 離開賽事。
 - 畫面：Settings 的 Driving effects 控制胎痕、煙塵、尾焰與火花，Ink outlines 控制描邊與調色後製。Pixel resolution 選 Device default 時會依幀時間自動降級（high／standard 有即時陰影）。`node tools/fx-cost.mjs` 可在靜態包上比較效果開關的幀時間。
 - 語言：Settings 的 Language 可選自動、English 或繁體中文。自動時瀏覽器語言為中文，或 CrazyGames 回報的國家為台灣、香港、澳門，就顯示繁體中文。
 - GP 依序通過九個 gate。前兩圈在最後一段可進入彩色維修道，穿過 A／B／C 門安裝該局共用抽選的零件。
