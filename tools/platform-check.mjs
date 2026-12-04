@@ -19,7 +19,7 @@ try {
   report.muted = await p.evaluate(() => window.CrazyGames?.SDK.game.settings.muteAudio)
   await p.getByText('Quick race', { exact: true }).click()
   await p.waitForFunction(() => window.raceTelemetry?.mode === 'race')
-  await p.getByText('Pause', { exact: true }).click()
+  await p.getByRole('button', { name: 'Pause', exact: true }).click()
   report.dataRoundTrip = await p.evaluate(() => {
     const data = window.CrazyGames.SDK.data,
       k = 'pmm-local-sdk-probe'

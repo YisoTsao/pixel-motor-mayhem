@@ -71,9 +71,9 @@ const shared = {
 const allSockets = ['engine', 'tires', 'suspension', 'rear'] as const
 
 const v01Cockpit: CockpitView = {
-  eyeForward: -0.05,
-  eyeHeight: 1.31,
-  aimDrop: 0.42,
+  eyeForward: -0.1,
+  eyeHeight: 1.62,
+  aimDrop: 3,
   wheel: { y: 0.93, z: 0.47, rake: -0.3, scale: 0.82 },
   hood: { minZ: 0.65, maxY: 1.0 },
   dash: true,
@@ -132,8 +132,8 @@ export const vehicles = {
     // Open tub: sit back behind the cowl, windscreen frame in view.
     cockpit: {
       eyeForward: -0.5,
-      eyeHeight: 1.5,
-      aimDrop: 0.5,
+      eyeHeight: 1.72,
+      aimDrop: 2.8,
       wheel: { y: 1.0, z: 0.02, rake: -0.55, scale: 0.68 },
       hood: { minZ: 0.3, maxY: 1.35 },
       dash: false,
@@ -167,8 +167,8 @@ export const vehicles = {
     // Low kart seat: nose and side pods frame the bottom of the view.
     cockpit: {
       eyeForward: -0.42,
-      eyeHeight: 0.98,
-      aimDrop: 0.35,
+      eyeHeight: 1.2,
+      aimDrop: 2.4,
       wheel: { y: 0.74, z: 0.05, rake: -0.5, scale: 0.6 },
       hood: { minZ: -0.2, maxY: 0.75 },
       dash: false,

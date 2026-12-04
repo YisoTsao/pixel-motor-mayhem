@@ -23,11 +23,23 @@ export interface RigFrame {
 
 const worldUp = new T.Vector3(0, 1, 0)
 
+/**
+ * Keep the horizontal field of view on narrow screens: below a 16:9-ish
+ * aspect the vertical FOV opens up (capped) so the road ahead stays in frame.
+ */
+export function widen(fov: number, aspect: number) {
+  if (aspect >= 1.6) return fov
+  const half = Math.atan(Math.tan((fov * Math.PI) / 360) * Math.min(2.2, 1.6 / Math.max(aspect, 0.3)))
+  return Math.min(100, (half * 360) / Math.PI)
+}
+
 export class CameraRig {
   readonly camera = new T.PerspectiveCamera(53, 1, 0.06, 480)
   readonly iso = new T.OrthographicCamera(-20, 20, 14, -14, 0.1, 480)
   // First-person state, eased per frame so it stays frame-rate independent.
   private readonly eye = { look: 0, pitch: 0, roll: 0 }
+  // Chase state: swing toward the direction of travel and impact shake.
+  private readonly chase = { swing: 0, turn: 0, shake: 0, impact: 0 }
   constructor(private readonly world: R.World) {}
 
   resize(width: number, height: number) {
@@ -59,10 +71,7 @@ export class CameraRig {
     } else if (view === View.Cockpit) {
       this.cockpit(frame, f, climb, pos, aim)
     } else {
-      pos.addScaledVector(f, -7.7)
-      pos.y += 3.55
-      aim.addScaledVector(f, 5)
-      aim.y += 0.71
+      this.chaseView(frame, f, pos, aim)
       this.avoidWalls(p, pos)
     }
     used.position.lerp(
@@ -72,7 +81,10 @@ export class CameraRig {
     if (view !== View.Cockpit || home) camera.up.copy(worldUp)
     const boost = home || !effects ? 0 : car.boostBlend
     const pace = home ? 0 : Math.min(1.2, Math.abs(car.speed) / car.config.target)
-    const fov = (view === View.Cockpit && !home ? 64 + 10 * pace * pace : 53 + 3 * pace) + boost * 6
+    const base =
+      (view === View.Cockpit && !home ? 64 + 10 * pace * pace : 55 + (effects ? 9 : 3) * pace * pace) +
+      boost * 6
+    const fov = home ? base : widen(base, camera.aspect)
     if (Math.abs(camera.fov - fov) > 0.05) {
       camera.fov = fov
       camera.updateProjectionMatrix()
@@ -110,6 +122,39 @@ export class CameraRig {
     aim.copy(pos).addScaledVector(gaze, 20)
     aim.y += -cockpit.aimDrop + climb * 14 - eye.pitch * 20
     this.camera.up.copy(worldUp).applyAxisAngle(gaze, eye.roll)
+  }
+
+  /**
+   * Racing chase: low behind the car, aim well ahead so the road reads early,
+   * swing toward the direction of travel in a drift so the car's flank shows,
+   * lead the view into corners and shake briefly on impacts.
+   */
+  private chaseView(frame: RigFrame, f: T.Vector3, pos: T.Vector3, aim: T.Vector3) {
+    const { car, frameMs, snap, effects } = frame,
+      c = this.chase,
+      ease = snap ? 1 : 1 - Math.exp(-Math.min(frameMs, 100) / 160),
+      moving = Math.min(1, Math.abs(car.speed) / 6)
+    const swing = T.MathUtils.clamp(car.slip, -0.6, 0.6) * 0.55 * moving,
+      turn = T.MathUtils.clamp(car.actualYaw * 0.18, -0.16, 0.16) * moving
+    c.swing += (swing - c.swing) * ease
+    c.turn += (turn - c.turn) * ease
+    const back = f.clone().applyAxisAngle(worldUp, c.swing),
+      ahead = f.clone().applyAxisAngle(worldUp, c.turn)
+    // Portrait screens show far more sky: sit higher and look further down.
+    const tall = Math.max(0, 1 - this.camera.aspect)
+    pos.addScaledVector(back, -6.9)
+    pos.y += 2.75 + tall * 2.4
+    aim.addScaledVector(ahead, 9)
+    aim.y += 0.95 - tall * 6.5
+    if (effects && car.impactCooldown > 0.21 && c.impact <= 0.21)
+      c.shake = Math.min(0.35, 0.1 + Math.abs(car.speed) * 0.008)
+    c.impact = car.impactCooldown
+    if (c.shake > 0.002) {
+      const t = performance.now() * 0.06
+      pos.x += Math.sin(t * 1.7) * c.shake
+      pos.y += Math.sin(t * 2.3) * c.shake * 0.6
+      c.shake *= Math.exp(-Math.min(frameMs, 100) / 90)
+    } else c.shake = 0
   }
 
   /** Pull the chase camera in front of static geometry between it and the car. */

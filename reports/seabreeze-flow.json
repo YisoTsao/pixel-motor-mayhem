@@ -13,7 +13,7 @@
     "crownBest": 0,
     "lapBest": 0,
     "mountainBest": 0,
-    "seabreezeBest": 162.26666666668794,
+    "seabreezeBest": 161.20000000002042,
     "tokens": 35,
     "wins": 0,
     "races": 1,
@@ -22,7 +22,7 @@
       0
     ],
     "paint": 0,
-    "lastEvent": "e63cba69-1e16-4693-b532-e0ec392c932f",
+    "lastEvent": "6278d6b8-f0c8-45e9-9135-edad0a2dcb18",
     "vehicle": "V01",
     "cars": [
       "V01"
@@ -32,7 +32,7 @@
     "kits": {}
   },
   "rewarded": false,
-  "result": "CHEQUERED FLAG\nSeabreeze Boardwalk GP\n\nPlace 8 / 8 · 162.27 s\n\nSeabreeze Boardwalk best 162.27 s · New best time!\n\nGarage tokens\nFinished the race\n+20\nFirst event bonus\n+15\n\nTotal +35 · Balance 35\n\nChallenge complete · Shortcut scout · claim 20 tokens in Challenges\n\nChallenge complete · Clean run · claim 25 tokens in Challenges\n\nNext: Mud Hound · 45 more tokens\n\nAxle · 153.55 s\nLucky · 156.28 s\nMabel · 156.95 s\nDot · 159.95 s\nRed · 160.13 s\nSparks · 160.62 s\nPenny · 160.83 s\nYou · 162.27 s\nRematchGarageHome",
+  "result": "CHEQUERED FLAG\nSeabreeze Boardwalk GP\n\nPlace 7 / 8 · 161.20 s\n\nSeabreeze Boardwalk best 161.20 s · New best time!\n\nGarage tokens\nFinished the race\n+20\nFirst event bonus\n+15\n\nTotal +35 · Balance 35\n\nChallenge complete · Shortcut scout · claim 20 tokens in Challenges\n\nChallenge complete · Clean run · claim 25 tokens in Challenges\n\nNext: Mud Hound · 45 more tokens\n\nAxle · 153.60 s\nLucky · 156.12 s\nMabel · 156.97 s\nPenny · 158.42 s\nRed · 158.58 s\nDot · 160.12 s\nYou · 161.20 s\nSparks · 161.35 s\nRematchGarageHome",
   "purchaseSurvivesReload": true,
   "method": "production input handlers, accelerated RAF (~6 fixed ticks per frame)"
 }

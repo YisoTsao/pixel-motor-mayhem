@@ -1,5 +1,6 @@
 import './style.css'
 import { settingsPanel } from './settings'
+import { icon, type IconName } from './icons'
 import { t, setLang, detectLang } from './i18n'
 import { LabRecording } from './telemetry'
 import {
@@ -326,6 +327,15 @@ async function boot() {
       feedback.tone(340, 440, 0.055, 0.024)
       fn()
     }
+    return b
+  }
+  /** Square HUD button with a pixel icon; the label stays as its accessible name. */
+  function iconButton(label: string, name: IconName, fn: () => void) {
+    const b = button(label, fn)
+    b.className = 'icon-button'
+    b.innerHTML = icon(name)
+    b.setAttribute('aria-label', label)
+    b.title = label
     return b
   }
   function home() {
@@ -700,7 +710,6 @@ async function boot() {
     elapsedLab = 0
     brakeFrom = null
     brakeDistance = 0
-    debug = true
     player.car.reset(labOrigin.x, labOrigin.z, 0)
     mode = 'race'
     time = 0
@@ -740,8 +749,11 @@ async function boot() {
   }
   function hud() {
     ui.innerHTML =
-      '<div class="hud"></div><div class="controls"></div><div class="pit"></div><div class="count"></div><div class="dash" hidden><span id="dial"></span><span id="rpm"></span></div><div class="speed"><b>0</b> km/h<br><small></small></div><div class="diag" hidden></div>'
-    ui.querySelector('.controls')!.append(button(t('View · C'), cycle), button(t('Pause'), pause))
+      '<div class="hud"></div><div class="controls"></div><div class="pit"></div><div class="count"></div><div class="dash" hidden><span id="dial"></span><span id="rpm"></span></div><div class="speed"><small class="lap"></small><span><b>0</b> km/h</span><i class="turbo"><s></s></i><small class="turbo-n"></small></div><div class="diag" hidden></div>'
+    ui.querySelector('.controls')!.append(
+      iconButton(t('View · C'), 'camera', cycle),
+      iconButton(t('Pause'), 'pause', pause),
+    )
     if (testing)
       ui.querySelector('.controls')!.append(
         button(t('Tune'), tune),
@@ -1085,9 +1097,16 @@ async function boot() {
     if (!h) return
     const c = player.car,
       rank = 1 + entries.slice(1).filter((e) => e.progress > player.progress).length
-    h.textContent = testing
-      ? t('TEST DRIVE · {car}', { car: player.car.vehicleId })
-      : t('POS {rank}/8   ·   LAP {lap}/3', { rank, lap: Math.min(3, player.lap) })
+    const lap = ui.querySelector<HTMLElement>('.speed .lap')!
+    lap.hidden = testing || eventMode !== 'GP'
+    lap.textContent = t('LAP {lap}/3', { lap: Math.min(3, player.lap) })
+    h.classList.toggle('rank', !testing && eventMode === 'GP')
+    if (testing) h.textContent = t('TEST DRIVE · {car}', { car: player.car.vehicleId })
+    else {
+      h.innerHTML = '<small></small><b></b><span>/8</span>'
+      h.querySelector('small')!.textContent = t('POS')
+      h.querySelector('b')!.textContent = String(rank)
+    }
     if (eventMode === 'CC' && !testing)
       h.textContent = t('CROWN · {holder}   {left} s   /   Held {held} s', {
         holder: t(entries[crown.holder]?.name ?? 'Centre plaza'),
@@ -1104,7 +1123,8 @@ async function boot() {
     const v = c.body.linvel(),
       speed = Math.round(3.6 * Math.hypot(v.x, v.z))
     ui.querySelector('.speed b')!.textContent = String(speed)
-    ui.querySelector('.speed small')!.textContent = t('TURBO {n} / 100', { n: Math.floor(c.energy) })
+    ui.querySelector('.speed .turbo-n')!.textContent = t('TURBO {n} / 100', { n: Math.floor(c.energy) })
+    ui.querySelector<HTMLElement>('.speed .turbo s')!.style.width = Math.min(100, c.energy) + '%'
     const pit = ui.querySelector<HTMLElement>('.pit')!
     pit.hidden =
       testing ||

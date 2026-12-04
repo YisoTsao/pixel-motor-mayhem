@@ -10,18 +10,18 @@
     ],
     "driftSeconds": 0,
     "crownBest": 0,
-    "lapBest": 38.83333333333113,
+    "lapBest": 38.76666666666446,
     "mountainBest": 0,
     "seabreezeBest": 0,
     "tokens": 35,
     "wins": 0,
     "races": 1,
-    "best": 118.39999999999456,
+    "best": 118.34999999999457,
     "unlocked": [
       0
     ],
     "paint": 0,
-    "lastEvent": "2065708d-aa62-4d6b-aaa5-88d945e65bf8",
+    "lastEvent": "230995ba-af7a-4baf-a6fc-b0c8f2c21d97",
     "vehicle": "V01",
     "cars": [
       "V01"
@@ -31,7 +31,7 @@
     "kits": {}
   },
   "rewarded": false,
-  "result": "CHEQUERED FLAG\nMotorville Grand Prix\n\nPlace 4 / 8 · 118.40 s\n\nLocal GP best 118.40 s · New best time!\n\nGarage tokens\nFinished the race\n+20\nFirst event bonus\n+15\n\nTotal +35 · Balance 35\n\nChallenge complete · Clean run · claim 25 tokens in Challenges\n\nNext: Mud Hound · 45 more tokens\n\nAxle · 114.78 s\nLucky · 116.02 s\nMabel · 116.28 s\nYou · 118.40 s\nPenny · 119.42 s\nDot · 119.85 s\nRed · 120.03 s\nSparks · 120.97 s\nRematchGarageHome",
+  "result": "CHEQUERED FLAG\nMotorville Grand Prix\n\nPlace 4 / 8 · 118.35 s\n\nLocal GP best 118.35 s · New best time!\n\nGarage tokens\nFinished the race\n+20\nFirst event bonus\n+15\n\nTotal +35 · Balance 35\n\nChallenge complete · Clean run · claim 25 tokens in Challenges\n\nNext: Mud Hound · 45 more tokens\n\nAxle · 114.78 s\nLucky · 116.28 s\nMabel · 116.52 s\nYou · 118.35 s\nDot · 119.80 s\nPenny · 120.02 s\nRed · 120.18 s\nSparks · 120.90 s\nRematchGarageHome",
   "purchaseSurvivesReload": true,
   "method": "production input handlers, accelerated RAF (~6 fixed ticks per frame)"
 }

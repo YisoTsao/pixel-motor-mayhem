@@ -77,7 +77,7 @@ try {
     touchPoints: [{ x: pedal.x + pedal.width / 2, y: pedal.y + pedal.height / 2 }],
   })
   await m.waitForFunction(() => window.raceTelemetry?.speed > 4, {}, { timeout: 90000 })
-  await m.getByText('View · C').tap()
+  await m.getByRole('button', { name: 'View · C', exact: true }).tap()
   await m.screenshot({ path: 'screenshots/mobile.png' })
   metrics.touchCamera = await m.evaluate(() => window.raceTelemetry.cam)
   assert.equal(metrics.touchCamera, 1)

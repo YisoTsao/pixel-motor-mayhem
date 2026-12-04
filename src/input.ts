@@ -1,4 +1,5 @@
 import { t } from './i18n'
+import { icon } from './icons'
 // Driver input: keyboard key set -> InputFrame, plus the on-screen touch pad.
 // Touch controls write into the same key set so every device shares one path.
 import type { Input } from './physics'
@@ -36,8 +37,10 @@ export function readInput(keys: ReadonlySet<string>, autoGas: boolean): Input {
 type MakeButton = (label: string, fn: () => void) => HTMLButtonElement
 
 /**
- * Left thumb: a steering strip, hold or slide between halves to change
- * direction. Right thumb: tall gas and brake pedals, drift and turbo above.
+ * Left thumb: two arrow pads, hold or slide between them to change direction.
+ * Right thumb: gas and brake pedals with drift and turbo above, laid out like
+ * a common phone gamepad. Every pad captures its pointer, so a cancelled or
+ * lost touch always releases its key.
  */
 export function mountTouchPad(parent: HTMLElement, keys: Set<string>, autoGas: boolean, button: MakeButton) {
   const pad = document.createElement('div')
@@ -45,7 +48,7 @@ export function mountTouchPad(parent: HTMLElement, keys: Set<string>, autoGas: b
   parent.append(pad)
   const steer = document.createElement('div')
   steer.className = 'steer'
-  steer.innerHTML = '<b>◀</b><b>▶</b>'
+  steer.innerHTML = '<b aria-label="◀">' + icon('left') + '</b><b aria-label="▶">' + icon('right') + '</b>'
   pad.append(steer)
   const arrows = steer.querySelectorAll('b')
   const steerTo = (key: string | null) => {
@@ -69,19 +72,23 @@ export function mountTouchPad(parent: HTMLElement, keys: Set<string>, autoGas: b
   const pedals = document.createElement('div')
   pedals.className = 'pedals'
   pad.append(pedals)
-  for (const [label, key, kind] of [
-    ['Drift', 'Space', 'aux'],
-    ['Turbo', 'ShiftLeft', 'aux'],
-    ['Brake', 'ArrowDown', 'brake'],
-    [autoGas ? 'Auto' : 'Gas', 'ArrowUp', 'gas'],
-  ]) {
+  const releases: (() => void)[] = [() => steerTo(null)]
+  for (const [label, key, kind, glyph] of [
+    ['Drift', 'Space', 'drift', 'drift'],
+    ['Turbo', 'ShiftLeft', 'boost', 'turbo'],
+    ['Brake', 'ArrowDown', 'brake', 'brake'],
+    [autoGas ? 'Auto' : 'Gas', 'ArrowUp', 'gas', 'gas'],
+  ] as const) {
     const b = button(t(label), () => {})
     b.className = kind
+    b.setAttribute('aria-label', t(label))
+    b.innerHTML = icon(glyph) + '<span>' + t(label) + '</span>'
     pedals.append(b)
     const release = () => {
       keys.delete(key)
       b.classList.remove('on')
     }
+    releases.push(release)
     b.onpointerdown = (e) => {
       b.setPointerCapture(e.pointerId)
       keys.add(key)
@@ -89,5 +96,15 @@ export function mountTouchPad(parent: HTMLElement, keys: Set<string>, autoGas: b
     }
     b.onlostpointercapture = b.onpointerup = b.onpointercancel = release
   }
+  // Rotating the phone or leaving the page can strand a held pad; let go of everything.
+  const releaseAll = () => releases.forEach((r) => r())
+  addEventListener('orientationchange', releaseAll)
+  addEventListener('blur', releaseAll)
+  new MutationObserver((_, observer) => {
+    if (pad.isConnected) return
+    removeEventListener('orientationchange', releaseAll)
+    removeEventListener('blur', releaseAll)
+    observer.disconnect()
+  }).observe(parent, { childList: true })
   return pad
 }

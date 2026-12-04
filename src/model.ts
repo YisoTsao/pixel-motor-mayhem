@@ -220,8 +220,9 @@ export function cockpit(root: T.Group, shell: T.Group, view: CockpitView = vehic
     g.dispose()
   })
   if (view.dash) {
-    box(cabin, '#943c37', 0, 0.83, 0.68, 1.64, 0.19, 0.34)
-    box(cabin, '#263447', 0, 0.936, 0.69, 1.64, 0.035, 0.3)
+    // Deep enough to close the gap under the hood's rear edge.
+    box(cabin, '#943c37', 0, 0.83, 0.84, 1.64, 0.19, 0.66)
+    box(cabin, '#263447', 0, 0.936, 0.84, 1.64, 0.035, 0.62)
   }
   const steering = new T.Group()
   // Low and raked toward the driver so the road ahead stays clear.
