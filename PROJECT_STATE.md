@@ -77,7 +77,8 @@
 - 改裝：Performance 商店四個零件槽，非原廠零件 40 tokens，買過即所有車共用；顯示極速、加速、氮氣倍率。零件帶進所有比賽，維修道可再換；Bot 隨機改裝。比賽中 Bot 輪流開三台車。
 - 平衡：底盤數值未改。混合車陣 20 種子：M01 平均完賽 V01 120.3 s、V02 122.0 s、V03 120.5 s；Cactus V01 171.5 s、V02 172.8 s、V03 170.7 s，全數完賽。報告 reports/mixed-pack.json、reports/cactus-mixed-pack.json。
 - 驗證（雲端 Linux、Chromium 軟體渲染）：`npm test` 35/35、`PMM_FULL_QA=1` 36/36（含 V01 與混合車陣各 20 種子）、lint、build、build:platform。靜態包 `node tools/controls-check.mjs`（改為買 E02/R02 並確認帶進 Quick race）、`npm run test:e2e`、`node tools/finish-race.mjs` 鍵盤三圈 120.22 s 完賽。`tools/platform-check.mjs` 在此環境因 sdk.crazygames.com 被網路代理擋下而逾時，main 分支同樣失敗，未驗證。畫面 screenshots/garage-v0{1,2,3}.png、performance.png、race-mixed.png、cockpit-v02.png、cockpit-v03.png。
-- Pending：V02/V03 美術簽核（V02 R03 尾翼偏大、V03 第一人稱看不到方向盤）、真人三車手感、手機實機。
+- 2026-12-04 修正：V02 的 R03 尾翼縮為高 0.28 m、長 0.42 m 並抬到車斗上緣（src/kitModel.ts `fin`，V01/V03 不變），畫面 screenshots/v02-r03.png；V03 方向盤移到 y 0.74、z 0.05 並減少後傾，第一人稱可見，畫面 screenshots/cockpit-v03.png。
+- Pending：V02/V03 美術簽核、真人三車手感、手機實機。
 
 ## 2026-12-04 Phase 1：拆分程式與車輛資料化
 

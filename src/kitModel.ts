@@ -13,11 +13,14 @@ interface Fit {
   radius: number
   springX: number
   springZ: number
+  /** R03 stabilizer fin height, length and base height (m, V01 frame). */
+  fin: [number, number, number]
 }
-const anchors: Record<VehicleId, Pick<Fit, 'engine' | 'rear'>> = {
-  V01: { engine: [0, 0], rear: [0, 0] },
-  V02: { engine: [0, -0.12], rear: [0.05, 0.6] },
-  V03: { engine: [-0.25, -2.18], rear: [-0.2, 0.75] },
+const anchors: Record<VehicleId, Pick<Fit, 'engine' | 'rear' | 'fin'>> = {
+  V01: { engine: [0, 0], rear: [0, 0], fin: [0.46, 0.66, 0.85] },
+  // The buggy's open tail is short, so full-size fins read as side walls.
+  V02: { engine: [0, -0.12], rear: [0.05, 0.6], fin: [0.28, 0.42, 0.95] },
+  V03: { engine: [-0.25, -2.18], rear: [-0.2, 0.75], fin: [0.46, 0.66, 0.85] },
 }
 function fitFor(id: VehicleId): Fit {
   const { chassis, tireWidth } = vehicle(id)
@@ -111,7 +114,11 @@ function attachment(part: Part, id: VehicleId) {
             0.74,
             -2.27,
           ).rotation.x = Math.PI / 2
-        } else box(cached, '#417c7a', x, 1.08, -1.83, 0.075, 0.46, 0.66).rotation.x = -0.17
+        } else {
+          // Fins keep the V01 tail edge (z -2.16).
+          const [h, l, base] = fit.fin
+          box(cached, '#417c7a', x, base + h / 2, -2.16 + l / 2, 0.075, h, l).rotation.x = -0.17
+        }
       }
   }
   // Engine and rear parts were authored on the V01 hood and tail.
