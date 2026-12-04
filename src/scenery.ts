@@ -1,6 +1,7 @@
 import { landscape, dinerSite, grandstandSite } from './landmarks'
 import { shortcut, branchGates } from './track'
 import * as T from 'three'
+import { groundGrain } from './surface'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { line, heading, start, trackPoint, pitOffset, pitEntry, pitExit, pitPick } from './track'
 const cream = '#f5e6c8',
@@ -10,7 +11,7 @@ const cream = '#f5e6c8',
   gold = '#e8b84d'
 const mats = new Map<string, T.MeshLambertMaterial>()
 function material(color: string) {
-  if (!mats.has(color)) mats.set(color, new T.MeshLambertMaterial({ color, flatShading: true }))
+  if (!mats.has(color)) mats.set(color, groundGrain(new T.MeshLambertMaterial({ color, flatShading: true })))
   return mats.get(color)!
 }
 export function mesh(

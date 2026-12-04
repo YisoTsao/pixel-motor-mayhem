@@ -70,13 +70,20 @@
 - 以 `npm run build` 產出 Vite 靜態包並上傳至既有 Vercel 專案。正式部署 `dpl_9PyhPDz3AX4iyTXGXisZsuNndy21` 已達 READY。[正式遊戲](https://pixel-motor-mayhem.vercel.app/) · [Vercel 部署紀錄](https://vercel.com/yisotsaos-projects/pixel-motor-mayhem/9PyhPDz3AX4iyTXGXisZsuNndy21)
 - Chrome 以兩個新分頁驗證 Motorville 與 Cactus County。兩個入口均回傳 HTTP 200，完成倒數並以鍵盤加速至 4 m/s 以上，無 page error。本次為線上開賽驗證，沿用前次回歸的截圖與效能報告。真人與手機實機驗收 pending。
 
+## 2026-12-04 Phase 3（第二批）：路面材質、陰影、自動畫質、選單風格
+
+- 路面：柏油顆粒與淺色碎石、草地雙尺度草叢、土路小石，程式產生不下載貼圖（src/surface.ts），M01 與 Cactus 都適用。
+- 陰影：standard／high 有太陽硬邊陰影（src/main.ts `applyShadows`、`followSun`），low 以下關閉。
+- 自動畫質：Device default 時依幀時間自動降級，不回升（src/quality.ts）；遙測 `tier`、`autoQuality`、`shadows`。`?autoBudget=2` 可強制觸發，實測 standard→low→minimal。
+- 選單：統一標題、標籤、下拉選單、勾選框與捲動（src/style.css 末段）。
+- 驗證（雲端 Linux、Chromium 軟體渲染）：`npm test` 41/41（新增 tests/quality.test.ts）、lint、build；靜態包 controls-check、`npm run test:e2e`、finish-race（118.47 s）通過。`node tools/fx-cost.mjs phase3b`：low 13–14 ms、standard（含陰影）24–29 ms、high 61 ms median；軟體渲染以 CPU 算陰影與像素，數字只供相對比較，所以本環境的 Device default 會自動降到 low。真機 GPU 效能 pending。畫面 screenshots/shadows-iso.png、road-grain-chase.png、cactus-grain.png、ui-settings.png、ui-settings-phone.png、ui-performance.png。
+
 ## 2026-12-04 Phase 3（第一批）：胎痕、粒子、描邊後製
 
 - 胎痕：甩尾、重煞或打滑時後輪在路面留下深色胎痕，土路與草地為土色，14 秒淡出，所有 70 m 內的車都會留下（src/effects.ts `SkidMarks`）。
 - 粒子：甩尾白煙、越野揚土、Turbo 尾焰、甩尾集氣火花（依段數變色）、撞擊火花，全部為方塊體素並套用到 Bot（src/effects.ts `DrivingEffects`）。
 - 後製：深度描邊與輕度調色（src/post.ts），Settings 新增 Ink outlines 開關。
 - 驗證（雲端 Linux、Chromium 軟體渲染）：`npm test` 37/37（新增 tests/effects.test.ts）、lint、build；靜態包 controls-check、`npm run test:e2e`、finish-race 通過。`node tools/fx-cost.mjs phase3` 關閉垂直同步量 240 幀，軟體渲染下效果全開比全關 median 多約 4–5 ms（low 9.7→14.0 ms、standard 14.7→19.2 ms），draw calls 28–29。SwiftShader 以 CPU 算像素，全螢幕 pass 成本被高估；手機實機 30 fps 驗收 pending。畫面 screenshots/skidmarks-iso.png、drift-smoke.png、outlines-compare.png、race-iso-fx.png。
-- Phase 3 尚未做：路面材質、UI 視覺一致化、真實陰影、手機實機效能與自動降級。
 
 ## 2026-12-04 Phase 2：新車型、選車畫面、改裝系統
 

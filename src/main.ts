@@ -41,6 +41,7 @@ import { platform } from './platform'
 import { Feedback } from './feedback'
 import { DrivingEffects } from './effects'
 import { PixelPost } from './post'
+import { AutoQuality, tier as tierNamed, type Tier } from './quality'
 import { readPrefs, storePrefs } from './preferences'
 import { CheckpointRush } from './checkpoints'
 import { Crown, crownStart, crownGrid } from './crown'
@@ -71,8 +72,16 @@ async function boot() {
   scene.fog = new T.FogExp2('#c0d6c5', 0.0037)
   scene.add(new T.HemisphereLight('#fff2d7', '#a9aa93', 2.05))
   const sun = new T.DirectionalLight('#ffe5bd', 2.05)
-  sun.position.set(-40, 72, 36)
-  scene.add(sun)
+  const sunOffset = new T.Vector3(-40, 72, 36).normalize().multiplyScalar(90)
+  sun.position.copy(sunOffset)
+  scene.add(sun, sun.target)
+  // Crisp pixel shadows around the camera focus; see quality.ts for sizes.
+  renderer.shadowMap.type = T.BasicShadowMap
+  const span = 34
+  Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 1, far: 200 })
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.bias = -0.0006
+  sun.shadow.normalBias = 0.04
   scene.add(fairgrounds)
   const stage = showroom(scene)
   const world = createWorld()
@@ -109,6 +118,7 @@ async function boot() {
       m = model(paints[paint], id)
       displayCars.set(key, m)
       scene.add(m.root)
+      shadowFlags(m.root)
     }
     return m
   }
@@ -274,6 +284,7 @@ async function boot() {
       next.root.quaternion.copy(old.root.quaternion)
       scene.remove(old.root)
       scene.add(next.root)
+      shadowFlags(next.root)
       models[0] = next
     }
     interior = cached?.interior ?? cockpit(next.root, next.shell, vehicle(profile.vehicle).cockpit)
@@ -577,7 +588,7 @@ async function boot() {
   }
   function credits() {
     ui.innerHTML =
-      '<section class="poster"><h2>Motor club credits</h2><p>Original vehicle, fairgrounds, music and sound design produced for Pixel Motor Mayhem.</p><p>Open source libraries</p><nav></nav></section>'
+      '<section class="poster"><small>MOTORVILLE MOTOR CLUB</small><h2>Motor club credits</h2><p>Original vehicle, fairgrounds, music and sound design produced for Pixel Motor Mayhem.</p><p>Open source libraries</p><nav></nav></section>'
     const nav = ui.querySelector('nav')!
     for (const [id, label] of [
       ['three', 'Three.js'],
@@ -596,7 +607,7 @@ async function boot() {
   }
   function help() {
     ui.innerHTML =
-      '<section class="poster"><h2>Driving controls</h2><p>W / ↑ to accelerate. S / ↓ to brake or reverse.<br>A and D to steer. Space to drift. Shift for turbo.</p><p>C changes view. R returns to your last gate.<br>Esc pauses. F3 shows wheel telemetry.</p></section>'
+      '<section class="poster"><small>DRIVER BRIEFING</small><h2>Driving controls</h2><p>W / ↑ to accelerate. S / ↓ to brake or reverse.<br>A and D to steer. Space to drift. Shift for turbo.</p><p>C changes view. R returns to your last gate.<br>Esc pauses. F3 shows wheel telemetry.</p></section>'
     ui.querySelector('section')!.append(button('Back', home))
   }
   const recording = new LabRecording()
@@ -752,7 +763,7 @@ async function boot() {
   }
   function confirmExit(action: () => void) {
     ui.innerHTML =
-      '<section class="poster center"><h2>Discard this race?</h2><p>Your current lap and race time will be lost.</p></section>'
+      '<section class="poster center"><small>RACE CONTROL</small><h2>Discard this race?</h2><p>Your current lap and race time will be lost.</p></section>'
     ui.querySelector('section')!.append(button('Keep racing', resume), button('Discard', action))
   }
   function resume() {
@@ -1121,18 +1132,56 @@ async function boot() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause()
   })
-  function currentQuality() {
-    return prefs.quality === 'auto' ? (touch ? 'low' : 'standard') : prefs.quality
+  const budget = Number(new URLSearchParams(location.search).get('autoBudget')) || (touch ? 33.3 : 16.7)
+  const auto = new AutoQuality(touch ? 'low' : 'standard', budget)
+  function currentTier(): Tier {
+    return prefs.quality === 'auto' ? auto.current : tierNamed(prefs.quality)
+  }
+  /** Every mesh casts and receives except effects and blob shadows. */
+  function shadowFlags(root: T.Object3D) {
+    root.traverse((o) => {
+      if (!(o instanceof T.Mesh) || o.userData.noShadow) return
+      o.castShadow = o.receiveShadow = true
+    })
+  }
+  function applyShadows() {
+    const size = currentTier().shadow,
+      on = size > 0
+    if (renderer.shadowMap.enabled !== on) {
+      renderer.shadowMap.enabled = on
+      scene.traverse((o) => {
+        if (o instanceof T.Mesh)
+          for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.needsUpdate = true
+      })
+    }
+    sun.castShadow = on
+    if (on && sun.shadow.mapSize.x !== size) {
+      sun.shadow.mapSize.set(size, size)
+      sun.shadow.map?.dispose()
+      sun.shadow.map = null
+    }
+  }
+  function followSun(focus: T.Vector3) {
+    // Snap to shadow texels so edges do not crawl while driving.
+    const texel = (span * 2) / Math.max(1, sun.shadow.mapSize.x)
+    sun.target.position.set(
+      Math.round(focus.x / texel) * texel,
+      focus.y,
+      Math.round(focus.z / texel) * texel,
+    )
+    sun.position.copy(sun.target.position).add(sunOffset)
   }
   function resize() {
     const w = innerWidth,
       h = innerHeight,
-      height = { low: 270, standard: 360, high: 540 }[currentQuality()],
+      height = currentTier().height,
       s = Math.min(1, (height * 16) / 9 / w, height / h)
     renderer.setSize(Math.round(w * s), Math.round(h * s), false)
     post.resize(Math.round(w * s), Math.round(h * s))
+    applyShadows()
     rig.resize(w, h)
   }
+  shadowFlags(scene)
   resize()
   window.addEventListener('resize', resize)
   place()
@@ -1207,7 +1256,10 @@ async function boot() {
     const camera = watch(),
       fxSeconds = running ? Math.min(0.1, frameMs / 1000) : 0
     fxClock += fxSeconds
-    effects.density = currentQuality() === 'low' ? 0.5 : 1
+    if (prefs.quality === 'auto' && auto.sample(frameMs, mode === 'race')) resize()
+    effects.density = currentTier().density
+    if (renderer.shadowMap.enabled)
+      followSun(mode === 'home' ? display.root.position : (player.car.body.translation() as T.Vector3))
     effects.update(
       entries.map((e) => e.car),
       camera.position,
@@ -1215,7 +1267,7 @@ async function boot() {
       fxSeconds,
       prefs.effects && mode !== 'home',
     )
-    post.enabled = prefs.outlines
+    post.enabled = prefs.outlines && currentTier().outlines
     renderer.info.reset()
     post.render(scene, camera)
     hudElapsed += frameMs
@@ -1265,6 +1317,9 @@ async function boot() {
         drift: player.car.drift,
         boost: player.car.boosting,
         drawCalls: renderer.info.render.calls,
+        tier: currentTier().name,
+        autoQuality: auto.log,
+        shadows: renderer.shadowMap.enabled,
         triangles: renderer.info.render.triangles,
         position: player.car.body.translation(),
         speed: player.car.speed,

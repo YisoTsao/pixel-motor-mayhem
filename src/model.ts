@@ -100,6 +100,8 @@ export async function loadModel() {
     shadow.rotation.x = -Math.PI / 2
     shadow.scale.set(track * 0.74, base * 0.88, 1)
     shadow.position.y = 0.092
+    // Contact blob under the car; the sun's shadow (standard/high) adds to it.
+    shadow.userData.noShadow = true
     root.add(shadow)
     const trim = new T.Group()
     root.add(trim)

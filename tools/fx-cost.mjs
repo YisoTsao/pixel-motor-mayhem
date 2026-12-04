@@ -1,4 +1,4 @@
-// Relative frame cost of the post pass and driving effects with vsync off.
+// Relative frame cost per picture tier (shadows, post pass, effects) with vsync off.
 // Usage: GAME_URL=http://127.0.0.1:5186/ node tools/fx-cost.mjs [label]
 import { chromium } from 'playwright'
 import { writeFileSync } from 'node:fs'
@@ -8,8 +8,13 @@ if (process.env.PMM_RENDERER === 'software') args.push('--use-angle=swiftshader'
 const b = await chromium.launch({ executablePath: process.env.CHROME_BIN, args })
 const result = {}
 try {
-  for (const quality of ['low', 'standard'])
-    for (const fx of [false, true]) {
+  for (const [quality, fx] of [
+    ['low', false],
+    ['low', true],
+    ['standard', false],
+    ['standard', true],
+    ['high', true],
+  ]) {
       const p = await b.newPage({ viewport: { width: 1280, height: 720 } })
       await p.goto(base + '?menu&telemetry')
       await p.evaluate(
@@ -41,6 +46,8 @@ try {
         median: +frames[120].toFixed(2),
         p95: +frames[228].toFixed(2),
         drawCalls: await p.evaluate(() => window.raceTelemetry.drawCalls),
+        triangles: await p.evaluate(() => window.raceTelemetry.triangles),
+        shadows: await p.evaluate(() => window.raceTelemetry.shadows),
       }
       await p.close()
     }

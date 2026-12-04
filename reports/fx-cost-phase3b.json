@@ -1,0 +1,37 @@
+{
+  "low fx off": {
+    "median": 13.3,
+    "p95": 16.4,
+    "drawCalls": 63,
+    "triangles": 62456,
+    "shadows": false
+  },
+  "low fx on": {
+    "median": 14.1,
+    "p95": 32.2,
+    "drawCalls": 29,
+    "triangles": 42372,
+    "shadows": false
+  },
+  "standard fx off": {
+    "median": 23.6,
+    "p95": 33.7,
+    "drawCalls": 60,
+    "triangles": 84212,
+    "shadows": true
+  },
+  "standard fx on": {
+    "median": 28.7,
+    "p95": 54.3,
+    "drawCalls": 56,
+    "triangles": 82930,
+    "shadows": true
+  },
+  "high fx on": {
+    "median": 60.7,
+    "p95": 86.2,
+    "drawCalls": 55,
+    "triangles": 82918,
+    "shadows": true
+  }
+}
