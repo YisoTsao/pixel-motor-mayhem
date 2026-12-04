@@ -169,7 +169,7 @@ export const vehicles = {
       eyeForward: -0.42,
       eyeHeight: 0.98,
       aimDrop: 0.35,
-      wheel: { y: 0.56, z: -0.08, rake: -0.75, scale: 0.62 },
+      wheel: { y: 0.74, z: 0.05, rake: -0.5, scale: 0.6 },
       hood: { minZ: -0.2, maxY: 0.75 },
       dash: false,
     },
