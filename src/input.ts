@@ -1,3 +1,4 @@
+import { t } from './i18n'
 // Driver input: keyboard key set -> InputFrame, plus the on-screen touch pad.
 // Touch controls write into the same key set so every device shares one path.
 import type { Input } from './physics'
@@ -74,7 +75,7 @@ export function mountTouchPad(parent: HTMLElement, keys: Set<string>, autoGas: b
     ['Brake', 'ArrowDown', 'brake'],
     [autoGas ? 'Auto' : 'Gas', 'ArrowUp', 'gas'],
   ]) {
-    const b = button(label, () => {})
+    const b = button(t(label), () => {})
     b.className = kind
     pedals.append(b)
     const release = () => {

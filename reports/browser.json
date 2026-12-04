@@ -8,22 +8,22 @@
   "samples": 120,
   "frameMedian": 16.700000000000728,
   "frameP95": 33.400000000001455,
-  "physicsFrameP95": 1.5,
-  "physicsStepP95": 0.7000000000116415,
+  "physicsFrameP95": 2,
+  "physicsStepP95": 1.1000000000931323,
   "last": {
     "mode": "race",
-    "time": 5.199999999999987,
+    "time": 5.366666666666653,
     "cam": 2,
     "lap": 1,
     "nextGate": 1,
     "guide": {
       "gas": 1,
       "brake": 0,
-      "turn": -0.2018453765170042,
+      "turn": -0.21879546711475054,
       "drift": false,
       "boost": false
     },
-    "dropped": 0.23319999999999955,
+    "dropped": 0.28330000000000155,
     "frameMs": 16.600000000000364,
     "steer": 0,
     "throttle": 0,
@@ -34,11 +34,11 @@
       "suspension": "S01",
       "rear": "R01"
     },
-    "stepMs": 0.9000000000232831,
-    "physicsMs": 0.9000000000232831,
+    "stepMs": 0.5,
+    "physicsMs": 0.6000000000931323,
     "airTicks": 0,
     "landingSpeed": 0,
-    "slip": -0.0840732431924294,
+    "slip": 0.08407310187517296,
     "drift": 0,
     "boost": false,
     "drawCalls": 91,
@@ -47,17 +47,17 @@
       {
         "from": "standard",
         "to": "low",
-        "averageMs": 30.6
+        "averageMs": 33.6
       }
     ],
     "shadows": false,
-    "triangles": 70800,
+    "triangles": 72528,
     "position": {
-      "x": -66.19356536865234,
+      "x": -70.59602355957031,
       "y": 0.5366427302360535,
-      "z": 79.73780822753906
+      "z": 77.36750030517578
     },
-    "speed": 5.458210848574563e-9,
+    "speed": 8.512350296863147e-9,
     "energy": 50,
     "contacts": 4
   },

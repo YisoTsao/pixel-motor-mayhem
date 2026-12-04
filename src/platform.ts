@@ -10,7 +10,7 @@ interface SDK {
     gameplayStop(): void
     settings: { muteAudio: boolean }
   }
-  user?: { systemInfo?: { device?: { type?: string } } }
+  user?: { systemInfo?: { countryCode?: string; device?: { type?: string } } }
   ad: {
     requestAd(
       kind: 'rewarded',
@@ -49,6 +49,10 @@ export const platform = {
     const type = sdk?.user?.systemInfo?.device?.type
     if (type) return type === 'mobile' || type === 'tablet'
     return matchMedia('(pointer:coarse)').matches
+  },
+  /** Two-letter country from CrazyGames, when available. */
+  get countryCode() {
+    return sdk?.user?.systemInfo?.countryCode
   },
   async init() {
     if (

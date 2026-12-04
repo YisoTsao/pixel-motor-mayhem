@@ -1,4 +1,5 @@
 import { platform } from './platform'
+import type { LangSetting } from './i18n'
 export interface Preferences {
   sound: boolean
   music: boolean
@@ -7,6 +8,7 @@ export interface Preferences {
   outlines: boolean
   autoThrottle: boolean
   quality: 'auto' | 'low' | 'standard' | 'high'
+  language: LangSetting
 }
 export const defaults: Preferences = {
   sound: true,
@@ -15,6 +17,7 @@ export const defaults: Preferences = {
   outlines: true,
   autoThrottle: false,
   quality: 'auto',
+  language: 'auto',
 }
 export function readPrefs(): Preferences {
   const result = { ...defaults }
@@ -23,6 +26,7 @@ export function readPrefs(): Preferences {
     for (const key of ['sound', 'music', 'effects', 'outlines', 'autoThrottle'] as const)
       if (typeof value[key] === 'boolean') result[key] = value[key]
     if (['low', 'standard', 'high'].includes(value.quality)) result.quality = value.quality
+    if (['en', 'zh-TW'].includes(value.language)) result.language = value.language
   } catch {
     /* Default settings remain usable with blocked or malformed storage. */
   }

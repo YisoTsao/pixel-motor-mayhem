@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { defaults, type Preferences } from './preferences'
+import { t } from './i18n'
 
 export function settingsPanel(
   element: HTMLElement,
@@ -18,22 +19,22 @@ export function settingsPanel(
     }
     return (
       <section className="poster settings">
-        <small>MOTORVILLE CLUB OFFICE</small>
-        <h2>Settings</h2>
+        <small>{t('MOTORVILLE CLUB OFFICE')}</small>
+        <h2>{t('Settings')}</h2>
         <fieldset>
-          <legend>Picture</legend>
+          <legend>{t('Picture')}</legend>
           <label>
-            Pixel resolution{' '}
+            {t('Pixel resolution')}{' '}
             <select
               value={state.quality}
               onChange={(e) =>
                 apply({ ...state, quality: e.target.value as Preferences['quality'] })
               }
             >
-              <option value="auto">Device default</option>
-              <option value="low">Low</option>
-              <option value="standard">Standard</option>
-              <option value="high">High</option>
+              <option value="auto">{t('Device default')}</option>
+              <option value="low">{t('Low')}</option>
+              <option value="standard">{t('Standard')}</option>
+              <option value="high">{t('High')}</option>
             </select>
           </label>
           <label>
@@ -42,7 +43,7 @@ export function settingsPanel(
               checked={state.effects}
               onChange={(e) => apply({ ...state, effects: e.target.checked })}
             />{' '}
-            Driving effects
+            {t('Driving effects')}
           </label>
           <label>
             <input
@@ -50,11 +51,28 @@ export function settingsPanel(
               checked={state.outlines}
               onChange={(e) => apply({ ...state, outlines: e.target.checked })}
             />{' '}
-            Ink outlines
+            {t('Ink outlines')}
           </label>
         </fieldset>
         <fieldset>
-          <legend>Audio</legend>
+          <legend>{t('Language')}</legend>
+          <label>
+            {t('Language')}{' '}
+            <select
+              aria-label="Language"
+              value={state.language}
+              onChange={(e) =>
+                apply({ ...state, language: e.target.value as Preferences['language'] })
+              }
+            >
+              <option value="auto">{t('Automatic')}</option>
+              <option value="en">English</option>
+              <option value="zh-TW">繁體中文</option>
+            </select>
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>{t('Audio')}</legend>
           {(['sound', 'music'] as const).map((k) => (
             <label key={k}>
               <input
@@ -62,26 +80,26 @@ export function settingsPanel(
                 checked={state[k]}
                 onChange={(e) => apply({ ...state, [k]: e.target.checked })}
               />{' '}
-              {k === 'sound' ? 'Sound' : 'Club music'}
+              {t(k === 'sound' ? 'Sound' : 'Club music')}
             </label>
           ))}
         </fieldset>
         <fieldset>
-          <legend>Controls</legend>
+          <legend>{t('Controls')}</legend>
           <label>
             <input
               type="checkbox"
               checked={state.autoThrottle}
               onChange={(e) => apply({ ...state, autoThrottle: e.target.checked })}
             />{' '}
-            Touch auto throttle
+            {t('Touch auto throttle')}
           </label>
         </fieldset>
-        {!saved && <p role="alert">Storage unavailable. These settings apply for this session.</p>}
+        {!saved && <p role="alert">{t('Storage unavailable. These settings apply for this session.')}</p>}
         <button className="primary" onClick={onBack}>
-          Back
+          {t('Back')}
         </button>{' '}
-        <button onClick={() => apply({ ...defaults })}>Defaults</button>
+        <button onClick={() => apply({ ...defaults })}>{t('Defaults')}</button>
       </section>
     )
   }

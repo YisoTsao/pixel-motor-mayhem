@@ -598,3 +598,75 @@ h1 {
     padding: 2px 10px 4px;
   }
 }
+
+/* Finish banner: shown over the race the moment the player crosses the line. */
+.finish-banner {
+  left: 50%;
+  top: 30%;
+  transform: translate(-50%, -50%) rotate(-2deg);
+  text-align: center;
+  padding: 14px 28px;
+}
+.finish-banner h2 {
+  margin: 0 0 4px;
+}
+.finish-banner p {
+  margin: 4px 0 10px;
+  font-size: 1.1rem;
+}
+.finish-banner small {
+  display: block;
+  margin-top: 6px;
+}
+/* Results: token breakdown and standings. */
+.results {
+  max-height: 92vh;
+  overflow: auto;
+  min-width: min(420px, 86vw);
+}
+.results .place {
+  font-size: 1.15rem;
+}
+.reward {
+  border: 2px solid #cabb9f;
+  padding: 8px 12px;
+  margin: 8px 0;
+  text-align: left;
+  background: #fff6e2;
+}
+.reward ul {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+}
+.reward li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 0.9rem;
+  padding: 1px 0;
+}
+.reward li b {
+  color: var(--red);
+}
+.reward .total {
+  margin: 4px 0;
+  font-weight: 900;
+}
+.reward .unlock,
+.reward .goal {
+  margin: 4px 0;
+  font-size: 0.85rem;
+}
+.reward .unlock {
+  color: #2f7a6a;
+}
+.standings li.you {
+  font-weight: 900;
+  color: var(--red);
+}
+/* Chinese headings: no negative tracking, upright. */
+:lang(zh-Hant-TW) h1,
+:lang(zh-Hant-TW) h2 {
+  letter-spacing: 0;
+}

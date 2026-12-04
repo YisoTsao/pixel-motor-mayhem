@@ -22,6 +22,7 @@ npm run dev -- --port 5184
 - Space 甩尾，Shift 氮氣。C 循環追車、正交俯視和車內視角。R 回到最近合法檢查點，Esc 暫停。失焦會暫停。
 - 手機：左手在左下方向條按住或滑動切換左右，右手為大型油門與煞車踏板，上方為甩尾與 Turbo。預設手動油門，可在 Settings 開啟自動油門。開發時可用 `?touch=1` 強制顯示觸控鍵。透過 Pause → Home → Discard 離開賽事。
 - 畫面：Settings 的 Driving effects 控制胎痕、煙塵、尾焰與火花，Ink outlines 控制描邊與調色後製。Pixel resolution 選 Device default 時會依幀時間自動降級（high／standard 有即時陰影）。`node tools/fx-cost.mjs` 可在靜態包上比較效果開關的幀時間。
+- 語言：Settings 的 Language 可選自動、English 或繁體中文。自動時瀏覽器語言為中文，或 CrazyGames 回報的國家為台灣、香港、澳門，就顯示繁體中文。
 - GP 依序通過九個 gate。前兩圈在最後一段可進入彩色維修道，穿過 A／B／C 門安裝該局共用抽選的零件。
 - CC 從中央廣場取得王冠，持有秒數最高者勝。達到撞擊門檻才能搶冠，轉移後有兩秒保護。
 - Garage → Test drive 提供長直線與左右坡道。Tune 可在暫停時調整試駕參數；Export 匯出最近五分鐘固定 tick 的輸入、姿態、輪荷重、滑移、能量和速度。正式賽事會恢復基準調校。
