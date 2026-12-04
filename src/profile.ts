@@ -1,4 +1,11 @@
 import { platform } from './platform'
+import { parts, slots, stock, type Part } from './parts'
+import { vehicleIds, type VehicleId } from './vehicles'
+export type Kit = ReturnType<typeof stock>
+/** Garage tokens to unlock each car (VEHICLE_DESIGN: 80-180). */
+export const vehiclePrices: Record<VehicleId, number> = { V01: 0, V02: 80, V03: 120 }
+/** Tokens for each non-stock performance part; stock (xx01) parts are free. */
+export const partPrice = (part: Part) => (part.endsWith('01') ? 0 : 40)
 export const finishes = [
   'Club red',
   'Seafoam',
@@ -75,6 +82,16 @@ export interface Profile {
   unlocked: number[]
   paint: number
   lastEvent: string
+  /** Car driven in races. */
+  vehicle: VehicleId
+  /** Cars the player owns. */
+  cars: VehicleId[]
+  /** Paint chosen per car; `paint` mirrors the current car. */
+  paintBy: Partial<Record<VehicleId, number>>
+  /** Performance parts bought in the garage (shared by every car). */
+  parts: Part[]
+  /** Fitted performance setup per car. */
+  kits: Partial<Record<VehicleId, Kit>>
 }
 export const newProfile = (): Profile => ({
   version: 1,
@@ -91,6 +108,11 @@ export const newProfile = (): Profile => ({
   unlocked: [0],
   paint: 0,
   lastEvent: '',
+  vehicle: 'V01',
+  cars: ['V01'],
+  paintBy: {},
+  parts: [],
+  kits: {},
 })
 const key = 'motorville.profile.1'
 export function readProfile(): Profile {
@@ -131,6 +153,34 @@ export function readProfile(): Profile {
       ]
     if (p.unlocked.includes(stored.paint)) p.paint = stored.paint
     if (typeof stored.lastEvent === 'string') p.lastEvent = stored.lastEvent
+    // Garage fields added 2026-12-04; older saves fall back to a stock V01.
+    if (Array.isArray(stored.cars))
+      p.cars = vehicleIds.filter((id) => id === 'V01' || stored.cars.includes(id))
+    if (Array.isArray(stored.parts))
+      p.parts = (Object.keys(parts) as Part[]).filter(
+        (id) => !id.endsWith('01') && stored.parts.includes(id),
+      )
+    for (const id of p.cars) {
+      const paint = stored.paintBy?.[id]
+      if (p.unlocked.includes(paint)) p.paintBy[id] = paint
+      const kit = stored.kits?.[id]
+      if (kit && typeof kit === 'object') {
+        const fitted = stock()
+        for (const slot of slots) {
+          const part = kit[slot] as Part
+          if (
+            part in parts &&
+            parts[part].slot === slot &&
+            (part.endsWith('01') || p.parts.includes(part))
+          )
+            fitted[slot] = part
+        }
+        p.kits[id] = fitted
+      }
+    }
+    if (p.cars.includes(stored.vehicle)) p.vehicle = stored.vehicle
+    p.paintBy[p.vehicle] ??= p.paint
+    p.paint = p.paintBy[p.vehicle]!
   } catch {
     /* A blocked or damaged local store still allows a session. */
   }
@@ -192,6 +242,36 @@ export function equip(p: Profile, index: number) {
     p.unlocked.push(index)
   }
   p.paint = index
+  p.paintBy[p.vehicle] = index
+  return true
+}
+
+/** Buys (if needed) and selects a car. Returns false when tokens fall short. */
+export function selectVehicle(p: Profile, id: VehicleId) {
+  if (!vehicleIds.includes(id)) return false
+  if (!p.cars.includes(id)) {
+    if (p.tokens < vehiclePrices[id]) return false
+    p.tokens -= vehiclePrices[id]
+    p.cars.push(id)
+  }
+  p.vehicle = id
+  p.paint = p.paintBy[id] ?? 0
+  return true
+}
+
+export const kitFor = (p: Profile, id: VehicleId): Kit => ({ ...(p.kits[id] ?? stock()) })
+
+/** Buys (if needed) and fits a part on the current car. */
+export function fitPart(p: Profile, part: Part) {
+  if (!(part in parts)) return false
+  if (!part.endsWith('01') && !p.parts.includes(part)) {
+    if (p.tokens < partPrice(part)) return false
+    p.tokens -= partPrice(part)
+    p.parts.push(part)
+  }
+  const kit = kitFor(p, p.vehicle)
+  kit[parts[part].slot] = part
+  p.kits[p.vehicle] = kit
   return true
 }
 

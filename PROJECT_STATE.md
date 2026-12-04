@@ -70,6 +70,15 @@
 - 以 `npm run build` 產出 Vite 靜態包並上傳至既有 Vercel 專案。正式部署 `dpl_9PyhPDz3AX4iyTXGXisZsuNndy21` 已達 READY。[正式遊戲](https://pixel-motor-mayhem.vercel.app/) · [Vercel 部署紀錄](https://vercel.com/yisotsaos-projects/pixel-motor-mayhem/9PyhPDz3AX4iyTXGXisZsuNndy21)
 - Chrome 以兩個新分頁驗證 Motorville 與 Cactus County。兩個入口均回傳 HTTP 200，完成倒數並以鍵盤加速至 4 m/s 以上，無 page error。本次為線上開賽驗證，沿用前次回歸的截圖與效能報告。真人與手機實機驗收 pending。
 
+## 2026-12-04 Phase 2：新車型、選車畫面、改裝系統
+
+- 新車：V02 Mud Hound（芥末黃越野沙灘車，防滾架、車頂備胎、保險桿霧燈、粗紋大輪）與 V03 Pocket Rocket（藍綠單座小賽車，尖鼻、側箱號碼牌、後置引擎）。原創體素造型，由 tools/voxel_cars.py 產生 public/assets/{mudhound,pocketrocket}.{glb,json,-stack.png}，兩車改為 ready。輪胎寬、塗裝材質、駕駛艙視點與方向盤、引擎蓋裁切及零件掛點都依車設定（src/vehicles.ts、src/kitModel.ts）。
+- 車庫：◀ ▶ 選車、車型介紹、五項能力條（極速、加速、操控、越野、重量）、購車（80／120 tokens）、「Race this car」切換，塗裝每台車各自記住。存檔向下相容並驗證擁有權。
+- 改裝：Performance 商店四個零件槽，非原廠零件 40 tokens，買過即所有車共用；顯示極速、加速、氮氣倍率。零件帶進所有比賽，維修道可再換；Bot 隨機改裝。比賽中 Bot 輪流開三台車。
+- 平衡：底盤數值未改。混合車陣 20 種子：M01 平均完賽 V01 120.3 s、V02 122.0 s、V03 120.5 s；Cactus V01 171.5 s、V02 172.8 s、V03 170.7 s，全數完賽。報告 reports/mixed-pack.json、reports/cactus-mixed-pack.json。
+- 驗證（雲端 Linux、Chromium 軟體渲染）：`npm test` 35/35、`PMM_FULL_QA=1` 36/36（含 V01 與混合車陣各 20 種子）、lint、build、build:platform。靜態包 `node tools/controls-check.mjs`（改為買 E02/R02 並確認帶進 Quick race）、`npm run test:e2e`、`node tools/finish-race.mjs` 鍵盤三圈 120.22 s 完賽。`tools/platform-check.mjs` 在此環境因 sdk.crazygames.com 被網路代理擋下而逾時，main 分支同樣失敗，未驗證。畫面 screenshots/garage-v0{1,2,3}.png、performance.png、race-mixed.png、cockpit-v02.png、cockpit-v03.png。
+- Pending：V02/V03 美術簽核（V02 R03 尾翼偏大、V03 第一人稱看不到方向盤）、真人三車手感、手機實機。
+
 ## 2026-12-04 Phase 1：拆分程式與車輛資料化
 
 - 新增 src/vehicles.ts：V01–V03 以 `VehicleDefinition` 描述底盤 SI 數值、模型資產、駕駛艙視點與方向盤、可裝配件槽及狀態（ready／lab）。物理 `Car` 記住 `vehicleId`，每局重置時回到該車自己的底盤值，不再固定套 V01。渲染的車身離地、輪半徑與轉速表改讀該車資料。目前只有 V01 為 ready，V02/V03 仍只在物理實驗室使用。
@@ -92,5 +101,5 @@
 
 1. Phase 1 人工驗收 pending：參考圖與 V01 美術簽核、真人鍵盤／手機駕駛及手機實機效能。試車入口 Garage → Test drive；三視角既有影片在 reports/footage/。人工評分項目見 docs/PHYSICS_TEST_SPEC.md 第 4 節。
 2. M01 已有土路等效 gate 和維修升級。仍需驗收各區碰撞覆蓋、捷徑及維修道耗時、完整路段美術與 CC 平衡。
-3. V02/V03 已有實驗底盤；正式模型、選車及三車平衡未交付。車庫已有十款塗裝、六項挑戰、十二件 MVP 零件及試車工作台。配樂已有程式合成版本。繁中 UI、車型相關挑戰、後續車／圖、其餘五種模式、完整產品成長及多人仍待完成。
+3. V01–V03 三車可選可買，零件可買並帶進比賽（Phase 2）。三車美術簽核與真人手感 pending。配樂已有程式合成版本。繁中 UI、車型相關挑戰、後續車／圖、其餘五種模式、完整產品成長及多人仍待完成。
 4. 實際平台 Preview、雲端帳號同步和真實廣告未驗證；CrazyGames 尚未公開發布。

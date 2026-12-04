@@ -1,4 +1,5 @@
 {
+  "tokensAfterShop": 20,
   "practiceKit": {
     "engine": "E02",
     "tires": "T01",
@@ -15,9 +16,9 @@
   ],
   "preferencesSurvivedReload": true,
   "raceKit": {
-    "engine": "E01",
+    "engine": "E02",
     "tires": "T01",
     "suspension": "S01",
-    "rear": "R01"
+    "rear": "R02"
   }
 }

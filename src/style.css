@@ -434,3 +434,55 @@ h1 {
   padding: 8px 5px;
   text-decoration: underline;
 }
+.garage .picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.garage .picker h2 {
+  flex: 1;
+  margin: 4px 0;
+  text-align: center;
+}
+.garage .blurb {
+  max-width: 34em;
+  font-size: 0.9rem;
+}
+.stats {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+}
+.stat {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  align-items: center;
+  font-size: 0.8rem;
+}
+.stat i {
+  height: 10px;
+  background: #d9c8a6;
+  border: 2px solid var(--ink);
+}
+.stat b {
+  display: block;
+  height: 100%;
+  max-width: 100%;
+  background: var(--red);
+}
+.garage footer {
+  margin-top: 8px;
+}
+@media (max-height: 500px) {
+  .garage .blurb {
+    display: none;
+  }
+  .stats {
+    gap: 1px;
+    margin: 4px 0;
+  }
+  .garage .finishes {
+    margin: 6px 0;
+    gap: 4px;
+  }
+}

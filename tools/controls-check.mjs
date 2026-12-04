@@ -29,10 +29,21 @@ try {
   assert.equal(await p.getByLabel('Club music').isChecked(), false)
   await p.getByLabel('Pixel resolution').selectOption('low')
   await btn('Back').tap()
+  // Seed garage tokens so the performance shop can sell two parts (40 each).
+  await p.evaluate(() => {
+    const key = 'motorville.profile.1',
+      saved = JSON.parse(localStorage.getItem(key) ?? '{}')
+    localStorage.setItem(key, JSON.stringify({ ...saved, version: 1, tokens: 100 }))
+  })
+  await p.reload()
   await btn('Garage').tap()
-  await btn('Workbench').tap()
+  await btn('Performance').tap()
   await p.getByLabel('engine').selectOption('E02')
   await p.getByLabel('rear').selectOption('R02')
+  report.tokensAfterShop = await p.evaluate(
+    () => JSON.parse(localStorage.getItem('motorville.profile.1')).tokens,
+  )
+  assert.equal(report.tokensAfterShop, 20)
   await p.screenshot({ path: 'screenshots/workbench.png' })
   await btn('Test drive').tap()
   await p.waitForFunction(() => window.raceTelemetry.time > 1.2)
@@ -93,7 +104,8 @@ try {
   await btn('Leave test drive').tap()
   await btn('Quick race').tap()
   report.raceKit = await p.evaluate(() => window.raceTelemetry.kit)
-  assert.deepEqual(report.raceKit, { engine: 'E01', tires: 'T01', suspension: 'S01', rear: 'R01' })
+  // Garage parts carry into every race (DECISION_LOG 2026-12-04).
+  assert.deepEqual(report.raceKit, { engine: 'E02', tires: 'T01', suspension: 'S01', rear: 'R02' })
   writeFileSync('reports/touch-workbench.json', JSON.stringify(report, null, 2))
 } finally {
   await browser.close()
