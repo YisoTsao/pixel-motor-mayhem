@@ -1,0 +1,261 @@
+// UI language. English source strings are the keys, so call sites stay
+// readable and a missing translation falls back to English. `{name}`
+// placeholders are filled from `vars` in either language.
+export type Lang = 'en' | 'zh-TW'
+export type LangSetting = 'auto' | Lang
+
+const zh: Record<string, string> = {
+  // Home and menus
+  'MOTORVILLE MOTOR CLUB': '摩托維爾汽車俱樂部',
+  'Motorville Fairgrounds · Grand Prix': '摩托維爾嘉年華園區 · 大獎賽',
+  'Quick race': '快速比賽',
+  Events: '賽事',
+  Garage: '車庫',
+  'Club log': '俱樂部紀錄',
+  Challenges: '挑戰',
+  Settings: '設定',
+  Controls: '操作說明',
+  Credits: '製作名單',
+  Back: '返回',
+  Home: '首頁',
+  'Storage unavailable': '無法存檔',
+  // Garage
+  'MOTORVILLE CUSTOM SHOP': '摩托維爾改裝店',
+  'Top speed': '極速',
+  Acceleration: '加速',
+  Handling: '操控',
+  'Off-road': '越野',
+  Weight: '重量',
+  '{tokens} tokens · {races} events · {wins} wins': '{tokens} 代幣 · {races} 場賽事 · {wins} 勝',
+  'Buy · {price} tokens': '購買 · {price} 代幣',
+  'Race this car': '開這台比賽',
+  'Test drive': '試駕',
+  Performance: '性能改裝',
+  '{car} · {tokens} tokens. Bought parts fit every car and race with you; pit lanes can still swap them.':
+    '{car} · {tokens} 代幣。買過的零件每台車都能裝，並會帶進比賽；維修道仍可更換。',
+  ' · {price} tokens': ' · {price} 代幣',
+  'Asphalt {speed} km/h · Accel {accel} m/s² · Boost ×{boost}':
+    '柏油極速 {speed} km/h · 加速 {accel} m/s² · 氮氣 ×{boost}',
+  'Stock setup': '原廠設定',
+  engine: '引擎',
+  tires: '輪胎',
+  suspension: '懸吊',
+  rear: '尾翼',
+  'Stock motor': '原廠引擎',
+  'Turbo motor': '渦輪引擎',
+  'Torque motor': '扭力引擎',
+  'Street tires': '街道胎',
+  'Drift tires': '甩尾胎',
+  'Dirt tires': '越野胎',
+  'Stock springs': '原廠彈簧',
+  'Low springs': '低趴彈簧',
+  'Rally springs': '拉力彈簧',
+  'Stock tail': '原廠車尾',
+  Booster: '加速器',
+  Stabilizer: '穩定翼',
+  'All-rounder': '全能型',
+  'Light and quick': '輕巧敏捷',
+  'Long-nose muscle car. Top speed and slipstream, weak in mud.':
+    '長車頭肌肉車。極速高、擅長尾流，泥地較弱。',
+  'Open off-road buggy with a roll cage. Shrugs off dirt and jumps.':
+    '附防滾架的敞篷越野車，泥地和跳台都不怕。',
+  'Tiny open kart with a rear air-cooled engine. Quick off the line, fragile in a crash.':
+    '後置氣冷引擎的小型卡丁車，起步快，碰撞時比較脆弱。',
+  'Club red': '俱樂部紅',
+  Seafoam: '海沫綠',
+  Custard: '卡士達黃',
+  Plum: '梅子紫',
+  'Powder blue': '粉藍',
+  Tangerine: '橘子橙',
+  Ivory: '象牙白',
+  Midnight: '午夜藍',
+  Sage: '鼠尾草綠',
+  Raspberry: '覆盆子紅',
+  // Events
+  'MOTORVILLE FAIRGROUNDS': '摩托維爾嘉年華園區',
+  'Choose an event': '選擇賽事',
+  'Grand Prix · Three laps, two pit upgrades.': '大獎賽 · 三圈，兩次維修道升級。',
+  'Crown Chase · Claim the crown and hold it for the longest time.':
+    '王冠爭奪 · 搶下王冠，守住最久的人獲勝。',
+  'Checkpoint Rush · First three through each gate score 5, 3 and 1.':
+    '檢查點衝刺 · 每道門前三名各得 5、3、1 分。',
+  'Grand Prix': '大獎賽',
+  'Cactus County · Mountain GP': '仙人掌郡 · 山路大獎賽',
+  'Seabreeze Boardwalk · GP': '海風木棧港 · 大獎賽',
+  'Checkpoint Rush': '檢查點衝刺',
+  'Crown Chase': '王冠爭奪',
+  'Motorville Fairgrounds': '摩托維爾嘉年華園區',
+  'Cactus County': '仙人掌郡',
+  'Seabreeze Boardwalk': '海風木棧港',
+  'Motorville Grand Prix': '摩托維爾大獎賽',
+  'Cactus County Mountain GP': '仙人掌郡山路大獎賽',
+  'Seabreeze Boardwalk GP': '海風木棧港大獎賽',
+  // Club log
+  'LOCAL MOTOR CLUB': '在地汽車俱樂部',
+  '{races} events · {wins} wins': '{races} 場賽事 · {wins} 勝',
+  'Grand Prix best · {time}': '大獎賽最佳 · {time}',
+  'No finish yet': '尚未完賽',
+  '{n} / {total} paints collected': '已收集 {n} / {total} 種塗裝',
+  'Fastest lap · {lap} / Mountain GP · {mountain} / Seabreeze GP · {sea} / Crown hold · {crown} s':
+    '最快單圈 · {lap} / 山路大獎賽 · {mountain} / 海港大獎賽 · {sea} / 王冠持有 · {crown} 秒',
+  // Challenges
+  'DRIVER CHALLENGES': '車手挑戰',
+  'Club awards': '俱樂部獎章',
+  Collected: '已領取',
+  'Claim {n} tokens': '領取 {n} 代幣',
+  '{n} tokens': '{n} 代幣',
+  'Club debut': '俱樂部初登場',
+  'Finish your first event.': '完成第一場賽事。',
+  'Sideways club': '橫著走俱樂部',
+  'Score five seconds of drifting across finished events.': '在完賽的賽事中累積甩尾五秒。',
+  'Back in contention': '重回戰局',
+  'Climb from seventh or eighth into the top three.': '從第七或第八名追進前三。',
+  'Shortcut scout': '捷徑探路者',
+  'Take a marked shortcut and finish a Grand Prix.': '走一次標示的捷徑並完成大獎賽。',
+  'Clean run': '零失誤',
+  'Finish a Grand Prix without resetting.': '不重置完成一場大獎賽。',
+  'Fairground royalty': '嘉年華之王',
+  'Hold the crown for twenty seconds in one event.': '單場守住王冠二十秒。',
+  // Credits and help
+  'Motor club credits': '製作名單',
+  'Original vehicle, fairgrounds, music and sound design produced for Pixel Motor Mayhem.':
+    '車輛、場景、音樂與音效皆為 Pixel Motor Mayhem 原創製作。',
+  'Open source libraries': '開源程式庫',
+  'DRIVER BRIEFING': '車手簡報',
+  'Driving controls': '駕駛操作',
+  'W / ↑ to accelerate. S / ↓ to brake or reverse.': 'W / ↑ 加速，S / ↓ 煞車或倒車。',
+  'A and D to steer. Space to drift. Shift for turbo.': 'A、D 轉向，空白鍵甩尾，Shift 氮氣。',
+  'C changes view. R returns to your last gate.': 'C 切換視角，R 回到上個檢查點。',
+  'Esc pauses. F3 shows wheel telemetry.': 'Esc 暫停，F3 顯示輪胎遙測。',
+  // HUD
+  'View · C': '視角 · C',
+  Pause: '暫停',
+  Tune: '調校',
+  Export: '匯出',
+  'WASD  Drive    /    SPACE  Drift    /    SHIFT  Turbo    /    R  Recover':
+    'WASD 駕駛    /    空白鍵 甩尾    /    SHIFT 氮氣    /    R 重置',
+  'POS {rank}/8   ·   LAP {lap}/3': '名次 {rank}/8   ·   第 {lap}/3 圈',
+  'TEST DRIVE · {car}': '試駕 · {car}',
+  'CROWN · {holder}   {left} s   /   Held {held} s': '王冠 · {holder}   {left} 秒   /   持有 {held} 秒',
+  'Centre plaza': '中央廣場',
+  'GATE {n} · {pts} pts · {left} s': '第 {n} 門 · {pts} 分 · {left} 秒',
+  ' · Next gate opening': ' · 下一道門即將開啟',
+  'TURBO {n} / 100': '氮氣 {n} / 100',
+  'Fitted · {part}': '已裝上 · {part}',
+  'Train crossing': '火車即將通過',
+  'Train passing': '火車通過中',
+  'canyon cut straight ahead': '峽谷捷徑在正前方',
+  'Bridge lifting': '開合橋即將升起',
+  'Bridge up': '橋已升起',
+  'beach route on the left': '沙灘捷徑在左側',
+  '{what} in {n} · {detour}': '{what}（{n} 秒）· {detour}',
+  '{what} · {detour}': '{what} · {detour}',
+  'Bells ringing · {detour}': '警鈴響起 · {detour}',
+  'GO!': '出發！',
+  Drift: '甩尾',
+  Turbo: '氮氣',
+  Brake: '煞車',
+  Gas: '油門',
+  Auto: '自動',
+  // Pause
+  'Race paused': '比賽暫停',
+  Resume: '繼續',
+  Restart: '重新開始',
+  'Auto throttle · On': '自動油門 · 開',
+  'Auto throttle · Off': '自動油門 · 關',
+  'RACE CONTROL': '賽事管理',
+  'Discard this race?': '放棄這場比賽？',
+  'Your current lap and race time will be lost.': '目前的圈數與時間將會遺失。',
+  'Keep racing': '繼續比賽',
+  Discard: '放棄',
+  'TEST DRIVE': '試駕',
+  'Chassis tuning': '底盤調校',
+  'Acceleration (m/s²)': '加速 (m/s²)',
+  'Tire stiffness scale': '輪胎剛性倍率',
+  'Steering multiplier': '轉向倍率',
+  Straight: '直線',
+  '8° ramp': '8° 坡道',
+  '15° ramp': '15° 坡道',
+  'Leave test drive': '結束試駕',
+  // Finish and results
+  FINISHED: '完賽！',
+  'Place {rank} / 8 · {time} s': '第 {rank} 名 / 8 · {time} 秒',
+  'Results in {n}': '{n} 秒後進入結算',
+  Results: '查看結算',
+  'CHEQUERED FLAG': '終點旗',
+  'Place {rank} / 8 · {result}': '第 {rank} 名 / 8 · {result}',
+  '{n} pts': '{n} 分',
+  '{n} s held': '持有 {n} 秒',
+  '{n} s': '{n} 秒',
+  'Finish window closed': '完賽時限已過',
+  '{n} checkpoint windows': '共 {n} 道檢查點',
+  'Best crown hold {n} s': '王冠最佳持有 {n} 秒',
+  '{track} best {time}': '{track}最佳 {time}',
+  'Local GP best {time}': '本地大獎賽最佳 {time}',
+  'New best time!': '新的最佳成績！',
+  ' · storage unavailable': ' · 無法存檔',
+  DNF: '未完賽',
+  'Still racing': '仍在比賽',
+  You: '你',
+  Rematch: '再賽一場',
+  'Watch ad · +10 garage tokens': '看廣告 · +10 代幣',
+  'Bonus claimed · {n} tokens': '已領取獎勵 · {n} 代幣',
+  'Bonus claimed · save unavailable': '已領取獎勵 · 無法存檔',
+  'Ad unavailable · Try again': '目前沒有廣告 · 請稍後再試',
+  'Garage tokens': '車庫代幣',
+  'Finished the race': '完成比賽',
+  'Event entry': '參賽',
+  '1st place': '第 1 名',
+  '2nd place': '第 2 名',
+  '3rd place': '第 3 名',
+  'First event bonus': '首場賽事獎勵',
+  'No tokens: the race was not finished.': '未完賽，沒有代幣。',
+  'Already rewarded for this event.': '這場賽事已領過獎勵。',
+  'Total +{n} · Balance {balance}': '共 +{n} · 餘額 {balance}',
+  'Challenge complete · {title} · claim {n} tokens in Challenges':
+    '挑戰達成 · {title} · 到「挑戰」領取 {n} 代幣',
+  'Next: {item} · {need} more tokens': '下一個目標：{item}，還差 {need} 代幣',
+  'You can afford {item} in the Garage': '已經買得起「{item}」，到車庫看看',
+  '{item} paint': '{item}塗裝',
+  'Turbo motor part': '渦輪引擎零件',
+  // Settings
+  'MOTORVILLE CLUB OFFICE': '俱樂部辦公室',
+  Picture: '畫面',
+  'Pixel resolution': '像素解析度',
+  'Device default': '依裝置自動',
+  Low: '低',
+  Standard: '標準',
+  High: '高',
+  'Driving effects': '駕駛特效',
+  'Ink outlines': '墨線描邊',
+  Audio: '音效',
+  Sound: '音效',
+  'Club music': '俱樂部音樂',
+  'Touch auto throttle': '觸控自動油門',
+  'Storage unavailable. These settings apply for this session.': '無法存檔，這些設定僅在本次遊玩有效。',
+  Defaults: '預設值',
+  Language: '語言',
+  'Automatic': '自動',
+}
+const tables: Record<Lang, Record<string, string>> = { en: {}, 'zh-TW': zh }
+
+/** Chinese for browsers set to Chinese or players in Taiwan, Hong Kong or Macau. */
+export function detectLang(languages: readonly string[], countryCode?: string): Lang {
+  if (languages.some((l) => l.toLowerCase().startsWith('zh'))) return 'zh-TW'
+  if (countryCode && ['TW', 'HK', 'MO'].includes(countryCode.toUpperCase())) return 'zh-TW'
+  return 'en'
+}
+
+let current: Lang = 'en'
+export const lang = () => current
+export function setLang(next: Lang) {
+  current = next
+  if (typeof document !== 'undefined') document.documentElement.lang = next === 'zh-TW' ? 'zh-Hant-TW' : 'en'
+}
+export function t(text: string, vars?: Record<string, string | number>) {
+  let out = tables[current][text] ?? text
+  if (vars) for (const [k, v] of Object.entries(vars)) out = out.split('{' + k + '}').join(String(v))
+  return out
+}
+/** Every key with a translation, for tests. */
+export const translated = (l: Lang) => Object.keys(tables[l])

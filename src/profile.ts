@@ -46,8 +46,8 @@ export const challenges = [
   },
   {
     id: 'shortcut',
-    title: 'Dirt scout',
-    text: 'Take the marked dirt cut and finish the Grand Prix.',
+    title: 'Shortcut scout',
+    text: 'Take a marked shortcut and finish a Grand Prix.',
     tokens: 20,
   },
   { id: 'clean', title: 'Clean run', text: 'Finish a Grand Prix without resetting.', tokens: 25 },
@@ -197,6 +197,15 @@ export function saveProfile(p: Profile) {
     return false
   }
 }
+/** What the last `award` call paid and unlocked, for the results screen. */
+export interface AwardReport {
+  lines: { label: string; tokens: number }[]
+  /** Challenges completed by this event (claimable in Challenges). */
+  unlocked: AwardId[]
+  /** True when this event had already been rewarded. */
+  repeat: boolean
+}
+export let lastAward: AwardReport = { lines: [], unlocked: [], repeat: false }
 export function award(
   p: Profile,
   event: string,
@@ -205,10 +214,20 @@ export function award(
   finished = true,
   stats?: RunStats,
 ) {
-  if (p.lastEvent === event) return 0
-  const tokens = finished
-    ? 20 + ([30, 20, 10][rank - 1] ?? 0) + (!p.completed.includes('debut') ? 15 : 0)
-    : 0
+  if (p.lastEvent === event) {
+    lastAward = { lines: [], unlocked: [], repeat: true }
+    return 0
+  }
+  const lines: AwardReport['lines'] = []
+  if (finished) {
+    lines.push({ label: 'Finished the race', tokens: 20 })
+    const podium = [30, 20, 10][rank - 1]
+    if (podium) lines.push({ label: ['1st place', '2nd place', '3rd place'][rank - 1], tokens: podium })
+    if (!p.completed.includes('debut')) lines.push({ label: 'First event bonus', tokens: 15 })
+  }
+  const before = [...p.completed]
+  lastAward = { lines, unlocked: [], repeat: false }
+  const tokens = lines.reduce((sum, line) => sum + line.tokens, 0)
   p.tokens += tokens
   p.races++
   if (rank === 1 && finished) p.wins++
@@ -235,6 +254,8 @@ export function award(
     }
   }
   p.lastEvent = event
+  // Debut pays through the first-event bonus line; the rest are claimable.
+  lastAward.unlocked = p.completed.filter((id) => !before.includes(id) && id !== 'debut')
   return tokens
 }
 export function equip(p: Profile, index: number) {

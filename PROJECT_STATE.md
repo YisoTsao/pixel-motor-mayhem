@@ -70,6 +70,14 @@
 - 以 `npm run build` 產出 Vite 靜態包並上傳至既有 Vercel 專案。正式部署 `dpl_9PyhPDz3AX4iyTXGXisZsuNndy21` 已達 READY。[正式遊戲](https://pixel-motor-mayhem.vercel.app/) · [Vercel 部署紀錄](https://vercel.com/yisotsaos-projects/pixel-motor-mayhem/9PyhPDz3AX4iyTXGXisZsuNndy21)
 - Chrome 以兩個新分頁驗證 Motorville 與 Cactus County。兩個入口均回傳 HTTP 200，完成倒數並以鍵盤加速至 4 m/s 以上，無 page error。本次為線上開賽驗證，沿用前次回歸的截圖與效能報告。真人與手機實機驗收 pending。
 
+## 2026-12-04 完賽畫面、獎勵明細與繁體中文
+
+- 原因：過去要等全部車完賽，或第一位完賽後 30 秒，才進結算，玩家衝線後畫面沒有任何回饋。現在玩家一過線就出現「FINISHED／完賽！」橫幅（名次、時間、查看結算按鈕、倒數），6 秒後自動進結算，也可立即按鈕進入；其他車仍照常跑完。
+- 結算畫面：名次與時間、新最佳紀錄提示、獎勵明細（完賽 20、第 1/2/3 名 30/20/10、首次完成賽事 15，重複賽事顯示不再發獎）、總計與餘額、本場完成的挑戰、下一個目標（最便宜的未擁有車或下一個塗裝）。名次表標示玩家，尚未完賽的車在玩家完賽後顯示「仍在比賽」。廣告加倍會一起更新總計。
+- 繁體中文（src/i18n.ts）：以英文原文為鍵的字典，涵蓋主選單、車庫、零件、塗裝、賽事、挑戰、俱樂部紀錄、HUD、維修道、機關提示、暫停、調校、結算與設定。Settings 新增 Language（自動／English／繁體中文）。自動時依瀏覽器語言（zh*）或 CrazyGames `user.systemInfo.countryCode`（TW/HK/MO）判斷。車名、賽道名稱等專有名詞保留英文。
+- 驗證（雲端 Linux、Chromium 軟體渲染）：`npm test` 48 通過（新增 tests/i18n.test.ts：所有 `t('…')` 字串都有中文、佔位字元、語言判斷、獎勵明細與重複賽事）、lint、build、build:platform。finish-race 玩家完賽 M01 118.40 s、`--mountain` 176.90 s、`--seabreeze` 162.27 s；controls-check、`npm run test:e2e` 通過。`npm run test:platform` 在此雲端環境無法連到 sdk.crazygames.com（proxy 拒絕），未重跑，reports/platform-local.json 維持前次結果。畫面 screenshots/zh-{home,race,finish,results,settings}.png、results-en.png、finish-banner-en.png。
+- 尚未做：真人中文用語審稿、其他語系。
+
 ## 2026-12-04 Phase 4（第二批）：開合橋、平交道、捷徑、落水重置與碰撞稽核
 
 - 共用機關（src/crossing.ts）：主線上一段可封閉路段，週期為開放 → 3 秒預告（燈號閃爍、HUD 提示、欄杆放下）→ 欄杆下方沒有車才變成實體 → 路段淨空後才動作 → 欄杆升起。旁路永遠開放，主線永遠可達；檢查點不會落在旁路的分岔與合流之間。依 60 Hz 物理步推進，Bot 與測試看到同一個時序。
@@ -134,5 +142,5 @@
 
 1. Phase 1 人工驗收 pending：參考圖與 V01 美術簽核、真人鍵盤／手機駕駛及手機實機效能。試車入口 Garage → Test drive；三視角既有影片在 reports/footage/。人工評分項目見 docs/PHYSICS_TEST_SPEC.md 第 4 節。
 2. M01 已有土路等效 gate 和維修升級。仍需驗收各區碰撞覆蓋、捷徑及維修道耗時、完整路段美術與 CC 平衡。
-3. V01–V03 三車可選可買，零件可買並帶進比賽（Phase 2）。三車美術簽核與真人手感 pending。配樂已有程式合成版本。繁中 UI、車型相關挑戰、後續車／圖、其餘五種模式、完整產品成長及多人仍待完成。
+3. V01–V03 三車可選可買，零件可買並帶進比賽（Phase 2）。三車美術簽核與真人手感 pending。配樂已有程式合成版本。繁中 UI 已完成（用語待真人審稿）。車型相關挑戰、後續車／圖、其餘五種模式、完整產品成長及多人仍待完成。
 4. 實際平台 Preview、雲端帳號同步和真實廣告未驗證；CrazyGames 尚未公開發布。
