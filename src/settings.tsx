@@ -18,6 +18,7 @@ export function settingsPanel(
     }
     return (
       <section className="poster settings">
+        <small>MOTORVILLE CLUB OFFICE</small>
         <h2>Settings</h2>
         <fieldset>
           <legend>Picture</legend>

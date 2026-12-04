@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { groundGrain } from './surface'
 interface Chunk {
   start: number
   count: number
@@ -25,7 +26,7 @@ export async function loadFairgrounds() {
   if (bytes.byteLength !== meta.vertices * 16)
     throw new Error('Motorville track asset is incomplete')
   const group = new T.Group()
-  const plain = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })
+  const plain = groundGrain(new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }))
   const materials: T.Material[] = [plain]
   const geometry = new T.BufferGeometry()
   function attribute(

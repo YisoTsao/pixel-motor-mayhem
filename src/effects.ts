@@ -111,6 +111,7 @@ export class SkidMarks {
     this.mesh = new T.Mesh(g, this.material)
     this.mesh.frustumCulled = false
     this.mesh.renderOrder = 1
+    this.mesh.userData.noShadow = true
     scene.add(this.mesh)
   }
   /** Drops every mark, e.g. when a new race starts. */
@@ -209,6 +210,7 @@ class Burst {
     this.mesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), material, count)
     this.mesh.frustumCulled = false
     this.mesh.count = 0
+    this.mesh.userData.noShadow = true
     this.mesh.setColorAt(0, color.set('#ffffff'))
     scene.add(this.mesh)
   }
