@@ -24,6 +24,7 @@ npm run dev -- --port 5184
 - GP 依序通過九個 gate。前兩圈在最後一段可進入彩色維修道，穿過 A／B／C 門安裝該局共用抽選的零件。
 - CC 從中央廣場取得王冠，持有秒數最高者勝。達到撞擊門檻才能搶冠，轉移後有兩秒保護。
 - Garage → Test drive 提供長直線與左右坡道。Tune 可在暫停時調整試駕參數；Export 匯出最近五分鐘固定 tick 的輸入、姿態、輪荷重、滑移、能量和速度。正式賽事會恢復基準調校。
+- Garage 可用 ◀ ▶ 選 V01 Cherry Bomb、V02 Mud Hound、V03 Pocket Rocket（tokens 購買），各車塗裝獨立；Performance 可購買引擎、輪胎、懸吊、尾翼零件並帶進所有比賽。新車模型由 `python3 tools/voxel_cars.py` 產生。
 - F3 切換除錯遙測。塗裝不影響性能。中途離開不發完賽代幣。
 
 ## 重跑驗證與打包

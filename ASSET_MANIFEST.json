@@ -26,6 +26,34 @@
       "origin": "original procedural wheels, numbered door plates, lights, trim and cockpit"
     },
     {
+      "id": "vehicle_mud_hound_body",
+      "source": "tools/voxel_cars.py",
+      "generator": "tools/voxel_cars.py (pure-Python GLB writer)",
+      "runtime": "public/assets/mudhound.glb",
+      "metadata": "public/assets/mudhound.json",
+      "atlas": "public/assets/mudhound-stack.png",
+      "preview": "screenshots/garage-v02.png",
+      "units": "m",
+      "voxelSize": 0.0625,
+      "lod": "merged exterior quads",
+      "origin": "original project geometry and palette",
+      "visualSignOff": "pending"
+    },
+    {
+      "id": "vehicle_pocket_rocket_body",
+      "source": "tools/voxel_cars.py",
+      "generator": "tools/voxel_cars.py (pure-Python GLB writer)",
+      "runtime": "public/assets/pocketrocket.glb",
+      "metadata": "public/assets/pocketrocket.json",
+      "atlas": "public/assets/pocketrocket-stack.png",
+      "preview": "screenshots/garage-v03.png",
+      "units": "m",
+      "voxelSize": 0.0625,
+      "lod": "merged exterior quads",
+      "origin": "original project geometry and palette",
+      "visualSignOff": "pending"
+    },
+    {
       "id": "track_motorville_fairgrounds",
       "source": "src/scenery.ts",
       "generator": "tools/bake-track.ts",

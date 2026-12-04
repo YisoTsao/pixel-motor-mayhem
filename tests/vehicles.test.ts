@@ -4,18 +4,19 @@ import R from '@dimforge/rapier3d-compat'
 import { Car, createWorld } from '../src/physics'
 import { chassisOf, playableVehicles, vehicleIds, vehicles } from '../src/vehicles'
 import { readInput } from '../src/input'
+import { existsSync } from 'node:fs'
 await R.init()
 
 test('vehicle definitions are complete and match VEHICLE_TUNING geometry', () => {
   assert.deepEqual(vehicleIds, ['V01', 'V02', 'V03'])
-  assert.deepEqual(playableVehicles(), ['V01'])
+  assert.deepEqual(playableVehicles(), ['V01', 'V02', 'V03'])
   for (const id of vehicleIds) {
     const v = vehicles[id]
     assert.equal(v.id, id)
     for (const value of Object.values(v.chassis)) assert.ok(Number.isFinite(value) && value > 0)
     assert.ok(v.cockpit.eyeHeight > v.chassis.com)
     assert.ok(v.sockets.length > 0)
-    if (v.status === 'ready') assert.ok(v.asset)
+    assert.ok(existsSync('public/assets/' + v.asset), v.asset)
   }
   assert.equal(vehicles.V02.chassis.radius, 0.43)
   assert.equal(vehicles.V03.chassis.mass, 650)

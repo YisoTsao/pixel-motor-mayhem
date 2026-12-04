@@ -2,14 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import R from '@dimforge/rapier3d-compat'
-import { Car, createWorld, dt, idle } from '../src/physics'
+import { Car, createWorld, dt, idle, type ChassisId } from '../src/physics'
+import { gridVehicle } from '../src/vehicles'
 import { mountain, roadHeight, route, trackSurface, nearby } from '../src/track'
 import { Scene } from 'three'
 import { mountainScenery } from '../src/mountain'
 import { setupFixtures } from '../src/fixtures'
 import { Entry } from '../src/race'
 await R.init()
-function runPack(seed: number) {
+function runPack(seed: number, grid: (i: number) => ChassisId = () => 'V01') {
   const world = createWorld()
   if (mountain) mountainScenery(new Scene(), world)
   else setupFixtures(new Scene(), world)
@@ -19,7 +20,14 @@ function runPack(seed: number) {
       v = route.getTangentAt(t),
       a = Math.atan2(v.x, v.z),
       off = i % 2 ? 2 : -2
-    const car = new Car(world, p.x + off * Math.cos(a), p.z - off * Math.sin(a), a, trackSurface)
+    const car = new Car(
+      world,
+      p.x + off * Math.cos(a),
+      p.z - off * Math.sin(a),
+      a,
+      trackSurface,
+      grid(i),
+    )
     if (mountain) {
       const pos = car.body.translation()
       car.reset(pos.x, pos.z, a, roadHeight(pos.z))
@@ -43,6 +51,7 @@ function runPack(seed: number) {
     next: e.next,
     branchCount: e.branchCount,
     kit: e.car.kit,
+    vehicle: e.car.vehicleId,
     pitLap: e.pitLap,
     index: e.index,
   }))
@@ -101,3 +110,16 @@ test(
     writeFileSync('reports/physics/v01-r1/P19-pack.json', JSON.stringify(sessions, null, 2))
   },
 )
+
+test('a mixed V01/V02/V03 grid finishes three laps with seeded pit choices', () => {
+  const total = process.env.PMM_FULL_QA === '1' ? 20 : 1
+  const runs = Array.from({ length: total }, (_, seed) => ({
+    seed,
+    drivers: runPack(seed, (i) => gridVehicle(i, 'V01')),
+  }))
+  const prefix = mountain ? 'reports/cactus-mixed-pack' : 'reports/mixed-pack'
+  writeFileSync(prefix + '.json', JSON.stringify(runs, null, 2))
+  for (const run of runs)
+    for (const d of run.drivers)
+      assert.ok(d.finish, `seed ${run.seed} driver ${d.name} (${d.vehicle}) lap ${d.lap} next ${d.next}`)
+})

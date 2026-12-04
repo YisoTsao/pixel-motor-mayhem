@@ -1,12 +1,6 @@
 {
-  "events": [
-    "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting game loading start (local)",
-    "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting game loading stop (local)",
-    "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting gameplay start (local)",
-    "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting gameplay stop (local)"
-  ],
-  "errors": [],
-  "environment": "local",
-  "muted": true,
-  "dataRoundTrip": true
+  "events": [],
+  "errors": [
+    "https://sdk.crazygames.com/crazygames-sdk-v3.js net::ERR_TUNNEL_CONNECTION_FAILED"
+  ]
 }

@@ -11,6 +11,7 @@
       "suspension": "S01",
       "rear": "R01"
     },
+    "vehicle": "V01",
     "pitLap": 0,
     "index": 22
   },
@@ -26,6 +27,7 @@
       "suspension": "S03",
       "rear": "R01"
     },
+    "vehicle": "V01",
     "pitLap": 2,
     "index": 11
   },
@@ -41,6 +43,7 @@
       "suspension": "S01",
       "rear": "R01"
     },
+    "vehicle": "V01",
     "pitLap": 0,
     "index": 20
   },
@@ -56,6 +59,7 @@
       "suspension": "S02",
       "rear": "R01"
     },
+    "vehicle": "V01",
     "pitLap": 2,
     "index": 5
   },
@@ -71,6 +75,7 @@
       "suspension": "S01",
       "rear": "R01"
     },
+    "vehicle": "V01",
     "pitLap": 0,
     "index": 18
   },
@@ -86,6 +91,7 @@
       "suspension": "S03",
       "rear": "R01"
     },
+    "vehicle": "V01",
     "pitLap": 2,
     "index": 2
   },
@@ -101,6 +107,7 @@
       "suspension": "S01",
       "rear": "R01"
     },
+    "vehicle": "V01",
     "pitLap": 0,
     "index": 16
   },
@@ -116,6 +123,7 @@
       "suspension": "S03",
       "rear": "R01"
     },
+    "vehicle": "V01",
     "pitLap": 2,
     "index": 0
   }

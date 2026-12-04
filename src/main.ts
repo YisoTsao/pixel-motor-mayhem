@@ -10,11 +10,16 @@ import {
   paints,
   challenges,
   claim,
+  fitPart,
+  kitFor,
+  partPrice,
+  selectVehicle,
+  vehiclePrices,
 } from './profile'
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
-import { Clock, Car, createWorld, dt, idle, tuning } from './physics'
-import { chassisOf, vehicle } from './vehicles'
+import { Clock, Car, createWorld, dt, idle } from './physics'
+import { chassisOf, gridVehicle, playableVehicles, vehicle, type VehicleId } from './vehicles'
 import { mountTouchPad, readInput } from './input'
 import { CameraRig, View } from './camera'
 import { drawMinimap } from './hud'
@@ -40,7 +45,7 @@ import { Crown, crownStart, crownGrid } from './crown'
 import { labOrigin, setupFixtures } from './fixtures'
 import { showroom } from './showroom'
 import { loadFairgrounds } from './baked'
-import { loadModel, cockpit } from './model'
+import { loadModel, cockpit, type CarModel } from './model'
 
 const ui = document.querySelector<HTMLElement>('#ui')!
 async function boot() {
@@ -85,25 +90,40 @@ async function boot() {
     '#3f7793',
   ]
   const names = ['You', 'Penny', 'Axle', 'Dot', 'Lucky', 'Red', 'Mabel', 'Sparks']
-  const models = colors.map((color) => {
-    const m = model(color)
+  const models = colors.map((color, i) => {
+    const m = model(color, gridVehicle(i, profile.vehicle))
     scene.add(m.root)
     return m
   })
-  const displayCars = new Map<number, ReturnType<typeof model>>()
-  let display = model(paints[profile.paint])
-  displayCars.set(profile.paint, display)
-  scene.add(display.root)
-  let interior = cockpit(models[0].root, models[0].shell)
-  const playerModels = new Map([[profile.paint, { body: models[0], interior }]])
+  // Player and showroom bodies are cached per car and paint.
+  const displayCars = new Map<string, CarModel>()
+  const showroomCar = (id: VehicleId, paint: number) => {
+    const key = id + ':' + paint
+    let m = displayCars.get(key)
+    if (!m) {
+      m = model(paints[paint], id)
+      displayCars.set(key, m)
+      scene.add(m.root)
+    }
+    return m
+  }
+  let display = showroomCar(profile.vehicle, profile.paint)
+  let interior = cockpit(models[0].root, models[0].shell, vehicle(profile.vehicle).cockpit)
+  const playerModels = new Map([
+    [profile.vehicle + ':' + profile.paint, { body: models[0], interior }],
+  ])
   const entries = names.map(
     (name, i) =>
-      new Entry(new Car(world, 0, 0, 0, trackSurface), name, (i % 2 ? 1 : -1) * (1.4 + i * 0.12)),
+      new Entry(
+        new Car(world, 0, 0, 0, trackSurface, gridVehicle(i, profile.vehicle)),
+        name,
+        (i % 2 ? 1 : -1) * (1.4 + i * 0.12),
+      ),
   )
   const cars = entries.map((e) => e.car)
   const priorPos = cars.map((c) => new T.Vector3().copy(c.body.translation())),
     priorRot = cars.map((c) => new T.Quaternion().copy(c.body.rotation()))
-  const practiceKit = stock()
+  let practiceKit = kitFor(profile, profile.vehicle)
   const prefs = readPrefs()
   const player = entries[0],
     keys = new Set<string>(),
@@ -200,7 +220,9 @@ async function boot() {
       e.lastLapStart = e.bestLap = e.resets = e.car.scoredDrift = 0
       e.pitLap = 0
       e.pitChoice = null
-      e.car.kit = stock()
+      // Garage setups race (Yiso, 2026-12-04): the player brings their kit and
+      // each bot rolls a setup from the same part pool. Pit lanes still swap parts.
+      e.car.kit = e === player ? kitFor(profile, profile.vehicle) : botKit()
       e.car.factors = modifiers(e.car.kit)
       e.car.installed = modifiers(e.car.kit)
       e.next = 1
@@ -211,6 +233,47 @@ async function boot() {
       e.stuck = e.overturned = 0
       e.index = nearby(p.x, p.z).index
     })
+  }
+  function botKit() {
+    const kit = stock()
+    for (const slot of slots) {
+      const pick = Math.random()
+      if (pick < 0.5) continue
+      kit[slot] = ((slot === 'engine'
+        ? 'E'
+        : slot === 'tires'
+          ? 'T'
+          : slot === 'suspension'
+            ? 'S'
+            : 'R') + (pick < 0.75 ? '02' : '03')) as Part
+    }
+    return kit
+  }
+  /** Rebuild the player's physics body and models after a car or paint change. */
+  function applyPlayerCar() {
+    if (player.car.vehicleId !== profile.vehicle) {
+      world.removeRigidBody(player.car.body)
+      const car = new Car(world, 0, 0, 0, trackSurface, profile.vehicle)
+      player.car = car
+      cars[0] = car
+    }
+    practiceKit = kitFor(profile, profile.vehicle)
+    const key = profile.vehicle + ':' + profile.paint,
+      old = models[0],
+      cached = playerModels.get(key),
+      next = cached?.body ?? model(paints[profile.paint], profile.vehicle)
+    if (next !== old) {
+      next.root.position.copy(old.root.position)
+      next.root.quaternion.copy(old.root.quaternion)
+      scene.remove(old.root)
+      scene.add(next.root)
+      models[0] = next
+    }
+    interior = cached?.interior ?? cockpit(next.root, next.shell, vehicle(profile.vehicle).cockpit)
+    playerModels.set(key, { body: next, interior })
+    display.root.visible = false
+    display = showroomCar(profile.vehicle, profile.paint)
+    place()
   }
   function button(label: string, fn: () => void, primary = false) {
     const b = document.createElement('button')
@@ -235,7 +298,12 @@ async function boot() {
     keys.clear()
     mode = 'home'
     ui.innerHTML =
-      '<section class="poster"><small>MOTORVILLE MOTOR CLUB</small><h1>Pixel Motor<br>Mayhem</h1><p>Motorville Fairgrounds · Grand Prix</p><div></div><p><small>CHERRY BOMB &nbsp; / &nbsp; V01</small></p></section>'
+      '<section class="poster"><small>MOTORVILLE MOTOR CLUB</small><h1>Pixel Motor<br>Mayhem</h1><p>Motorville Fairgrounds · Grand Prix</p><div></div><p><small></small></p></section>'
+    ui.querySelector('.poster p small')!.textContent =
+      vehicle(profile.vehicle).name.toUpperCase() + '  /  ' + profile.vehicle
+    display.root.visible = false
+    display = showroomCar(profile.vehicle, profile.paint)
+    garageView = profile.vehicle
     ui.querySelector('.poster div')!.append(
       button(
         'Quick race',
@@ -254,79 +322,149 @@ async function boot() {
       button('Credits', credits),
     )
   }
+  let garageView: VehicleId = profile.vehicle
+  function stat(label: string, value: number) {
+    const row = document.createElement('div')
+    row.className = 'stat'
+    row.innerHTML = '<span></span><i><b></b></i>'
+    row.querySelector('span')!.textContent = label
+    row.querySelector<HTMLElement>('b')!.style.width = Math.round(value * 100) + '%'
+    return row
+  }
   function garage() {
+    const id = garageView,
+      def = vehicle(id),
+      owned = profile.cars.includes(id),
+      current = profile.vehicle === id
     ui.innerHTML =
-      '<section class="poster"><small>MOTORVILLE CUSTOM SHOP</small><h2>Cherry Bomb</h2><p></p><div class="finishes"></div><footer></footer></section>'
-    ui.querySelector('.poster p')!.textContent =
+      '<section class="poster garage"><small>MOTORVILLE CUSTOM SHOP</small><nav class="picker"></nav><p class="blurb"></p><div class="stats"></div><p class="wallet"></p><div class="finishes"></div><footer></footer></section>'
+    const section = ui.querySelector('section')!
+    const order = playableVehicles(),
+      step = (d: number) => () => {
+        garageView = order[(order.indexOf(id) + d + order.length) % order.length]
+        garage()
+      }
+    const title = document.createElement('h2')
+    title.textContent = def.name
+    section.querySelector('.picker')!.append(button('◀', step(-1)), title, button('▶', step(1)))
+    section.querySelector('.blurb')!.textContent = def.role + ' · ' + def.blurb
+    const c = def.chassis
+    section
+      .querySelector('.stats')!
+      .append(
+        stat('Top speed', (c.target - 22) / 8),
+        stat('Acceleration', (c.accel - 7) / 4),
+        stat('Handling', (c.steering * c.grip - 0.7) / 0.65),
+        stat('Off-road', (c.offroad - 0.8) / 0.5),
+        stat('Weight', c.mass / 1300),
+      )
+    section.querySelector('.wallet')!.textContent =
       profile.tokens + ' tokens · ' + profile.races + ' events · ' + profile.wins + ' wins'
+    // Showroom follows the car being browsed.
+    display.root.visible = false
+    display = showroomCar(id, current ? profile.paint : (profile.paintBy[id] ?? 0))
+    const footer = section.querySelector('footer')!
+    if (!owned) {
+      const buy = button(
+        'Buy · ' + vehiclePrices[id] + ' tokens',
+        () => {
+          if (!selectVehicle(profile, id)) return
+          const saved = saveProfile(profile)
+          applyPlayerCar()
+          garage()
+          if (!saved) ui.querySelector('footer')!.append('Storage unavailable')
+        },
+        true,
+      )
+      buy.disabled = profile.tokens < vehiclePrices[id]
+      footer.append(buy, button('Home', home))
+      return
+    }
+    if (!current) {
+      footer.append(
+        button(
+          'Race this car',
+          () => {
+            selectVehicle(profile, id)
+            const saved = saveProfile(profile)
+            applyPlayerCar()
+            garage()
+            if (!saved) ui.querySelector('footer')!.append('Storage unavailable')
+          },
+          true,
+        ),
+        button('Home', home),
+      )
+      return
+    }
     finishes.forEach((name, i) => {
-      const owned = profile.unlocked.includes(i),
-        control = button(name + (i === profile.paint ? ' ✓' : owned ? '' : ' · 30'), () => {
+      const unlocked = profile.unlocked.includes(i),
+        control = button(name + (i === profile.paint ? ' ✓' : unlocked ? '' : ' · 30'), () => {
           if (!equip(profile, i)) return
-          const saved = saveProfile(profile),
-            old = models[0],
-            next = playerModels.get(i)?.body ?? model(paints[i])
-          display.root.visible = false
-          display = displayCars.get(i) ?? model(paints[i])
-          displayCars.set(i, display)
-          scene.add(display.root)
-          next.root.position.copy(old.root.position)
-          next.root.quaternion.copy(old.root.quaternion)
-          scene.remove(old.root)
-          scene.add(next.root)
-          models[0] = next
-          interior = playerModels.get(i)?.interior ?? cockpit(next.root, next.shell)
-          playerModels.set(i, { body: next, interior })
+          const saved = saveProfile(profile)
+          applyPlayerCar()
           garage()
           if (!saved) ui.querySelector('footer')!.append('Storage unavailable')
         })
-      control.disabled = i === profile.paint || (!owned && profile.tokens < 30)
+      control.disabled = i === profile.paint || (!unlocked && profile.tokens < 30)
       ui.querySelector('.finishes')!.append(control)
     })
-    ui.querySelector('footer')!.append(
+    footer.append(
       button('Test drive', testDrive, true),
-      button('Workbench', workbench),
+      button('Performance', workbench),
       button('Home', home),
     )
   }
   function workbench() {
+    const def = vehicle(profile.vehicle)
     ui.innerHTML =
-      '<section class="poster settings"><small>MOTORVILLE CUSTOM SHOP</small><h2>Workbench</h2><p>Free practice setup. Grand Prix starts with stock parts.</p><div class="slots"></div><output></output><footer></footer></section>'
-    for (const slot of slots) {
+      '<section class="poster settings"><small>MOTORVILLE CUSTOM SHOP</small><h2>Performance</h2><p></p><div class="slots"></div><output></output><footer></footer></section>'
+    ui.querySelector('section p')!.textContent =
+      def.name +
+      ' · ' +
+      profile.tokens +
+      ' tokens. Bought parts fit every car and race with you; pit lanes can still swap them.'
+    for (const slot of def.sockets) {
       const row = document.createElement('label'),
         select = document.createElement('select')
+      select.setAttribute('aria-label', slot)
       row.textContent = slot + ' '
       for (const [key, value] of Object.entries(parts)) {
         if (value.slot !== slot) continue
-        const option = document.createElement('option')
-        option.textContent = value.name
+        const option = document.createElement('option'),
+          owned = key.endsWith('01') || profile.parts.includes(key as Part)
+        option.textContent = value.name + (owned ? '' : ' · ' + partPrice(key as Part) + ' tokens')
         option.value = key
+        option.disabled = !owned && profile.tokens < partPrice(key as Part)
         select.append(option)
       }
       select.value = practiceKit[slot]
       select.onchange = () => {
-        practiceKit[slot] = select.value as Part
-        updatePreview()
+        if (fitPart(profile, select.value as Part)) {
+          saveProfile(profile)
+          practiceKit = kitFor(profile, profile.vehicle)
+        }
+        workbench()
       }
       row.append(select)
       ui.querySelector('.slots')!.append(row)
     }
-    function updatePreview() {
-      const m = modifiers(practiceKit)
-      display.applyKit(practiceKit)
-      ui.querySelector('output')!.textContent =
-        'Asphalt ' +
-        (tuning.target * m.speed * m.asphalt * 3.6).toFixed(0) +
-        ' km/h · Accel ' +
-        (tuning.accel * m.accel).toFixed(1) +
-        ' m/s² · Boost ×' +
-        (1 + m.boost).toFixed(2)
-    }
-    updatePreview()
+    const m = modifiers(practiceKit),
+      c = def.chassis
+    display.applyKit(practiceKit)
+    ui.querySelector('output')!.textContent =
+      'Asphalt ' +
+      (c.target * m.speed * m.asphalt * 3.6).toFixed(0) +
+      ' km/h · Accel ' +
+      (c.accel * m.accel).toFixed(1) +
+      ' m/s² · Boost ×' +
+      (1 + m.boost).toFixed(2)
     ui.querySelector('footer')!.append(
       button('Test drive', testDrive, true),
-      button('Reset setup', () => {
-        Object.assign(practiceKit, stock())
+      button('Stock setup', () => {
+        for (const part of Object.values(stock())) fitPart(profile, part)
+        saveProfile(profile)
+        practiceKit = kitFor(profile, profile.vehicle)
         workbench()
       }),
       button('Back', garage),
@@ -560,7 +698,9 @@ async function boot() {
   function tune() {
     pause()
     ui.innerHTML =
-      '<section class="poster center"><small>V01 · TEST DRIVE</small><h2>Chassis tuning</h2><div id="sliders"></div></section>'
+      '<section class="poster center"><small>' +
+      player.car.vehicleId +
+      ' · TEST DRIVE</small><h2>Chassis tuning</h2><div id="sliders"></div></section>'
     for (const [key, label, min, max, step] of [
       ['accel', 'Acceleration (m/s²)', 5, 12, 0.1],
       ['stiffnessScale', 'Tire stiffness scale', 1, 6, 0.1],
@@ -747,7 +887,7 @@ async function boot() {
     const c = player.car,
       rank = 1 + entries.slice(1).filter((e) => e.progress > player.progress).length
     h.textContent = testing
-      ? 'TEST DRIVE · V01'
+      ? 'TEST DRIVE · ' + player.car.vehicleId
       : 'POS ' + rank + '/8   ·   LAP ' + Math.min(3, player.lap) + '/3'
     if (eventMode === 'CC' && !testing)
       h.textContent =

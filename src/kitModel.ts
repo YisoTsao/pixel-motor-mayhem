@@ -2,10 +2,40 @@ import * as T from 'three'
 import { parts, slots, stock, type Part, type Slot } from './parts'
 import { box, mesh } from './scenery'
 import { combinePaintedParts } from './coloredMesh'
-const templates = new Map<Part, T.Group>()
-function attachment(part: Part) {
-  let cached = templates.get(part)
+import { vehicle, type VehicleId } from './vehicles'
+// Part meshes are authored on the V01 body; each car shifts them onto its own
+// hood, tail and wheel positions.
+interface Fit {
+  engine: [number, number]
+  rear: [number, number]
+  wheelX: number
+  wheelZ: number
+  radius: number
+  springX: number
+  springZ: number
+}
+const anchors: Record<VehicleId, Pick<Fit, 'engine' | 'rear'>> = {
+  V01: { engine: [0, 0], rear: [0, 0] },
+  V02: { engine: [0, -0.12], rear: [0.05, 0.6] },
+  V03: { engine: [-0.25, -2.18], rear: [-0.2, 0.75] },
+}
+function fitFor(id: VehicleId): Fit {
+  const { chassis, tireWidth } = vehicle(id)
+  return {
+    ...anchors[id],
+    wheelX: chassis.track / 2 + tireWidth / 2 + 0.018,
+    wheelZ: chassis.base / 2,
+    radius: chassis.radius,
+    springX: chassis.track / 2 + 0.11,
+    springZ: chassis.base / 2.65,
+  }
+}
+const templates = new Map<string, T.Group>()
+function attachment(part: Part, id: VehicleId) {
+  let cached = templates.get(id + part)
   if (cached) return cached.clone()
+  const fit = fitFor(id),
+    k = fit.radius / 0.34
   cached = new T.Group()
   switch (parts[part].slot) {
     case 'engine':
@@ -21,13 +51,13 @@ function attachment(part: Part) {
       break
     case 'tires':
       for (const side of [-1, 1])
-        for (const z of [-1.325, 1.325]) {
+        for (const z of [-fit.wheelZ, fit.wheelZ]) {
           const ring = mesh(
             cached,
-            new T.TorusGeometry(0.24, part === 'T02' ? 0.02 : 0.033, 5, 20),
+            new T.TorusGeometry(0.24 * k, part === 'T02' ? 0.02 : 0.033, 5, 20),
             part === 'T02' ? '#e8b84d' : '#765f47',
-            side * 0.973,
-            0.34,
+            side * fit.wheelX,
+            fit.radius,
             z,
           )
           ring.rotation.y = Math.PI / 2
@@ -37,9 +67,9 @@ function attachment(part: Part) {
                 lug = box(
                   cached,
                   '#333b40',
-                  side * 0.97,
-                  0.34 + 0.28 * Math.cos(a),
-                  z + 0.28 * Math.sin(a),
+                  side * (fit.wheelX - 0.003),
+                  fit.radius + 0.28 * k * Math.cos(a),
+                  z + 0.28 * k * Math.sin(a),
                   0.04,
                   0.05,
                   0.064,
@@ -53,12 +83,12 @@ function attachment(part: Part) {
         box(
           cached,
           part === 'S02' ? '#b94739' : '#c6a04d',
-          side * 0.91,
-          part === 'S02' ? 0.26 : 0.39,
+          side * fit.springX,
+          (part === 'S02' ? 0.26 : 0.39) * k,
           0,
           0.15,
           0.1,
-          1.78,
+          1.78 * fit.springZ,
         )
       }
       break
@@ -84,11 +114,17 @@ function attachment(part: Part) {
         } else box(cached, '#417c7a', x, 1.08, -1.83, 0.075, 0.46, 0.66).rotation.x = -0.17
       }
   }
+  // Engine and rear parts were authored on the V01 hood and tail.
+  const slot = parts[part].slot
+  if (slot === 'engine') cached.position.set(0, fit.engine[0], fit.engine[1])
+  if (slot === 'rear') cached.position.set(0, fit.rear[0], fit.rear[1])
   combinePaintedParts(cached)
-  templates.set(part, cached)
-  return cached.clone()
+  const placed = new T.Group()
+  placed.add(cached)
+  templates.set(id + part, placed)
+  return placed.clone()
 }
-export function vehicleKit(root: T.Group) {
+export function vehicleKit(root: T.Group, vehicleId: VehicleId = 'V01') {
   const ids = stock(),
     attached: Partial<Record<Slot, T.Group>> = {}
   return (kit: ReturnType<typeof stock>) => {
@@ -98,7 +134,7 @@ export function vehicleKit(root: T.Group) {
       const old = attached[slot]
       if (old) root.remove(old)
       if (!id.endsWith('01')) {
-        const item = attachment(id)
+        const item = attachment(id, vehicleId)
         root.add(item)
         attached[slot] = item
       } else delete attached[slot]
