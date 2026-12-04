@@ -34,6 +34,8 @@ pixel-motor-mayhem/
 
 ## 2. 模組邊界與資料契約
 
+> 2026-12-04 實作現況：src/vehicles.ts（車輛定義）、src/physics.ts（共用控制器）、src/input.ts（鍵盤與觸控）、src/camera.ts（三視角）、src/hud.ts（小地圖）、src/main.ts（遊戲流程與選單）。下方為目標契約。
+
 `InputFrame` = throttle [0,1], brake [0,1], steer [-1,1], drift/boost/ability/reset, sequence；`VehicleDefinition` = id, baseStats, compatibleSockets, visualAsset, collider, cockpitCamera；`PartDefinition` = id, slot, modifiers, sockets, visualAsset；`VehicleState` = pose, velocity, energy, surface, currentParts, lastSafeSpawn；`TrackDefinition` 依 TRACK_DESIGN；`MatchConfig` = seed, mode, track, laps/duration, botCount, difficulty, allowedParts, modifiers；`MatchResult` = matchId, rank, scores, timestamps, rewards, valid；`SaveV1` = version, tokens, unlockedVehicles, paints, collectedParts, personalRecords, challenges, claimedMatchIds, settings。資料經 Zod 或等效檢查；錢幣不得負值、ID 需存在、版本遷移有 fallback、無效存檔不 silently overwrite。
 
 ModeRule interface 至少 `init(config,world)`、`onEvent(event)`、`update(dt)`、`getSnapshot()`、`isFinished()`、`getResult()`。模式不可控制 camera 或直接寫 React state；事件以 type discriminated union：LapCrossed, CheckpointCrossed, UpgradeInstalled, CrownTransferred, CargoDelivered, RaceFinished 等。`GameSession` 管理一局 state machine：loading → ready → countdown → running → paused (offline only) → finishing → results → disposed；退出另有 abort path。只有 MatchResult 可發獎，使用 matchId 防重複領取。
