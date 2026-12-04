@@ -591,6 +591,14 @@ export function scenery(scene: T.Scene) {
       g.add(wall)
       box(wall, j % 2 ? cream : red, 0, 0.48, 0, 0.65, 0.96, 2.05)
       box(wall, '#485057', 0, 0.12, 0, 0.82, 0.24, 2.12)
+      // Tyre stack in front of the wall: three columns, two high, white bands.
+      for (let c = 0; c < 3; c++)
+        for (let r = 0; r < 2; r++) {
+          const z = (c - 1) * 0.68,
+            y = 0.2 + r * 0.4
+          cyl(wall, '#2b2f36', -0.75, y, z, 0.34, 0.34, 0.36, 10)
+          cyl(wall, (c + r + j) % 2 ? cream : '#2b2f36', -0.75, y, z, 0.35, 0.35, 0.1, 10)
+        }
     }
   }
   // The pit garage faces the three service lanes with individual enamel bay doors.

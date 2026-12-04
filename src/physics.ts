@@ -79,6 +79,8 @@ export class Car {
   boosting = false
   boostLatch = false
   boostBlend = 0
+  /** Free launch boost left after a perfect start, s (no turbo energy used). */
+  launch = 0
   drift = 0
   steer = 0
   throttle = 0
@@ -129,6 +131,7 @@ export class Car {
     this.didLand = this.boostLatch = false
     this.freeze = 60
     this.throttle = this.braking = this.steer = this.reverseWait = this.drift = this.boostBlend = 0
+    this.launch = 0
     this.boosting = false
   }
   step(command: Input) {
@@ -244,7 +247,9 @@ export class Car {
       if (ground) this.energy = Math.max(0, this.energy - 30 * mod.drain * dt)
       if (this.energy <= 0 || this.boostTime >= 3 - 1e-9) this.boosting = false
     }
-    this.boostBlend = approach(this.boostBlend, this.boosting ? 1 : 0, this.boosting ? 0.15 : 0.25)
+    const boosted = this.boosting || this.launch > 0
+    this.boostBlend = approach(this.boostBlend, boosted ? 1 : 0, boosted ? 0.15 : 0.25)
+    this.launch = Math.max(0, this.launch - dt)
     const drifting =
       ground && this.impactCooldown === 0 && input.drift && v >= 10 && Math.abs(this.steer) >= 0.15
     this.drift = approach(this.drift, drifting ? 1 : 0, drifting ? 0.18 : 0.3)

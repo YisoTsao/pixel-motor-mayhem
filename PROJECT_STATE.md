@@ -70,6 +70,16 @@
 - 以 `npm run build` 產出 Vite 靜態包並上傳至既有 Vercel 專案。正式部署 `dpl_9PyhPDz3AX4iyTXGXisZsuNndy21` 已達 READY。[正式遊戲](https://pixel-motor-mayhem.vercel.app/) · [Vercel 部署紀錄](https://vercel.com/yisotsaos-projects/pixel-motor-mayhem/9PyhPDz3AX4iyTXGXisZsuNndy21)
 - Chrome 以兩個新分頁驗證 Motorville 與 Cactus County。兩個入口均回傳 HTTP 200，完成倒數並以鍵盤加速至 4 m/s 以上，無 page error。本次為線上開賽驗證，沿用前次回歸的截圖與效能報告。真人與手機實機驗收 pending。
 
+## 2026-12-04 遠景視差、輪胎牆與完美起跑
+
+- 遠景（src/backdrop.ts）：三層階梯狀剪影環（遠山 440 m、中景 390 m、樹林 340 m），各自以 1／0.93／0.86 的比例跟隨鏡頭，開車時三層相對滑動；平塗不受霧影響、無碰撞、俯視角隱藏。三條賽道各自配色（M01 藍綠山脈、M02 平頂台地、M03 海岸丘陵）。多 3 個 draw call。
+- M01 六處彎道紅白牆前加兩層輪胎堆（白色色帶），有對應碰撞；重新烘焙 public/assets/motorville.mesh.gz。`npm test` 的 M01 Bot 完賽時間與改動前相同，碰撞稽核三圖通過。
+- 完美起跑：倒數最後 0.5 秒內才踩油門並踩住到起跑，得到 1.2 秒免費加速（不耗氮氣，只有玩家，自動油門不適用），畫面顯示「完美起跑！」。物理在 `Car.launch`，新測試確認不耗能量且 1.5 秒後比一般起跑快。
+- HUD：甩尾或尾流正在累積氮氣時，氮氣條發光並標示「甩尾集氣」或「尾流集氣」（集氣規則本身原本就有，未改）。
+- 修正 PR #10 的回歸：倒數數字的樣式被誤刪，變成左上角小字；已補回並加上完美起跑的長字樣式。
+- 驗證：`npm test` 49 通過、`npm run test:tracks`、lint、build、build:platform；controls-check、`npm run test:e2e`、finish-race 玩家完賽 M01 119.10 s、`--mountain` 176.78 s、`--seabreeze` 159.95 s。畫面 screenshots/{chase,cockpit,cactus-mountain,seabreeze-start,perfect-start,tyre-wall}.png。
+- 尚未做：M02／M03 路邊護欄美化、音效改善、iOS／Android 實機效能。
+
 ## 2026-12-04 視野、鏡頭與賽中 HUD
 
 - 第一人稱：使用者回報引擎蓋與儀表板佔掉下半畫面、看不到前方。三台車的視點提高（V01 1.31→1.62 m、V02 1.5→1.72 m、V03 0.98→1.2 m），視線下壓 4–8°，地平線由畫面約 50% 高度提到約 42%；V01 儀表板加深，補上引擎蓋後緣的縫。

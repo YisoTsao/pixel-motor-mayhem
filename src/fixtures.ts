@@ -163,6 +163,9 @@ export function setupFixtures(scene: T.Scene, world: RAPIER.World) {
     for (let k = index; k < index + 5; k++) {
       const p = trackPoint(k, 9.6)
       addCollider(world, block(p.x, 0.48, p.z, 0.7, 0.96, 2.05, '', heading(k)))
+      // Tyre stack 0.75 m inside the wall.
+      const q = trackPoint(k, 8.85)
+      addCollider(world, block(q.x, 0.4, q.z, 0.72, 0.8, 2.05, '', heading(k)))
     }
   }
   const pitGarage = trackPoint(pitPick, -24)
