@@ -14,6 +14,10 @@ import {
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import { Clock, Car, createWorld, dt, idle, tuning } from './physics'
+import { chassisOf, vehicle } from './vehicles'
+import { mountTouchPad, readInput } from './input'
+import { CameraRig, View } from './camera'
+import { drawMinimap } from './hud'
 import {
   mountain,
   roadHeight,
@@ -61,9 +65,8 @@ async function boot() {
   scene.add(sun)
   scene.add(fairgrounds)
   const stage = showroom(scene)
-  const camera = new T.PerspectiveCamera(53, 1, 0.06, 480),
-    iso = new T.OrthographicCamera(-20, 20, 14, -14, 0.1, 480)
   const world = createWorld()
+  const rig = new CameraRig(world)
   if (mountain) {
     const { mountainScenery } = await import('./mountain')
     mountainScenery(scene, world)
@@ -156,7 +159,7 @@ async function boot() {
     elapsedLab = 0
   let mode: 'home' | 'grid' | 'race' | 'pause' | 'results' = 'home',
     previous: 'race' | 'grid' = 'race',
-    cam = 0,
+    cam: View = View.Chase,
     count = 3,
     time = 0,
     debug = false,
@@ -187,7 +190,7 @@ async function boot() {
         roadHeight(p.z - off * Math.sin(a)),
       )
       e.car.modeSpeed = 1
-      Object.assign(e.car.config, tuning)
+      Object.assign(e.car.config, chassisOf(e.car.vehicleId))
       e.car.energy = 50
       e.onBranch = false
       e.savedBranch = -1
@@ -517,57 +520,7 @@ async function boot() {
       ui.append(mini)
     }
     if (touch) {
-      // Left thumb: a steering strip, slide between halves to change direction.
-      // Right thumb: tall gas and brake pedals, drift and turbo above them.
-      const pad = document.createElement('div')
-      pad.className = 'touch'
-      ui.append(pad)
-      const steer = document.createElement('div')
-      steer.className = 'steer'
-      steer.innerHTML = '<b>◀</b><b>▶</b>'
-      pad.append(steer)
-      const arrows = steer.querySelectorAll('b')
-      const steerTo = (key: string | null) => {
-        for (const k of ['ArrowLeft', 'ArrowRight']) if (k !== key) keys.delete(k)
-        if (key && !keys.has(key)) keys.add(key)
-        arrows[0].classList.toggle('on', key === 'ArrowLeft')
-        arrows[1].classList.toggle('on', key === 'ArrowRight')
-      }
-      const steerAt = (e: PointerEvent) => {
-        const box = steer.getBoundingClientRect()
-        steerTo(e.clientX < box.left + box.width / 2 ? 'ArrowLeft' : 'ArrowRight')
-      }
-      steer.onpointerdown = (e) => {
-        steer.setPointerCapture(e.pointerId)
-        steerAt(e)
-      }
-      steer.onpointermove = (e) => {
-        if (steer.hasPointerCapture(e.pointerId)) steerAt(e)
-      }
-      steer.onpointerup = steer.onpointercancel = steer.onlostpointercapture = () => steerTo(null)
-      const pedals = document.createElement('div')
-      pedals.className = 'pedals'
-      pad.append(pedals)
-      for (const [label, key, kind] of [
-        ['Drift', 'Space', 'aux'],
-        ['Turbo', 'ShiftLeft', 'aux'],
-        ['Brake', 'ArrowDown', 'brake'],
-        [autoGas ? 'Auto' : 'Gas', 'ArrowUp', 'gas'],
-      ]) {
-        const b = button(label, () => {})
-        b.className = kind
-        pedals.append(b)
-        const release = () => {
-          keys.delete(key)
-          b.classList.remove('on')
-        }
-        b.onpointerdown = (e) => {
-          b.setPointerCapture(e.pointerId)
-          keys.add(key)
-          b.classList.add('on')
-        }
-        b.onlostpointercapture = b.onpointerup = b.onpointercancel = release
-      }
+      mountTouchPad(ui, keys, autoGas, button)
     } else {
       const hint = document.createElement('div')
       hint.className = 'hint'
@@ -577,7 +530,7 @@ async function boot() {
     refresh()
   }
   function cycle() {
-    cam = (cam + 1) % 3
+    cam = ((cam + 1) % 3) as View
     watch(true)
     refresh()
   }
@@ -839,44 +792,14 @@ async function boot() {
     ui.querySelector<HTMLElement>('.dash')!.hidden = true
     ui.querySelector('#dial')!.textContent = speed + ' kph'
     ui.querySelector('#rpm')!.textContent =
-      Math.round(900 + (6500 * Math.min(1, Math.abs(c.speed) / 28.6)) / 1) + ' rpm'
-    const map = ui.querySelector<HTMLCanvasElement>('canvas.minimap'),
-      ctx = map?.getContext('2d')
-    if (ctx) {
-      ctx.clearRect(0, 0, 155, 120)
-      ctx.save()
-      ctx.translate(77, 60)
-      ctx.scale(0.57, 0.57)
-      ctx.lineWidth = 6
-      ctx.strokeStyle = '#ecdec4'
-      ctx.beginPath()
-      line.forEach((p, i) => {
-        if (i) ctx.lineTo(p.x, p.z)
-        else ctx.moveTo(p.x, p.z)
+      Math.round(900 + 6500 * Math.min(1, Math.abs(c.speed) / c.config.target)) + ' rpm'
+    const map = ui.querySelector<HTMLCanvasElement>('canvas.minimap')
+    if (map)
+      drawMinimap(map, line, {
+        cars: entries.map((e) => e.car.body.translation()),
+        highlight: eventMode === 'CC' ? crown.holder : -1,
+        gates: eventMode === 'CP' ? [checkpoint.next, checkpoint.index] : [],
       })
-      ctx.closePath()
-      ctx.stroke()
-      if (eventMode === 'CP') {
-        for (const [index, color, size] of [
-          [checkpoint.next, '#f5e6c8', 4],
-          [checkpoint.index, '#e8b84d', 6],
-        ] as const) {
-          const gate = line[index]
-          ctx.strokeStyle = color
-          ctx.lineWidth = 3
-          ctx.strokeRect(gate.x - size, gate.z - size, size * 2, size * 2)
-        }
-      }
-      for (let i = entries.length - 1; i >= 0; i--) {
-        const p = entries[i].car.body.translation()
-        ctx.fillStyle =
-          i === 0 ? '#eb5846' : eventMode === 'CC' && i === crown.holder ? '#ffc94e' : '#99cac1'
-        ctx.beginPath()
-        ctx.arc(p.x, p.z, i === 0 ? 6 : 3, 0, Math.PI * 2)
-        ctx.fill()
-      }
-      ctx.restore()
-    }
     const diag = ui.querySelector<HTMLElement>('.diag')!
     diag.hidden = !debug
     if (debug)
@@ -917,20 +840,7 @@ async function boot() {
       priorRot[i].copy(c.body.rotation())
     })
     const active = mode === 'race',
-      pressed = (...ks: string[]) => ks.some((k) => keys.has(k))
-    // Set preserves press order. During an overlapping direction change the newer key wins.
-    let turn = 0
-    for (const key of keys) {
-      if (key === 'KeyA' || key === 'ArrowLeft') turn = 1
-      else if (key === 'KeyD' || key === 'ArrowRight') turn = -1
-    }
-    const input = {
-      gas: Number(pressed('KeyW', 'ArrowUp') || autoGas),
-      brake: Number(pressed('KeyS', 'ArrowDown')),
-      turn,
-      drift: pressed('Space'),
-      boost: pressed('ShiftLeft', 'ShiftRight'),
-    }
+      input = readInput(keys, autoGas)
     if (testing) {
       const car = player.car
       car.step(input)
@@ -1008,9 +918,6 @@ async function boot() {
     if (!firstFinish && entries.some((e) => e.finish)) firstFinish = time
     if (entries.every((e) => e.finish) || (firstFinish && time - firstFinish >= 30)) finish()
   }
-  // First-person camera state, eased per frame so it stays frame-rate independent.
-  const cockpitView = { look: 0, pitch: 0, roll: 0, fov: 64 }
-  const worldUp = new T.Vector3(0, 1, 0)
   function watch(snap = false) {
     const homeView = mode === 'home'
     display.applyKit(practiceKit)
@@ -1020,86 +927,20 @@ async function boot() {
       display.root.position.copy(stage.position).add(new T.Vector3(0, 0.38, 0.35))
       display.root.rotation.y = 0.7 + Math.sin(performance.now() / 6800) * 0.22
     }
-    const root = homeView ? display.root : models[0].root,
-      p = root.position,
-      f = new T.Vector3(0, 0, 1).applyQuaternion(root.quaternion)
-    const climb = f.y
-    f.y = 0
-    f.normalize()
-    const pos = p.clone(),
-      aim = p.clone(),
-      cameraUsed = cam === 1 && !homeView ? iso : camera
-    if (homeView) {
-      pos.add(new T.Vector3(-2.7, 2.25, 5.8))
-      aim.add(new T.Vector3(-2, 0.72, -0.35))
-    } else if (cam === 1) {
-      pos.add(new T.Vector3(14, 19, 12))
-      aim.addScaledVector(f, 3)
-    } else if (cam === 2) {
-      // Driver's eye: look into the corner, dip under braking, lean with the
-      // lateral load and follow slopes partly. Effects off keeps only the look.
-      const car = player.car,
-        motion = prefs.effects ? 1 : 0,
-        ease = snap ? 1 : 1 - Math.exp(-Math.min(frameMs, 100) / 110),
-        speedRatio = Math.min(1.3, Math.abs(car.speed) / car.config.target)
-      const look = T.MathUtils.clamp(car.actualYaw * 0.3 + car.slip * 0.45, -0.24, 0.24),
-        pitch = motion * (car.braking * 0.03 * speedRatio - car.throttle * 0.008),
-        roll = motion * T.MathUtils.clamp(-car.actualYaw * car.speed * 0.0035, -0.035, 0.035)
-      cockpitView.look += (look - cockpitView.look) * ease
-      cockpitView.pitch += (pitch - cockpitView.pitch) * ease
-      cockpitView.roll += (roll - cockpitView.roll) * ease
-      const buzz =
-        motion * Math.sin(performance.now() * 0.047) * 0.0035 * Math.max(0, speedRatio - 0.4)
-      pos.addScaledVector(f, -0.05)
-      pos.y += 1.31 + buzz
-      const gaze = f.clone().applyAxisAngle(worldUp, cockpitView.look)
-      aim.copy(pos).addScaledVector(gaze, 20)
-      aim.y += -0.42 + climb * 14 - cockpitView.pitch * 20
-      camera.up.copy(worldUp).applyAxisAngle(gaze, cockpitView.roll)
-    } else {
-      pos.addScaledVector(f, -7.7)
-      pos.y += 3.55
-      aim.addScaledVector(f, 5)
-      aim.y += 0.71
-    }
-    if (!homeView && cam === 0) {
-      const target = p.clone()
-      target.y += 1
-      const direction = pos.clone().sub(target),
-        length = direction.length()
-      direction.normalize()
-      const obstacle = world.castRay(
-        new R.Ray(target, direction),
-        length,
-        true,
-        R.QueryFilterFlags.EXCLUDE_DYNAMIC,
-      )
-      if (obstacle)
-        pos.copy(target).addScaledVector(direction, Math.max(0.45, obstacle.timeOfImpact - 0.3))
-    }
-    cameraUsed.position.lerp(
-      pos,
-      snap || cam === 2 || homeView ? 1 : 1 - Math.exp(-Math.min(frameMs, 100) / 95),
-    )
-    if (cam !== 2 || homeView) camera.up.copy(worldUp)
-    const boost = homeView || !prefs.effects ? 0 : player.car.boostBlend
-    const pace = homeView ? 0 : Math.min(1.2, Math.abs(player.car.speed) / player.car.config.target)
-    const targetFov =
-      (cam === 2 && !homeView ? 64 + 10 * pace * pace : 53 + 3 * pace) + boost * 6
-    if (Math.abs(camera.fov - targetFov) > 0.05) {
-      camera.fov = targetFov
-      camera.updateProjectionMatrix()
-    }
-    const zoom = 1 - boost * 0.05
-    if (Math.abs(iso.zoom - zoom) > 0.001) {
-      iso.zoom = zoom
-      iso.updateProjectionMatrix()
-    }
-    cameraUsed.lookAt(aim)
-    interior.cabin.visible = !homeView && cam === 2
+    const used = rig.update({
+      root: homeView ? display.root : models[0].root,
+      car: player.car,
+      view: cam,
+      home: homeView,
+      frameMs,
+      snap,
+      effects: prefs.effects,
+      cockpit: vehicle(player.car.vehicleId).cockpit,
+    })
+    interior.cabin.visible = !homeView && cam === View.Cockpit
     interior.steering.rotation.z = player.car.angle * 2.5
-    models[0].shell.visible = homeView || cam !== 2
-    return cameraUsed
+    models[0].shell.visible = homeView || cam !== View.Cockpit
+    return used
   }
   document.addEventListener('keydown', (e) => {
     if (
@@ -1140,11 +981,7 @@ async function boot() {
       height = { low: 270, standard: 360, high: 540 }[quality],
       s = Math.min(1, (height * 16) / 9 / w, height / h)
     renderer.setSize(Math.round(w * s), Math.round(h * s), false)
-    camera.aspect = w / h
-    camera.updateProjectionMatrix()
-    iso.left = (-14 * w) / h
-    iso.right = -iso.left
-    iso.updateProjectionMatrix()
+    rig.resize(w, h)
   }
   resize()
   window.addEventListener('resize', resize)
@@ -1192,11 +1029,11 @@ async function boot() {
         m.root.position.lerp(priorPos[i], 1 - alpha)
         m.root.quaternion.slerp(priorRot[i], 1 - alpha)
       }
-      m.root.position.y -= 0.52
+      m.root.position.y -= c.config.com
       m.wheels.forEach((w, j) => {
         w.rotation.y = j < 2 ? c.angle : 0
-        w.rotation.x += running ? (c.speed / 0.34) * Math.min(0.1, frameMs / 1000) : 0
-        w.position.y = 0.34 + c.compression[j] - 0.024
+        w.rotation.x += running ? (c.speed / c.config.radius) * Math.min(0.1, frameMs / 1000) : 0
+        w.position.y = c.config.radius + c.compression[j] - 0.024
       })
     }
     platform.play(mode === 'race')

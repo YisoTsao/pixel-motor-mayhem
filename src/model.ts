@@ -1,3 +1,4 @@
+import { vehicle, type CockpitView } from './vehicles'
 import { vehicleKit } from './kitModel'
 import { combinePaintedParts } from './coloredMesh'
 import * as T from 'three'
@@ -137,7 +138,7 @@ export async function loadModel() {
 }
 
 // Dashboard and hood cutaway use the player's body space and metres.
-export function cockpit(root: T.Group, shell: T.Group) {
+export function cockpit(root: T.Group, shell: T.Group, view: CockpitView = vehicle('V01').cockpit) {
   const cabin = new T.Group()
   root.add(cabin)
   const hood = new T.Group()
@@ -180,9 +181,9 @@ export function cockpit(root: T.Group, shell: T.Group) {
   box(cabin, '#263447', 0, 0.936, 0.69, 1.64, 0.035, 0.3)
   const steering = new T.Group()
   // Low and raked toward the driver so the road ahead stays clear.
-  steering.position.set(0, 0.93, 0.47)
-  steering.rotation.x = -0.3
-  steering.scale.setScalar(0.82)
+  steering.position.set(0, view.wheel.y, view.wheel.z)
+  steering.rotation.x = view.wheel.rake
+  steering.scale.setScalar(view.wheel.scale)
   cabin.add(steering)
   mesh(steering, new T.TorusGeometry(0.173, 0.022, 6, 28), '#f5e6c8', 0, 0, 0)
   for (let i = 0; i < 3; i++) {

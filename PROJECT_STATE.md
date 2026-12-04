@@ -70,6 +70,13 @@
 - 以 `npm run build` 產出 Vite 靜態包並上傳至既有 Vercel 專案。正式部署 `dpl_9PyhPDz3AX4iyTXGXisZsuNndy21` 已達 READY。[正式遊戲](https://pixel-motor-mayhem.vercel.app/) · [Vercel 部署紀錄](https://vercel.com/yisotsaos-projects/pixel-motor-mayhem/9PyhPDz3AX4iyTXGXisZsuNndy21)
 - Chrome 以兩個新分頁驗證 Motorville 與 Cactus County。兩個入口均回傳 HTTP 200，完成倒數並以鍵盤加速至 4 m/s 以上，無 page error。本次為線上開賽驗證，沿用前次回歸的截圖與效能報告。真人與手機實機驗收 pending。
 
+## 2026-12-04 Phase 1：拆分程式與車輛資料化
+
+- 新增 src/vehicles.ts：V01–V03 以 `VehicleDefinition` 描述底盤 SI 數值、模型資產、駕駛艙視點與方向盤、可裝配件槽及狀態（ready／lab）。物理 `Car` 記住 `vehicleId`，每局重置時回到該車自己的底盤值，不再固定套 V01。渲染的車身離地、輪半徑與轉速表改讀該車資料。目前只有 V01 為 ready，V02/V03 仍只在物理實驗室使用。
+- 新增 src/input.ts（鍵盤 key set → InputFrame、觸控方向條與踏板）、src/camera.ts（`CameraRig`：追車避牆、正交俯視、第一人稱）、src/hud.ts（小地圖）。main.ts 1,226→1,122 行，遊戲流程與選單仍在 main.ts，待 Phase 2 加選車畫面時再拆。
+- 新增 tests/vehicles.test.ts：車輛定義完整性、每台車底盤獨立複本、方向鍵後按優先與自動油門。
+- 驗證（雲端 Linux、Chromium 軟體渲染）：`PMM_FULL_QA=1` 34/34（含 GP 20 種子 160 台次與八車耐久）、M02 20 種子 pack、lint、build、build:platform。`tools/arcade-response.ts` 數字與 Phase 0 完全相同。靜態包 controls-check、`npm run test:e2e`、`tools/finish-race.mjs` 鍵盤三圈 119.98 s 完賽並存檔。
+
 ## 2026-12-04 Phase 0：街機轉向、手機踏板、第一人稱
 
 方向調整：依使用者決定改為不擬真的街機手感並以 CrazyGames 上架為目標，路線圖見 Claude Doc「Pixel Motor Mayhem：CrazyGames 上架路線圖」，決策記錄於 docs/planning/DECISION_LOG.md。

@@ -1,23 +1,10 @@
 import { stock, modifiers, parts, type Part } from './parts'
 import R from '@dimforge/rapier3d-compat'
 import { Vector3 as V, Quaternion } from 'three'
+import { chassisOf, type Chassis, type VehicleId } from './vehicles'
 export const dt = 1 / 60
-export const tuning = {
-  mass: 1000,
-  target: 28.6,
-  accel: 9,
-  brake: 14,
-  track: 1.6,
-  base: 2.65,
-  radius: 0.34,
-  com: 0.52,
-  frequency: 3.2,
-  damping: 0.85,
-  rest: 0.32,
-  travel: 0.22,
-  steering: 0.9,
-  stiffnessScale: 4,
-}
+// V01 baseline kept for callers that show stock numbers; per-car values live in vehicles.ts.
+export const tuning = chassisOf('V01')
 // Arcade handling contract (DECISION_LOG 2026-12-04): steering input reaches the
 // front wheels on the next tick and the body yaw follows a short time constant,
 // instead of the earlier Arcade-Sim smoothing. Rapier still integrates the body.
@@ -36,14 +23,7 @@ export const arcade = {
   /** Throttle ease in a long held full-lock corner (0 disables). */
   cornerEase: 0.12,
 }
-// Geometry and SI baselines from VEHICLE_TUNING. Only V01 currently has
-// a finished runtime assembly. Other chassis are exercised in the physics lab.
-const laboratoryChassis = {
-  V01:{...tuning,grip:1,offroad:.9},
-  V02:{...tuning,target:24.7,accel:9.27,mass:1100,base:2.35,track:1.68,com:.68,radius:.43,steering:1.05,grip:1.04,offroad:1.22,travel:.28,frequency:2.8},
-  V03:{...tuning,target:26,accel:10.44,mass:650,base:1.70,track:1.32,com:.35,radius:.25,steering:1.18,grip:1.08,offroad:.92,travel:.12,frequency:3.8}
-}
-export type ChassisId=keyof typeof laboratoryChassis
+export type ChassisId = VehicleId
 export const idle = () => ({ gas: 0, brake: 0, turn: 0, drift: false, boost: false })
 export type Input = ReturnType<typeof idle>
 const clamp = (x: number, min: number, max: number) => Math.min(max, Math.max(min, x))
@@ -83,7 +63,7 @@ export class Car {
   }
   draftTime = 0
   modeSpeed = 1
-  config:typeof laboratoryChassis.V01
+  config: Chassis
   landingSpeed = 0
   airTicks = 0
   impactCooldown = 0
@@ -116,9 +96,9 @@ export class Car {
     z = 0,
     yaw = 0,
     public surface: (x: number, z: number) => 'road' | 'grass' | 'dirt' = () => 'road',
-    chassis:ChassisId='V01',
+    public readonly vehicleId: ChassisId = 'V01',
   ) {
-    this.config={...laboratoryChassis[chassis]}
+    this.config = chassisOf(vehicleId)
     const {com,track,base,mass}=this.config
     this.body = world.createRigidBody(
       R.RigidBodyDesc.dynamic()

@@ -1,0 +1,47 @@
+// Low-frequency HUD drawing helpers (called at ~11 Hz, never per physics tick).
+interface Point {
+  x: number
+  z: number
+}
+export interface MinimapState {
+  /** Car positions; index 0 is the player. */
+  cars: Point[]
+  /** Index of a car drawn gold (crown holder), -1 for none. */
+  highlight: number
+  /** Checkpoint Rush: [upcoming gate, active gate] indices on the line. */
+  gates: number[]
+}
+
+/** Track outline, optional gate boxes and car dots on the corner minimap. */
+export function drawMinimap(map: HTMLCanvasElement, line: Point[], state: MinimapState) {
+  const ctx = map.getContext('2d')
+  if (!ctx) return
+  ctx.clearRect(0, 0, 155, 120)
+  ctx.save()
+  ctx.translate(77, 60)
+  ctx.scale(0.57, 0.57)
+  ctx.lineWidth = 6
+  ctx.strokeStyle = '#ecdec4'
+  ctx.beginPath()
+  line.forEach((p, i) => {
+    if (i) ctx.lineTo(p.x, p.z)
+    else ctx.moveTo(p.x, p.z)
+  })
+  ctx.closePath()
+  ctx.stroke()
+  state.gates.forEach((index, i) => {
+    const gate = line[index],
+      size = i ? 6 : 4
+    ctx.strokeStyle = i ? '#e8b84d' : '#f5e6c8'
+    ctx.lineWidth = 3
+    ctx.strokeRect(gate.x - size, gate.z - size, size * 2, size * 2)
+  })
+  for (let i = state.cars.length - 1; i >= 0; i--) {
+    const p = state.cars[i]
+    ctx.fillStyle = i === 0 ? '#eb5846' : i === state.highlight ? '#ffc94e' : '#99cac1'
+    ctx.beginPath()
+    ctx.arc(p.x, p.z, i === 0 ? 6 : 3, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
+}
