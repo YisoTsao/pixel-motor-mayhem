@@ -809,3 +809,31 @@ h1 {
     height: 26px;
   }
 }
+.count {
+  position: absolute;
+  left: 50%;
+  top: 27%;
+  transform: translateX(-50%);
+  font: italic 900 clamp(52px, 10vw, 140px)/1 Georgia, serif;
+  color: var(--cream);
+  text-shadow: 4px 4px var(--ink);
+}
+.count.long {
+  font-size: clamp(30px, 6vw, 72px);
+  color: var(--gold);
+  white-space: nowrap;
+}
+.speed .turbo.charging {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgb(232 184 77 / 0.45);
+}
+.speed .turbo.charging s {
+  background: #ffdf59;
+}
+.speed .note {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #ffdf59;
+}

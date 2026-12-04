@@ -1,6 +1,7 @@
 import './style.css'
 import { settingsPanel } from './settings'
 import { icon, type IconName } from './icons'
+import { Backdrop } from './backdrop'
 import { t, setLang, detectLang } from './i18n'
 import { LabRecording } from './telemetry'
 import {
@@ -105,6 +106,8 @@ async function boot() {
     const { seabreezeScenery } = await import('./seabreeze')
     seabreezeScenery(scene, world)
   } else setupFixtures(scene, world)
+  const backdrop = new Backdrop(trackId)
+  scene.add(backdrop.group)
   const profile = readProfile()
   let eventId = '',
     firstFinish = 0
@@ -214,6 +217,10 @@ async function boot() {
     brakeFrom: T.Vector3 | null = null,
     brakeDistance = 0,
     elapsedLab = 0
+  /** Countdown value when the held gas was pressed (-1 = not held). */
+  let gasFrom = -1,
+    perfectStart = false
+  const perfectWindow = 0.5
   let mode: 'home' | 'grid' | 'race' | 'pause' | 'results' = 'home',
     previous: 'race' | 'grid' = 'race',
     cam: View = View.Chase,
@@ -742,6 +749,8 @@ async function boot() {
     keys.clear()
     mode = 'grid'
     count = 3
+    gasFrom = -1
+    perfectStart = false
     time = 0
     clock.remainder = 0
     hud()
@@ -749,7 +758,7 @@ async function boot() {
   }
   function hud() {
     ui.innerHTML =
-      '<div class="hud"></div><div class="controls"></div><div class="pit"></div><div class="count"></div><div class="dash" hidden><span id="dial"></span><span id="rpm"></span></div><div class="speed"><small class="lap"></small><span><b>0</b> km/h</span><i class="turbo"><s></s></i><small class="turbo-n"></small></div><div class="diag" hidden></div>'
+      '<div class="hud"></div><div class="controls"></div><div class="pit"></div><div class="count"></div><div class="dash" hidden><span id="dial"></span><span id="rpm"></span></div><div class="speed"><small class="lap"></small><span><b>0</b> km/h</span><i class="turbo"><s></s></i><small class="turbo-n"></small><small class="note" hidden></small></div><div class="diag" hidden></div>'
     ui.querySelector('.controls')!.append(
       iconButton(t('View · C'), 'camera', cycle),
       iconButton(t('Pause'), 'pause', pause),
@@ -1125,6 +1134,13 @@ async function boot() {
     ui.querySelector('.speed b')!.textContent = String(speed)
     ui.querySelector('.speed .turbo-n')!.textContent = t('TURBO {n} / 100', { n: Math.floor(c.energy) })
     ui.querySelector<HTMLElement>('.speed .turbo s')!.style.width = Math.min(100, c.energy) + '%'
+    // Turbo charging feedback: the bar glows and a tag names the source.
+    const drafting = c.draftTime >= 0.8,
+      charging = c.driftEnergyThisTick > 0
+    ui.querySelector('.speed .turbo')!.classList.toggle('charging', drafting || charging)
+    const note = ui.querySelector<HTMLElement>('.speed .note')!
+    note.hidden = !(drafting || charging) || testing
+    note.textContent = charging ? t('DRIFT CHARGE') : t('SLIPSTREAM')
     const pit = ui.querySelector<HTMLElement>('.pit')!
     pit.hidden =
       testing ||
@@ -1158,8 +1174,16 @@ async function boot() {
           : drawParts(player.seed, player.lap)
               .map((id, i) => ['A', 'B', 'C'][i] + ' · ' + t(parts[id].name))
               .join('   /   ')
-    ui.querySelector('.count')!.textContent =
-      mode === 'grid' ? String(Math.ceil(count)) : !testing && time < 0.7 ? t('GO!') : ''
+    const countEl = ui.querySelector<HTMLElement>('.count')!
+    countEl.classList.toggle('long', mode !== 'grid' && perfectStart && time < 1.4)
+    countEl.textContent =
+      mode === 'grid'
+        ? String(Math.ceil(count))
+        : !testing && perfectStart && time < 1.4
+          ? t('PERFECT START!')
+          : !testing && time < 0.7
+            ? t('GO!')
+            : ''
     // The 3D cabin already carries the dashboard; the speed box covers readouts.
     ui.querySelector<HTMLElement>('.dash')!.hidden = true
     ui.querySelector('#dial')!.textContent = speed + ' kph'
@@ -1254,11 +1278,16 @@ async function boot() {
     world.step()
     if (mode === 'grid') {
       const last = Math.ceil(count)
+      // Perfect start: press gas in the last half second of the countdown.
+      gasFrom = input.gas > 0 ? (gasFrom < 0 ? count : gasFrom) : -1
       count -= dt
       if (count <= 0) {
         mode = 'race'
         time = 0
+        perfectStart = !autoGas && gasFrom >= 0 && gasFrom <= perfectWindow
+        if (perfectStart) player.car.launch = 1.2
         feedback.tone(660, 880, 0.28)
+        if (perfectStart) feedback.tone(880, 1320, 0.2)
       } else if (Math.ceil(count) !== last) feedback.tone(365, 365, 0.15)
     }
     if (!active) return
@@ -1326,6 +1355,7 @@ async function boot() {
       effects: prefs.effects,
       cockpit: vehicle(player.car.vehicleId).cockpit,
     })
+    backdrop.update(used)
     interior.cabin.visible = !homeView && cam === View.Cockpit
     interior.steering.rotation.z = player.car.angle * 2.5
     models[0].shell.visible = homeView || cam !== View.Cockpit

@@ -428,3 +428,19 @@ test('P04 V01 holds 25 m and 45 m circles within the road grip budget', () => {
   }
   report('P04-circles', { rows })
 })
+
+test('Perfect start launch: a free boost that spends no turbo energy', () => {
+  const plain = fixture(),
+    launched = fixture()
+  launched.c.launch = 1.2
+  const gas = { ...idle(), gas: 1 }
+  const energy = launched.c.energy
+  plain.run(90, gas)
+  launched.run(90, gas)
+  assert.equal(launched.c.energy, energy)
+  assert.ok(launched.c.speed > plain.c.speed + 0.5, `${launched.c.speed} vs ${plain.c.speed}`)
+  launched.run(60, gas)
+  assert.equal(launched.c.launch, 0)
+  launched.c.reset(0, 0, 0)
+  assert.equal(launched.c.launch, 0)
+})
