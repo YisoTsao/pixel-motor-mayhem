@@ -1,0 +1,22 @@
+{
+  "low fx off": {
+    "median": 9.7,
+    "p95": 12.9,
+    "drawCalls": 29
+  },
+  "low fx on": {
+    "median": 14,
+    "p95": 32.1,
+    "drawCalls": 29
+  },
+  "standard fx off": {
+    "median": 14.7,
+    "p95": 32.1,
+    "drawCalls": 28
+  },
+  "standard fx on": {
+    "median": 19.2,
+    "p95": 34.6,
+    "drawCalls": 29
+  }
+}

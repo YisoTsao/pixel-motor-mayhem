@@ -43,6 +43,14 @@ export function settingsPanel(
             />{' '}
             Driving effects
           </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={state.outlines}
+              onChange={(e) => apply({ ...state, outlines: e.target.checked })}
+            />{' '}
+            Ink outlines
+          </label>
         </fieldset>
         <fieldset>
           <legend>Audio</legend>

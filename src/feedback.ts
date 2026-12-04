@@ -1,4 +1,3 @@
-import * as T from 'three'
 import type { Car } from './physics'
 export class Feedback {
   audio: AudioContext
@@ -12,18 +11,7 @@ export class Feedback {
   music = true
   beat = 0
   nextBeat = 0
-  particles: T.InstancedMesh
-  cursor = 0
-  pool = Array.from({ length: 64 }, () => ({
-    p: new T.Vector3(),
-    v: new T.Vector3(),
-    age: 1,
-    life: 0.5,
-    size: 0.12,
-  }))
-  dummy = new T.Object3D()
-  acc = 0
-  constructor(scene: T.Scene, audio: AudioContext) {
+  constructor(audio: AudioContext) {
     this.audio = audio
     this.master = audio.createGain()
     this.master.gain.value = 0
@@ -55,14 +43,6 @@ export class Feedback {
     band.frequency.value = 1600
     this.tire.connect(band).connect(this.tireGain).connect(this.master)
     this.tire.start()
-    this.particles = new T.InstancedMesh(
-      new T.BoxGeometry(1, 1, 1),
-      new T.MeshBasicMaterial(),
-      this.pool.length,
-    )
-    this.particles.frustumCulled = false
-    scene.add(this.particles)
-    this.particles.count = 0
   }
   tone(hz: number, end: number, duration: number, level = 0.06, delay = 0) {
     if (!this.enabled || this.audio.state !== 'running') return
@@ -82,7 +62,7 @@ export class Feedback {
       g.disconnect()
     }
   }
-  update(car: Car, seconds: number, driving: boolean, audible: boolean, fx: boolean) {
+  update(car: Car, driving: boolean, audible: boolean) {
     const now = this.audio.currentTime
     this.master.gain.setTargetAtTime(audible && this.enabled ? 0.48 : 0, now, 0.025)
     if (audible && this.enabled && this.music && this.audio.state === 'running') {
@@ -125,53 +105,5 @@ export class Feedback {
       this.tone(88, 30, 0.12, 0.1)
       this.lastImpact = now
     }
-    this.acc += seconds
-    if (
-      driving &&
-      fx &&
-      this.acc > 0.035 &&
-      (skid > 0.3 || car.boosting || (car.surfaceFactor < 0.8 && car.speed > 6))
-    ) {
-      this.acc = 0
-      const i = this.cursor++ % this.pool.length,
-        s = this.pool[i],
-        q = new T.Quaternion().copy(car.body.rotation()),
-        p = car.body.translation()
-      s.p
-        .set(i % 2 ? 0.73 : -0.73, -0.12, -1.65)
-        .applyQuaternion(q)
-        .add(p)
-      s.v.set(((i % 3) - 1) * 0.55, 0.8, -2).applyQuaternion(q)
-      s.age = 0
-      s.life = car.boosting ? 0.22 : 0.62
-      s.size = car.boosting ? 0.22 : 0.15
-      this.particles.setColorAt(
-        i,
-        new T.Color(
-          car.boosting
-            ? i % 2
-              ? '#ffc254'
-              : '#e64e36'
-            : car.contacts && car.driftEnergyThisTick && car.sparkStage
-              ? ['#fff0bc', '#e8b84d', '#ee8648', '#55c5b6'][car.sparkStage]
-              : car.surfaceFactor < 0.8
-                ? '#ba9464'
-                : '#dbd2bc',
-        ),
-      )
-    }
-    this.particles.count = 0
-    for (let i = 0; i < this.pool.length; i++) {
-      const s = this.pool[i]
-      s.age += seconds
-      s.p.addScaledVector(s.v, seconds)
-      this.dummy.position.copy(s.p)
-      this.dummy.scale.setScalar(driving && fx && s.age < s.life ? s.size * (1 + s.age) : 0)
-      this.dummy.updateMatrix()
-      this.particles.setMatrixAt(i, this.dummy.matrix)
-      if (s.age < s.life) this.particles.count = i + 1
-    }
-    this.particles.instanceMatrix.needsUpdate = true
-    if (this.particles.instanceColor) this.particles.instanceColor.needsUpdate = true
   }
 }
