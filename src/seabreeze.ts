@@ -1,6 +1,6 @@
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
-import { batch, box, mesh } from './scenery'
+import { batch, box, mesh, pathLength, pointAlong, ribbon } from './scenery'
 import {
   line,
   heading,
@@ -11,7 +11,11 @@ import {
   pitOffset,
   seaLine,
   trackPoint,
+  canal,
+  crossing,
+  sandbarZ,
 } from './track'
+import { Crossing, bridgeTiming, setActiveCrossing } from './crossing'
 // M03 Seabreeze Boardwalk: an original harbour town. Coast road on the north
 // with a plank boardwalk and sea rail, a red-and-cream lighthouse on the
 // north-east point, blue-and-white cottages, a fish market at the start and
@@ -35,7 +39,7 @@ function seeded(seed: number) {
   }
 }
 
-export function seabreezeScenery(scene: T.Scene, world: R.World) {
+export function seabreezeScenery(scene: T.Scene, world: R.World): Crossing {
   const art = new T.Group()
   scene.add(art)
   scene.background = new T.Color('#b8e3e6')
@@ -70,6 +74,7 @@ export function seabreezeScenery(scene: T.Scene, world: R.World) {
   ) {
     const vertices: number[] = []
     for (let i = first; i < last; i++)
+      if (!onBridge(i))
       for (const [step, edge] of [
         [0, 0],
         [1, 0],
@@ -87,6 +92,11 @@ export function seabreezeScenery(scene: T.Scene, world: R.World) {
     geometry.computeVertexNormals()
     mesh(art, geometry, color, 0, 0, 0)
   }
+  const layout = crossing!
+  const onBridge = (i: number) => i >= layout.span[0] - 1 && i <= layout.span[1]
+  const nearWater = (x: number, z: number, m: number) =>
+    (Math.abs(x - canal.x) < canal.half + m && z > canal.south - m && z < seaLine) ||
+    (x > canal.marina[0] - m && x < canal.marina[1] + m && z > canal.marina[2] - m && z < canal.marina[3] + m)
   strip(0, line.length, () => [-8.2, 8.2], '#d9d3c2', 0.03)
   strip(0, line.length, () => [-7, 7], '#56595e', 0.06)
   for (const side of [-6.4, 6.4]) strip(0, line.length, () => [side - 0.12, side + 0.12], cream, 0.075)
@@ -120,6 +130,7 @@ export function seabreezeScenery(scene: T.Scene, world: R.World) {
     if (out.z > line[i].z + 3 && line[i].z > 60) coast.push(i)
   }
   for (const i of coast) {
+    if (i >= layout.fork - 2 && i <= layout.merge + 2) continue
     const a = heading(i),
       len = line[i].distanceTo(line[(i + 1) % line.length]) + 0.3
     const deck = trackPoint(i, 11.5)
@@ -139,7 +150,7 @@ export function seabreezeScenery(scene: T.Scene, world: R.World) {
 
   // Lighthouse on the north-east point.
   const lighthouse = new T.Group()
-  lighthouse.position.set(150, 0, 92)
+  lighthouse.position.set(170, 0, 104)
   art.add(lighthouse)
   mesh(lighthouse, new T.CylinderGeometry(7.5, 9, 2.2, 9), '#8d8a84', 0, 1.1, 0)
   for (let k = 0; k < 6; k++)
@@ -167,12 +178,12 @@ export function seabreezeScenery(scene: T.Scene, world: R.World) {
     [-5, -8, 2.2],
   ])
     mesh(lighthouse, new T.DodecahedronGeometry(r, 0), '#7d7a75', x, r * 0.4, z)
-  solid(150, 5, 92, 6, 10, 6)
+  solid(170, 5, 104, 6, 10, 6)
 
   // Pier with two moored boats.
-  for (let k = 0; k < 14; k++) box(art, k % 2 ? plank : plankDark, -60, 0.35, seaLine + 3 + k * 2, 4, 0.2, 2.05)
+  for (let k = 0; k < 14; k++) box(art, k % 2 ? plank : plankDark, -68, 0.35, seaLine + 3 + k * 2, 4, 0.2, 2.05)
   for (let k = 0; k < 7; k++)
-    for (const x of [-62, -58]) box(art, plankDark, x, -0.1, seaLine + 4 + k * 4, 0.35, 1.2, 0.35)
+    for (const x of [-70, -66]) box(art, plankDark, x, -0.1, seaLine + 4 + k * 4, 0.35, 1.2, 0.35)
   function boat(x: number, z: number, yaw: number, hull: string) {
     const g = new T.Group()
     g.position.set(x, -0.3, z)
@@ -186,13 +197,15 @@ export function seabreezeScenery(scene: T.Scene, world: R.World) {
     box(g, navy, 0, 2.05, -0.05, 1.7, 0.5, 0.1)
     box(g, cream, 0, 3.6, 0.6, 0.12, 4.2, 0.12)
   }
-  boat(-52, seaLine + 14, 0.1, '#3d6f9a')
-  boat(-68, seaLine + 22, -0.15, coral)
-  boat(40, seaLine + 34, 1.2, '#f0c55a')
+  boat(-60, seaLine + 14, 0.1, '#3d6f9a')
+  boat(-76, seaLine + 22, -0.15, coral)
+  boat(46, seaLine + 34, 1.2, '#f0c55a')
+  boat(26, 76, 0.2, '#e8eef0')
+  boat(38, 70, -0.1, coral)
 
   // Beach chairs and umbrellas between the road and the sea, west of the pier.
   for (let k = 0; k < 6; k++) {
-    const x = -140 + k * 11,
+    const x = -158 + k * 12,
       z = seaLine - 6 + (k % 2) * 2
     if (nearby(x, z).distance < 16) continue
     box(art, k % 2 ? coral : '#5fa7c4', x, 0.35, z, 0.9, 0.12, 1.8).rotation.x = -0.3
@@ -248,7 +261,8 @@ export function seabreezeScenery(scene: T.Scene, world: R.World) {
     if (p.z > seaLine - 26) continue
     if (nearby(p.x, p.z).distance < 19) continue
     if (Math.hypot(p.x - marketSpot.x, p.z - marketSpot.z) < 16) continue
-    if (Math.hypot(p.x - 150, p.z - 92) < 18) continue
+    if (Math.hypot(p.x - 170, p.z - 104) < 18) continue
+    if (nearWater(p.x, p.z, 12)) continue
     cottages++
     const g = new T.Group()
     g.position.set(p.x, 0, p.z)
@@ -278,8 +292,8 @@ export function seabreezeScenery(scene: T.Scene, world: R.World) {
   // Container stacks by the warehouses.
   const boxes = ['#c8553d', '#3f7f9f', '#e1a93f', '#4f8f6a']
   for (let k = 0; k < 9; k++) {
-    const x = -20 + (k % 3) * 7,
-      z = -118 - Math.floor(k / 3) * 3.2
+    const x = -24 + (k % 3) * 7,
+      z = -134 - Math.floor(k / 3) * 3.2
     if (nearby(x, z).distance < 16) continue
     const stack = 1 + (k % 2)
     for (let y = 0; y < stack; y++) box(art, boxes[(k + y) % 4], x, 1.3 + y * 2.6, z, 6, 2.5, 2.5)
@@ -289,7 +303,7 @@ export function seabreezeScenery(scene: T.Scene, world: R.World) {
   // Street lamps along the inside of the coast road.
   for (let i = 0; i < line.length; i += 10) {
     const p = trackPoint(i, -9.6)
-    if (nearby(p.x, p.z).distance < 8) continue
+    if (nearby(p.x, p.z).distance < 8 || nearWater(p.x, p.z, 2)) continue
     box(art, navy, p.x, 2.2, p.z, 0.18, 4.4, 0.18)
     box(art, '#ffe39a', p.x, 4.5, p.z, 0.5, 0.4, 0.5)
   }
@@ -302,5 +316,113 @@ export function seabreezeScenery(scene: T.Scene, world: R.World) {
     const hill = mesh(art, new T.IcosahedronGeometry(1, 0), k % 2 ? '#7fa36a' : '#6d9461', x, -6, z)
     hill.scale.set(48, 26 + ((k * 7) % 18), 40)
   }
+  const moving = new T.Group()
+  scene.add(moving)
+  const bridge = harbourBridge(art, moving, world, layout, solid)
+  // Beach bypass: a packed-sand track with marker posts, and the sandbar ford.
+  ribbon(art, layout.bypass, 7, '#d8b77c', 0.02)
+  box(art, '#d8b77c', canal.x, 0.02, sandbarZ, canal.half * 2 + 2, 0.04, 9)
+  for (let m = 6; m < pathLength(layout.bypass); m += 9) {
+    const p = pointAlong(layout.bypass, m)
+    for (const side of [-4.2, 4.2]) {
+      const q = pointAlong(layout.bypass, m + 0.5)
+      const a = Math.atan2(q.x - p.x, q.z - p.z)
+      box(art, m % 18 < 9 ? red : cream, p.x + Math.cos(a) * side, 0.5, p.z - Math.sin(a) * side, 0.18, 1, 0.18)
+    }
+  }
+  // Signpost at the fork.
+  const sign = trackPoint(layout.fork - 6, 9.6)
+  box(art, cream, sign.x, 1.2, sign.z, 0.16, 2.4, 0.16)
+  const board = box(art, '#5fa7c4', sign.x, 2.5, sign.z, 2.6, 0.9, 0.12)
+  board.rotation.y = heading(layout.fork - 6) + Math.PI / 2
   batch(art)
+  setActiveCrossing(bridge)
+  return bridge
+}
+
+/** The lift bridge over the harbour inlet, its water and the quay walls. */
+function harbourBridge(
+  art: T.Group,
+  moving: T.Group,
+  world: R.World,
+  layout: NonNullable<typeof crossing>,
+  solid: (x: number, y: number, z: number, w: number, h: number, d: number, yaw?: number) => void,
+) {
+  const [x0, x1, z0, z1] = canal.marina
+  // Water sits just above the ground plane and below the road strips.
+  box(art, sea, (x0 + x1) / 2, 0.012, (z0 + z1) / 2, x1 - x0, 0.02, z1 - z0)
+  box(art, sea, canal.x, 0.012, (canal.south + seaLine) / 2 + 1, canal.half * 2, 0.02, seaLine - canal.south + 2)
+  for (let z = canal.south + 3; z < seaLine; z += 4) box(art, foam, canal.x + ((z * 7) % 9) - 4, 0.025, z, 1.6, 0.01, 0.2)
+  // Quay walls along the inlet and marina.
+  const stone = '#b7b0a2'
+  for (const side of [-1, 1]) {
+    const x = canal.x + side * (canal.half + 0.3)
+    box(art, stone, x, 0.15, (z1 + seaLine) / 2, 0.6, 0.3, seaLine - z1)
+  }
+  box(art, stone, (x0 + x1) / 2, 0.15, z0 - 0.3, x1 - x0 + 1.2, 0.3, 0.6)
+  for (const x of [x0 - 0.3, x1 + 0.3]) box(art, stone, x, 0.15, (z0 + z1) / 2, 0.6, 0.3, z1 - z0)
+  // Marina jetty.
+  for (let k = 0; k < 8; k++) box(art, k % 2 ? plank : plankDark, 30 + k * 0.01, 0.25, z0 + 3 + k * 2.2, 2.4, 0.16, 2.25)
+
+  const [first, last] = layout.span
+  const a = heading(first),
+    eastBank = trackPoint(first - 1, 0),
+    westBank = trackPoint(last + 1, 0),
+    length = eastBank.distanceTo(westBank) / 2
+  const leaves = [eastBank, westBank].map((bank, k) => {
+    const pivot = new T.Group()
+    pivot.position.set(bank.x, 0.06, bank.z)
+    pivot.rotation.y = Math.atan2(westBank.x - eastBank.x, westBank.z - eastBank.z) + (k ? Math.PI : 0)
+    moving.add(pivot)
+    const leaf = new T.Group()
+    pivot.add(leaf)
+    box(leaf, '#56595e', 0, 0.1, length / 2, 16.4, 0.3, length)
+    box(leaf, '#7d5a3c', 0, -0.25, length / 2, 16, 0.5, length - 0.2)
+    for (const x of [-6.4, 6.4]) box(leaf, cream, x, 0.27, length / 2, 0.24, 0.04, length)
+    box(leaf, '#e9b956', 0, 0.27, length / 2, 0.2, 0.04, length * 0.6)
+    for (const x of [-8.4, 8.4]) {
+      box(leaf, red, x, 0.9, length / 2, 0.22, 0.22, length)
+      for (let z = 0.5; z < length; z += 2) box(leaf, cream, x, 0.55, z, 0.16, 0.8, 0.16)
+    }
+    // Counterweight tower on the bank.
+    box(pivot, navy, 0, 3.2, -1.6, 2, 6.4, 1.6).position.x = 9.6
+    box(pivot, navy, 0, 3.2, -1.6, 2, 6.4, 1.6).position.x = -9.6
+    box(pivot, cream, 0, 6.6, -1.6, 21.2, 0.8, 1.8)
+    return leaf
+  })
+  // Side rails along the span keep cars out of the inlet.
+  for (const side of [-8.8, 8.8]) {
+    const p = trackPoint(Math.round((first + last) / 2), side)
+    solid(p.x, 0.8, p.z, 0.5, 1.6, length * 2 + 2, a)
+  }
+  // Barrier arms and warning lamps on both approaches.
+  const arms: T.Object3D[] = [],
+    lamps: T.Mesh[] = []
+  for (const i of [first - 1, last + 1]) {
+    for (const side of [-1, 1]) {
+      const post = trackPoint(i, side * 8.9)
+      box(art, cream, post.x, 0.9, post.z, 0.35, 1.8, 0.35)
+      const lamp = new T.Mesh(new T.BoxGeometry(0.5, 0.5, 0.5), new T.MeshLambertMaterial({ color: '#5a2a24' }))
+      lamp.position.set(post.x, 2.1, post.z)
+      moving.add(lamp)
+      lamps.push(lamp)
+      const arm = new T.Group()
+      arm.position.set(post.x, 1.3, post.z)
+      arm.rotation.y = heading(i) + (side < 0 ? Math.PI : 0)
+      moving.add(arm)
+      for (let k = 0; k < 4; k++) box(arm, k % 2 ? red : cream, 1 + k * 2, 0, 0, 2, 0.28, 0.2).position.x = -(1 + k * 2)
+      arms.push(arm)
+    }
+  }
+  const lit = new T.Color('#ff4a32'),
+    dark = new T.Color('#5a2a24')
+  return new Crossing(world, layout, bridgeTiming, (c) => {
+    const angle = c.raise * 1.15
+    leaves[0].rotation.x = -angle
+    leaves[1].rotation.x = -angle
+    for (const arm of arms) arm.rotation.z = -(1 - c.boom) * 1.35
+    const flash = c.phase !== 'open' && Math.floor(c.t * 3) % 2 === 0
+    for (const [k, lamp] of lamps.entries())
+      (lamp.material as T.MeshLambertMaterial).color.copy(flash !== (k % 2 === 1) && c.phase !== 'open' ? lit : dark)
+  })
 }

@@ -13,7 +13,7 @@ npm run dev -- --port 5184
 
 開啟 http://127.0.0.1:5184/ 。首次要先看首頁可開啟 `/?menu`。資產檢視器在 `/inspect.html`，支援正、側、後、頂、低角、四分之三視圖、拖曳轉台、純切片、爆炸圖和封閉表面比較。
 
-第二條賽道在 Events → Cactus County · Mountain GP。也可開啟 `/?track=cactus` 直接開賽。獨立山路計時、三圈、七名 Bot、維修道與三種鏡頭均可用。第三條海港賽道在 Events → Seabreeze Boardwalk · GP，或 `/?track=seabreeze`。
+第二條賽道在 Events → Cactus County · Mountain GP。也可開啟 `/?track=cactus` 直接開賽。獨立山路計時、三圈、七名 Bot、維修道與三種鏡頭均可用。第三條海港賽道在 Events → Seabreeze Boardwalk · GP，或 `/?track=seabreeze`。海港有定時升起的開合橋（3 秒預告，旁邊的沙灘捷徑永遠開放，掉進海裡會重置），山路峽谷有舊鐵路平交道與砂地捷徑。
 
 ## 駕駛
 

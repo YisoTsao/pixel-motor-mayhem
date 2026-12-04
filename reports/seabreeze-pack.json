@@ -1,8 +1,10 @@
 [
   {
+    "bypassCount": 1,
+    "resets": 0,
     "name": "0",
     "lap": 4,
-    "finish": 138.25,
+    "finish": 159.25,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -13,12 +15,14 @@
     },
     "vehicle": "V01",
     "pitLap": 0,
-    "index": 27
+    "index": 24
   },
   {
+    "bypassCount": 1,
+    "resets": 0,
     "name": "1",
     "lap": 4,
-    "finish": 141.68333333333334,
+    "finish": 162.3,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -29,12 +33,14 @@
     },
     "vehicle": "V01",
     "pitLap": 2,
-    "index": 13
+    "index": 9
   },
   {
+    "bypassCount": 1,
+    "resets": 0,
     "name": "2",
     "lap": 4,
-    "finish": 138.5,
+    "finish": 159.53333333333333,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -45,28 +51,32 @@
     },
     "vehicle": "V01",
     "pitLap": 0,
-    "index": 26
+    "index": 23
   },
   {
+    "bypassCount": 1,
+    "resets": 0,
     "name": "3",
     "lap": 4,
-    "finish": 142.85,
+    "finish": 162.78333333333333,
     "next": 1,
     "branchCount": 0,
     "kit": {
-      "engine": "E01",
-      "tires": "T03",
-      "suspension": "S03",
+      "engine": "E03",
+      "tires": "T01",
+      "suspension": "S02",
       "rear": "R01"
     },
     "vehicle": "V01",
     "pitLap": 2,
-    "index": 5
+    "index": 7
   },
   {
+    "bypassCount": 1,
+    "resets": 0,
     "name": "4",
     "lap": 4,
-    "finish": 138.76666666666665,
+    "finish": 159.81666666666666,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -77,12 +87,14 @@
     },
     "vehicle": "V01",
     "pitLap": 0,
-    "index": 26
+    "index": 22
   },
   {
+    "bypassCount": 1,
+    "resets": 0,
     "name": "5",
     "lap": 4,
-    "finish": 143.25,
+    "finish": 163.25,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -93,12 +105,14 @@
     },
     "vehicle": "V01",
     "pitLap": 2,
-    "index": 2
+    "index": 4
   },
   {
+    "bypassCount": 1,
+    "resets": 0,
     "name": "6",
     "lap": 4,
-    "finish": 139.01666666666665,
+    "finish": 160.2,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -109,12 +123,14 @@
     },
     "vehicle": "V01",
     "pitLap": 0,
-    "index": 25
+    "index": 20
   },
   {
+    "bypassCount": 1,
+    "resets": 0,
     "name": "7",
     "lap": 4,
-    "finish": 143.6,
+    "finish": 163.9,
     "next": 1,
     "branchCount": 0,
     "kit": {

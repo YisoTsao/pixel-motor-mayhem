@@ -31,6 +31,9 @@ import {
   trackId,
   tracks,
   roadHeight,
+  bounds,
+  inWater,
+  crossing,
   route,
   line,
   heading,
@@ -53,6 +56,7 @@ import { Crown, crownStart, crownGrid } from './crown'
 import { labOrigin, setupFixtures } from './fixtures'
 import { showroom } from './showroom'
 import { loadFairgrounds } from './baked'
+import { activeCrossing } from './crossing'
 import { loadModel, cockpit, type CarModel } from './model'
 
 const ui = document.querySelector<HTMLElement>('#ui')!
@@ -222,6 +226,7 @@ async function boot() {
   function place() {
     fellBehind = comeback = false
     effects.clear()
+    activeCrossing?.reset()
     entries.forEach((e, i) => {
       const t = 1 - (4 + Math.floor(i / 2) * 5.5) / route.getLength(),
         p = route.getPointAt(t),
@@ -238,6 +243,8 @@ async function boot() {
       Object.assign(e.car.config, chassisOf(e.car.vehicleId))
       e.car.energy = 50
       e.onBranch = false
+      e.onBypass = false
+      e.bypassCount = 0
       e.savedBranch = -1
       e.branchCount = 0
       e.branchProgress = 0
@@ -812,7 +819,7 @@ async function boot() {
       reward = award(profile, eventId, rank, cp || cc || touring ? 0 : player.finish, completed, {
         driftSeconds: player.car.scoredDrift,
         comeback: eventMode === 'GP' && comeback,
-        shortcut: eventMode === 'GP' && player.branchCount > 0,
+        shortcut: eventMode === 'GP' && (player.branchCount > 0 || player.bypassCount > 0),
         clean: eventMode === 'GP' && player.resets === 0,
         crownSeconds: cc ? crown.scores[0] : 0,
         bestLap: cp || cc || touring ? 0 : player.bestLap,
@@ -949,7 +956,22 @@ async function boot() {
       player.index < pitEntry - 15 ||
       player.index > pitExit ||
       player.lap > 2
-    if (!pit.hidden)
+    const ahead = crossing ? (crossing.span[0] - player.index + line.length) % line.length : 999
+    if (pit.hidden && activeCrossing && !testing && ahead < 45 && ahead > 0) {
+      const c = activeCrossing
+      if (c.phase !== 'open' || c.warningIn < 2) {
+        pit.hidden = false
+        const [what, shut, detour] = mountain
+          ? ['Train crossing', 'Train passing', 'canyon cut straight ahead']
+          : ['Bridge lifting', 'Bridge up', 'beach route on the left']
+        pit.textContent =
+          c.phase === 'warning'
+            ? what + ' in ' + Math.max(1, Math.ceil(c.timing.warning - c.t)) + ' · ' + detour
+            : c.phase === 'closed'
+              ? shut + ' · ' + detour
+              : 'Bells ringing · ' + detour
+      }
+    } else if (!pit.hidden)
       pit.textContent =
         player.pitChoice && player.pitLap === player.lap
           ? 'Fitted · ' + parts[player.pitChoice].name
@@ -1061,10 +1083,18 @@ async function boot() {
     }
     if (!active) return
     time += dt
+    activeCrossing?.update(
+      dt,
+      cars.map((c) => c.body.translation()),
+    )
     updateDraft(cars)
     entries.forEach((e, i) => {
       const p = e.car.body.translation()
-      const outside = p.y < -3 || Math.abs(p.x) > 170 || Math.abs(p.z) > 145
+      const outside =
+        p.y < -3 ||
+        Math.abs(p.x) > bounds.x ||
+        Math.abs(p.z) > bounds.z ||
+        inWater(p.x, p.z, activeCrossing?.deckDown ?? true)
       if (e.needsRecovery(i > 0 || (input.gas > 0 && !input.brake), outside)) {
         recover(i)
         return

@@ -1,8 +1,10 @@
 [
   {
+    "bypassCount": 2,
+    "resets": 0,
     "name": "0",
     "lap": 4,
-    "finish": 170.13333333333333,
+    "finish": 163.83333333333334,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -11,13 +13,16 @@
       "suspension": "S01",
       "rear": "R01"
     },
+    "vehicle": "V01",
     "pitLap": 0,
-    "index": 27
+    "index": 31
   },
   {
+    "bypassCount": 1,
+    "resets": 0,
     "name": "1",
     "lap": 4,
-    "finish": 175.48333333333332,
+    "finish": 172.41666666666666,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -26,13 +31,16 @@
       "suspension": "S03",
       "rear": "R01"
     },
+    "vehicle": "V01",
     "pitLap": 2,
     "index": 11
   },
   {
+    "bypassCount": 2,
+    "resets": 0,
     "name": "2",
     "lap": 4,
-    "finish": 170.51666666666665,
+    "finish": 164.21666666666667,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -41,13 +49,16 @@
       "suspension": "S01",
       "rear": "R01"
     },
+    "vehicle": "V01",
     "pitLap": 0,
-    "index": 26
+    "index": 31
   },
   {
+    "bypassCount": 1,
+    "resets": 0,
     "name": "3",
     "lap": 4,
-    "finish": 176.38333333333333,
+    "finish": 173.5,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -56,13 +67,16 @@
       "suspension": "S02",
       "rear": "R01"
     },
+    "vehicle": "V01",
     "pitLap": 2,
     "index": 6
   },
   {
+    "bypassCount": 2,
+    "resets": 0,
     "name": "4",
     "lap": 4,
-    "finish": 170.95,
+    "finish": 164.63333333333333,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -71,13 +85,16 @@
       "suspension": "S01",
       "rear": "R01"
     },
+    "vehicle": "V01",
     "pitLap": 0,
-    "index": 26
+    "index": 30
   },
   {
+    "bypassCount": 1,
+    "resets": 0,
     "name": "5",
     "lap": 4,
-    "finish": 176.95,
+    "finish": 174.06666666666666,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -86,13 +103,16 @@
       "suspension": "S03",
       "rear": "R01"
     },
+    "vehicle": "V01",
     "pitLap": 2,
-    "index": 3
+    "index": 2
   },
   {
+    "bypassCount": 2,
+    "resets": 0,
     "name": "6",
     "lap": 4,
-    "finish": 171.36666666666667,
+    "finish": 165.1,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -101,13 +121,16 @@
       "suspension": "S01",
       "rear": "R01"
     },
+    "vehicle": "V01",
     "pitLap": 0,
-    "index": 25
+    "index": 30
   },
   {
+    "bypassCount": 1,
+    "resets": 0,
     "name": "7",
     "lap": 4,
-    "finish": 177.38333333333333,
+    "finish": 174.45,
     "next": 1,
     "branchCount": 0,
     "kit": {
@@ -116,6 +139,7 @@
       "suspension": "S03",
       "rear": "R01"
     },
+    "vehicle": "V01",
     "pitLap": 2,
     "index": 0
   }
