@@ -8,3 +8,5 @@
 - 2026-12-04 Phase 2 價格：V01 免費、V02 Mud Hound 80 tokens、V03 Pocket Rocket 120 tokens（VEHICLE_DESIGN 的 80–180 範圍內）；xx01 原廠零件免費，其餘每件 40 tokens；塗裝維持 30。
 - 2026-12-04 Phase 2 模型管線：雲端環境沒有 Blender，V02/V03 改由 tools/voxel_cars.py 以純 Python 雕塑 1/16 m 體素、合併外表面並直接寫出 glTF 2.0 GLB（每色一個 primitive，材質以 hex 命名供塗裝換色）。V01 維持 Blender 流程。兩條管線輸出相同座標（+Z 車頭、y=0 地面）與 sockets JSON。
 - 2026-12-04 Phase 2 Bot 車型輪替：Bot 依格位輪流 V02、V03、V01，讓每場都看得到三台車；三車底盤數值未改，混合 20 種子平均完賽時間差距在 2% 內。
+- 2026-12-04 Phase 3 後製：在低解析度畫面加一個全螢幕 pass（src/post.ts）做深度描邊與輕度調色，場景仍只渲染一次，多一個 quad draw call。RENDERING_SPEC 第 3 節要求「減少後處理」，此 pass 在像素解析度（270p/360p/540p）執行且可在 Settings 的 Ink outlines 關閉，關閉時直接畫到畫面、不建立額外 pass。描邊以兩格深度探測忽略 1 px 體素縫隙。
+- 2026-12-04 Phase 3 胎痕與粒子：胎痕為 900 段環狀緩衝（一個 draw call，14 秒淡出），煙、土、尾焰與火花為兩組 InstancedMesh 方塊（不透明、以縮小代替淡出，維持體素風格）。所有效果只讀車輛狀態、不寫回物理；Driving effects 關閉時全部停用；低畫質粒子密度減半。原 Feedback 內的 64 顆粒子移除。

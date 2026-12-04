@@ -70,6 +70,14 @@
 - 以 `npm run build` 產出 Vite 靜態包並上傳至既有 Vercel 專案。正式部署 `dpl_9PyhPDz3AX4iyTXGXisZsuNndy21` 已達 READY。[正式遊戲](https://pixel-motor-mayhem.vercel.app/) · [Vercel 部署紀錄](https://vercel.com/yisotsaos-projects/pixel-motor-mayhem/9PyhPDz3AX4iyTXGXisZsuNndy21)
 - Chrome 以兩個新分頁驗證 Motorville 與 Cactus County。兩個入口均回傳 HTTP 200，完成倒數並以鍵盤加速至 4 m/s 以上，無 page error。本次為線上開賽驗證，沿用前次回歸的截圖與效能報告。真人與手機實機驗收 pending。
 
+## 2026-12-04 Phase 3（第一批）：胎痕、粒子、描邊後製
+
+- 胎痕：甩尾、重煞或打滑時後輪在路面留下深色胎痕，土路與草地為土色，14 秒淡出，所有 70 m 內的車都會留下（src/effects.ts `SkidMarks`）。
+- 粒子：甩尾白煙、越野揚土、Turbo 尾焰、甩尾集氣火花（依段數變色）、撞擊火花，全部為方塊體素並套用到 Bot（src/effects.ts `DrivingEffects`）。
+- 後製：深度描邊與輕度調色（src/post.ts），Settings 新增 Ink outlines 開關。
+- 驗證（雲端 Linux、Chromium 軟體渲染）：`npm test` 37/37（新增 tests/effects.test.ts）、lint、build；靜態包 controls-check、`npm run test:e2e`、finish-race 通過。`node tools/fx-cost.mjs phase3` 關閉垂直同步量 240 幀，軟體渲染下效果全開比全關 median 多約 4–5 ms（low 9.7→14.0 ms、standard 14.7→19.2 ms），draw calls 28–29。SwiftShader 以 CPU 算像素，全螢幕 pass 成本被高估；手機實機 30 fps 驗收 pending。畫面 screenshots/skidmarks-iso.png、drift-smoke.png、outlines-compare.png、race-iso-fx.png。
+- Phase 3 尚未做：路面材質、UI 視覺一致化、真實陰影、手機實機效能與自動降級。
+
 ## 2026-12-04 Phase 2：新車型、選車畫面、改裝系統
 
 - 新車：V02 Mud Hound（芥末黃越野沙灘車，防滾架、車頂備胎、保險桿霧燈、粗紋大輪）與 V03 Pocket Rocket（藍綠單座小賽車，尖鼻、側箱號碼牌、後置引擎）。原創體素造型，由 tools/voxel_cars.py 產生 public/assets/{mudhound,pocketrocket}.{glb,json,-stack.png}，兩車改為 ready。輪胎寬、塗裝材質、駕駛艙視點與方向盤、引擎蓋裁切及零件掛點都依車設定（src/vehicles.ts、src/kitModel.ts）。

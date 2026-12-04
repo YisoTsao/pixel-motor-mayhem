@@ -3,6 +3,8 @@ export interface Preferences {
   sound: boolean
   music: boolean
   effects: boolean
+  /** Ink outlines and colour grade post pass. */
+  outlines: boolean
   autoThrottle: boolean
   quality: 'auto' | 'low' | 'standard' | 'high'
 }
@@ -10,6 +12,7 @@ export const defaults: Preferences = {
   sound: true,
   music: true,
   effects: true,
+  outlines: true,
   autoThrottle: false,
   quality: 'auto',
 }
@@ -17,7 +20,7 @@ export function readPrefs(): Preferences {
   const result = { ...defaults }
   try {
     const value = JSON.parse(platform.storage.getItem('pmm.settings') ?? '{}')
-    for (const key of ['sound', 'music', 'effects', 'autoThrottle'] as const)
+    for (const key of ['sound', 'music', 'effects', 'outlines', 'autoThrottle'] as const)
       if (typeof value[key] === 'boolean') result[key] = value[key]
     if (['low', 'standard', 'high'].includes(value.quality)) result.quality = value.quality
   } catch {

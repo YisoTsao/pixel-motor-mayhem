@@ -39,6 +39,8 @@ import { Entry } from './race'
 import { updateDraft } from './drafting'
 import { platform } from './platform'
 import { Feedback } from './feedback'
+import { DrivingEffects } from './effects'
+import { PixelPost } from './post'
 import { readPrefs, storePrefs } from './preferences'
 import { CheckpointRush } from './checkpoints'
 import { Crown, crownStart, crownGrid } from './crown'
@@ -61,6 +63,9 @@ async function boot() {
     alpha: false,
     powerPreference: 'high-performance',
   })
+  // Draw calls are summed over the scene and the post pass each frame.
+  renderer.info.autoReset = false
+  const post = new PixelPost(renderer)
   const scene = new T.Scene()
   scene.background = new T.Color('#a8d7dd')
   scene.fog = new T.FogExp2('#c0d6c5', 0.0037)
@@ -189,7 +194,8 @@ async function boot() {
     autoGas = touch && prefs.autoThrottle,
     hudElapsed = 0
   const audio = new AudioContext(),
-    feedback = new Feedback(scene, audio)
+    feedback = new Feedback(audio),
+    effects = new DrivingEffects(scene)
   function sound() {
     void audio.resume()
   }
@@ -197,6 +203,7 @@ async function boot() {
     comeback = false
   function place() {
     fellBehind = comeback = false
+    effects.clear()
     entries.forEach((e, i) => {
       const t = 1 - (4 + Math.floor(i / 2) * 5.5) / route.getLength(),
         p = route.getPointAt(t),
@@ -1114,13 +1121,16 @@ async function boot() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause()
   })
+  function currentQuality() {
+    return prefs.quality === 'auto' ? (touch ? 'low' : 'standard') : prefs.quality
+  }
   function resize() {
     const w = innerWidth,
       h = innerHeight,
-      quality = prefs.quality === 'auto' ? (touch ? 'low' : 'standard') : prefs.quality,
-      height = { low: 270, standard: 360, high: 540 }[quality],
+      height = { low: 270, standard: 360, high: 540 }[currentQuality()],
       s = Math.min(1, (height * 16) / 9 / w, height / h)
     renderer.setSize(Math.round(w * s), Math.round(h * s), false)
+    post.resize(Math.round(w * s), Math.round(h * s))
     rig.resize(w, h)
   }
   resize()
@@ -1145,7 +1155,8 @@ async function boot() {
     else void audio.resume()
   }
   for (const name of unlockEvents) document.addEventListener(name, unlockSound, true)
-  let last = performance.now()
+  let last = performance.now(),
+    fxClock = 0
   renderer.setAnimationLoop((now) => {
     frameMs = Math.max(0, now - last)
     last = now
@@ -1179,13 +1190,7 @@ async function boot() {
     platform.play(mode === 'race')
     feedback.music = prefs.music
     feedback.enabled = prefs.sound && !platform.muted
-    feedback.update(
-      player.car,
-      Math.min(0.1, frameMs / 1000),
-      mode === 'race',
-      mode !== 'pause' && !document.hidden,
-      prefs.effects,
-    )
+    feedback.update(player.car, mode === 'race', mode !== 'pause' && !document.hidden)
     marker.visible = !testing && eventMode === 'CP' && mode !== 'home'
     if (marker.visible) {
       marker.position.copy(line[checkpoint.index])
@@ -1199,7 +1204,20 @@ async function boot() {
       trophy.position.y += 1.85
       trophy.rotation.y = time * 1.7
     }
-    renderer.render(scene, watch())
+    const camera = watch(),
+      fxSeconds = running ? Math.min(0.1, frameMs / 1000) : 0
+    fxClock += fxSeconds
+    effects.density = currentQuality() === 'low' ? 0.5 : 1
+    effects.update(
+      entries.map((e) => e.car),
+      camera.position,
+      fxClock,
+      fxSeconds,
+      prefs.effects && mode !== 'home',
+    )
+    post.enabled = prefs.outlines
+    renderer.info.reset()
+    post.render(scene, camera)
     hudElapsed += frameMs
     if (running && hudElapsed >= 90) {
       refresh()
@@ -1214,6 +1232,7 @@ async function boot() {
     }
     platform.play(false)
     renderer.setAnimationLoop(null)
+    post.dispose()
     renderer.dispose()
     world.free()
     void audio.close()
