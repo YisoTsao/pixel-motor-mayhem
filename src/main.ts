@@ -25,6 +25,11 @@ import { CameraRig, View } from './camera'
 import { drawMinimap } from './hud'
 import {
   mountain,
+  motorville,
+  seabreeze,
+  touring,
+  trackId,
+  tracks,
   roadHeight,
   route,
   line,
@@ -56,7 +61,7 @@ async function boot() {
   const [, model, fairgrounds] = await Promise.all([
     R.init(),
     loadModel(),
-    mountain ? Promise.resolve(new T.Group()) : loadFairgrounds(),
+    motorville ? loadFairgrounds() : Promise.resolve(new T.Group()),
   ])
   const renderer = new T.WebGLRenderer({
     canvas: document.querySelector('canvas')!,
@@ -89,6 +94,9 @@ async function boot() {
   if (mountain) {
     const { mountainScenery } = await import('./mountain')
     mountainScenery(scene, world)
+  } else if (seabreeze) {
+    const { seabreezeScenery } = await import('./seabreeze')
+    seabreezeScenery(scene, world)
   } else setupFixtures(scene, world)
   const profile = readProfile()
   let eventId = '',
@@ -304,7 +312,7 @@ async function boot() {
     return b
   }
   function home() {
-    if (mountain && mode !== 'home') {
+    if (touring && mode !== 'home') {
       const url = new URL(location.href)
       url.searchParams.delete('track')
       url.searchParams.set('menu', '1')
@@ -502,6 +510,12 @@ async function boot() {
         url.searchParams.delete('menu')
         location.assign(url)
       }),
+      button('Seabreeze Boardwalk · GP', () => {
+        const url = new URL(location.href)
+        url.searchParams.set('track', 'seabreeze')
+        url.searchParams.delete('menu')
+        location.assign(url)
+      }),
       button('Checkpoint Rush', () => {
         eventMode = 'CP'
         start()
@@ -532,6 +546,8 @@ async function boot() {
       (profile.lapBest ? profile.lapBest.toFixed(2) + ' s' : '—') +
       ' / Mountain GP · ' +
       (profile.mountainBest ? profile.mountainBest.toFixed(2) + ' s' : '—') +
+      ' / Seabreeze GP · ' +
+      (profile.seabreezeBest ? profile.seabreezeBest.toFixed(2) + ' s' : '—') +
       ' / Crown hold · ' +
       profile.crownBest.toFixed(1) +
       ' s'
@@ -793,20 +809,17 @@ async function boot() {
       cc = eventMode === 'CC',
       rank = cp ? cpOrder.indexOf(0) + 1 : cc ? crown.rank(0) : order.indexOf(player) + 1,
       completed = cp || cc || player.finish > 0,
-      reward = award(profile, eventId, rank, cp || cc || mountain ? 0 : player.finish, completed, {
+      reward = award(profile, eventId, rank, cp || cc || touring ? 0 : player.finish, completed, {
         driftSeconds: player.car.scoredDrift,
         comeback: eventMode === 'GP' && comeback,
         shortcut: eventMode === 'GP' && player.branchCount > 0,
         clean: eventMode === 'GP' && player.resets === 0,
         crownSeconds: cc ? crown.scores[0] : 0,
-        bestLap: cp || cc || mountain ? 0 : player.bestLap,
+        bestLap: cp || cc || touring ? 0 : player.bestLap,
       })
-    if (
-      mountain &&
-      player.finish &&
-      (!profile.mountainBest || player.finish < profile.mountainBest)
-    )
-      profile.mountainBest = player.finish
+    const bestKey = mountain ? 'mountainBest' : seabreeze ? 'seabreezeBest' : undefined
+    if (bestKey && player.finish && (!profile[bestKey] || player.finish < profile[bestKey]))
+      profile[bestKey] = player.finish
     const saved = saveProfile(profile)
     ui.innerHTML =
       '<section class="poster center"><small>CHEQUERED FLAG</small><h2>' +
@@ -814,9 +827,7 @@ async function boot() {
         ? 'Checkpoint Rush'
         : cc
           ? 'Crown Chase'
-          : mountain
-            ? 'Cactus County Mountain GP'
-            : 'Motorville Grand Prix') +
+          : tracks[trackId].event) +
       '</h2><p>Place ' +
       rank +
       ' / 8 · ' +
@@ -836,9 +847,10 @@ async function boot() {
         ? checkpoint.cycle + ' checkpoint windows'
         : cc
           ? 'Best crown hold ' + profile.crownBest.toFixed(1) + ' s'
-          : mountain
-            ? 'Mountain GP best ' +
-              (profile.mountainBest ? profile.mountainBest.toFixed(2) + ' s' : '—')
+          : bestKey
+            ? tracks[trackId].name +
+              ' best ' +
+              (profile[bestKey] ? profile[bestKey].toFixed(2) + ' s' : '—')
             : 'Local GP best ' + (profile.best ? profile.best.toFixed(2) + ' s' : '—')) +
       (saved ? '' : ' · storage unavailable') +
       '</p></section>'
@@ -869,7 +881,7 @@ async function boot() {
     ui.querySelector('section')!.append(
       button('Rematch', start, true),
       button('Garage', () => {
-        if (mountain) {
+        if (touring) {
           const url = new URL(location.href)
           url.searchParams.delete('track')
           url.searchParams.set('menu', 'garage')
@@ -1186,7 +1198,7 @@ async function boot() {
   window.addEventListener('resize', resize)
   place()
   home()
-  if (!mountain && new URLSearchParams(location.search).get('menu') === 'garage') garage()
+  if (!touring && new URLSearchParams(location.search).get('menu') === 'garage') garage()
   platform.loaded()
   let firstVisit = true
   try {
@@ -1194,7 +1206,7 @@ async function boot() {
   } catch {
     /* Session-only mode */
   }
-  if (mountain || (firstVisit && !new URLSearchParams(location.search).has('menu'))) start()
+  if (touring || (firstVisit && !new URLSearchParams(location.search).has('menu'))) start()
   // iOS only resumes Web Audio inside touchend / click handlers, so keep
   // listening on every gesture until the context is actually running.
   const unlockEvents = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const

@@ -1,6 +1,6 @@
 # Pixel Motor Mayhem 開發狀態
 
-更新日期 2026-12-04。**可玩開發版；完整產品 DoD 尚未達成。** 現在可在 M01 以 V01 遊玩三圈 GP、限時 CC 或 CP，領取代幣、購買塗裝並於下次開啟保留。第二條 Cactus County 山路可從 Events 進入三圈 GP。詳 README.md 啟動說明。
+更新日期 2026-12-04。**可玩開發版；完整產品 DoD 尚未達成。** 現在可在 M01 以 V01 遊玩三圈 GP、限時 CC 或 CP，領取代幣、購買塗裝並於下次開啟保留。第二條 Cactus County 山路與第三條 Seabreeze Boardwalk 海港可從 Events 進入三圈 GP。詳 README.md 啟動說明。
 
 ## 當前階段
 
@@ -69,6 +69,13 @@
 
 - 以 `npm run build` 產出 Vite 靜態包並上傳至既有 Vercel 專案。正式部署 `dpl_9PyhPDz3AX4iyTXGXisZsuNndy21` 已達 READY。[正式遊戲](https://pixel-motor-mayhem.vercel.app/) · [Vercel 部署紀錄](https://vercel.com/yisotsaos-projects/pixel-motor-mayhem/9PyhPDz3AX4iyTXGXisZsuNndy21)
 - Chrome 以兩個新分頁驗證 Motorville 與 Cactus County。兩個入口均回傳 HTTP 200，完成倒數並以鍵盤加速至 4 m/s 以上，無 page error。本次為線上開賽驗證，沿用前次回歸的截圖與效能報告。真人與手機實機驗收 pending。
+
+## 2026-12-04 Phase 4（第一批）：賽道資料化與 M03 Seabreeze Boardwalk
+
+- 賽道切換：src/track.ts 以 `TrackId`（motorville／cactus／seabreeze）與 `tracks` 表記錄代號、名稱、賽事名，`?track=` 選圖；`motorville`、`mountain`、`seabreeze`、`touring` 旗標取代原本只有 `mountain` 的二分判斷。M01 專屬的分岔捷徑與烘焙場地只在 M01 啟用，Bot 彎道限速套用到所有非 M01 賽道。
+- M03 Seabreeze Boardwalk 海風木棧港（src/seabreeze.ts）：749 m 平面閉環（規格 850 m，先以 11 個節點做出可完賽版本），最小彎半徑約 18.7 m。北側沿海岸，外側有木棧道、欄杆與救生圈（有碰撞），海面、白浪線、沙灘；地標為紅白條紋燈塔與礁石，另有碼頭、三艘小船、沙灘椅與陽傘、冰淇淋車、魚市場、26 棟藍白木屋與南側倉庫、貨櫃堆、路燈、遠方岬角，全部為原創程式幾何。維修道在內側。Events → Seabreeze Boardwalk · GP 或 `/?track=seabreeze` 開賽，最佳成績另存 `seabreezeBest`，Club log 與結算顯示。
+- 驗證（雲端 Linux、Chromium 軟體渲染）：`PMM_FULL_QA=1 node --import ./tools/seabreeze-test-location.mjs --import tsx --test --test-name-pattern 'seeded pit choices' tests/pack.test.ts` V01 與混合車陣各 20 種子、各 160 台次完賽，V01 平均 138.8 s、V02 140.8 s、V03 139.2 s（reports/seabreeze-pack-20.json、seabreeze-mixed-pack.json）。`npm test` 41 通過 1 跳過、Cactus pack、lint、build、build:platform 通過。靜態包 controls-check、`npm run test:e2e`、finish-race（M01）、`--mountain`、新增 `--seabreeze`（經 Events 選圖、三圈 138.73 s、第 4 名、最佳成績存檔，reports/seabreeze-flow.json）通過。三視角 screenshots/seabreeze-{chase,iso,cockpit}.png，另有 seabreeze-start／lighthouse／results.png。
+- 尚未做（M03 規格項目）：沙灘捷徑、開合橋機關、落水重置區、貨箱交付點，長度未達 850 m；M01、M02 的捷徑／機關／碰撞稽核補完仍待下一批。美術簽核、真人試駕、手機實機 pending。
 
 ## 2026-12-04 Phase 3（第二批）：路面材質、陰影、自動畫質、選單風格
 

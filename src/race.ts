@@ -2,6 +2,7 @@ import R from '@dimforge/rapier3d-compat'
 import { Car, idle } from './physics'
 import {
   mountain,
+  motorville,
   roadHeight,
   line,
   nearby,
@@ -65,7 +66,7 @@ export class Entry {
     }
     this.index = index
     const branchGate = this.next - 3
-    if (!mountain && this.next === 3 && index >= 67 && index <= 85 && index !== this.lastGate) {
+    if (motorville && this.next === 3 && index >= 67 && index <= 85 && index !== this.lastGate) {
       const projection = branchProjection(p.x, p.z)
       if (projection.distance < 4 && projection.along > 4 && projection.along < 21)
         this.onBranch = true
@@ -134,7 +135,7 @@ export class Entry {
     const chooseDirt =
       this.lane < -1.8 && (this.car.kit.tires === 'T03' || (this.seed % 3 === 1 && this.lap === 2))
     if (
-      !mountain &&
+      motorville &&
       chooseDirt &&
       this.next >= 3 &&
       this.next <= 5 &&
@@ -157,7 +158,7 @@ export class Entry {
       target.x + Math.cos(a) * offset - p.x,
       target.z - Math.sin(a) * offset - p.z,
     )
-    if (mountain) {
+    if (!motorville) {
       const bend = heading((ahead + 4) % line.length) - heading(i)
       const severity = Math.abs(Math.atan2(Math.sin(bend), Math.cos(bend)))
       return this.steerToward(yaw, Math.max(11, 19 - severity * 6))
