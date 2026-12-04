@@ -1,29 +1,29 @@
 {
-  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
-  "chrome": "158.0.8127.37",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "chrome": "158.0.8127.36",
   "size": [
     1280,
     720
   ],
   "samples": 120,
   "frameMedian": 16.699999999999818,
-  "frameP95": 16.700000000000728,
-  "physicsFrameP95": 1.2000000029802322,
-  "physicsStepP95": 0.800000011920929,
+  "frameP95": 33.30000000000018,
+  "physicsFrameP95": 1.6999999999534339,
+  "physicsStepP95": 0.9000000000232831,
   "last": {
     "mode": "race",
-    "time": 3.5499999999999923,
+    "time": 3.9166666666666576,
     "cam": 2,
     "lap": 1,
     "nextGate": 1,
     "guide": {
       "gas": 1,
       "brake": 0,
-      "turn": -0.5265630007159345,
+      "turn": -0.2947818225956871,
       "drift": false,
       "boost": false
     },
-    "dropped": 0,
+    "dropped": 0.033399999999999624,
     "frameMs": 16.600000000000364,
     "steer": 0,
     "throttle": 0,
@@ -34,21 +34,21 @@
       "suspension": "S01",
       "rear": "R01"
     },
-    "stepMs": 0.5999999940395355,
-    "physicsMs": 0.5999999940395355,
+    "stepMs": 0.5999999999767169,
+    "physicsMs": 0.5999999999767169,
     "airTicks": 0,
     "landingSpeed": 0,
-    "slip": 3.8724327843747315e-11,
+    "slip": -0.0840737536001089,
     "drift": 0,
     "boost": false,
     "drawCalls": 81,
     "triangles": 70416,
     "position": {
-      "x": -67.3299331665039,
-      "y": 0.525184154510498,
-      "z": 81.85054779052734
+      "x": -61.78927993774414,
+      "y": 0.5366426706314087,
+      "z": 82.10481262207031
     },
-    "speed": 5.364162414831454e-11,
+    "speed": 3.568198472803097e-9,
     "energy": 50,
     "contacts": 4
   },

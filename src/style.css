@@ -16,6 +16,12 @@
 body {
   margin: 0;
   overflow: hidden;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 #world,
 #ui {
@@ -135,17 +141,68 @@ h1 {
   text-shadow: 4px 4px var(--ink);
 }
 .touch {
-  bottom: 4%;
-  left: 2%;
-  right: 2%;
+  inset: auto 0 0 0;
+  height: 100%;
+  pointer-events: none;
+  padding: 0 max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
   display: flex;
-  gap: 6px;
+  justify-content: space-between;
+  align-items: flex-end;
 }
-.touch i {
+.touch .steer {
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  gap: 10px;
+  width: clamp(190px, 34vw, 330px);
+  height: clamp(86px, 27vh, 150px);
+}
+.touch .steer b {
   flex: 1;
+  display: grid;
+  place-items: center;
+  font-size: clamp(28px, 7vh, 46px);
+  color: var(--cream);
+  background: rgb(38 52 71 / 0.72);
+  border: 3px solid var(--cream);
+  border-radius: 14px;
 }
-.touch button {
-  min-width: 48px;
+.touch .steer b.on {
+  background: var(--gold);
+  color: var(--ink);
+  transform: translateY(2px);
+}
+.touch .pedals {
+  display: grid;
+  grid-template-columns: clamp(78px, 12vw, 116px) clamp(84px, 13vw, 126px);
+  grid-template-rows: auto clamp(96px, 30vh, 170px);
+  gap: 10px;
+}
+.touch .pedals button {
+  min-width: 0;
+  min-height: 0;
+  padding: 6px;
+  border-radius: 12px;
+}
+.touch .pedals .aux {
+  min-height: clamp(44px, 12vh, 64px);
+  background: #3f9c9a;
+  color: var(--cream);
+}
+.touch .pedals .brake {
+  background: #c9c0b0;
+  font-size: clamp(14px, 4vh, 20px);
+}
+.touch .pedals .gas {
+  background: #3e8a4b;
+  color: var(--cream);
+  font-size: clamp(16px, 4.6vh, 24px);
+}
+.touch .pedals .on {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--ink);
+  filter: brightness(1.18);
 }
 .diag {
   top: 17%;
@@ -193,8 +250,16 @@ h1 {
   width: 62px;
   height: 62px;
 }
-.touch ~ .speed {
-  bottom: 19%;
+.touch-ui .speed {
+  bottom: auto;
+  top: 3%;
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+}
+.touch-ui .speed b {
+  font-size: 26px;
 }
 [hidden] {
   display: none !important;

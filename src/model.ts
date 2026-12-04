@@ -179,8 +179,10 @@ export function cockpit(root: T.Group, shell: T.Group) {
   box(cabin, '#943c37', 0, 0.83, 0.68, 1.64, 0.19, 0.34)
   box(cabin, '#263447', 0, 0.936, 0.69, 1.64, 0.035, 0.3)
   const steering = new T.Group()
-  steering.position.set(0, 0.965, 0.49)
-  steering.scale.setScalar(0.93)
+  // Low and raked toward the driver so the road ahead stays clear.
+  steering.position.set(0, 0.93, 0.47)
+  steering.rotation.x = -0.3
+  steering.scale.setScalar(0.82)
   cabin.add(steering)
   mesh(steering, new T.TorusGeometry(0.173, 0.022, 6, 28), '#f5e6c8', 0, 0, 0)
   for (let i = 0; i < 3; i++) {

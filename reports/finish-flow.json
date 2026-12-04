@@ -10,19 +10,20 @@
     ],
     "driftSeconds": 0,
     "crownBest": 0,
-    "lapBest": 38.93333333333112,
+    "lapBest": 38.28333333333116,
+    "mountainBest": 0,
     "tokens": 35,
     "wins": 0,
     "races": 1,
-    "best": 123.5833333333276,
+    "best": 119.04999999999453,
     "unlocked": [
       0
     ],
     "paint": 0,
-    "lastEvent": "1c5f4ab0-f7b1-48b4-be10-4c3c879c221c"
+    "lastEvent": "cfae1978-dcfd-4e1b-bbff-f9c4d497d880"
   },
   "rewarded": false,
-  "result": "CHEQUERED FLAG\nMotorville Grand Prix\n\nPlace 8 / 8 · 123.58 s\n\nGarage tokens +35 · Balance 35\n\nLocal GP best 123.58 s\n\nAxle · 117.07 s\nLucky · 117.30 s\nMabel · 117.53 s\nDot · 122.23 s\nSparks · 122.58 s\nPenny · 122.82 s\nRed · 123.18 s\nYou · 123.58 s\nRematchGarageHome",
+  "result": "CHEQUERED FLAG\nMotorville Grand Prix\n\nPlace 4 / 8 · 119.05 s\n\nGarage tokens +35 · Balance 35\n\nLocal GP best 119.05 s\n\nAxle · 116.42 s\nLucky · 116.65 s\nMabel · 116.88 s\nYou · 119.05 s\nPenny · 120.60 s\nDot · 121.28 s\nRed · 121.45 s\nSparks · 121.68 s\nRematchGarageHome",
   "purchaseSurvivesReload": true,
   "method": "production input handlers, accelerated RAF (~6 fixed ticks per frame)"
 }

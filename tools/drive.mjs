@@ -69,6 +69,13 @@ try {
   m.setDefaultTimeout(150000)
   await m.goto(url, { waitUntil: 'commit' })
   await m.getByText('Quick race', { exact: true }).tap()
+  // Touch now defaults to a manual gas pedal: hold it with one finger.
+  const pedal = await m.locator('.pedals .gas').boundingBox()
+  const touchClient = await mobile.newCDPSession(m)
+  await touchClient.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: pedal.x + pedal.width / 2, y: pedal.y + pedal.height / 2 }],
+  })
   await m.waitForFunction(() => window.raceTelemetry?.speed > 4, {}, { timeout: 90000 })
   await m.getByText('View · C').tap()
   await m.screenshot({ path: 'screenshots/mobile.png' })

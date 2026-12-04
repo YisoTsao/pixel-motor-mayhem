@@ -2,22 +2,22 @@
   "id": "P04-circles",
   "dt": 0.016666666666666666,
   "rapier": "0.21.0",
-  "node": "v22.22.1",
-  "arch": "arm64",
+  "node": "v22.23.5",
+  "arch": "x64",
   "rows": [
     {
       "radius": 25,
-      "meanRadius": 25.213400074083786,
-      "peakRadialError": 0.2134531132899049,
-      "peakLateralAccel": 3.8710251187976144,
-      "speed": 9.877184774319424
+      "meanRadius": 24.947331663536588,
+      "peakRadialError": 0.0527028545906596,
+      "peakLateralAccel": 3.933297081710189,
+      "speed": 9.903634200347357
     },
     {
       "radius": 45,
-      "meanRadius": 45.12401742056912,
-      "peakRadialError": 0.12411511327137248,
-      "peakLateralAccel": 2.1770046232527673,
-      "speed": 9.910191989168634
+      "meanRadius": 44.971169807360305,
+      "peakRadialError": 0.02893254729175254,
+      "peakLateralAccel": 2.188169721327268,
+      "speed": 9.918704321319314
     }
   ]
 }
