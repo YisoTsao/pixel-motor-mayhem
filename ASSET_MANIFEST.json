@@ -116,6 +116,14 @@
       "preview": "screenshots/cactus-mountain.png",
       "origin": "Original procedural sandstone mesas, rock arch, saguaros, donut diner and mountain circuit",
       "visualSignOff": "pending"
+    },
+    {
+      "id": "track_seabreeze_boardwalk",
+      "source": "src/seabreeze.ts",
+      "logic": "src/track.ts",
+      "preview": "screenshots/seabreeze-chase.png",
+      "origin": "Original procedural lighthouse, boardwalk, pier, boats, fish market, ice cream truck, cottages, containers and harbour circuit",
+      "visualSignOff": "pending"
     }
   ],
   "distribution": "Development candidate. Review bundled dependency notices and baked sign lettering before external distribution."

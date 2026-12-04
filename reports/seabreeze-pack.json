@@ -1,0 +1,130 @@
+[
+  {
+    "name": "0",
+    "lap": 4,
+    "finish": 138.25,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T01",
+      "suspension": "S01",
+      "rear": "R01"
+    },
+    "vehicle": "V01",
+    "pitLap": 0,
+    "index": 27
+  },
+  {
+    "name": "1",
+    "lap": 4,
+    "finish": 141.68333333333334,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T03",
+      "suspension": "S03",
+      "rear": "R01"
+    },
+    "vehicle": "V01",
+    "pitLap": 2,
+    "index": 13
+  },
+  {
+    "name": "2",
+    "lap": 4,
+    "finish": 138.5,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T01",
+      "suspension": "S01",
+      "rear": "R01"
+    },
+    "vehicle": "V01",
+    "pitLap": 0,
+    "index": 26
+  },
+  {
+    "name": "3",
+    "lap": 4,
+    "finish": 142.85,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T03",
+      "suspension": "S03",
+      "rear": "R01"
+    },
+    "vehicle": "V01",
+    "pitLap": 2,
+    "index": 5
+  },
+  {
+    "name": "4",
+    "lap": 4,
+    "finish": 138.76666666666665,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T01",
+      "suspension": "S01",
+      "rear": "R01"
+    },
+    "vehicle": "V01",
+    "pitLap": 0,
+    "index": 26
+  },
+  {
+    "name": "5",
+    "lap": 4,
+    "finish": 143.25,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T02",
+      "suspension": "S03",
+      "rear": "R01"
+    },
+    "vehicle": "V01",
+    "pitLap": 2,
+    "index": 2
+  },
+  {
+    "name": "6",
+    "lap": 4,
+    "finish": 139.01666666666665,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T01",
+      "suspension": "S01",
+      "rear": "R01"
+    },
+    "vehicle": "V01",
+    "pitLap": 0,
+    "index": 25
+  },
+  {
+    "name": "7",
+    "lap": 4,
+    "finish": 143.6,
+    "next": 1,
+    "branchCount": 0,
+    "kit": {
+      "engine": "E01",
+      "tires": "T02",
+      "suspension": "S03",
+      "rear": "R01"
+    },
+    "vehicle": "V01",
+    "pitLap": 2,
+    "index": 0
+  }
+]

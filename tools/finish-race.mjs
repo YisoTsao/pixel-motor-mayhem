@@ -49,7 +49,19 @@ try {
   const isCrown = process.argv.includes('--crown')
   const isRush = process.argv.includes('--checkpoint')
   const isMountain = process.argv.includes('--mountain')
-  if (isMountain) {
+  const isSeabreeze = process.argv.includes('--seabreeze')
+  const touring = isMountain || isSeabreeze
+  if (isSeabreeze) {
+    await page.getByText('Events', { exact: true }).click()
+    await page.getByText('Seabreeze Boardwalk · GP', { exact: true }).click()
+    await page.waitForFunction(() => window.raceTelemetry?.time > 4)
+    await page.screenshot({ path: 'screenshots/seabreeze-start.png' })
+    await page.waitForFunction(() => {
+      const p = window.raceTelemetry.position
+      return p.x > 100 && p.z > 20
+    })
+    await page.screenshot({ path: 'screenshots/seabreeze-lighthouse.png' })
+  } else if (isMountain) {
     await page.getByText('Events', { exact: true }).click()
     await page.getByText('Cactus County · Mountain GP', { exact: true }).click()
     await page.waitForFunction(() => window.raceTelemetry?.time > 4)
@@ -77,7 +89,9 @@ try {
   const text = await page.locator('.poster').innerText()
   assert.ok(!text.includes('Finish window closed'), text)
   await page.screenshot({
-    path: isMountain
+    path: isSeabreeze
+      ? 'screenshots/seabreeze-results.png'
+      : isMountain
       ? 'screenshots/cactus-results.png'
       : isRush
         ? 'screenshots/checkpoint-results.png'
@@ -90,7 +104,8 @@ try {
   )
   assert.ok(
     profile.tokens >= 30 &&
-      (isMountain || isRush || isCrown || profile.best > 0) &&
+      (touring || isRush || isCrown || profile.best > 0) &&
+      (!isSeabreeze || profile.seabreezeBest > 0) &&
       profile.races === 1,
   )
   let rewarded = false
@@ -103,10 +118,12 @@ try {
   await page.getByText('Seafoam · 30', { exact: true }).click()
   await page.screenshot({ path: 'screenshots/garage.png' })
   await page.reload({ waitUntil: 'commit' })
-  if (!isMountain) await page.getByText('Garage', { exact: true }).click()
+  if (!touring) await page.getByText('Garage', { exact: true }).click()
   assert.ok(await page.getByText('Seafoam ✓', { exact: true }).isDisabled())
   writeFileSync(
-    isMountain
+    isSeabreeze
+      ? 'reports/seabreeze-flow.json'
+      : isMountain
       ? 'reports/cactus-flow.json'
       : isRush
         ? 'reports/checkpoint-flow.json'

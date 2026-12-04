@@ -4,15 +4,17 @@ import { writeFileSync } from 'node:fs'
 import R from '@dimforge/rapier3d-compat'
 import { Car, createWorld, dt, idle, type ChassisId } from '../src/physics'
 import { gridVehicle } from '../src/vehicles'
-import { mountain, roadHeight, route, trackSurface, nearby } from '../src/track'
+import { mountain, seabreeze, motorville, trackId, roadHeight, route, trackSurface, nearby } from '../src/track'
 import { Scene } from 'three'
 import { mountainScenery } from '../src/mountain'
+import { seabreezeScenery } from '../src/seabreeze'
 import { setupFixtures } from '../src/fixtures'
 import { Entry } from '../src/race'
 await R.init()
 function runPack(seed: number, grid: (i: number) => ChassisId = () => 'V01') {
   const world = createWorld()
   if (mountain) mountainScenery(new Scene(), world)
+  else if (seabreeze) seabreezeScenery(new Scene(), world)
   else setupFixtures(new Scene(), world)
   const pack = Array.from({ length: 8 }, (_, i) => {
     const t = 1 - (4 + Math.floor(i / 2) * 5.5) / route.getLength(),
@@ -61,7 +63,7 @@ function runPack(seed: number, grid: (i: number) => ChassisId = () => 'V01') {
 test('eight V01 drivers finish the three lap perimeter with seeded pit choices', () => {
   const total = process.env.PMM_FULL_QA === '1' ? 20 : 1
   const runs = Array.from({ length: total }, (_, seed) => ({ seed, drivers: runPack(seed) }))
-  const prefix = mountain ? 'reports/cactus-pack' : 'reports/pack'
+  const prefix = motorville ? 'reports/pack' : `reports/${trackId}-pack`
   writeFileSync(prefix + '.json', JSON.stringify(runs[0].drivers, null, 2))
   if (total > 1) writeFileSync(prefix + '-20.json', JSON.stringify(runs, null, 2))
   for (const run of runs)
@@ -117,7 +119,7 @@ test('a mixed V01/V02/V03 grid finishes three laps with seeded pit choices', () 
     seed,
     drivers: runPack(seed, (i) => gridVehicle(i, 'V01')),
   }))
-  const prefix = mountain ? 'reports/cactus-mixed-pack' : 'reports/mixed-pack'
+  const prefix = motorville ? 'reports/mixed-pack' : `reports/${trackId}-mixed-pack`
   writeFileSync(prefix + '.json', JSON.stringify(runs, null, 2))
   for (const run of runs)
     for (const d of run.drivers)

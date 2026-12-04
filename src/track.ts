@@ -1,8 +1,39 @@
 import { CatmullRomCurve3, Vector3 } from 'three'
-export const mountain =
-  typeof location !== 'undefined' && new URLSearchParams(location.search).get('track') === 'cactus'
+/** Courses: M01 is the home fairgrounds, the others load by URL (?track=). */
+export type TrackId = 'motorville' | 'cactus' | 'seabreeze'
+export const tracks: Record<TrackId, { code: string; name: string; event: string }> = {
+  motorville: { code: 'M01', name: 'Motorville Fairgrounds', event: 'Motorville Grand Prix' },
+  cactus: { code: 'M02', name: 'Cactus County', event: 'Cactus County Mountain GP' },
+  seabreeze: { code: 'M03', name: 'Seabreeze Boardwalk', event: 'Seabreeze Boardwalk GP' },
+}
+const requested =
+  typeof location !== 'undefined' ? new URLSearchParams(location.search).get('track') : null
+export const trackId: TrackId =
+  requested === 'cactus' || requested === 'seabreeze' ? requested : 'motorville'
+export const motorville = trackId === 'motorville'
+export const mountain = trackId === 'cactus'
+export const seabreeze = trackId === 'seabreeze'
+/** Grand Prix-only courses that are left by reloading back to M01. */
+export const touring = !motorville
 export const roadHeight = (z: number) => (mountain ? 15 + 0.085 * z : 0)
-export const gates = mountain
+// M03 runs counter-clockwise along the harbour front (north, z ≈ 90) and
+// back through the warehouse district; the sea starts at seaLine.
+export const seaLine = 116
+export const gates = seabreeze
+  ? [
+      [-95, 74],
+      [-138, 28],
+      [-126, -38],
+      [-80, -82],
+      [-25, -66],
+      [35, -88],
+      [102, -70],
+      [134, -12],
+      [112, 50],
+      [50, 88],
+      [-20, 95],
+    ]
+  : mountain
   ? [
       [-62, 80],
       [-116, 48],
@@ -95,6 +126,8 @@ export function trackSurface(x: number, z: number) {
   if (index >= pitEntry && index <= pitExit && side <= 0 && side >= pitOffset(index, 2) - 1.65)
     return 'road' as const
   if (mountain) return 'dirt' as const
+  // M03: beach sand toward the sea, coastal turf inland.
+  if (seabreeze) return z > 70 ? ('dirt' as const) : ('grass' as const)
   if (x > -107 && x < 110 && z < -47 && z > -75 && branchProjection(x, z).distance < 3.7)
     return 'dirt' as const
   for (const [idx, bx, bz] of dirtLinks) {
@@ -117,7 +150,7 @@ export const dirtLinks = [
 export function nearestGateIndices() {
   const indices = gates.map(([x, z]) => nearby(x, z).index)
   // The pit and bypass share the sector between pit entry and the finish.
-  return mountain ? indices.filter((index) => index < pitEntry - 7) : indices
+  return touring ? indices.filter((index) => index < pitEntry - 7) : indices
 }
 
 // B–E dirt chord. Logical C/D checkpoints correspond to the two interior bends.
