@@ -1,6 +1,6 @@
 # Pixel Motor Mayhem 開發狀態
 
-更新日期 2026-11-25。**可玩開發版；完整產品 DoD 尚未達成。** 現在可在 M01 以 V01 遊玩三圈 GP、限時 CC 或 CP，領取代幣、購買塗裝並於下次開啟保留。第二條 Cactus County 山路可從 Events 進入三圈 GP。詳 README.md 啟動說明。
+更新日期 2026-12-04。**可玩開發版；完整產品 DoD 尚未達成。** 現在可在 M01 以 V01 遊玩三圈 GP、限時 CC 或 CP，領取代幣、購買塗裝並於下次開啟保留。第二條 Cactus County 山路可從 Events 進入三圈 GP。詳 README.md 啟動說明。
 
 ## 當前階段
 
@@ -69,6 +69,17 @@
 
 - 以 `npm run build` 產出 Vite 靜態包並上傳至既有 Vercel 專案。正式部署 `dpl_9PyhPDz3AX4iyTXGXisZsuNndy21` 已達 READY。[正式遊戲](https://pixel-motor-mayhem.vercel.app/) · [Vercel 部署紀錄](https://vercel.com/yisotsaos-projects/pixel-motor-mayhem/9PyhPDz3AX4iyTXGXisZsuNndy21)
 - Chrome 以兩個新分頁驗證 Motorville 與 Cactus County。兩個入口均回傳 HTTP 200，完成倒數並以鍵盤加速至 4 m/s 以上，無 page error。本次為線上開賽驗證，沿用前次回歸的截圖與效能報告。真人與手機實機驗收 pending。
+
+## 2026-12-04 Phase 0：街機轉向、手機踏板、第一人稱
+
+方向調整：依使用者決定改為不擬真的街機手感並以 CrazyGames 上架為目標，路線圖見 Claude Doc「Pixel Motor Mayhem：CrazyGames 上架路線圖」，決策記錄於 docs/planning/DECISION_LOG.md。
+
+- 轉向：輸入在下一個物理步直接成為前輪角度，抓地時以 50 ms 有限扭矩衝量追蹤目標轉向率，側向抓地與剛性提高，甩尾時漸退回原模型。Rapier 仍是唯一積分器。`node --import tsx tools/arcade-response.ts` 全油門約 99 km/h 打滿：轉入（yaw 達 0.15 rad/s）67→33 ms，放開回正 267→67 ms，反打 100→33 ms，滿舵出彎速度 55→74 km/h，半徑 39→34 m，最大側滑 14°，四輪持續接地。前後數據 reports/physics/v01-r1/arcade-response{-before,}.json。
+- 手機：左下方向條（按住或滑動切換）、右下大型油門／煞車踏板、上方甩尾與 Turbo，支援多指與安全區域。改用 CrazyGames SDK `user.systemInfo.device.type` 判斷，非平台退回 pointer:coarse，`?touch=1/0` 可強制。觸控預設手動油門。畫面 screenshots/mobile-pedals.png、screenshots/cockpit-mobile.png。
+- 第一人稱：視線看向彎心、FOV 隨速度 64→約 74°、煞車前傾、側向傾斜與高速細微震動（Settings 的 effects 關閉時只保留看向彎心），眼點提高、方向盤縮小並下移，移除覆蓋畫面的 HTML 儀表。畫面 screenshots/cockpit.png、screenshots/cockpit-turn.png。
+- 平台：body 加 user-select: none 與 touch-callout 關閉；iOS 音訊在每次手勢（含 touchend／click）嘗試 resume 直到成功。
+- 驗證（雲端 Linux、Chromium 軟體渲染 SwiftShader）：`PMM_FULL_QA=1` 測試 31/31（M01 GP 20 種子 160 台次完賽與八車耐久），M02 20 種子 pack 通過，`npm run lint`、`npm run build`。靜態包上 `node tools/controls-check.mjs`（新增滑動切換方向檢查）、`npm run test:e2e`（觸控以油門踏板起步）、`node tools/finish-race.mjs` 鍵盤三圈完賽 119.05 s 並領獎存檔。reports/browser.json 本次為軟體渲染數據，不能與先前 M2 GPU 數字比較。P06 測試改為甩尾 3 秒內可達第 2 或第 3 段火花。
+- Pending：真人鍵盤與手機實機手感、iOS Safari 實機音訊、800×450 iframe 實際平台 Preview、144 Hz 螢幕實機。
 
 ## 尚未驗收與下一步
 

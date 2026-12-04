@@ -5,6 +5,7 @@
     "suspension": "S01",
     "rear": "R02"
   },
+  "slideSteer": true,
   "canceledInputs": [
     "gas",
     "steering",

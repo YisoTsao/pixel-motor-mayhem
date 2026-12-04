@@ -10,6 +10,7 @@ interface SDK {
     gameplayStop(): void
     settings: { muteAudio: boolean }
   }
+  user?: { systemInfo?: { device?: { type?: string } } }
   ad: {
     requestAd(
       kind: 'rewarded',
@@ -37,6 +38,18 @@ export const platform = {
     return Boolean(sdk?.game.settings.muteAudio) || this.adActive
   },
   adActive: false,
+  /**
+   * Whether to show on-screen driving controls. CrazyGames asks games to use the
+   * SDK's device type rather than touch detection; outside the platform we fall
+   * back to a coarse pointer. `?touch=1` / `?touch=0` force it for testing.
+   */
+  get touchControls() {
+    const forced = new URLSearchParams(location.search).get('touch')
+    if (forced === '1' || forced === '0') return forced === '1'
+    const type = sdk?.user?.systemInfo?.device?.type
+    if (type) return type === 'mobile' || type === 'tablet'
+    return matchMedia('(pointer:coarse)').matches
+  },
   async init() {
     if (
       import.meta.env.MODE !== 'crazygames' &&

@@ -28,6 +28,8 @@ SI：m、kg、s、N、rad；UI km/h = 3.6 × 水平速度。Three/Rapier +Y 向�
 
 ## 5. 轉彎、輪胎與側滑
 
+> 2026-12-04 起改為街機轉向，轉向輸入不平滑、yaw 以 50 ms 追蹤目標，詳 docs/planning/DECISION_LOG.md 與 src/physics.ts `arcade`。本節以下公式為原始基準。
+
 Bicycle model 提供期望 yaw rate，不單獨積分車身。δ=steer × lerp(35°,14°,smooth(abs(vLong)/V)) × steerMultiplier，限制 |δ|≤45°。κ=tan(δ)/L；ωref=vLong κ；低/高速 yaw cap=lerp(105°,55°,smooth(abs(vLong)/V))×steerMultiplier。抓地極限 |ωref|≤μ g/max(abs(vLong),2)；近零時不允許原地旋轉。轉向前輪角度 δ 由視覺與輪胎共用；後輪 δ=0。倒車 yaw 符號自然翻轉。
 
 每輪以 v_i=body.linvel + angularVelocity×(wheelContact−COM) − groundVelocity 取得相對速度，f_i/r_i 為輪胎朝向投影至法線。u=dot(v_i,f_i), w=dot(v_i,r_i)。slip angle α=atan2(w,max(abs(u),1.5))；F_lat_req=−Cα α，Cα=m×g×1.4/4（N/rad），可用 tuning stiffnessScale。低速採同號黏滯側向阻尼並平滑混合，避免近零抖動。縱向引擎/煞車/阻力請求分配到有效輪，依 Fz 權重分配（首版四輪驅動街機模型）。每輪抓地圓：limit=μ_i Fz_i；scale=min(1,limit/max(hypot(F_long_req,F_lat_req),ε))；F_i=f_i F_long_req scale + r_i F_lat_req scale。施於接觸點。μ_i=clamp(地表抓地×車型 grip×零件 grip×driftGrip,0.20,1.50)。同一抓地預算不得同時滿額煞車與轉彎。

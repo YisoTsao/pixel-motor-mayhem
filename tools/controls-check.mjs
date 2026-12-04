@@ -13,6 +13,9 @@ try {
   p.setDefaultTimeout(90000)
   await p.goto('http://127.0.0.1:5186/?menu&telemetry')
   const btn = (name) => p.getByRole('button', { name, exact: true })
+  // Steering is a strip of two halves, the pedals are buttons.
+  const control = (name) =>
+    name === '◀' || name === '▶' ? p.locator('.steer b').nth(name === '◀' ? 0 : 1) : btn(name)
   await btn('Settings').tap()
   await p.getByLabel('Pixel resolution').selectOption('high')
   await p.getByLabel('Touch auto throttle').uncheck()
@@ -39,7 +42,7 @@ try {
   assert.equal(await p.evaluate(() => window.raceTelemetry.throttle), 0)
   const client = await context.newCDPSession(p)
   async function touch(label, field, threshold) {
-    const b = await btn(label).boundingBox()
+    const b = await control(label).boundingBox()
     await client.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
       touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }],
@@ -51,9 +54,25 @@ try {
   await touch('Gas', 'throttle', 0.55)
   await touch('◀', 'steer', 0.3)
   await touch('Brake', 'braking', 0.3)
+  // Sliding the left thumb across the strip switches direction without lifting.
+  const left = await control('◀').boundingBox(),
+    right = await control('▶').boundingBox()
+  await client.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: left.x + left.width / 2, y: left.y + left.height / 2 }],
+  })
+  await p.waitForFunction(() => window.raceTelemetry.steer > 0.3)
+  await client.send('Input.dispatchTouchEvent', {
+    type: 'touchMove',
+    touchPoints: [{ x: right.x + right.width / 2, y: right.y + right.height / 2 }],
+  })
+  await p.waitForFunction(() => window.raceTelemetry.steer < -0.3)
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await p.waitForFunction(() => Math.abs(window.raceTelemetry.steer) < 0.01)
+  report.slideSteer = true
   const points = []
   for (const label of ['Gas', '▶', 'Drift']) {
-    const box = await btn(label).boundingBox()
+    const box = await control(label).boundingBox()
     points.push({ id: points.length + 1, x: box.x + box.width / 2, y: box.y + box.height / 2 })
   }
   await client.send('Input.dispatchTouchEvent', {

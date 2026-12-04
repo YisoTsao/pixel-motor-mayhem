@@ -10,7 +10,7 @@ export const defaults: Preferences = {
   sound: true,
   music: true,
   effects: true,
-  autoThrottle: true,
+  autoThrottle: false,
   quality: 'auto',
 }
 export function readPrefs(): Preferences {
