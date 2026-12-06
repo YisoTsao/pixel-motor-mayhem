@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import R from '@dimforge/rapier3d-compat'
-import { Car, Clock, createWorld, idle, dt, gripScale } from '../src/physics'
+import { Car, Clock, createWorld, idle, dt, gripScale, tuning } from '../src/physics'
 await R.init()
 const reportDir = 'reports/physics/v01-r1'
 mkdirSync(reportDir, { recursive: true })
@@ -51,7 +51,8 @@ test('P02 straight-line acceleration, coast and stopping distance', () => {
   const { w, c, run } = fixture()
   const gas = { ...idle(), gas: 1 }
   let ticks = 0
-  while (c.speed < 20 && ticks < 600) {
+  // 0–100 km/h (2026-12-05 retune: top speeds near 200 km/h).
+  while (c.speed < 100 / 3.6 && ticks < 600) {
     run(1, gas)
     ticks++
   }
@@ -62,14 +63,14 @@ test('P02 straight-line acceleration, coast and stopping distance', () => {
     brakeTicks++
   }
   const distance = c.body.translation().z - before
-  run(900, gas)
+  run(1800, gas)
   const steady = c.speed
   run(60)
-  report('P02', { to20: ticks * dt, brakeTime: brakeTicks * dt, distance, steady, coast: c.speed })
-  assert.ok(ticks * dt >= 2 && ticks * dt <= 4.5)
+  report('P02', { to100kmh: ticks * dt, brakeTime: brakeTicks * dt, distance, steady, coast: c.speed })
+  assert.ok(ticks * dt >= 2.4 && ticks * dt <= 4.5)
   assert.ok(brakeTicks * dt >= 1.5 && brakeTicks * dt <= 3.5)
-  assert.ok(distance >= 15 && distance <= 35)
-  assert.ok(Math.abs(steady / 28.6 - 1) < 0.05)
+  assert.ok(distance >= 20 && distance <= 45)
+  assert.ok(Math.abs(steady / tuning.target - 1) < 0.05)
   assert.ok(c.speed < steady)
   w.free()
 })
@@ -88,7 +89,7 @@ test('P03 reverse limited, P07 boost latch and consumption', () => {
 test('P08 grass reduces sustained speed', () => {
   const { w, c, run } = fixture('grass')
   run(900, { ...idle(), gas: 1 })
-  assert.ok(Math.abs(c.speed - 28.6 * 0.63) < 1)
+  assert.ok(Math.abs(c.speed - tuning.target * 0.63) < 1)
   w.free()
 })
 test('P15 replay under different render schedules', () => {
@@ -125,13 +126,13 @@ test('P11 maximum speed impacts against a 20 cm barrier', () => {
   for (let i = 0; i < 100; i++) {
     const { w, c, run } = fixture()
     w.createCollider(R.ColliderDesc.cuboid(8, 2, 0.1).setTranslation(0, 2, 7))
-    c.body.setLinvel({ x: 0, y: 0, z: 28.6 * 1.3 * 1.28 }, true)
+    c.body.setLinvel({ x: 0, y: 0, z: tuning.target * 1.3 * 1.28 }, true)
     run(60, { ...idle(), gas: 1 })
     furthest = Math.max(furthest, c.body.translation().z)
     assert.ok(c.body.translation().z < 6)
     w.free()
   }
-  report('P11', { runs: 100, wallThickness: 0.2, speed: 28.6 * 1.3 * 1.28, furthest })
+  report('P11', { runs: 100, wallThickness: 0.2, speed: tuning.target * 1.3 * 1.28, furthest })
 })
 test('P19 single car 3 × 5 minute endurance', () => {
   const ends = []
@@ -332,7 +333,7 @@ test('moving ground contributes contact velocity instead of artificial traction'
   w.free()
 })
 
-test('P17 all twelve parts run stock-comparable asphalt and dirt corner trials', async () => {
+test('P17 every part runs stock-comparable asphalt and dirt corner trials', async () => {
   const { parts } = await import('../src/parts')
   const rows = {} as Record<
     keyof typeof parts,
@@ -376,6 +377,11 @@ test('P17 all twelve parts run stock-comparable asphalt and dirt corner trials',
   assert.ok(rows.S02.dirt < stock.dirt && rows.S03.dirt > stock.dirt)
   assert.ok(rows.R02.boost > stock.boost && rows.R02.energy < stock.energy)
   assert.ok(rows.R03.road < stock.road)
+  // Looks never change handling; race parts move the numbers they promise.
+  for (const id of ['M02', 'M03', 'M04', 'L02', 'L03', 'L04', 'D02', 'D03', 'D04'] as const)
+    assert.deepEqual(rows[id], stock)
+  assert.ok(rows.E04.road > stock.road && rows.G03.road > stock.road && rows.T04.dirt < stock.dirt)
+  assert.ok(rows.N03.boost > stock.boost && rows.N02.energy > stock.energy)
   report('P17', { chassis: 'V01', rows })
 })
 

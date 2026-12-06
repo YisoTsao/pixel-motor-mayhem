@@ -1,10 +1,12 @@
+import { heroExhaust, heroRim, heroWheel, heroWing } from './vehicleFactory'
 import * as T from 'three'
-import { parts, slots, stock, type Part, type Slot } from './parts'
+import { slots, stock, type Part, type Slot } from './parts'
 import { box, mesh } from './scenery'
 import { combinePaintedParts } from './coloredMesh'
 import { vehicle, type VehicleId } from './vehicles'
-// Part meshes are authored on the V01 body; each car shifts them onto its own
-// hood, tail and wheel positions.
+// Part meshes for the garage preview and races. The first parts were authored
+// on the V01 body and shift onto each car's hood and tail; later parts are
+// placed from a coarse body frame per car (half width, hood, roof, nose, tail).
 interface Fit {
   engine: [number, number]
   rear: [number, number]
@@ -15,12 +17,77 @@ interface Fit {
   springZ: number
   /** R03 stabilizer fin height, length and base height (m, V01 frame). */
   fin: [number, number, number]
+  body: Body
 }
-const anchors: Record<VehicleId, Pick<Fit, 'engine' | 'rear' | 'fin'>> = {
-  V01: { engine: [0, 0], rear: [0, 0], fin: [0.46, 0.66, 0.85] },
+interface Body {
+  /** Half width of the body sides, m. */
+  half: number
+  /** Hood top height and its front/back edge. */
+  hood: number
+  hoodFront: number
+  hoodBack: number
+  /** Rear deck (trunk or engine cover) height and its z centre. */
+  deck: number
+  deckZ: number
+  roof: number
+  nose: number
+  tail: number
+  /** Sill (lower body edge) height. */
+  sill: number
+}
+const anchors: Record<VehicleId, Pick<Fit, 'engine' | 'rear' | 'fin' | 'body'>> = {
+  V01: {
+    engine: [0, 0],
+    rear: [0, 0],
+    fin: [0.46, 0.66, 0.85],
+    body: {
+      half: 1.0,
+      hood: 1.0,
+      hoodFront: 2.0,
+      hoodBack: 0.6,
+      deck: 1.02,
+      deckZ: -1.55,
+      roof: 1.44,
+      nose: 2.12,
+      tail: -2.12,
+      sill: 0.42,
+    },
+  },
   // The buggy's open tail is short, so full-size fins read as side walls.
-  V02: { engine: [0, -0.12], rear: [0.05, 0.6], fin: [0.28, 0.42, 0.95] },
-  V03: { engine: [-0.25, -2.18], rear: [-0.2, 0.75], fin: [0.46, 0.66, 0.85] },
+  V02: {
+    engine: [0, -0.12],
+    rear: [0.05, 0.6],
+    fin: [0.28, 0.42, 0.95],
+    body: {
+      half: 0.95,
+      hood: 1.0,
+      hoodFront: 1.7,
+      hoodBack: 0.7,
+      deck: 1.05,
+      deckZ: -1.2,
+      roof: 1.88,
+      nose: 1.81,
+      tail: -1.75,
+      sill: 0.6,
+    },
+  },
+  V03: {
+    engine: [-0.25, -2.18],
+    rear: [-0.2, 0.75],
+    fin: [0.46, 0.66, 0.85],
+    body: {
+      half: 0.52,
+      hood: 0.55,
+      hoodFront: 1.35,
+      hoodBack: 0.5,
+      deck: 0.72,
+      deckZ: -1.05,
+      roof: 0.94,
+      nose: 1.44,
+      tail: -1.44,
+      sill: 0.22,
+    },
+  },
 }
 function fitFor(id: VehicleId): Fit {
   const { chassis, tireWidth } = vehicle(id)
@@ -33,30 +100,45 @@ function fitFor(id: VehicleId): Fit {
     springZ: chassis.base / 2.65,
   }
 }
-const templates = new Map<string, T.Group>()
-function attachment(part: Part, id: VehicleId) {
-  let cached = templates.get(id + part)
-  if (cached) return cached.clone()
-  const fit = fitFor(id),
-    k = fit.radius / 0.34
-  cached = new T.Group()
-  switch (parts[part].slot) {
-    case 'engine':
-      if (part === 'E02') {
-        box(cached, '#9aa8a5', 0, 0.995, 1.12, 0.68, 0.18, 0.65)
-        box(cached, '#293947', 0, 1.04, 1.46, 0.54, 0.095, 0.04)
-        for (const x of [-0.17, 0, 0.17]) box(cached, '#d0c4ae', x, 1.04, 1.49, 0.035, 0.09, 0.02)
-      } else
-        for (const x of [-0.18, 0.18]) {
-          mesh(cached, new T.CylinderGeometry(0.14, 0.1, 0.19, 12), '#a1aca8', x, 1.04, 1.08)
-          mesh(cached, new T.CylinderGeometry(0.115, 0.115, 0.02, 12), '#31404a', x, 1.145, 1.08)
-        }
-      break
-    case 'tires':
+const chrome = '#d8dde0',
+  carbon = '#2a2d33',
+  steel = '#8d989c'
+/** A cylinder lying along z (exhaust tips, bottles). */
+function tube(
+  g: T.Group,
+  color: string,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  len: number,
+  axis: 'x' | 'z' = 'z',
+) {
+  const m = mesh(g, new T.CylinderGeometry(r, r, len, 10), color, x, y, z)
+  if (axis === 'z') m.rotation.x = Math.PI / 2
+  else m.rotation.z = Math.PI / 2
+  return m
+}
+function legacy(g: T.Group, part: Part, fit: Fit) {
+  const k = fit.radius / 0.34
+  switch (part) {
+    case 'E02':
+      box(g, '#9aa8a5', 0, 0.995, 1.12, 0.68, 0.18, 0.65)
+      box(g, '#293947', 0, 1.04, 1.46, 0.54, 0.095, 0.04)
+      for (const x of [-0.17, 0, 0.17]) box(g, '#d0c4ae', x, 1.04, 1.49, 0.035, 0.09, 0.02)
+      return true
+    case 'E03':
+      for (const x of [-0.18, 0.18]) {
+        mesh(g, new T.CylinderGeometry(0.14, 0.1, 0.19, 12), '#a1aca8', x, 1.04, 1.08)
+        mesh(g, new T.CylinderGeometry(0.115, 0.115, 0.02, 12), '#31404a', x, 1.145, 1.08)
+      }
+      return true
+    case 'T02':
+    case 'T03':
       for (const side of [-1, 1])
         for (const z of [-fit.wheelZ, fit.wheelZ]) {
           const ring = mesh(
-            cached,
+            g,
             new T.TorusGeometry(0.24 * k, part === 'T02' ? 0.02 : 0.033, 5, 20),
             part === 'T02' ? '#e8b84d' : '#765f47',
             side * fit.wheelX,
@@ -66,25 +148,25 @@ function attachment(part: Part, id: VehicleId) {
           ring.rotation.y = Math.PI / 2
           if (part === 'T03')
             for (let i = 0; i < 12; i++) {
-              const a = (i * Math.PI) / 6,
-                lug = box(
-                  cached,
-                  '#333b40',
-                  side * (fit.wheelX - 0.003),
-                  fit.radius + 0.28 * k * Math.cos(a),
-                  z + 0.28 * k * Math.sin(a),
-                  0.04,
-                  0.05,
-                  0.064,
-                )
-              lug.rotation.x = a
+              const a = (i * Math.PI) / 6
+              box(
+                g,
+                '#333b40',
+                side * (fit.wheelX - 0.003),
+                fit.radius + 0.28 * k * Math.cos(a),
+                z + 0.28 * k * Math.sin(a),
+                0.04,
+                0.05,
+                0.064,
+              ).rotation.x = a
             }
         }
-      break
-    case 'suspension':
-      for (const side of [-1, 1]) {
+      return true
+    case 'S02':
+    case 'S03':
+      for (const side of [-1, 1])
         box(
-          cached,
+          g,
           part === 'S02' ? '#b94739' : '#c6a04d',
           side * fit.springX,
           (part === 'S02' ? 0.26 : 0.39) * k,
@@ -93,58 +175,367 @@ function attachment(part: Part, id: VehicleId) {
           0.1,
           1.78 * fit.springZ,
         )
-      }
-      break
-    case 'rear':
+      return true
+    case 'R02':
+    case 'R03':
       for (const x of [-0.56, 0.56]) {
         if (part === 'R02') {
-          mesh(
-            cached,
-            new T.CylinderGeometry(0.15, 0.17, 0.68, 12),
-            '#4d6770',
-            x,
-            0.74,
-            -1.93,
-          ).rotation.x = Math.PI / 2
-          mesh(
-            cached,
-            new T.CylinderGeometry(0.14, 0.14, 0.07, 12),
-            '#d99b46',
-            x,
-            0.74,
-            -2.27,
-          ).rotation.x = Math.PI / 2
+          tube(g, '#4d6770', x, 0.74, -1.93, 0.16, 0.68)
+          tube(g, '#d99b46', x, 0.74, -2.27, 0.14, 0.07)
         } else {
           // Fins keep the V01 tail edge (z -2.16).
           const [h, l, base] = fit.fin
-          box(cached, '#417c7a', x, base + h / 2, -2.16 + l / 2, 0.075, h, l).rotation.x = -0.17
+          box(g, '#417c7a', x, base + h / 2, -2.16 + l / 2, 0.075, h, l).rotation.x = -0.17
         }
       }
+      return true
   }
+  return false
+}
+/** Parts added in the 2026-12-05 shop, placed from the body frame. */
+function extended(g: T.Group, part: Part, fit: Fit) {
+  const b = fit.body,
+    k = fit.radius / 0.34,
+    hoodMid = (b.hoodFront + b.hoodBack) / 2,
+    hoodLen = b.hoodFront - b.hoodBack
+  switch (part) {
+    case 'E04': {
+      // Blower through the hood with a red scoop and twin intakes.
+      box(g, '#b8bfc2', 0, b.hood + 0.12, hoodMid, 0.5, 0.24, 0.6)
+      box(g, '#c63832', 0, b.hood + 0.31, hoodMid + 0.05, 0.42, 0.14, 0.42)
+      for (const x of [-0.12, 0.12])
+        box(g, carbon, x, b.hood + 0.33, hoodMid + 0.27, 0.16, 0.1, 0.03)
+      break
+    }
+    case 'I02':
+      box(g, carbon, 0, b.sill + 0.12, b.nose - 0.02, 0.9 * b.half, 0.16, 0.06)
+      for (let i = 0; i < 4; i++)
+        box(g, chrome, 0, b.sill + 0.06 + i * 0.04, b.nose + 0.01, 0.9 * b.half, 0.012, 0.02)
+      break
+    case 'I03':
+      // Front-mount intercooler behind the bumper plus turbo bulges on the hood.
+      box(g, steel, 0, b.sill + 0.14, b.nose - 0.03, 1.3 * b.half, 0.24, 0.08)
+      for (let i = 0; i < 6; i++)
+        box(g, '#5b666b', 0, b.sill + 0.04 + i * 0.04, b.nose + 0.01, 1.3 * b.half, 0.012, 0.02)
+      for (const x of [-0.42, 0.42]) {
+        const bulge = mesh(
+          g,
+          new T.SphereGeometry(0.16, 10, 6),
+          '#9aa8a5',
+          x * b.half,
+          b.hood + 0.02,
+          hoodMid,
+        )
+        bulge.scale.set(1, 0.55, 1.5)
+      }
+      break
+    case 'I04':
+      box(g, '#c9a24a', 0, b.hood + 0.08, b.hoodBack + hoodLen * 0.25, 0.36, 0.16, 0.3)
+      box(g, carbon, 0, b.hood + 0.2, b.hoodBack + hoodLen * 0.25, 0.3, 0.08, 0.22)
+      break
+    case 'X02':
+      for (const x of [-0.5, 0.5])
+        tube(g, '#5d6fb6', x * b.half, b.sill - 0.04, b.tail - 0.06, 0.075, 0.26)
+      break
+    case 'X03':
+      tube(g, chrome, 0.35 * b.half, b.sill - 0.02, b.tail - 0.08, 0.12, 0.32)
+      tube(g, carbon, 0.35 * b.half, b.sill - 0.02, b.tail - 0.23, 0.09, 0.03)
+      break
+    case 'X04':
+      for (const side of [-1, 1]) {
+        tube(
+          g,
+          chrome,
+          side * (b.half + 0.05),
+          b.sill - 0.06,
+          0.1 * fit.wheelZ,
+          0.07,
+          fit.wheelZ * 1.1,
+        )
+        box(
+          g,
+          carbon,
+          side * (b.half + 0.05),
+          b.sill - 0.06,
+          0.1 * fit.wheelZ,
+          0.12,
+          0.1,
+          fit.wheelZ * 0.5,
+        )
+      }
+      break
+    case 'G02':
+    case 'G03':
+    case 'G04': {
+      // Gearbox parts show at the tail: a tow hook and a rear diffuser.
+      if (part !== 'G03')
+        box(g, '#d94b3d', 0.55 * b.half, b.sill + 0.02, b.tail - 0.04, 0.06, 0.18, 0.06)
+      if (part !== 'G02')
+        for (let i = -2; i <= 2; i++)
+          box(g, carbon, i * 0.18 * b.half, b.sill - 0.12, b.tail + 0.15, 0.03, 0.12, 0.34)
+      break
+    }
+    case 'T04':
+      for (const side of [-1, 1])
+        for (const z of [-fit.wheelZ, fit.wheelZ]) {
+          const ring = mesh(
+            g,
+            new T.TorusGeometry(0.31 * k, 0.012, 4, 24),
+            '#f2c94c',
+            side * fit.wheelX,
+            fit.radius,
+            z,
+          )
+          ring.rotation.y = Math.PI / 2
+        }
+      break
+    case 'S04':
+      for (const side of [-1, 1])
+        for (const z of [-fit.wheelZ, fit.wheelZ])
+          mesh(
+            g,
+            new T.CylinderGeometry(0.06, 0.06, 0.34 * k, 8),
+            '#d94b8a',
+            side * (fit.springX - 0.12),
+            fit.radius + 0.1 * k,
+            z * 0.82,
+          )
+      break
+    case 'B02':
+    case 'B03':
+    case 'B04': {
+      const color = part === 'B02' ? '#d94b3d' : part === 'B03' ? '#f2c94c' : '#e7e3d8'
+      const size = part === 'B02' ? 0.16 : 0.22
+      for (const side of [-1, 1])
+        for (const z of [-fit.wheelZ, fit.wheelZ])
+          box(
+            g,
+            color,
+            side * (fit.wheelX + 0.004),
+            fit.radius + 0.12 * k,
+            z - 0.1 * k,
+            0.04,
+            size * k,
+            size * 1.3 * k,
+          )
+      break
+    }
+    case 'R04':
+      // Swan-neck GT wing above the tail.
+      for (const x of [-0.42, 0.42])
+        box(g, carbon, x * b.half, b.deck + 0.28, b.tail + 0.35, 0.06, 0.56, 0.1).rotation.x = -0.25
+      box(g, carbon, 0, b.deck + 0.56, b.tail + 0.25, 2 * b.half + 0.1, 0.06, 0.42).rotation.x =
+        0.12
+      for (const side of [-1, 1])
+        box(g, '#d94b3d', side * (b.half + 0.06), b.deck + 0.5, b.tail + 0.25, 0.04, 0.3, 0.5)
+      break
+    case 'N02':
+    case 'N03':
+    case 'N04': {
+      const color = part === 'N03' ? '#d94b3d' : '#3a7bd5'
+      const xs = part === 'N04' ? [-0.4, 0.4] : [0]
+      for (const x of xs) {
+        tube(g, color, x * b.half, b.deck + 0.12, b.deckZ, 0.11, 0.62)
+        tube(g, chrome, x * b.half, b.deck + 0.12, b.deckZ + 0.34, 0.05, 0.08)
+      }
+      break
+    }
+    case 'W02':
+      // Roll hoop behind the seats.
+      for (const x of [-0.5, 0.5])
+        box(
+          g,
+          '#e8b84d',
+          x * b.half,
+          (b.roof + b.sill) / 2 + 0.2,
+          b.hoodBack - 1.2,
+          0.06,
+          b.roof - b.sill - 0.3,
+          0.06,
+        )
+      box(g, '#e8b84d', 0, b.roof - 0.12, b.hoodBack - 1.2, b.half, 0.06, 0.06)
+      break
+    case 'W03':
+    case 'W04':
+      box(g, carbon, 0, b.hood + 0.015, hoodMid, 1.5 * b.half, 0.03, hoodLen * 0.85)
+      box(g, carbon, 0, b.deck + 0.015, b.deckZ, 1.4 * b.half, 0.03, 0.7)
+      if (part === 'W04')
+        for (const x of [-0.6, 0.6]) {
+          box(g, chrome, x * b.half, b.hood + 0.04, b.hoodFront - 0.15, 0.06, 0.04, 0.06)
+          box(g, '#d94b3d', x * b.half, b.sill + 0.05, b.nose + 0.02, 0.05, 0.1, 0.05)
+        }
+      break
+    case 'D02':
+      for (const x of [-0.16, 0.16]) {
+        box(g, '#f5f1e6', x, b.hood + 0.02, hoodMid, 0.16, 0.02, hoodLen * 0.95)
+        box(g, '#f5f1e6', x, b.deck + 0.02, b.deckZ, 0.16, 0.02, 0.8)
+      }
+      break
+    case 'D03':
+      // Stepped flame tongues on both doors, licking back from the front wheel.
+      for (const side of [-1, 1])
+        for (let i = 0; i < 5; i++) {
+          const len = 0.78 - i * 0.12
+          box(
+            g,
+            i % 2 ? '#f2c94c' : '#e8692e',
+            side * (b.half + 0.012),
+            b.sill + 0.18 + i * 0.07,
+            fit.wheelZ - 0.42 - len / 2,
+            0.02,
+            0.07,
+            len,
+          )
+        }
+      break
+    case 'D04': {
+      // A big roundel with a "7" on the hood.
+      const disc = mesh(g, new T.CylinderGeometry(0.3, 0.3, 0.02, 18), '#f5f1e6', 0, b.hood + 0.03, hoodMid)
+      disc.scale.z = 0.9
+      box(g, '#263447', 0, b.hood + 0.045, hoodMid + 0.12, 0.26, 0.02, 0.06)
+      box(g, '#263447', 0.02, b.hood + 0.045, hoodMid - 0.03, 0.06, 0.02, 0.28).rotation.y = -0.45
+      break
+    }
+    default:
+      return false
+  }
+  return true
+}
+const rimColors: Partial<Record<Part, string>> = { M02: '#e9eef0', M03: '#e8b84d', M04: '#24272c' }
+const glow: Partial<Record<Part, string>> = { L02: '#3ff2ff', L03: '#ff4fd8', L04: '#a6ff3a' }
+const templates = new Map<string, T.Group>()
+function attachment(part: Part, id: VehicleId) {
+  let cached = templates.get(id + part)
+  if (cached) return cached.clone()
+  const fit = fitFor(id)
+  cached = new T.Group()
+  if (!legacy(cached, part, fit)) extended(cached, part, fit)
   // Engine and rear parts were authored on the V01 hood and tail.
-  const slot = parts[part].slot
-  if (slot === 'engine') cached.position.set(0, fit.engine[0], fit.engine[1])
-  if (slot === 'rear') cached.position.set(0, fit.rear[0], fit.rear[1])
-  combinePaintedParts(cached)
+  if (part === 'E02' || part === 'E03') cached.position.set(0, fit.engine[0], fit.engine[1])
+  if (part === 'R02' || part === 'R03') cached.position.set(0, fit.rear[0], fit.rear[1])
+  if (cached.children.length) combinePaintedParts(cached)
+  const neon = glow[part]
+  if (neon) {
+    // Unlit strip under the sills plus a soft pool of light on the ground.
+    const b = fit.body,
+      length = b.nose - b.tail - 0.5
+    const strip = new T.Mesh(
+      new T.BoxGeometry(2 * b.half - 0.2, 0.04, length),
+      new T.MeshBasicMaterial({ color: neon }),
+    )
+    strip.position.set(0, Math.max(0.12, b.sill - 0.12), (b.nose + b.tail) / 2)
+    const pool = new T.Mesh(
+      new T.CircleGeometry(1, 20),
+      new T.MeshBasicMaterial({ color: neon, transparent: true, opacity: 0.4, depthWrite: false }),
+    )
+    pool.scale.set(b.half + 0.3, length / 2 + 0.2, 1)
+    pool.rotation.x = -Math.PI / 2
+    pool.position.set(0, 0.1, (b.nose + b.tail) / 2)
+    for (const m of [strip, pool]) {
+      m.userData.noShadow = true
+      cached.add(m)
+    }
+  }
   const placed = new T.Group()
   placed.add(cached)
   templates.set(id + part, placed)
   return placed.clone()
 }
-export function vehicleKit(root: T.Group, vehicleId: VehicleId = 'V01') {
-  const ids = stock(),
-    attached: Partial<Record<Slot, T.Group>> = {}
-  return (kit: ReturnType<typeof stock>) => {
+/** A rim face for one wheel, in the wheel's local frame (axle along x). */
+function rim(part: Part, id: VehicleId) {
+  const { radius, tireWidth } = {
+      radius: vehicle(id).chassis.radius,
+      tireWidth: vehicle(id).tireWidth,
+    },
+    k = radius / 0.34,
+    color = rimColors[part]!,
+    g = new T.Group()
+  const face = mesh(
+    g,
+    new T.CylinderGeometry(0.2 * k, 0.2 * k, 0.03, 18),
+    color,
+    tireWidth / 2 + 0.05,
+    0,
+    0,
+  )
+  face.rotation.z = Math.PI / 2
+  for (let i = 0; i < 5; i++) {
+    const a = (i * Math.PI * 2) / 5
+    box(
+      g,
+      part === 'M04' ? '#4a4f57' : '#9aa3a8',
+      tireWidth / 2 + 0.07,
+      Math.cos(a) * 0.11 * k,
+      Math.sin(a) * 0.11 * k,
+      0.02,
+      0.05 * k,
+      0.17 * k,
+    ).rotation.x = -a
+  }
+  const cap = mesh(
+    g,
+    new T.CylinderGeometry(0.05 * k, 0.05 * k, 0.03, 10),
+    part === 'M03' ? '#c63832' : '#f5f1e6',
+    tireWidth / 2 + 0.08,
+    0,
+    0,
+  )
+  cap.rotation.z = Math.PI / 2
+  combinePaintedParts(g)
+  return g
+}
+const modular = new Map<string, T.Group>()
+function moduleFor(part: Part, paint: string, lod = 0) {
+  const key = part + (part === 'R01' || part === 'R04' ? paint : '') + lod
+  let group = modular.get(key)
+  if (!group) {
+    group = part.startsWith('M') ? heroRim(part, lod ? 14 : 20)
+      : part.startsWith('T') ? heroWheel(lod, part)
+        : part.startsWith('X') ? heroExhaust(part) : heroWing(part, paint)
+    if (group.children.length) combinePaintedParts(group)
+    modular.set(key, group)
+  }
+  return group.clone()
+}
+
+export function partModel(part: Part, id: VehicleId) {
+  if (id === 'V01' && (part.startsWith('M') || part.startsWith('T') || part.startsWith('X') || part === 'R01' || part === 'R04'))
+    return moduleFor(part, '#bd392a')
+  if (rimColors[part]) return rim(part, id)
+  return attachment(part, id)
+}
+
+export function vehicleKit(
+  root: T.Group,
+  vehicleId: VehicleId = 'V01',
+  wheels: readonly T.Object3D[] = [],
+  heroPaint?: string,
+  lod = 0,
+) {
+  const fitted = stock(),
+    ids: Partial<Record<Slot, Part>> = {},
+    attached: Partial<Record<Slot, T.Object3D[]>> = {}
+  return (kit: Partial<Record<Slot, Part>>) => {
     for (const slot of slots) {
-      const id = kit[slot]
+      const id = kit[slot] ?? fitted[slot]
       if (ids[slot] === id) continue
-      const old = attached[slot]
-      if (old) root.remove(old)
-      if (!id.endsWith('01')) {
-        const item = attachment(id, vehicleId)
-        root.add(item)
-        attached[slot] = item
-      } else delete attached[slot]
+      for (const old of attached[slot] ?? []) old.removeFromParent()
+      delete attached[slot]
+      const replacement = heroPaint && (slot === 'rims' || slot === 'tires' || slot === 'exhaust' || id === 'R01' || id === 'R04')
+      if (replacement || !id.endsWith('01')) {
+        if (slot === 'rims' || (slot === 'tires' && replacement)) {
+          const template = replacement ? moduleFor(id, heroPaint, lod) : rim(id, vehicleId)
+          attached[slot] = wheels.map((wheel) => {
+            const item = template.clone()
+            wheel.add(item)
+            return item
+          })
+        } else {
+          const item = replacement ? moduleFor(id, heroPaint, lod) : attachment(id, vehicleId)
+          root.add(item)
+          attached[slot] = [item]
+        }
+      }
       ids[slot] = id
     }
   }

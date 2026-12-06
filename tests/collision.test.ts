@@ -8,6 +8,7 @@ import { Scene, Vector3 } from 'three'
 import { createWorld } from '../src/physics'
 import {
   trackId,
+  circuit,
   mountain,
   seabreeze,
   motorville,
@@ -21,20 +22,32 @@ import {
   crossing,
   shortcut,
   inWater,
+  world3d,
 } from '../src/track'
 import { setupFixtures } from '../src/fixtures'
 import { mountainScenery } from '../src/mountain'
 import { seabreezeScenery } from '../src/seabreeze'
 import { pathLength, pointAlong } from '../src/scenery'
+import { circuitScenery } from '../src/circuits'
+import { dressTrack, trackTheme } from '../src/props'
+import { worldScenery } from '../src/world/scenery'
 await R.init()
 
 const world = createWorld()
 const scene = new Scene()
-const active = seabreeze
+// M11–M13 build their own terrain, road, rails and set pieces.
+if (world3d) worldScenery(scene, world)
+const active = world3d
+  ? undefined
+  : seabreeze
   ? seabreezeScenery(scene, world)
   : mountain
     ? mountainScenery(scene, world)
-    : (setupFixtures(scene, world), undefined)
+    : circuit
+      ? circuitScenery(scene, world)
+      : (setupFixtures(scene, world), undefined)
+// Trackside props and far-field set pieces carry colliders too.
+if (!world3d) dressTrack(scene, world, trackTheme[trackId])
 world.step()
 
 // A car-sized probe (2.0 × 0.6 × 4.0 m) floating 0.5 m above the surface,
@@ -43,7 +56,7 @@ const probe = new R.Cuboid(1, 0.3, 2)
 function blocked(x: number, z: number, yaw: number) {
   const rotation = { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }
   const hit = world.intersectionWithShape(
-    { x, y: roadHeight(z) + 0.8, z },
+    { x, y: roadHeight(z, x) + 0.8, z },
     rotation,
     probe,
     R.QueryFilterFlags.EXCLUDE_DYNAMIC | R.QueryFilterFlags.EXCLUDE_SENSORS,

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { kitProp, stoneShades } from './natureKit'
 import R from '@dimforge/rapier3d-compat'
 import { batch, box, mesh, pathLength, pointAlong, ribbon } from './scenery'
 import { Crossing, railTiming, setActiveCrossing } from './crossing'
@@ -129,24 +130,8 @@ export function mountainScenery(scene: T.Scene, world: R.World): Crossing {
   for (let i = 3; i < line.length; i += 9) {
     const p = trackPoint(i, i % 2 ? 14 : 20)
     if (!clearOfCut(p.x, p.z, 8)) continue
-    const y = roadHeight(p.z),
-      h = 2.8 + (i % 4)
-    for (const [dx, bottom, top, r] of [
-      [0, 0, h, 0.48],
-      [-0.8, h * 0.4, h * 0.78, 0.28],
-      [0.85, h * 0.29, h * 0.64, 0.3],
-    ]) {
-      mesh(
-        art,
-        new T.CylinderGeometry(r, r * 1.08, top - bottom, 8),
-        '#377d67',
-        p.x + dx,
-        y + (top + bottom) / 2,
-        p.z,
-      )
-      mesh(art, new T.SphereGeometry(r, 8, 4), '#528c69', p.x + dx, y + top, p.z)
-      if (dx) box(art, '#377d67', p.x + dx / 2, y + bottom, p.z, Math.abs(dx), 0.48, 0.5)
-    }
+    // Voxel saguaros from the nature kit, taller on the outer verge.
+    kitProp(art, 'cactus' + (i % 3), p.x, roadHeight(p.z), p.z, i * 1.7, 0.9 + (i % 4) * 0.12, 'near')
   }
   // A carved sandstone arch spans the summit road. The pylons leave the shoulders clear.
   const arch = new T.Group()
@@ -163,21 +148,14 @@ export function mountainScenery(scene: T.Scene, world: R.World): Crossing {
       mesh(arch, new T.CylinderGeometry(top, base, h, 7), tint, side * (11 - y * 0.15), y, 0)
     }
   }
-  const lintel = mesh(arch, new T.IcosahedronGeometry(1, 0), '#bd7049', 0, 9.1, 0)
-  lintel.scale.set(14, 2.35, 4.2)
-  const cap = mesh(arch, new T.IcosahedronGeometry(1, 0), '#e39b63', -2, 10.55, 0.2)
-  cap.scale.set(10.6, 1.35, 3.8)
+  // Lintel and cap: voxel sandstone blocks spanning the pylons.
+  kitProp(arch, 'rock0', 0, 7.0, 0, 0, [4.6, 1.95, 1.6], 'near', stoneShades('#bd7049'))
+  kitProp(arch, 'rock2', -2, 9.7, 0.2, 0, [3.1, 1.4, 1.75], 'near', stoneShades('#e39b63'))
   for (let i = 0; i < 31; i++) {
-    const angle = (i * 2 * Math.PI) / 31
-    const ridge = mesh(
-      art,
-      new T.IcosahedronGeometry(1, 0),
-      i % 2 ? '#aa7c76' : '#ac887d',
-      252 * Math.cos(angle),
-      -7,
-      239 * Math.sin(angle),
-    )
-    ridge.scale.set(68, 38 + ((i * 13) % 27), 58)
+    const angle = (i * 2 * Math.PI) / 31,
+      top = 31 + ((i * 13) % 27)
+    kitProp(art, 'mound' + (i % 3), 252 * Math.cos(angle), -2, 239 * Math.sin(angle), angle, [5.7, (top + 2) / 9, 5.8], 'far',
+      stoneShades(i % 2 ? '#aa7c76' : '#ac887d'))
   }
   const p = trackPoint(0, 17)
   const shop = new T.Group()
@@ -231,8 +209,8 @@ function levelCrossing(art: T.Group, moving: T.Group, world: R.World, layout: No
         x = p.x + Math.cos(a) * off,
         z = p.z - Math.sin(a) * off,
         h = 2.2 + ((m * 13) % 7) * 0.35
-      const rock = mesh(art, new T.DodecahedronGeometry(1, 0), m % 8 < 4 ? '#b8683f' : '#cf8a52', x, H(z) + h * 0.4, z)
-      rock.scale.set(2.2, h, 2.4)
+      // Low sandstone walls: voxel boulders sized to the collider below.
+      kitProp(art, m % 8 < 4 ? 'rock0' : 'rock1', x, H(z), z, a, [1.15, h / 1.45, 1.35], 'near', stoneShades(m % 8 < 4 ? '#b8683f' : '#cf8a52'))
       world.createCollider(
         R.ColliderDesc.cuboid(1.7, h * 0.6, 1.7)
           .setTranslation(x, H(z) + h * 0.3, z)

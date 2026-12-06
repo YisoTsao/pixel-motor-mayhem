@@ -53,7 +53,8 @@ try {
   const touring = isMountain || isSeabreeze
   if (isSeabreeze) {
     await page.getByText('Events', { exact: true }).click()
-    await page.getByText('Seabreeze Boardwalk · GP', { exact: true }).click()
+    await page.getByRole('button', { name: 'Seabreeze Boardwalk', exact: true }).click()
+    await page.getByRole('button', { name: 'Start race', exact: true }).click()
     await page.waitForFunction(() => window.raceTelemetry?.time > 4)
     await page.screenshot({ path: 'screenshots/seabreeze-start.png' })
     await page.waitForFunction(() => {
@@ -63,7 +64,8 @@ try {
     await page.screenshot({ path: 'screenshots/seabreeze-lighthouse.png' })
   } else if (isMountain) {
     await page.getByText('Events', { exact: true }).click()
-    await page.getByText('Cactus County · Mountain GP', { exact: true }).click()
+    await page.getByRole('button', { name: 'Cactus County', exact: true }).click()
+    await page.getByRole('button', { name: 'Start race', exact: true }).click()
     await page.waitForFunction(() => window.raceTelemetry?.time > 4)
     await page.screenshot({ path: 'screenshots/cactus-mountain.png' })
     await page.keyboard.press('c')
@@ -77,7 +79,8 @@ try {
     await page.keyboard.press('c')
   } else if (isCrown || isRush) {
     await page.getByText('Events', { exact: true }).click()
-    await page.getByText(isRush ? 'Checkpoint Rush' : 'Crown Chase', { exact: true }).click()
+    await page.getByRole('button', { name: isRush ? 'Checkpoint Rush' : 'Crown Chase', exact: true }).click()
+    await page.getByRole('button', { name: 'Start race', exact: true }).click()
     await page.waitForFunction(() => window.raceTelemetry.time > 4)
     await page.screenshot({
       path: isRush ? 'screenshots/checkpoint-rush.png' : 'screenshots/crown-chase.png',
@@ -116,6 +119,8 @@ try {
   }
   await page.getByText('Garage', { exact: true }).click()
   await page.getByText('Seafoam · 30', { exact: true }).click()
+  await page.getByRole('button', { name: 'Buy · 30 tokens', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Buy · 30 tokens', exact: true }).click()
   await page.screenshot({ path: 'screenshots/garage.png' })
   await page.reload({ waitUntil: 'commit' })
   if (!touring) await page.getByText('Garage', { exact: true }).click()

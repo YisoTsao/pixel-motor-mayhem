@@ -21,7 +21,7 @@ test('data shown through t() (challenges, paints, parts, car roles) is translate
   const keys = [
     ...challenges.flatMap((c) => [c.title, c.text]),
     ...finishes,
-    ...Object.values(parts).flatMap((p) => [p.name, p.slot]),
+    ...Object.values(parts).flatMap((p) => [p.name, p.slot, p.note]),
     ...Object.values(vehicles).flatMap((v) => [v.role, v.blurb]),
     'Finished the race',
     '1st place',

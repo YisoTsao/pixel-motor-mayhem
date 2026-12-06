@@ -130,7 +130,7 @@ export function setupFixtures(scene: T.Scene, world: RAPIER.World) {
     )
   }
   for (const { x, z, s } of landscape.trees)
-    world.createCollider(R.ColliderDesc.cylinder(1.1 * s, 0.37 * s).setTranslation(x, 1.1 * s, z))
+    world.createCollider(R.ColliderDesc.cylinder(1.1 * s, 0.3 * (0.75 + s * 0.32)).setTranslation(x, 1.1 * s, z))
   for (const side of [-7.5, 7.5]) {
     const p = trackPoint(0, side)
     addCollider(world, block(p.x, 2.6, p.z, 0.62, 5.2, 0.7, '', heading(0)))

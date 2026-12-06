@@ -1,9 +1,14 @@
 import { defineConfig } from 'vite'
-export default defineConfig({
+// The Pixel Environment Lab (lab.html) is a development page: it ships in the
+// static build but not in the CrazyGames platform package.
+export default defineConfig(({ mode }) => ({
   base: './',
   build: {
     rollupOptions: {
-      input: { game: 'index.html', inspect: 'inspect.html' },
+      input:
+        mode === 'crazygames'
+          ? { game: 'index.html', inspect: 'inspect.html' }
+          : { game: 'index.html', inspect: 'inspect.html', lab: 'lab.html' },
       output: {
         manualChunks(id) {
           if (id.includes('/@dimforge/')) return 'rapier'
@@ -12,4 +17,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

@@ -88,8 +88,11 @@ export class Crown {
       error = Math.atan2(Math.sin(yaw), Math.cos(yaw))
     const input = idle()
     input.turn = Math.max(-1, Math.min(1, error * 1.45 - e.car.actualYaw * 0.38))
-    input.gas = e.car.speed < (Math.abs(error) > 0.9 ? 12 : 24) ? 1 : 0
-    input.brake = e.car.speed > 15 && Math.abs(error) > 0.85 ? 0.75 : 0
+    // Chasers run a little faster than the holder (who now drives the full
+    // pace plan) and slow for sharp re-aims.
+    const chase = this.holder >= 0 ? Math.max(24, entries[this.holder].car.speed + 6) : 30
+    input.gas = e.car.speed < (Math.abs(error) > 0.9 ? 13 : chase) ? 1 : 0
+    input.brake = e.car.speed > 16 && Math.abs(error) > 0.85 ? 0.75 : 0
     return input
   }
   rank(index: number) {

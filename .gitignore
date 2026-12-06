@@ -3,3 +3,12 @@ dist/
 .DS_Store
 *.blend1
 dist-crazygames/
+screenshots
+references
+docs/
+reports/
+# generated renders / factory outputs (regenerate with tools/)
+art/environments/
+art/vehicles/*-hd/
+art/vehicles/cherry-v3/
+bun.lock

@@ -4,21 +4,30 @@ import { writeFileSync } from 'node:fs'
 import R from '@dimforge/rapier3d-compat'
 import { Car, createWorld, dt, idle, type ChassisId } from '../src/physics'
 import { gridVehicle } from '../src/vehicles'
-import { mountain, seabreeze, motorville, trackId, roadHeight, route, trackSurface, nearby, inWater, bounds } from '../src/track'
+import { circuit, mountain, seabreeze, motorville, trackId, roadHeight, route, trackSurface, nearby, inWater, bounds, world3d } from '../src/track'
 import { Scene } from 'three'
 import { mountainScenery } from '../src/mountain'
 import { seabreezeScenery } from '../src/seabreeze'
 import { setupFixtures } from '../src/fixtures'
 import { Entry } from '../src/race'
+import { circuitScenery } from '../src/circuits'
+import { dressTrack, trackTheme } from '../src/props'
+import { worldScenery } from '../src/world/scenery'
 await R.init()
 function runPack(seed: number, grid: (i: number) => ChassisId = () => 'V01') {
   const world = createWorld()
-  const crossing = seabreeze
+  if (world3d) worldScenery(new Scene(), world)
+  const crossing = world3d
+    ? undefined
+    : seabreeze
     ? seabreezeScenery(new Scene(), world)
     : mountain
       ? mountainScenery(new Scene(), world)
-      : undefined
-  if (!crossing) setupFixtures(new Scene(), world)
+      : circuit
+        ? circuitScenery(new Scene(), world)
+        : undefined
+  if (!circuit && !crossing) setupFixtures(new Scene(), world)
+  if (!world3d) dressTrack(new Scene(), world, trackTheme[trackId])
   const pack = Array.from({ length: 8 }, (_, i) => {
     const t = 1 - (4 + Math.floor(i / 2) * 5.5) / route.getLength(),
       p = route.getPointAt(t),
@@ -33,14 +42,17 @@ function runPack(seed: number, grid: (i: number) => ChassisId = () => 'V01') {
       trackSurface,
       grid(i),
     )
-    if (mountain) {
+    if (mountain || world3d) {
       const pos = car.body.translation()
-      car.reset(pos.x, pos.z, a, roadHeight(pos.z))
+      car.reset(pos.x, pos.z, a, roadHeight(pos.z, pos.x))
     }
     return new Entry(car, String(i), (i % 2 ? 1 : -1) * (1.4 + i * 0.12))
   })
   for (const e of pack) e.seed = seed
-  for (let i = 0; i < 60 * 260; i++) {
+  // 260 s covers the 1.3–1.6 km laps; longer courses (M11, 2.55 km) get
+  // time in proportion (three laps at 20 m/s average).
+  const seconds = Math.max(260, Math.ceil((route.getLength() * 3) / 20))
+  for (let i = 0; i < 60 * seconds; i++) {
     for (const e of pack) e.car.step(i < 180 || e.finish ? idle() : e.drive())
     world.step()
     if (i >= 180) crossing?.update(dt, pack.map((e) => e.car.body.translation()))
@@ -49,7 +61,7 @@ function runPack(seed: number, grid: (i: number) => ChassisId = () => 'V01') {
       const p = e.car.body.translation()
       const outside =
         p.y < -3 || Math.abs(p.x) > bounds.x || Math.abs(p.z) > bounds.z || inWater(p.x, p.z, crossing?.deckDown ?? true)
-      if (i > 180 && e.needsRecovery(true, outside)) e.reset(pack)
+      if (i > 180 && e.needsRecovery(true, outside, true)) e.reset(pack)
     }
     if (pack.every((e) => e.finish)) break
   }
@@ -83,7 +95,8 @@ test('eight V01 drivers finish the three lap perimeter with seeded pit choices',
 })
 test(
   'P19 eight dynamic cars run for three five-minute sessions',
-  { skip: process.env.PMM_FULL_QA !== '1' },
+  // M01 endurance: it builds the fairground fixtures, so it only runs there.
+  { skip: process.env.PMM_FULL_QA !== '1' || !motorville },
   () => {
     const sessions = []
     for (let seed = 0; seed < 3; seed++) {

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
+import { kitProp, stoneShades } from './natureKit'
 import { batch, box, mesh, pathLength, pointAlong, ribbon } from './scenery'
 import {
   line,
@@ -177,7 +178,7 @@ export function seabreezeScenery(scene: T.Scene, world: R.World): Crossing {
     [9, 5, 2],
     [-5, -8, 2.2],
   ])
-    mesh(lighthouse, new T.DodecahedronGeometry(r, 0), '#7d7a75', x, r * 0.4, z)
+    kitProp(lighthouse, 'rock' + (r > 2.5 ? 3 : r > 2.1 ? 0 : 1), x, 0, z, x * 0.7, r / 1.4, 'near', stoneShades('#7d7a75'))
   solid(170, 5, 104, 6, 10, 6)
 
   // Pier with two moored boats.
@@ -313,8 +314,8 @@ export function seabreezeScenery(scene: T.Scene, world: R.World): Crossing {
     const a = Math.PI + (k / 17) * Math.PI,
       x = 300 * Math.cos(a),
       z = -40 + 210 * Math.sin(a)
-    const hill = mesh(art, new T.IcosahedronGeometry(1, 0), k % 2 ? '#7fa36a' : '#6d9461', x, -6, z)
-    hill.scale.set(48, 26 + ((k * 7) % 18), 40)
+    const top = 20 + ((k * 7) % 18)
+    kitProp(art, 'mound' + (k % 3), x, -2, z, a, [4, (top + 2) / 9, 4], 'far', stoneShades(k % 2 ? '#7fa36a' : '#6d9461'))
   }
   const moving = new T.Group()
   scene.add(moving)

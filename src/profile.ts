@@ -1,11 +1,26 @@
 import { platform } from './platform'
-import { parts, slots, stock, type Part } from './parts'
+import { parts, performanceSlots, slots, stock, type Part } from './parts'
 import { vehicleIds, type VehicleId } from './vehicles'
 export type Kit = ReturnType<typeof stock>
 /** Garage tokens to unlock each car (VEHICLE_DESIGN: 80-180). */
 export const vehiclePrices: Record<VehicleId, number> = { V01: 0, V02: 80, V03: 120 }
 /** Tokens for each non-stock performance part; stock (xx01) parts are free. */
-export const partPrice = (part: Part) => (part.endsWith('01') ? 0 : 40)
+const firstPool: readonly string[] = ['E02', 'E03', 'T02', 'T03', 'S02', 'S03', 'R02', 'R03']
+/**
+ * Tokens for each part; stock (xx01) parts are free. The first twelve parts
+ * keep their 40-token price, race-grade xx04 parts cost the most and looks
+ * (rims, underglow, decals) are cheap.
+ */
+export const partPrice = (part: Part) =>
+  part.endsWith('01')
+    ? 0
+    : !performanceSlots.includes(parts[part].slot)
+      ? 30
+      : firstPool.includes(part)
+        ? 40
+        : part.endsWith('04')
+          ? 90
+          : 55
 export const finishes = [
   'Club red',
   'Seafoam',
@@ -93,7 +108,10 @@ export interface Profile {
   parts: Part[]
   /** Fitted performance setup per car. */
   kits: Partial<Record<VehicleId, Kit>>
+  /** Grand Prix bests on the M04–M07 circuits, s. */
+  bests: Record<string, number>
 }
+const circuitIds = ['metro', 'alpine', 'jungle', 'airfield', 'pier', 'maple', 'works']
 export const newProfile = (): Profile => ({
   version: 1,
   completed: [],
@@ -115,6 +133,7 @@ export const newProfile = (): Profile => ({
   paintBy: {},
   parts: [],
   kits: {},
+  bests: {},
 })
 const key = 'motorville.profile.1'
 export function readProfile(): Profile {
@@ -180,6 +199,10 @@ export function readProfile(): Profile {
         }
         p.kits[id] = fitted
       }
+    }
+    for (const id of circuitIds) {
+      const value = stored.bests?.[id]
+      if (Number.isFinite(value) && value > 0) p.bests[id] = value
     }
     if (p.cars.includes(stored.vehicle)) p.vehicle = stored.vehicle
     p.paintBy[p.vehicle] ??= p.paint

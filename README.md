@@ -15,6 +15,10 @@ npm run dev -- --port 5184
 
 第二條賽道在 Events → Cactus County · Mountain GP。也可開啟 `/?track=cactus` 直接開賽。獨立山路計時、三圈、七名 Bot、維修道與三種鏡頭均可用。第三條海港賽道在 Events → Seabreeze Boardwalk · GP，或 `/?track=seabreeze`。海港有定時升起的開合橋（3 秒預告，旁邊的沙灘捷徑永遠開放，掉進海裡會重置），山路峽谷有舊鐵路平交道與砂地捷徑。
 
+M11 Pinewood Summit（2026-12-06）在 Events → Pinewood Summit · Mountain GP，或 `/?track=pinewood`：第一張真正三維的山路（上下坡、傾角、跨谷拱橋、瀑布、隧道、山頂觀景台）。美術測試場在 `/lab.html?track=pinewood`（PixelEnvironmentLab：四種渲染模式、Retro/Pixel Comic/HD、七個參數、機位與試駕）。資產以 `npm run assets:pinewood`（Blender）重建，`npm run test:pinewood` 量測幾何，`node tools/world-capture.mjs` 輸出比較截圖。文件見 docs/PIXEL_ART_DIRECTION.md 等六份。
+
+M12 Saltwater Harbor（`/?track=harbor`）與 M13 Emberfall Caldera（`/?track=caldera`）依 `references/scenes/` 的兩張海報重做，沿用同一套 3D 世界系統（`src/world/`）：港口有起點小鎮與魚餐廳、黃色起重機碼頭、HARBOR 倉庫與水塔的工業區、跨港口的紅色桁架橋、燈塔岬角、懸崖彎道與消波塊防波堤；火山島有海灘村起點、瀑布海崖、熔岩原、熔岩峽谷木吊橋、火山口環道、神殿遺跡、石拱熔岩隧道與海岸衝刺。樹木共 21 種 low-poly 實心樹種。美術測試場 `/lab.html?track=harbor|caldera`。資產：`npm run assets:worlds`（Blender 三套 kit + 預烘世界）；驗證：`npm run test:worlds`。
+
 ## 駕駛
 
 - 街機轉向：左右鍵在下一個物理步就轉動前輪，放開立即回正。持續給油並打滿方向約一秒會小幅收油。左右鍵交疊時後按的方向優先，放開後回到仍按住的方向。
