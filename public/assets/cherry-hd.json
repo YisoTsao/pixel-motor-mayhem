@@ -1,0 +1,59 @@
+{
+ "schemaVersion": 2,
+ "assetId": "vehicle_cherry_bomb_body",
+ "unit": "m",
+ "voxelSize": 0.025,
+ "axis": {
+  "up": "+Y",
+  "forward": "+Z"
+ },
+ "mesh": "cherry-hd.glb",
+ "stack": "cherry-hd-stack.png",
+ "gridSize": [
+  82,
+  60,
+  180
+ ],
+ "paintMaterial": "#C63832",
+ "cells": {
+  "body": 236154
+ },
+ "triangles": {
+  "body": 50122,
+  "bodyLod1": 15914
+ },
+ "bounds": {
+  "min": [
+   -1.0,
+   0.275,
+   -2.15
+  ],
+  "max": [
+   1.0,
+   1.45,
+   2.2
+  ]
+ },
+ "sockets": {
+  "wheel_FL": [
+   0.8,
+   0.34,
+   1.325
+  ],
+  "wheel_FR": [
+   -0.8,
+   0.34,
+   1.325
+  ],
+  "wheel_RL": [
+   0.8,
+   0.34,
+   -1.325
+  ],
+  "wheel_RR": [
+   -0.8,
+   0.34,
+   -1.325
+  ]
+ }
+}

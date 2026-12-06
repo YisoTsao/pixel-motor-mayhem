@@ -51,7 +51,7 @@ export class Crossing {
         a = heading(i)
       const c = world.createCollider(
         R.ColliderDesc.cuboid(9, 0.7, 0.3)
-          .setTranslation(p.x, roadHeight(p.z) + 0.7, p.z)
+          .setTranslation(p.x, roadHeight(p.z, p.x) + 0.7, p.z)
           .setRotation({ x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) }),
       )
       c.setEnabled(false)

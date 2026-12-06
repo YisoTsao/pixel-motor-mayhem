@@ -85,6 +85,234 @@ export function showroom(scene: T.Scene) {
     ).rotation.y = a
   }
   disc.name = 'Turntable'
+  workshop(stage, back)
   batch(stage)
   return stage
+}
+
+/** Unlit panel (neon tubes, light boxes, screens). */
+function glow(parent: T.Object3D, color: string, x: number, y: number, z: number, w: number, h: number, d: number) {
+  const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color }))
+  m.position.set(x, y, z)
+  parent.add(m)
+  return m
+}
+/** A text sign drawn on a canvas, unlit so it reads like neon. */
+function neonSign(parent: T.Object3D, text: string, x: number, y: number, z: number, w: number, h: number) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = Math.round((512 * h) / w)
+  const pen = canvas.getContext('2d')!
+  pen.fillStyle = '#1c2433'
+  pen.fillRect(0, 0, canvas.width, canvas.height)
+  pen.strokeStyle = '#ff5a7a'
+  pen.lineWidth = 8
+  pen.strokeRect(10, 10, canvas.width - 20, canvas.height - 20)
+  pen.font = 'italic 900 ' + Math.round(canvas.height * 0.5) + 'px Georgia'
+  pen.textAlign = 'center'
+  pen.textBaseline = 'middle'
+  pen.fillStyle = '#ffe27a'
+  pen.fillText(text, canvas.width / 2, canvas.height / 2 + 4)
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  map.magFilter = T.NearestFilter
+  const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map }))
+  m.position.set(x, y, z)
+  parent.add(m)
+  return m
+}
+function tyre(parent: T.Object3D, x: number, y: number, z: number, upright = false, r = 0.42) {
+  const t = mesh(parent, new T.TorusGeometry(r, r * 0.42, 6, 16), '#2f343b', x, y, z)
+  if (!upright) t.rotation.x = Math.PI / 2
+  else t.rotation.y = Math.PI / 2
+  const hub = mesh(parent, new T.CylinderGeometry(r * 0.55, r * 0.55, r * 0.5, 10), '#9aa3a8', x, y, z)
+  if (upright) hub.rotation.z = Math.PI / 2
+  return t
+}
+/** Everything a working club garage keeps around the turntable. */
+function workshop(stage: T.Group, back: number) {
+  const red = '#c63832',
+    chrome = '#cfd6d8',
+    steel = '#7d8a90',
+    ink = '#263447',
+    yellow = '#e8b84d'
+  // Floor: safety lines around the turntable, oil stains and a drain.
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2
+    box(stage, i % 2 ? ink : yellow, 4.3 * Math.sin(a), -0.002, 0.35 + 4.3 * Math.cos(a), 0.5, 0.02, 0.22).rotation.y = a
+  }
+  for (const [x, z, r] of [
+    [-7.6, -1.2, 0.9],
+    [-6.4, 0.6, 0.5],
+    [7.2, 3.6, 0.6],
+    [-3.6, 5.2, 0.4],
+  ])
+    mesh(stage, new T.CylinderGeometry(r, r, 0.02, 10), '#5d6a66', x, 0.0, z)
+  box(stage, '#3a4248', 0, 0.0, 5.2, 1.6, 0.02, 0.5)
+  for (let i = 0; i < 6; i++) box(stage, '#20262b', -0.65 + i * 0.26, 0.01, 5.2, 0.08, 0.02, 0.42)
+
+  // Ceiling beams and hanging strip lights.
+  for (const z of [-4, -0.5, 3]) {
+    box(stage, '#8a7860', 0, 6.35, z, 22, 0.35, 0.4)
+    for (const x of [-6, 0, 6]) {
+      for (const dx of [-0.5, 0.5]) box(stage, '#59636b', x + dx, 6.0, z, 0.03, 0.7, 0.03)
+      box(stage, '#59636b', x, 5.65, z, 2.6, 0.12, 0.45)
+      glow(stage, '#fffbe8', x, 5.57, z, 2.4, 0.05, 0.3)
+    }
+  }
+
+  // Neon shop sign over the roll-up door and a wall clock.
+  neonSign(stage, 'MOTORVILLE GARAGE', -5.4, 4.75, back + 0.2, 5.4, 0.9)
+  mesh(stage, new T.CylinderGeometry(0.42, 0.42, 0.08, 18), '#f5f1e6', 0.3, 4.1, back + 0.2).rotation.x = Math.PI / 2
+  box(stage, ink, 0.3, 4.22, back + 0.26, 0.05, 0.28, 0.02)
+  box(stage, ink, 0.4, 4.1, back + 0.26, 0.22, 0.05, 0.02)
+  // Race posters: a car silhouette, a checkered flag and a trophy.
+  for (const [x, bg, fg] of [
+    [-1.6, '#2f7f7c', yellow],
+    [7.0, '#d07d45', '#f5f1e6'],
+    [9.2, '#354661', red],
+  ] as const) {
+    box(stage, '#f5f1e6', x, 3.7, back + 0.18, 1.3, 1.75, 0.04)
+    box(stage, bg, x, 3.75, back + 0.21, 1.1, 1.45, 0.03)
+    box(stage, fg, x, 3.55, back + 0.24, 0.8, 0.22, 0.02)
+    box(stage, fg, x + 0.1, 3.72, back + 0.24, 0.42, 0.18, 0.02)
+    for (const dx of [-0.25, 0.25]) mesh(stage, new T.CylinderGeometry(0.1, 0.1, 0.03, 10), ink, x + dx, 3.43, back + 0.26).rotation.x = Math.PI / 2
+  }
+
+  // Workbench dressing: vise, toolbox, desk lamp, a spare carburettor.
+  box(stage, steel, 1.2, 1.98, back + 0.75, 0.4, 0.24, 0.3)
+  box(stage, ink, 1.2, 2.14, back + 0.75, 0.5, 0.06, 0.12)
+  box(stage, red, 2.4, 2.02, back + 0.7, 0.9, 0.34, 0.4)
+  box(stage, '#9b2c28', 2.4, 2.22, back + 0.7, 0.92, 0.06, 0.42)
+  box(stage, chrome, 2.4, 2.28, back + 0.7, 0.4, 0.05, 0.05)
+  mesh(stage, new T.CylinderGeometry(0.12, 0.16, 0.06, 8), '#2f343b', 4.6, 1.9, back + 0.65)
+  box(stage, '#2f343b', 4.6, 2.2, back + 0.65, 0.04, 0.6, 0.04).rotation.z = 0.3
+  mesh(stage, new T.ConeGeometry(0.18, 0.22, 8), yellow, 4.75, 2.45, back + 0.65).rotation.z = 2.3
+  mesh(stage, new T.CylinderGeometry(0.16, 0.16, 0.22, 10), chrome, 3.6, 1.98, back + 0.85)
+  box(stage, steel, 3.6, 2.13, back + 0.85, 0.36, 0.08, 0.36)
+
+  // Rolling tool chest with a top box.
+  const chest = new T.Group()
+  chest.position.set(9.3, 0, back + 0.75)
+  stage.add(chest)
+  box(chest, red, 0, 0.95, 0, 1.7, 1.6, 0.8)
+  box(chest, red, 0, 2.15, -0.05, 1.6, 0.8, 0.65)
+  box(chest, '#9b2c28', 0, 2.57, -0.05, 1.64, 0.06, 0.69)
+  for (let i = 0; i < 6; i++) {
+    box(chest, '#9b2c28', 0, 0.4 + i * 0.25, 0.41, 1.6, 0.03, 0.02)
+    box(chest, chrome, 0, 0.52 + i * 0.25, 0.43, 1.2, 0.04, 0.04)
+  }
+  for (let i = 0; i < 3; i++) box(chest, chrome, 0, 1.92 + i * 0.22, 0.29, 1.1, 0.04, 0.04)
+  for (const x of [-0.7, 0.7]) mesh(chest, new T.CylinderGeometry(0.09, 0.09, 0.08, 8), '#2f343b', x, 0.1, 0.25).rotation.z = Math.PI / 2
+
+  // Tyre rack on the right wall: two shelves of race tyres.
+  const rack = new T.Group()
+  rack.position.set(10.2, 0, -2.2)
+  stage.add(rack)
+  for (const z of [-1.6, 1.6]) box(rack, steel, 0, 1.6, z, 0.12, 3.2, 0.12)
+  for (const y of [0.25, 1.55]) {
+    box(rack, steel, 0, y, 0, 0.9, 0.08, 3.3)
+    for (let i = 0; i < 4; i++) tyre(rack, 0, y + 0.5, -1.2 + i * 0.8, true)
+  }
+  // Compressor, hose reel and an extinguisher further along the wall.
+  const compressor = new T.Group()
+  compressor.position.set(9.9, 0, 1.6)
+  stage.add(compressor)
+  mesh(compressor, new T.CylinderGeometry(0.45, 0.45, 1.5, 12), red, 0, 0.6, 0).rotation.x = Math.PI / 2
+  box(compressor, '#2f343b', 0, 1.2, 0, 0.6, 0.4, 0.7)
+  mesh(compressor, new T.CylinderGeometry(0.2, 0.2, 0.1, 12), chrome, 0, 1.2, 0.4).rotation.x = Math.PI / 2
+  for (const z of [-0.6, 0.6]) mesh(compressor, new T.CylinderGeometry(0.14, 0.14, 0.1, 8), '#2f343b', 0.3, 0.14, z).rotation.z = Math.PI / 2
+  mesh(stage, new T.TorusGeometry(0.35, 0.09, 6, 14), yellow, 10.85, 2.4, 3.2).rotation.y = Math.PI / 2
+  mesh(stage, new T.CylinderGeometry(0.13, 0.13, 0.6, 10), red, 10.75, 1.2, 4.6)
+  box(stage, '#2f343b', 10.75, 1.58, 4.6, 0.1, 0.16, 0.1)
+  // Drinks fridge with a lit front.
+  box(stage, '#e7ddbe', 10.2, 1.0, 5.6, 0.9, 2.0, 0.9)
+  glow(stage, '#8fd8ff', 9.74, 1.15, 5.6, 0.02, 1.4, 0.65)
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 4; j++) box(stage, [red, yellow, '#419e9b'][i], 9.76, 0.62 + i * 0.45, 5.35 + j * 0.17, 0.03, 0.26, 0.1)
+
+  // Two-post lift on the left with an engine block resting on its arms.
+  const lift = new T.Group()
+  lift.position.set(-8.2, 0, -1.4)
+  stage.add(lift)
+  for (const x of [-1.7, 1.7]) {
+    box(lift, '#3f7f9a', x, 2.0, 0, 0.42, 4.0, 0.42)
+    box(lift, '#2f343b', x, 0.04, 0, 0.9, 0.08, 0.9)
+    for (const z of [-1, 1]) box(lift, '#2f5f74', x * 0.6, 1.45, z * 0.5, 1.5, 0.12, 0.16).rotation.y = z * 0.25
+  }
+  box(lift, '#3f7f9a', 0, 4.05, 0, 3.8, 0.2, 0.3)
+  box(lift, yellow, 0, 0.02, 1.4, 3.4, 0.02, 0.12)
+  // Engine on a stand next to the lift, plus a hoist.
+  const engine = new T.Group()
+  engine.position.set(-7.4, 0, 2.6)
+  stage.add(engine)
+  box(engine, steel, 0, 0.45, 0, 0.12, 0.9, 0.12)
+  box(engine, steel, 0, 0.05, 0, 1.2, 0.1, 0.12)
+  box(engine, steel, 0, 0.05, 0, 0.12, 0.1, 1.0)
+  box(engine, '#4f5c63', 0, 1.15, 0, 0.9, 0.7, 1.1)
+  box(engine, red, 0, 1.6, 0, 0.7, 0.2, 0.9)
+  for (let i = 0; i < 4; i++) mesh(engine, new T.CylinderGeometry(0.06, 0.06, 0.4, 6), chrome, 0.5, 1.2, -0.4 + i * 0.27).rotation.z = Math.PI / 2
+  const hoist = new T.Group()
+  hoist.position.set(-9.6, 0, 3.6)
+  stage.add(hoist)
+  box(hoist, red, 0, 1.4, 0, 0.18, 2.8, 0.18)
+  box(hoist, red, 0.9, 2.7, 0, 1.9, 0.16, 0.16).rotation.z = -0.25
+  box(hoist, '#2f343b', 1.75, 2.1, 0, 0.04, 0.9, 0.04)
+  box(hoist, red, 0, 0.1, 0, 0.18, 0.18, 1.8)
+  // Shelving with oil cans and parts boxes in the far left corner.
+  const shelf = new T.Group()
+  shelf.position.set(-9.8, 0, back + 0.6)
+  stage.add(shelf)
+  for (const x of [-0.8, 0.8]) box(shelf, steel, x, 1.6, 0, 0.08, 3.2, 0.7)
+  for (let k = 0; k < 4; k++) {
+    const y = 0.3 + k * 0.8
+    box(shelf, '#8a7860', 0, y, 0, 1.7, 0.06, 0.7)
+    for (let i = 0; i < 4; i++) {
+      if ((i + k) % 3 === 0) box(shelf, '#c2957b', -0.55 + i * 0.37, y + 0.2, 0, 0.32, 0.34, 0.45)
+      else mesh(shelf, new T.CylinderGeometry(0.11, 0.11, 0.3, 8), [red, '#419e9b', yellow][(i + k) % 3], -0.55 + i * 0.37, y + 0.18, 0.05)
+    }
+  }
+  // Oil drums, cones, a floor jack, jack stands and a creeper.
+  for (const [x, z, c] of [
+    [-10.2, 5.4, '#419e9b'],
+    [-9.3, 5.6, red],
+    [-10.0, 4.5, '#354661'],
+  ] as const) {
+    mesh(stage, new T.CylinderGeometry(0.42, 0.42, 1.25, 12), c, x, 0.62, z)
+    mesh(stage, new T.TorusGeometry(0.42, 0.03, 4, 14), '#2f343b', x, 0.4, z).rotation.x = Math.PI / 2
+    mesh(stage, new T.TorusGeometry(0.42, 0.03, 4, 14), '#2f343b', x, 0.85, z).rotation.x = Math.PI / 2
+  }
+  for (const [x, z] of [
+    [5.2, 4.6],
+    [6.0, 5.2],
+    [-4.8, 4.4],
+  ]) {
+    mesh(stage, new T.ConeGeometry(0.22, 0.6, 8), '#e8692e', x, 0.32, z)
+    box(stage, '#e8692e', x, 0.02, z, 0.46, 0.04, 0.46)
+    mesh(stage, new T.CylinderGeometry(0.15, 0.17, 0.08, 8), '#f5f1e6', x, 0.38, z)
+  }
+  const jack = new T.Group()
+  jack.position.set(5.6, 0, -1.6)
+  jack.rotation.y = -0.6
+  stage.add(jack)
+  box(jack, red, 0, 0.16, 0, 0.5, 0.2, 1.3)
+  box(jack, '#2f343b', 0, 0.3, 0.55, 0.3, 0.1, 0.3)
+  box(jack, red, 0, 0.5, -0.8, 0.08, 0.08, 1.0).rotation.x = -0.6
+  for (const [x, z] of [
+    [6.6, -3.0],
+    [7.3, -3.1],
+  ]) {
+    mesh(stage, new T.ConeGeometry(0.28, 0.6, 4), steel, x, 0.3, z)
+    box(stage, yellow, x, 0.68, z, 0.2, 0.12, 0.2)
+  }
+  const creeper = box(stage, '#2f5f74', -4.6, 0.12, 2.4, 0.7, 0.06, 1.6)
+  creeper.rotation.y = 0.4
+  // Trophy shelf above the bench.
+  box(stage, '#8a7860', 3, 4.4, back + 0.35, 4.2, 0.08, 0.4)
+  for (let i = 0; i < 5; i++) {
+    const x = 1.3 + i * 0.85,
+      h = 0.3 + (i % 3) * 0.12
+    box(stage, '#5d4a3a', x, 4.5, back + 0.35, 0.3, 0.12, 0.25)
+    mesh(stage, new T.CylinderGeometry(0.14, 0.06, h, 8), i % 2 ? '#c0c6cc' : yellow, x, 4.56 + h / 2, back + 0.35)
+  }
 }

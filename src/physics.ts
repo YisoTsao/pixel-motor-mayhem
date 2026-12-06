@@ -10,20 +10,41 @@ export const tuning = chassisOf('V01')
 // instead of the earlier Arcade-Sim smoothing. Rapier still integrates the body.
 export const arcade = {
   /** Time constant (s) of the yaw-rate tracker while gripping. */
-  yawTau: 0.05,
+  yawTau: 0.036,
   /** Lateral acceleration the yaw target may ask for, in g. */
   lateralG: 1.55,
   /** Low / high speed yaw caps (deg/s). */
   yawLow: 120,
   yawHigh: 72,
   /** Extra lateral tire budget so the velocity follows the heading. */
-  lateralGrip: 1.7,
-  /** Cornering stiffness multiplier while gripping (less slip for the same force). */
+  lateralGrip: 1.85,
+  /** Low-speed precision and extra tire response at racing speed. */
   lateralStiffness: 2.2,
+  racingStiffness: 4.2,
   /** Throttle ease in a long held full-lock corner (0 disables). */
-  cornerEase: 0.12,
+  cornerEase: 0.48,
+  /**
+   * Height (0 ground, 1 centre of mass) where tire side forces act. Real
+   * tires push at the contact patch, which rolled tall cars (V02) over in a
+   * held corner; arcade cars lean a little and never tip from cornering.
+   */
+  rollCentre: 0.85,
+  /** Upright spring (1/s²) and damping (1/s) on roll and pitch while grounded. */
+  uprightSpring: 60,
+  uprightDamping: 9,
+  /**
+   * Smooth-carve (2026-12-05, user: smoother turns, less realism). Wheel
+   * angle eases in over steerIn and back over steerOut instead of jumping;
+   * a reversal still answers on the next tick through the countersteer path.
+   */
+  steerIn: 0.075,
+  steerOut: 0.06,
+  /** Share of sideways speed turned into forward speed per second while gripping. */
+  carve: 6,
 }
 export type ChassisId = VehicleId
+/** Ground under a wheel. Ice (M05 lake shortcut): low grip, nearly full speed. */
+export type Surface = 'road' | 'grass' | 'dirt' | 'ice'
 export const idle = () => ({ gas: 0, brake: 0, turn: 0, drift: false, boost: false })
 export type Input = ReturnType<typeof idle>
 const clamp = (x: number, min: number, max: number) => Math.min(max, Math.max(min, x))
@@ -39,7 +60,7 @@ const vec = (p: R.Vector) => new V(p.x, p.y, p.z)
 export function createWorld() {
   const world = new R.World({ x: 0, y: -9.81, z: 0 })
   world.timestep = dt
-  world.createCollider(R.ColliderDesc.cuboid(1200, 0.5, 1200).setTranslation(0, -0.5, 0))
+  world.createCollider(R.ColliderDesc.cuboid(4000, 0.5, 4000).setTranslation(0, -0.5, 0))
   return world
 }
 export class Car {
@@ -97,7 +118,7 @@ export class Car {
     x = 0,
     z = 0,
     yaw = 0,
-    public surface: (x: number, z: number) => 'road' | 'grass' | 'dirt' = () => 'road',
+    public surface: (x: number, z: number) => Surface = () => 'road',
     public readonly vehicleId: ChassisId = 'V01',
   ) {
     this.config = chassisOf(vehicleId)
@@ -117,6 +138,17 @@ export class Car {
         .setFriction(0.15),
       this.body,
     )
+    // Massless cabin volume: a car on its side or roof rests on this box
+    // instead of sinking the roll cage or roof through the ground.
+    world.createCollider(
+      R.ColliderDesc.cuboid(track * 0.42, com * 0.55, base * 0.5)
+        .setTranslation(0, com * 0.75, -base * 0.05)
+        .setCollisionGroups(0x0002ffff)
+        .setMass(0)
+        .setRestitution(0.05)
+        .setFriction(0.3),
+      this.body,
+    )
   }
   reset(x: number, z: number, yaw: number, height = 0) {
     this.heldSteer = this.turnAssistTicks = 0
@@ -124,7 +156,7 @@ export class Car {
     this.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true)
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true)
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true)
-    this.body.collider(0).setCollisionGroups(0x0002fffd)
+    for (let i = 0; i < this.body.numColliders(); i++) this.body.collider(i).setCollisionGroups(0x0002fffd)
     this.driftTicks = this.missedDriftTicks = this.driftEnergyThisTick = 0
     this.lastVelocity.set(0, 0, 0)
     this.airTicks = this.impactCooldown = this.draftTime = this.boostTime = 0
@@ -139,7 +171,8 @@ export class Car {
     for (const field of Object.keys(mod) as (keyof typeof mod)[])
       mod[field] = approach(mod[field], this.installed[field], 0.25)
     const input = this.freeze > 0 ? idle() : command
-    if (this.freeze > 0 && --this.freeze === 0) this.body.collider(0).setCollisionGroups(0x0002ffff)
+    if (this.freeze > 0 && --this.freeze === 0)
+      for (let i = 0; i < this.body.numColliders(); i++) this.body.collider(i).setCollisionGroups(0x0002ffff)
     const b = this.body,
       pos = vec(b.translation()),
       rot = new Quaternion().copy(b.rotation()),
@@ -195,11 +228,13 @@ export class Car {
         pv,
         point,
         load,
-        mu: t.grip*(surface === 'road' ? mod.grip : surface === 'grass' ? 0.8 : 0.72),
+        mu: t.grip * (surface === 'road' ? mod.grip : surface === 'grass' ? 0.8 : surface === 'ice' ? 0.42 : 0.72),
         factor:
           surface === 'road'
             ? mod.asphalt
-            : Math.min(1, (surface === 'grass' ? 0.70 : 0.76) * t.offroad * mod.offroad),
+            : surface === 'ice'
+              ? 0.92 * mod.asphalt
+              : Math.min(1, (surface === 'grass' ? 0.70 : 0.76) * t.offroad * mod.offroad),
       })
     }
     this.load = wheels.reduce((s, w) => s + w.load, 0)
@@ -228,7 +263,11 @@ export class Car {
     // Arcade: the wheel angle follows the input on this tick while gripping.
     // Drift keeps a short blend so the slide entry stays readable.
     this.steer =
-      this.drift < 0.1 || this.turnAssistTicks ? input.turn : approach(this.steer, input.turn, 0.045)
+      this.turnAssistTicks
+        ? input.turn
+        : this.drift < 0.1
+          ? approach(this.steer, input.turn, Math.abs(input.turn) > Math.abs(this.steer) ? arcade.steerIn : arcade.steerOut)
+          : approach(this.steer, input.turn, 0.045)
     this.throttle = approach(this.throttle, input.gas, 0.08)
     this.braking = approach(this.braking, input.brake, 0.05)
     this.reverseWait = input.brake && v < 0.5 ? this.reverseWait + dt : 0
@@ -278,10 +317,11 @@ export class Car {
     this.heldSteer = ground && input.gas > 0.8 && !input.brake && !input.drift && Math.abs(input.turn) > 0.8
       ? Math.min(3, this.heldSteer + dt)
       : Math.max(0, this.heldSteer - 3 * dt)
-    const cornerAssist = 1 - arcade.cornerEase * smooth((this.heldSteer - 0.9) / 1.5)
-    const target =
+    const cornerAssist = 1 - arcade.cornerEase * smooth((this.heldSteer - 0.35) / 0.9)
+    const straightTarget =
         (reverse ? 6 : t.target * mod.speed * this.surfaceFactor * this.modeSpeed) *
-        (1 + mod.boost * this.boostBlend) * cornerAssist,
+        (1 + mod.boost * this.boostBlend),
+      target = straightTarget * cornerAssist,
       q = Math.abs(v) / target
     const drag = (s: number) => 0.3 + 0.0012 * s * s
     const power = reverse ? -this.braking * 0.55 : input.brake || v < -0.5 ? 0 : this.throttle
@@ -292,7 +332,12 @@ export class Car {
     const brake = reverse ? 0 : v < -0.5 ? this.throttle : this.braking
     request -=
       Math.sign(v) *
-      Math.min(Math.abs(v) / dt, drag(v) + t.brake * brake + 3 * Math.max(0, Math.abs(v) - target))
+      Math.min(
+        Math.abs(v) / dt,
+        drag(v) + t.brake * mod.brake * brake +
+          3 * Math.max(0, Math.abs(v) - straightTarget) +
+          Math.min(4, 3 * Math.max(0, Math.min(Math.abs(v), straightTarget) - target)),
+      )
     this.angle =
       (this.steer * t.steering * mod.steer * (35 - 21 * smooth(Math.abs(v) / t.target)) * Math.PI) /
       180
@@ -311,6 +356,8 @@ export class Car {
       request > 0
         ? 1 - 0.9 * this.boostBlend * smooth(Math.abs(this.steer)) * smooth((v - 10) / 5)
         : 1
+    const stiffness = arcade.lateralStiffness +
+      (arcade.racingStiffness - arcade.lateralStiffness) * smooth((Math.abs(v) - 3) / 9)
     let used = 0
     for (const w of wheels) {
       const f = forward
@@ -328,7 +375,7 @@ export class Car {
         0.35 *
         alpha *
         t.stiffnessScale *
-        (1 + (arcade.lateralStiffness - 1) * (1 - this.drift)) *
+        (1 + (stiffness - 1) * (1 - this.drift)) *
         (1 - (w.i >= 2 ? 0.45 : 0) * this.drift * (1 - recovery))
       // Unload front lateral demand when it would amplify excess yaw. The rear
       // tires then supply a restoring moment without exceeding their grip circle.
@@ -348,8 +395,24 @@ export class Car {
         .clone()
         .multiplyScalar(w.load)
         .addScaledVector(f, lon * s)
-        .addScaledVector(r, lat * s)
       b.applyImpulseAtPoint(force.multiplyScalar(dt), w.point, true)
+      // Side force at the roll centre: same lateral grip, little roll moment.
+      const lift = up.clone().multiplyScalar(pos.clone().sub(w.point).dot(up) * arcade.rollCentre)
+      b.applyImpulseAtPoint(r.clone().multiplyScalar(lat * s * dt), w.point.clone().add(lift), true)
+    }
+    if (wheels.length) {
+      // Keep the chassis level with the ground under its wheels: a bounded
+      // spring-damper on roll and pitch only (yaw is the steering's job).
+      const normal = wheels.reduce((n, w) => n.add(w.n), new V()).normalize()
+      const axis = up.clone().cross(normal),
+        angle = Math.asin(clamp(axis.length(), 0, 1))
+      const tiltRate = omega.clone().sub(up.clone().multiplyScalar(omega.dot(up)))
+      const inertia = b.principalInertia()
+      const scale = Math.max(inertia.x, inertia.z) * (wheels.length / 4)
+      const torque = (axis.lengthSq() > 1e-10 ? axis.normalize().multiplyScalar(angle * arcade.uprightSpring) : new V())
+        .addScaledVector(tiltRate, -arcade.uprightDamping)
+        .multiplyScalar(scale * dt)
+      b.applyTorqueImpulse(torque, true)
     }
     if (ground) {
       const cap = Math.min(
@@ -380,11 +443,24 @@ export class Car {
         const inertia = b.principalInertia().y * mod.yaw
         const gain = 1 - Math.exp(-dt / arcade.yawTau)
         const limit = 1.2 * t.mass * 9.81 * t.base * dt * (wheels.length / 4)
-        const impulse = clamp(inertia * (targetYaw - this.actualYaw) * gain, -limit, limit)
+        // If the car starts sliding across its own heading, let the tires
+        // bring it back in line before asking for more rotation.
+        const gripYaw = clamp(targetYaw + this.slip * 2, -cap, cap)
+        const impulse = clamp(inertia * (gripYaw - this.actualYaw) * gain, -limit, limit)
         b.applyTorqueImpulse(up.multiplyScalar(impulse), true)
       } else {
         this.turnAssistTicks = 0
         b.applyTorqueImpulse(up.multiplyScalar(torque * (1 - used / wheels.length) * dt), true)
+      }
+      // Carve: while the tires grip, bend the velocity toward the heading at
+      // the centre of mass (no roll moment, no speed gain) so the car follows
+      // its nose smoothly instead of scrubbing sideways.
+      if (this.drift < 0.1 && this.impactCooldown === 0 && Math.abs(v) > 3 && wheels.length >= 3) {
+        const sideways = vel.dot(left),
+          keep = Math.exp(-arcade.carve * dt),
+          removed = sideways * (1 - keep)
+        const along = Math.sign(v) * Math.sqrt(Math.max(0, v * v + sideways * sideways - (sideways - removed) ** 2)) - v
+        b.applyImpulse(left.clone().multiplyScalar(-removed * t.mass).addScaledVector(forward, along * t.mass * 0.5), true)
       }
     } else if (!wheels.length && Math.abs(omega.y) < (25 * Math.PI) / 180) {
       b.applyTorqueImpulse({ x: 0, y: this.steer * 90 * dt, z: 0 }, true)

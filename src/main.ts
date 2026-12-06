@@ -1,4 +1,8 @@
 import './style.css'
+import './clubUI.css'
+import { clubMark, confirmPurchase, courseImage, courseMap, raceTime } from './clubUI'
+import { GarageViewer } from './garageViewer'
+import partThumbnails from '../public/assets/parts/catalogue.json'
 import { settingsPanel } from './settings'
 import { icon, type IconName } from './icons'
 import { Backdrop } from './backdrop'
@@ -31,13 +35,19 @@ import {
   mountain,
   motorville,
   seabreeze,
+  circuit,
+  world3d,
   touring,
   trackId,
   tracks,
+  trackIds,
+  coursePreview,
+  type TrackId,
   roadHeight,
   bounds,
   inWater,
   crossing,
+  feature,
   route,
   line,
   heading,
@@ -46,22 +56,28 @@ import {
   pitEntry,
   pitExit,
 } from './track'
-import { drawParts, parts, stock, modifiers, slots, type Part } from './parts'
-import { Entry } from './race'
+import { drawParts, parts, stock, modifiers, slots, partsIn, performanceSlots, type Part, type Slot } from './parts'
+import type { Kit } from './profile'
+import { compareRaceOrder, Entry, racePlace } from './race'
 import { updateDraft } from './drafting'
 import { platform } from './platform'
 import { Feedback } from './feedback'
 import { DrivingEffects } from './effects'
 import { PixelPost } from './post'
+import { ComicCards, installComicShading, setComicShading } from './comic'
 import { AutoQuality, tier as tierNamed, type Tier } from './quality'
 import { readPrefs, storePrefs } from './preferences'
 import { CheckpointRush } from './checkpoints'
 import { Crown, crownStart, crownGrid } from './crown'
 import { labOrigin, setupFixtures } from './fixtures'
 import { showroom } from './showroom'
+import { contactShadow, useContactShadow } from './contactShadow'
 import { loadFairgrounds } from './baked'
+import { loadNatureKit } from './natureKit'
 import { activeCrossing } from './crossing'
+import { mechanismText } from './mechanisms'
 import { loadModel, cockpit, type CarModel } from './model'
+import { worldFrame } from './world/frame'
 
 const ui = document.querySelector<HTMLElement>('#ui')!
 async function boot() {
@@ -70,6 +86,15 @@ async function boot() {
     R.init(),
     loadModel(),
     motorville ? loadFairgrounds() : Promise.resolve(new T.Group()),
+    loadNatureKit(),
+    // M11–M13 build their world from the pixel atlas, the site's Blender
+    // kit and its baked terrain and scatter.
+    world3d
+      ? import('./world/kit').then(async (kit) => {
+          const [{ loadAtlas }, { loadBake }] = await Promise.all([import('./world/atlas'), import('./world/bake')])
+          await Promise.all([loadAtlas(), kit.loadKit(trackId), loadBake(trackId)])
+        })
+      : undefined,
   ])
   const renderer = new T.WebGLRenderer({
     canvas: document.querySelector('canvas')!,
@@ -80,6 +105,15 @@ async function boot() {
   // Draw calls are summed over the scene and the post pass each frame.
   renderer.info.autoReset = false
   const post = new PixelPost(renderer)
+  // Pixel Comic is the default art style; `?comicLab` adds an in-race A/B
+  // button that switches the look without saving it.
+  installComicShading()
+  const comicLab = new URLSearchParams(location.search).has('comicLab')
+  const autopilot = new URLSearchParams(location.search).has('autopilot')
+  const calmMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  const cards = new ComicCards(ui)
+  let wasBoosting = false,
+    wasDrifting = false
   const scene = new T.Scene()
   scene.background = new T.Color('#a8d7dd')
   scene.fog = new T.FogExp2('#c0d6c5', 0.0037)
@@ -96,7 +130,49 @@ async function boot() {
   sun.shadow.bias = -0.0006
   sun.shadow.normalBias = 0.04
   scene.add(fairgrounds)
-  const stage = showroom(scene)
+  const garageScene = new T.Scene()
+  garageScene.background = new T.Color('#292c30')
+  garageScene.add(new T.HemisphereLight('#fff0d6', '#747a99', 1.70))
+  const [keyLight] = (
+    [
+      ['#fff0cb', 1.75, -5, 7, 5],
+      ['#e1f2ff', .90, 3, 4, -4],
+    ] as const
+  ).map(([color, intensity, x, y, z]) => {
+    const light = new T.DirectionalLight(color, intensity)
+    light.position.set(x, y, z)
+    garageScene.add(light, light.target)
+    return light
+  })
+  // Studio garage: key-light shadows, a soft contact shadow and ambient
+  // occlusion, on the tiers with real shadows (high, standard).
+  // `?flatGarage` turns all three off for A/B comparison.
+  const studio = !new URLSearchParams(location.search).has('flatGarage')
+  const studioLook = () => studio && currentTier().shadow > 0
+  // The key light casts tight pixel shadows around the turntable only.
+  const keyOffset = keyLight.position.clone()
+  keyLight.shadow.mapSize.set(1024, 1024)
+  Object.assign(keyLight.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, near: 1, far: 20 })
+  keyLight.shadow.camera.updateProjectionMatrix()
+  keyLight.shadow.bias = -0.0005
+  keyLight.shadow.normalBias = 0.02
+  const stage = showroom(garageScene)
+  stage.position.set(0, 0, 0)
+  const viewer = new GarageViewer()
+  const wireframe = new URLSearchParams(location.search).has('vehicleWire')
+  function mountViewer(section: HTMLElement, label: string, interactive: boolean) {
+    const region = document.createElement('aside')
+    region.className = 'club-viewer'
+    const plate = document.createElement('b')
+    plate.textContent = label
+    region.append(plate)
+    viewer.attach(region, renderer.domElement, interactive, display.lights ? () => {
+      if (!display.lights) return false
+      display.lights.visible = !display.lights.visible
+      return display.lights.visible
+    } : undefined)
+    section.after(region)
+  }
   const world = createWorld()
   const rig = new CameraRig(world)
   if (mountain) {
@@ -105,7 +181,23 @@ async function boot() {
   } else if (seabreeze) {
     const { seabreezeScenery } = await import('./seabreeze')
     seabreezeScenery(scene, world)
+  } else if (world3d) {
+    const { worldScenery } = await import('./world/scenery')
+    worldScenery(scene, world)
+    // Summits and cliffs look across the whole map: see further, and keep depth
+    // precision for the road over the terrain at that range.
+    rig.camera.far = 4200
+    rig.camera.near = 0.12
+    rig.camera.updateProjectionMatrix()
+  } else if (circuit) {
+    const { circuitScenery } = await import('./circuits')
+    circuitScenery(scene, world)
   } else setupFixtures(scene, world)
+  if (!world3d) {
+    // Trackside furniture and far-field set pieces on every course.
+    const { dressTrack, trackTheme } = await import('./props')
+    dressTrack(scene, world, trackTheme[trackId])
+  }
   const backdrop = new Backdrop(trackId)
   scene.add(backdrop.group)
   const profile = readProfile()
@@ -123,7 +215,7 @@ async function boot() {
   ]
   const names = ['You', 'Penny', 'Axle', 'Dot', 'Lucky', 'Red', 'Mabel', 'Sparks']
   const models = colors.map((color, i) => {
-    const m = model(color, gridVehicle(i, profile.vehicle))
+    const m = model(color, gridVehicle(i, profile.vehicle), i ? 1 : 0)
     scene.add(m.root)
     return m
   })
@@ -135,11 +227,15 @@ async function boot() {
     if (!m) {
       m = model(paints[paint], id)
       displayCars.set(key, m)
-      scene.add(m.root)
+      garageScene.add(m.root)
+      if (wireframe) m.root.traverse((o) => {
+        if (o instanceof T.Mesh) o.material = new T.MeshBasicMaterial({ color: '#f6b654', wireframe: true })
+      })
       shadowFlags(m.root)
     }
     return m
   }
+  shadowFlags(stage)
   let display = showroomCar(profile.vehicle, profile.paint)
   let interior = cockpit(models[0].root, models[0].shell, vehicle(profile.vehicle).cockpit)
   const playerModels = new Map([
@@ -165,6 +261,24 @@ async function boot() {
         : prefs.language,
     )
   applyLanguage()
+  // Comic skies per track: poster blue, or the golden canyon of Cactus County.
+  if (mountain) {
+    post.skyTop.set('#f39a3d')
+    post.skyHorizon.set('#ffe3a1')
+  } else if (circuit) {
+    const { circuitSky } = await import('./circuits')
+    const [top, horizon] = circuitSky[trackId]!
+    post.skyTop.set(top)
+    post.skyHorizon.set(horizon)
+  }
+  const fogDensity = (scene.fog as T.FogExp2).density
+  const applyArtStyle = () => {
+    setComicShading(scene, prefs.comic)
+    setComicShading(garageScene, prefs.comic)
+    ;(scene.fog as T.FogExp2).density = fogDensity * (prefs.comic ? 0.55 : 1)
+    document.body.classList.toggle('comic-art', prefs.comic)
+  }
+  applyArtStyle()
   const player = entries[0],
     keys = new Set<string>(),
     clock = new Clock(),
@@ -255,9 +369,12 @@ async function boot() {
         p.x + off * Math.cos(a),
         p.z - off * Math.sin(a),
         a,
-        roadHeight(p.z - off * Math.sin(a)),
+        roadHeight(p.z - off * Math.sin(a), p.x + off * Math.cos(a)),
       )
       e.car.modeSpeed = 1
+      // Bots spread from 92 % to 100 % of the pace plan so the pack strings out.
+      e.skill = i ? 0.92 + (0.08 * ((i * 5) % 8)) / 7 : 1
+      e.margin = 1
       Object.assign(e.car.config, chassisOf(e.car.vehicleId))
       e.car.energy = 50
       e.onBranch = false
@@ -286,16 +403,10 @@ async function boot() {
   }
   function botKit() {
     const kit = stock()
-    for (const slot of slots) {
-      const pick = Math.random()
-      if (pick < 0.5) continue
-      kit[slot] = ((slot === 'engine'
-        ? 'E'
-        : slot === 'tires'
-          ? 'T'
-          : slot === 'suspension'
-            ? 'S'
-            : 'R') + (pick < 0.75 ? '02' : '03')) as Part
+    for (const slot of performanceSlots) {
+      if (Math.random() < 0.45) continue
+      const options = partsIn(slot).slice(1)
+      kit[slot] = options[Math.floor(Math.random() * options.length)]
     }
     return kit
   }
@@ -357,34 +468,46 @@ async function boot() {
     place()
     keys.clear()
     mode = 'home'
-    ui.innerHTML =
-      '<section class="poster"><small>' +
-      t('MOTORVILLE MOTOR CLUB') +
-      '</small><h1>Pixel Motor<br>Mayhem</h1><p>' +
-      t('Motorville Fairgrounds · Grand Prix') +
-      '</p><div></div><p><small></small></p></section>'
-    ui.querySelector('.poster p small')!.textContent =
-      vehicle(profile.vehicle).name.toUpperCase() + '  /  ' + profile.vehicle
+    previewKit = null
+    comparing = false
+    previewPaint = null
+    viewer.reset()
+    ui.innerHTML = '<section class="poster club-panel club-home"><header><h1>Pixel Motor<br>Mayhem</h1></header><div class="club-wallet"></div><div class="home-menu"><nav></nav><article class="featured"></article></div><footer></footer></section>'
+    const section = ui.querySelector<HTMLElement>('section')!
+    section.querySelector('header')!.append(clubMark())
+    section.querySelector('.club-wallet')!.textContent =
+      t('{tokens} garage tokens', { tokens: profile.tokens }) + '  /  ' + vehicle(profile.vehicle).name
     display.root.visible = false
     display = showroomCar(profile.vehicle, profile.paint)
+    if (display.lights) display.lights.visible = true
     garageView = profile.vehicle
-    ui.querySelector('.poster div')!.append(
-      button(
-        t('Quick race'),
-        () => {
-          eventMode = 'GP'
-          start()
-        },
-        true,
-      ),
+    const quick = button(t('Quick race'), () => {
+      eventMode = 'GP'
+      start()
+    }, true)
+    section.querySelector('nav')!.append(
+      quick,
       button(t('Events'), events),
       button(t('Garage'), garage),
       button(t('Club log'), records),
       button(t('Challenges'), challengeList),
+    )
+    const feature = section.querySelector('.featured')!
+    const title = document.createElement('b')
+    title.textContent = t(tracks.motorville.name)
+    const callout = document.createElement('small')
+    callout.textContent = t('Club circuit')
+    const link = button(t('Course details'), () => {
+      selectedCourse = 'motorville'
+      events()
+    })
+    feature.append(callout, courseImage('motorville'), title, link)
+    section.querySelector('footer')!.append(
       button(t('Settings'), () => settings(home)),
       button(t('Controls'), help),
       button(t('Credits'), credits),
     )
+    mountViewer(section, vehicle(profile.vehicle).name + ' / ' + profile.vehicle, false)
   }
   let garageView: VehicleId = profile.vehicle
   function stat(label: string, value: number) {
@@ -395,18 +518,20 @@ async function boot() {
     row.querySelector<HTMLElement>('b')!.style.width = Math.round(value * 100) + '%'
     return row
   }
+  let previewPaint: number | null = null
   function garage() {
     const id = garageView,
       def = vehicle(id),
       owned = profile.cars.includes(id),
       current = profile.vehicle === id
     ui.innerHTML =
-      '<section class="poster garage"><small>' +
+      '<section class="poster club-panel garage"><small>' +
       t('MOTORVILLE CUSTOM SHOP') +
       '</small><nav class="picker"></nav><p class="blurb"></p><div class="stats"></div><p class="wallet"></p><div class="finishes"></div><footer></footer></section>'
     const section = ui.querySelector('section')!
     const order = playableVehicles(),
       step = (d: number) => () => {
+        previewPaint = null
         garageView = order[(order.indexOf(id) + d + order.length) % order.length]
         garage()
       }
@@ -414,16 +539,23 @@ async function boot() {
     title.textContent = def.name
     section.querySelector('.picker')!.append(button('◀', step(-1)), title, button('▶', step(1)))
     section.querySelector('.blurb')!.textContent = t(def.role) + ' · ' + t(def.blurb)
-    const c = def.chassis
-    section
-      .querySelector('.stats')!
-      .append(
-        stat('Top speed', (c.target - 22) / 8),
-        stat('Acceleration', (c.accel - 7) / 4),
-        stat('Handling', (c.steering * c.grip - 0.7) / 0.65),
-        stat('Off-road', (c.offroad - 0.8) / 0.5),
-        stat('Weight', c.mass / 1300),
-      )
+    const kit = owned ? kitFor(profile, id) : stock()
+    section.querySelector('.stats')!.append(
+      ...carStats(id, kit).map((row) => {
+        const el = stat(row.label, Math.max(0.03, Math.min(1, row.bar)))
+        const value = document.createElement('em')
+        value.textContent = row.text
+        el.append(value)
+        return el
+      }),
+      (() => {
+        const weight = stat('Weight', def.chassis.mass / 1300),
+          value = document.createElement('em')
+        value.textContent = def.chassis.mass.toFixed(0) + ' kg'
+        weight.append(value)
+        return weight
+      })(),
+    )
     section.querySelector('.wallet')!.textContent = t('{tokens} tokens · {races} events · {wins} wins', {
       tokens: profile.tokens,
       races: profile.races,
@@ -431,17 +563,22 @@ async function boot() {
     })
     // Showroom follows the car being browsed.
     display.root.visible = false
-    display = showroomCar(id, current ? profile.paint : (profile.paintBy[id] ?? 0))
+    display = showroomCar(id, current ? previewPaint ?? profile.paint : (profile.paintBy[id] ?? 0))
+    mountViewer(section, def.name + ' / ' + id, true)
     const footer = section.querySelector('footer')!
     if (!owned) {
       const buy = button(
         t('Buy · {price} tokens', { price: vehiclePrices[id] }),
         () => {
-          if (!selectVehicle(profile, id)) return
-          const saved = saveProfile(profile)
-          applyPlayerCar()
-          garage()
-          if (!saved) ui.querySelector('footer')!.append(t('Storage unavailable'))
+          confirmPurchase(
+            t('Spend {price} tokens · balance after purchase {balance}', { price: vehiclePrices[id], balance: profile.tokens - vehiclePrices[id] }),
+            t('Buy · {price} tokens', { price: vehiclePrices[id] }),
+            () => {
+              if (!storePurchase((draft) => selectVehicle(draft, id))) return
+              applyPlayerCar()
+              garage()
+            },
+          )
         },
         true,
       )
@@ -469,116 +606,359 @@ async function boot() {
     finishes.forEach((name, i) => {
       const unlocked = profile.unlocked.includes(i),
         control = button(t(name) + (i === profile.paint ? ' ✓' : unlocked ? '' : ' · 30'), () => {
-          if (!equip(profile, i)) return
-          const saved = saveProfile(profile)
-          applyPlayerCar()
+          previewPaint = i
           garage()
-          if (!saved) ui.querySelector('footer')!.append(t('Storage unavailable'))
         })
-      control.disabled = i === profile.paint || (!unlocked && profile.tokens < 30)
+      control.setAttribute('aria-pressed', String(i === (previewPaint ?? profile.paint)))
+      control.style.setProperty('--swatch', paints[i] ?? '')
+      control.disabled = i === profile.paint && previewPaint === null
+      if (i === profile.paint) control.classList.add('current')
+      else if (!unlocked) control.classList.add('locked')
       ui.querySelector('.finishes')!.append(control)
     })
+    if (previewPaint !== null && previewPaint !== profile.paint) {
+      const paint = previewPaint, price = profile.unlocked.includes(paint) ? 0 : 30
+      const buy = button(price ? t('Buy · {price} tokens', { price }) : t('Fit paint'), () => {
+        const commit = () => {
+          if (!storePurchase((draft) => equip(draft, paint))) return
+          previewPaint = null
+          applyPlayerCar()
+          garage()
+        }
+        if (price) confirmPurchase(t('Spend {price} tokens · balance after purchase {balance}', { price, balance: profile.tokens - price }), buy.textContent!, commit)
+        else commit()
+      }, true)
+      buy.disabled = profile.tokens < price
+      footer.append(buy, button(t('Cancel preview'), () => { previewPaint = null; garage() }))
+    }
     footer.append(
-      button(t('Test drive'), testDrive, true),
-      button(t('Performance'), workbench),
+      button(t('Parts shop'), () => {
+        previewPaint = null
+        display.root.visible = false
+        display = showroomCar(profile.vehicle, profile.paint)
+        workbench()
+      }, previewPaint === null),
+      button(t('Test drive'), testDrive),
       button(t('Home'), home),
     )
   }
-  function workbench() {
-    const def = vehicle(profile.vehicle)
-    ui.innerHTML =
-      '<section class="poster settings"><small>' +
-      t('MOTORVILLE CUSTOM SHOP') +
-      '</small><h2>' +
-      t('Performance') +
-      '</h2><p></p><div class="slots"></div><output></output><footer></footer></section>'
-    ui.querySelector('section p')!.textContent = t(
-      '{car} · {tokens} tokens. Bought parts fit every car and race with you; pit lanes can still swap them.',
-      { car: def.name, tokens: profile.tokens },
-    )
-    for (const slot of def.sockets) {
-      const row = document.createElement('label'),
-        select = document.createElement('select')
-      select.setAttribute('aria-label', slot)
-      row.textContent = t(slot) + ' '
-      for (const [key, value] of Object.entries(parts)) {
-        if (value.slot !== slot) continue
-        const option = document.createElement('option'),
-          owned = key.endsWith('01') || profile.parts.includes(key as Part)
-        option.textContent = t(value.name) + (owned ? '' : t(' · {price} tokens', { price: partPrice(key as Part) }))
-        option.value = key
-        option.disabled = !owned && profile.tokens < partPrice(key as Part)
-        select.append(option)
-      }
-      select.value = practiceKit[slot]
-      select.onchange = () => {
-        if (fitPart(profile, select.value as Part)) {
-          saveProfile(profile)
-          practiceKit = kitFor(profile, profile.vehicle)
-        }
-        workbench()
-      }
-      row.append(select)
-      ui.querySelector('.slots')!.append(row)
+  function storePurchase(update: (draft: typeof profile) => boolean) {
+    const draft = structuredClone(profile)
+    if (!update(draft)) return false
+    if (!saveProfile(draft)) {
+      const footer = ui.querySelector('footer')!
+      footer.querySelector('[role="alert"]')?.remove()
+      const error = document.createElement('p')
+      error.setAttribute('role', 'alert')
+      error.textContent = t('Storage unavailable')
+      footer.append(error)
+      return false
     }
-    const m = modifiers(practiceKit),
-      c = def.chassis
-    display.applyKit(practiceKit)
-    ui.querySelector('output')!.textContent = t('Asphalt {speed} km/h · Accel {accel} m/s² · Boost ×{boost}', {
-      speed: (c.target * m.speed * m.asphalt * 3.6).toFixed(0),
-      accel: (c.accel * m.accel).toFixed(1),
-      boost: (1 + m.boost).toFixed(2),
+    Object.assign(profile, draft)
+    return true
+  }
+  /** Shop preview: the kit shown on the display car until it is confirmed. */
+  let previewKit: Kit | null = null,
+    shopSlot: Slot = 'engine',
+    shopPick: Part | null = null,
+    comparing = false
+  /** Garage stat bars, 0–1, from a chassis and its part factors. */
+  function carStats(id: VehicleId, kit: Kit) {
+    const c = vehicle(id).chassis,
+      m = modifiers(kit),
+      speed = c.target * m.speed * m.asphalt * 3.6
+    return [
+      { label: 'Top speed', value: speed, text: speed.toFixed(0) + ' km/h', bar: (speed - 120) / 150 },
+      { label: 'Acceleration', value: c.accel * m.accel, text: (c.accel * m.accel).toFixed(1) + ' m/s²', bar: (c.accel * m.accel - 7) / 7 },
+      {
+        label: 'Handling',
+        value: c.steering * c.grip * m.grip * m.steer * m.yaw ** 0.3,
+        text: (c.steering * c.grip * m.grip * m.steer * m.yaw ** 0.3).toFixed(2),
+        bar: (c.steering * c.grip * m.grip * m.steer * m.yaw ** 0.3 - 0.7) / 0.85,
+      },
+      { label: 'Braking', value: c.brake * m.brake, text: (c.brake * m.brake).toFixed(1) + ' m/s²', bar: (c.brake * m.brake - 10) / 14 },
+      { label: 'Off-road', value: c.offroad * m.offroad, text: (c.offroad * m.offroad).toFixed(2), bar: (c.offroad * m.offroad - 0.6) / 0.9 },
+      {
+        label: 'Turbo',
+        value: (1 + m.boost) / m.drain,
+        text: '×' + (1 + m.boost).toFixed(2) + ' · ' + (3 / m.drain).toFixed(1) + ' s',
+        bar: ((1 + m.boost) / m.drain - 0.9) / 0.7,
+      },
+    ]
+  }
+  /** Stat rows comparing the fitted kit with a preview (ghost bar and delta). */
+  function compareStats(id: VehicleId, now: Kit, next: Kit) {
+    const box = document.createElement('div')
+    box.className = 'stats compare'
+    const a = carStats(id, now),
+      b = carStats(id, next)
+    a.forEach((row, i) => {
+      const el = stat(row.label, Math.max(0.03, Math.min(1, row.bar)))
+      const after = b[i],
+        delta = after.value - row.value,
+        ghost = document.createElement('u')
+      // Gains show as a green extension behind the bar, losses as a hatched cut.
+      const from = Math.max(0.03, Math.min(1, row.bar)),
+        to = Math.max(0.03, Math.min(1, after.bar))
+      ghost.className = delta > 1e-6 ? 'up' : delta < -1e-6 ? 'down' : ''
+      ghost.style.left = Math.round(Math.min(from, to) * 100) + '%'
+      ghost.style.width = Math.round(Math.abs(to - from) * 100) + '%'
+      el.querySelector('i')!.append(ghost)
+      const value = document.createElement('em')
+      value.textContent = row.text === after.text ? row.text : row.text + ' → ' + after.text
+      if (Math.abs(delta) > 1e-6) {
+        const chip = document.createElement('s')
+        chip.className = delta > 0 ? 'up' : 'down'
+        chip.textContent = (delta > 0 ? '▲' : '▼') + ' ' + Math.abs((delta / row.value) * 100).toFixed(0) + '%'
+        value.append(' ', chip)
+      }
+      el.append(value)
+      box.append(el)
     })
-    ui.querySelector('footer')!.append(
-      button(t('Test drive'), testDrive, true),
+    return box
+  }
+  const performanceGroup: readonly Slot[] = performanceSlots,
+    styleGroup: readonly Slot[] = slots.filter((slot) => !performanceSlots.includes(slot))
+  function workbench() {
+    const def = vehicle(profile.vehicle),
+      fitted = practiceKit,
+      pick = shopPick && parts[shopPick].slot === shopSlot ? shopPick : fitted[shopSlot]
+    previewKit = { ...fitted, [shopSlot]: pick }
+    comparing = false
+    const scroll = ui.querySelector('.shop')?.scrollTop ?? 0
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.shopFocus : undefined
+    ui.innerHTML =
+      '<section class="poster club-panel shop"><small>' +
+      t('MOTORVILLE CUSTOM SHOP') +
+      '</small><h2></h2><p class="wallet"></p><nav class="tabs"></nav><div class="items"></div><div class="compare-box"></div><footer></footer></section>'
+    const section = ui.querySelector('section')!
+    mountViewer(section, def.name + ' / ' + def.id, true)
+    section.querySelector('h2')!.textContent = t('Parts & paint shop') + ' · ' + def.name
+    section.querySelector('.wallet')!.textContent = t('{tokens} tokens · pick a part to preview it, then confirm to buy.', {
+      tokens: profile.tokens,
+    })
+    const tabs = section.querySelector('.tabs')!
+    const categories = [
+      ['Performance', performanceGroup],
+      ['Style', styleGroup],
+    ] as const
+    const activeGroup = performanceGroup.includes(shopSlot) ? 'Performance' : 'Style'
+    for (const [group, list] of categories) {
+      const groupButton = button(t(group), () => {
+        if (activeGroup === group) return
+        shopSlot = list[0]
+        shopPick = null
+        workbench()
+      })
+      groupButton.className = 'catalogue-group'
+      groupButton.setAttribute('aria-pressed', String(group === activeGroup))
+      tabs.append(groupButton)
+    }
+    const slotBar = document.createElement('div')
+    slotBar.className = 'slot-bar'
+    tabs.append(slotBar)
+    for (const slot of (activeGroup === 'Performance' ? performanceGroup : styleGroup)) {
+        const tab = button(t(slot), () => {
+          if (shopSlot !== slot) {
+            if (['rear', 'exhaust', 'gearbox'].includes(slot)) viewer.angle(Math.PI - .32, new T.Vector3(0, .68, -.7))
+            if (['rims', 'tires', 'brakes', 'suspension'].includes(slot)) viewer.angle(Math.PI / 2, new T.Vector3(0, .52, .45))
+            if (['engine', 'intake', 'decal'].includes(slot)) viewer.angle(.41, new T.Vector3(0, .75, .55))
+          }
+          shopSlot = slot
+          shopPick = null
+          workbench()
+        })
+        tab.className = 'tab' + (slot === shopSlot ? ' on' : '') + (fitted[slot].endsWith('01') ? '' : ' modded')
+        tab.dataset.shopFocus = slot
+        tab.setAttribute('aria-pressed', String(slot === shopSlot))
+        slotBar.append(tab)
+    }
+    const items = section.querySelector('.items')!
+    for (const id of partsIn(shopSlot)) {
+      const info = parts[id],
+        owned = id.endsWith('01') || profile.parts.includes(id),
+        card = button('', () => {
+          shopPick = id
+          workbench()
+        })
+      card.className = 'part-card' + (id === pick ? ' picked' : '') + (id === fitted[shopSlot] ? ' fitted' : '')
+      card.dataset.shopFocus = id
+      card.setAttribute('aria-pressed', String(id === pick))
+      const name = document.createElement('b'),
+        note = document.createElement('span'),
+        tag = document.createElement('em')
+      name.textContent = t(info.name)
+      note.textContent = t(info.note)
+      tag.textContent =
+        id === fitted[shopSlot] ? t('Fitted') : owned ? t('Owned') : t('{price} tokens', { price: partPrice(id) })
+      if (!owned && profile.tokens < partPrice(id)) card.classList.add('short')
+      const symbol = () => {
+        const element = document.createElement('span')
+        element.className = 'part-symbol'
+        element.innerHTML = icon(shopSlot === 'rims' || shopSlot === 'tires' ? 'drift' : shopSlot === 'brakes' ? 'brake' : 'turbo')
+        return element
+      }
+      let thumbnail: HTMLElement = symbol()
+      if (partThumbnails[profile.vehicle].includes(id)) {
+        const image = document.createElement('img')
+        image.alt = ''
+        image.loading = 'lazy'
+        image.src = import.meta.env.BASE_URL + 'assets/parts/' + profile.vehicle + '-' + id + '.webp'
+        image.onerror = () => image.replaceWith(symbol())
+        thumbnail = image
+      }
+      card.append(thumbnail, name, note, tag)
+      items.append(card)
+    }
+    section.querySelector('.compare-box')!.append(compareStats(profile.vehicle, fitted, previewKit))
+    const footer = section.querySelector('footer')!
+    const owned = pick.endsWith('01') || profile.parts.includes(pick),
+      price = partPrice(pick)
+    const confirm = button(
+      pick === fitted[shopSlot]
+        ? t('Fitted')
+        : owned
+          ? t('Confirm · fit {part}', { part: t(parts[pick].name) })
+          : t('Confirm · buy for {price} tokens', { price }),
+      () => {
+        const commit = () => {
+          if (!storePurchase((draft) => fitPart(draft, pick))) return
+          practiceKit = kitFor(profile, profile.vehicle)
+          shopPick = null
+          feedback.tone(520, 780, 0.09, 0.03)
+          workbench()
+        }
+        if (owned) commit()
+        else confirmPurchase(
+          t('Spend {price} tokens · balance after purchase {balance}', { price, balance: profile.tokens - price }),
+          t('Buy · {price} tokens', { price }),
+          commit,
+        )
+      },
+      true,
+    )
+    confirm.disabled = pick === fitted[shopSlot] || (!owned && profile.tokens < price)
+    footer.append(confirm)
+    if (pick !== fitted[shopSlot])
+      footer.append(
+        button(t('Show fitted setup'), () => {
+          comparing = !comparing
+          const compare = footer.querySelector('[data-compare]')!
+          compare.textContent = t(comparing ? 'Show preview' : 'Show fitted setup')
+          compare.setAttribute('aria-pressed', String(comparing))
+        }),
+        button(t('Cancel preview'), () => {
+          shopPick = null
+          workbench()
+        }),
+      )
+    if (pick !== fitted[shopSlot]) footer.children[1]?.setAttribute('data-compare', '')
+    footer.append(
       button(t('Stock setup'), () => {
-        for (const part of Object.values(stock())) fitPart(profile, part)
-        saveProfile(profile)
+        if (!storePurchase((draft) => {
+          for (const part of Object.values(stock())) fitPart(draft, part)
+          return true
+        })) return
         practiceKit = kitFor(profile, profile.vehicle)
+        shopPick = null
         workbench()
       }),
-      button(t('Back'), garage),
+      button(t('Test drive'), testDrive),
+      button(t('Back'), () => {
+        previewKit = null
+        shopPick = null
+        garage()
+      }),
     )
+    section.scrollTop = scroll
+    if (active) section.querySelector<HTMLElement>('[data-shop-focus="' + active + '"]')?.focus({ preventScroll: true })
   }
+  let selectedCourse: TrackId = 'motorville'
+  let selectedEvent: 'GP' | 'CP' | 'CC' = 'GP'
   function events() {
-    ui.innerHTML =
-      '<section class="poster"><small>' +
-      t('MOTORVILLE FAIRGROUNDS') +
-      '</small><h2>' +
-      t('Choose an event') +
-      '</h2><p>' +
-      t('Grand Prix · Three laps, two pit upgrades.') +
-      '</p><p>' +
-      t('Crown Chase · Claim the crown and hold it for the longest time.') +
-      '</p><p>' +
-      t('Checkpoint Rush · First three through each gate score 5, 3 and 1.') +
-      '</p></section>'
-    ui.querySelector('section')!.append(
-      button(t('Grand Prix'), () => {
-        eventMode = 'GP'
-        start()
-      }),
-      button(t('Cactus County · Mountain GP'), () => {
-        const url = new URL(location.href)
-        url.searchParams.set('track', 'cactus')
-        url.searchParams.delete('menu')
-        location.assign(url)
-      }),
-      button(t('Seabreeze Boardwalk · GP'), () => {
-        const url = new URL(location.href)
-        url.searchParams.set('track', 'seabreeze')
-        url.searchParams.delete('menu')
-        location.assign(url)
-      }),
-      button(t('Checkpoint Rush'), () => {
-        eventMode = 'CP'
-        start()
-      }),
-      button(t('Crown Chase'), () => {
-        eventMode = 'CC'
-        start()
-      }),
+    const oldList = ui.querySelector('.course-list')
+    const x = oldList?.scrollLeft ?? 0, y = oldList?.scrollTop ?? 0
+    ui.innerHTML = '<section class="poster club-events"><aside class="course-side"><header></header><nav class="event-modes"></nav><div class="course-list"></div></aside><article class="course-detail"><header><small></small><h2></h2></header><figure></figure><div class="course-facts"></div><footer></footer></article></section>'
+    const section = ui.querySelector<HTMLElement>('section')!
+    const header = section.querySelector('.course-side header')!
+    const title = document.createElement('h2')
+    title.textContent = t('Choose an event')
+    header.append(clubMark(), title)
+    const modes = section.querySelector('.event-modes')!
+    const list = section.querySelector('.course-list')!
+    for (const [id, label] of [['GP', 'Grand Prix'], ['CP', 'Checkpoint Rush'], ['CC', 'Crown Chase']] as const) {
+      const control = button(t(label), () => {
+        selectedEvent = id
+        if (id !== 'GP') selectedCourse = 'motorville'
+        events()
+        ui.querySelector<HTMLElement>('.event-modes [aria-pressed="true"]')?.focus({ preventScroll: true })
+      })
+      control.setAttribute('aria-pressed', String(id === selectedEvent))
+      modes.append(control)
+    }
+    for (const id of selectedEvent === 'GP' ? trackIds : ['motorville'] as const) {
+      const card = button(t(tracks[id].name), () => {
+        selectedCourse = id
+        events()
+        ui.querySelector<HTMLElement>('.course-list [aria-pressed="true"]')?.focus({ preventScroll: true })
+      })
+      const image = courseImage(id)
+      image.loading = 'lazy'
+      card.prepend(image)
+      card.setAttribute('aria-pressed', String(id === selectedCourse))
+      list.append(card)
+    }
+    list.scrollTop = y
+    list.scrollLeft = x
+    const track = tracks[selectedCourse], map = coursePreview(selectedCourse)
+    const best = selectedCourse === 'motorville' ? profile.best :
+      selectedCourse === 'cactus' ? profile.mountainBest :
+      selectedCourse === 'seabreeze' ? profile.seabreezeBest : profile.bests[selectedCourse]
+    section.querySelector('.course-detail small')!.textContent = track.code
+    section.querySelector('.course-detail h2')!.textContent = t(track.event)
+    const figure = section.querySelector('figure')!
+    const image = courseImage(selectedCourse)
+    for (const index of [-1, 1]) {
+      const adjacent = trackIds[trackIds.indexOf(selectedCourse) + index]
+      if (adjacent) courseImage(adjacent)
+    }
+    image.onerror = () => {
+      const retry = button(t('Retry'), () => { image.hidden = false; image.src = courseImage(selectedCourse).src; retry.remove() })
+      image.hidden = true
+      figure.append(retry)
+    }
+    figure.append(image)
+    const facts = section.querySelector('.course-facts')!
+    const data = document.createElement('dl')
+    for (const [label, value] of [
+      [t('Length'), (map.length / 1000).toFixed(2) + ' km'],
+      [t('Elevation change'), map.relief.toFixed(0) + ' m'],
+      ...(selectedEvent === 'GP' ? [[t('Laps'), String(3)], [t('Personal best'), best ? raceTime(best) : '—']] : []),
+    ]) {
+      const dt = document.createElement('dt'), dd = document.createElement('dd')
+      dt.textContent = label; dd.textContent = value
+      data.append(dt, dd)
+    }
+    facts.append(courseMap(map), data)
+    const description = document.createElement('p')
+    description.textContent = t(selectedEvent === 'CP'
+      ? 'Checkpoint Rush · First three through each gate score 5, 3 and 1.'
+      : selectedEvent === 'CC' ? 'Crown Chase · Claim the crown and hold it for the longest time.'
+        : 'Grand Prix · Three laps, two pit upgrades.')
+    facts.append(description)
+    section.querySelector('footer')!.append(
       button(t('Back'), home),
+      button(t('Start race'), () => {
+        if (selectedCourse === trackId) {
+          eventMode = selectedEvent
+          start()
+        } else {
+          const url = new URL(location.href)
+          url.searchParams.set('track', selectedCourse)
+          url.searchParams.delete('menu')
+          location.assign(url)
+        }
+      }, true),
     )
   }
   function records() {
@@ -591,7 +971,7 @@ async function boot() {
       t('{races} events · {wins} wins', { races: profile.races, wins: profile.wins }) +
       '</p><p>' +
       t('Grand Prix best · {time}', {
-        time: profile.best ? t('{n} s', { n: profile.best.toFixed(2) }) : t('No finish yet'),
+        time: profile.best ? t('{n} s', { n: raceTime(profile.best) }) : t('No finish yet'),
       }) +
       '</p><p>' +
       t('{n} / {total} paints collected', { n: profile.unlocked.length, total: finishes.length }) +
@@ -607,7 +987,11 @@ async function boot() {
         crown: profile.crownBest.toFixed(1),
       },
     )
-    ui.querySelector('section')!.append(details, button(t('Back'), home))
+    const circuits = document.createElement('p')
+    circuits.textContent = (['metro', 'alpine', 'jungle', 'airfield', 'pier', 'maple', 'works'] as const)
+      .map((id) => t(tracks[id].name) + ' · ' + secs(profile.bests[id] ?? 0))
+      .join(' / ')
+    ui.querySelector('section')!.append(details, circuits, button(t('Back'), home))
   }
   let closeSettings: (() => void) | undefined
   function settings(back: () => void) {
@@ -620,6 +1004,7 @@ async function boot() {
       (value) => {
         Object.assign(prefs, value)
         applyLanguage()
+        applyArtStyle()
         autoGas = touch && prefs.autoThrottle
         resize()
         return storePrefs(prefs)
@@ -708,7 +1093,11 @@ async function boot() {
     ui.querySelector('section')!.append(button(t('Back'), home))
   }
   const recording = new LabRecording()
+  let returnFromDrive = garage
   function testDrive() {
+    if (mode === 'home') returnFromDrive = ui.querySelector('.shop') ? workbench : garage
+    previewPaint = null
+    previewKit = null
     recording.reset()
     sound()
     place()
@@ -763,6 +1152,22 @@ async function boot() {
       iconButton(t('View · C'), 'camera', cycle),
       iconButton(t('Pause'), 'pause', pause),
     )
+    applyArtStyle()
+    if (comicLab) {
+      const updateLook = () => {
+        applyArtStyle()
+        toggle.textContent = prefs.comic ? 'Pixel Comic' : 'Original'
+        toggle.setAttribute('aria-pressed', String(prefs.comic))
+      }
+      const toggle = button('Original', () => {
+        prefs.comic = !prefs.comic
+        updateLook()
+      })
+      toggle.className = 'comic-toggle'
+      toggle.setAttribute('aria-label', 'Pixel Comic')
+      ui.append(toggle)
+      updateLook()
+    }
     if (testing)
       ui.querySelector('.controls')!.append(
         button(t('Tune'), tune),
@@ -806,6 +1211,14 @@ async function boot() {
     const panel = ui.querySelector('section')!
     panel.append(
       button(t('Resume'), resume, true),
+      ...(previous === 'race'
+        ? [
+            button(t('Back to last checkpoint'), () => {
+              resume()
+              recover(0)
+            }),
+          ]
+        : []),
       button(t('Restart'), () => confirmExit(testing ? testDrive : start)),
       button(t('Home'), () => confirmExit(home)),
     )
@@ -867,7 +1280,7 @@ async function boot() {
     }
     ui.querySelector('section')!.append(
       button(t('Resume'), resume, true),
-      button(t('Leave test drive'), home),
+      button(t('Leave test drive'), () => { home(); returnFromDrive() }),
     )
   }
   function confirmExit(action: () => void) {
@@ -892,13 +1305,13 @@ async function boot() {
   function finishBanner() {
     finishShown = time
     feedback.tone(660, 880, 0.3)
-    const place = entries.filter((e) => e.finish && e.finish <= player.finish).length
+    const place = racePlace(entries, player)
     const banner = document.createElement('section')
     banner.className = 'poster center finish-banner'
     const title = document.createElement('h2')
     title.textContent = t('FINISHED')
     const line = document.createElement('p')
-    line.textContent = t('Place {rank} / 8 · {time} s', { rank: place, time: player.finish.toFixed(2) })
+    line.textContent = t('Place {rank} / 8 · {result}', { rank: place, result: raceTime(player.finish) })
     const timer = document.createElement('small')
     timer.className = 'finish-timer'
     banner.append(title, line, button(t('Results'), finish, true), timer)
@@ -912,24 +1325,16 @@ async function boot() {
     feedback.tone(440, 550, 0.18)
     feedback.tone(554, 660, 0.2, 0.06, 0.16)
     feedback.tone(660, 880, 0.4, 0.06, 0.34)
-    const order = entries
-      .slice()
-      .sort((a, b) =>
-        a.finish && b.finish
-          ? a.finish - b.finish
-          : a.finish
-            ? -1
-            : b.finish
-              ? 1
-              : b.progress - a.progress,
-      )
+    const order = entries.slice().sort(compareRaceOrder)
     const cp = eventMode === 'CP',
       cpOrder = checkpoint.order(entries),
       cc = eventMode === 'CC',
       rank = cp ? cpOrder.indexOf(0) + 1 : cc ? crown.rank(0) : order.indexOf(player) + 1,
       completed = cp || cc || player.finish > 0
     const bestKey = mountain ? 'mountainBest' : seabreeze ? 'seabreezeBest' : 'best'
-    const previousBest = profile[bestKey]
+    // M04–M07 keep their bests in the per-course map.
+    const best = () => (circuit ? (profile.bests[trackId] ?? 0) : profile[bestKey])
+    const previousBest = best()
     const reward = award(profile, eventId, rank, cp || cc || touring ? 0 : player.finish, completed, {
       driftSeconds: player.car.scoredDrift,
       comeback: eventMode === 'GP' && comeback,
@@ -939,14 +1344,16 @@ async function boot() {
       bestLap: cp || cc || touring ? 0 : player.bestLap,
     })
     const report = lastAward
-    if (touring && player.finish && (!profile[bestKey] || player.finish < profile[bestKey]))
-      profile[bestKey] = player.finish
+    if (touring && player.finish && (!best() || player.finish < best())) {
+      if (circuit) profile.bests[trackId] = player.finish
+      else profile[bestKey] = player.finish
+    }
     const newBest =
       eventMode === 'GP' && player.finish > 0 && (!previousBest || player.finish < previousBest)
     const saved = saveProfile(profile)
-    const secs = (n: number) => t('{n} s', { n: n.toFixed(2) })
+    const secs = raceTime
     const section = document.createElement('section')
-    section.className = 'poster center results'
+    section.className = 'poster center results club-results'
     const add = (tag: string, text: string, className = '') => {
       const el = document.createElement(tag)
       el.textContent = text
@@ -954,7 +1361,9 @@ async function boot() {
       section.append(el)
       return el
     }
-    add('small', t('CHEQUERED FLAG'))
+    section.append(clubMark())
+    add('small', t(!completed ? 'DNF' : rank === 1 ? 'Winner' : rank <= 3 ? 'Podium' : 'Finished'), 'result-status')
+    section.dataset.rank = String(rank)
     add('h2', cp ? t('Checkpoint Rush') : cc ? t('Crown Chase') : t(tracks[trackId].event))
     add(
       'p',
@@ -972,14 +1381,14 @@ async function boot() {
     )
     add(
       'p',
-      (cp
+      vehicle(profile.vehicle).name + ' · ' + (cp
         ? t('{n} checkpoint windows', { n: checkpoint.cycle })
         : cc
           ? t('Best crown hold {n} s', { n: profile.crownBest.toFixed(1) })
           : touring
             ? t('{track} best {time}', {
                 track: t(tracks[trackId].name),
-                time: profile[bestKey] ? secs(profile[bestKey]) : '—',
+                time: best() ? secs(best()) : '—',
               })
             : t('Local GP best {time}', { time: profile.best ? secs(profile.best) : '—' })) +
         (newBest ? ' · ' + t('New best time!') : '') +
@@ -1038,7 +1447,9 @@ async function boot() {
           : t('Next: {item} · {need} more tokens', { item: goal.name, need: goal.price - profile.tokens })
       reward_.append(next)
     }
-    section.append(reward_)
+    const body = document.createElement('div')
+    body.className = 'result-body'
+    section.append(body)
     ui.replaceChildren(section)
     const standings = document.createElement('ol')
     standings.className = 'standings'
@@ -1052,22 +1463,33 @@ async function boot() {
     classified.forEach((e) => {
       const row = document.createElement('li')
       if (e === player) row.className = 'you'
-      row.textContent =
-        t(e.name) +
-        ' · ' +
-        (cp
-          ? t('{n} pts', { n: checkpoint.scores[entries.indexOf(e)] })
-          : cc
-            ? t('{n} s held', { n: crown.scores[entries.indexOf(e)].toFixed(1) })
-            : e.finish
-              ? secs(e.finish)
-              : player.finish
-                ? t('Still racing')
-                : t('DNF'))
+      const racer = document.createElement('span')
+      racer.textContent = t(e.name)
+      const clock = document.createElement('b')
+      const status = document.createElement('span')
+      status.className = 'finish-status'
+      clock.textContent = cp
+        ? t('{n} pts', { n: checkpoint.scores[entries.indexOf(e)] })
+        : cc ? t('{n} s held', { n: crown.scores[entries.indexOf(e)].toFixed(1) })
+          : e.finish ? secs(e.finish) : '—'
+      if (!cp && !cc) status.textContent = t(e.finish ? 'Finished' : player.finish ? 'Still racing' : 'DNF')
+      row.append(racer, clock, status)
       standings.append(row)
     })
-    section.append(standings)
-    section.append(
+    const classification = document.createElement('div')
+    classification.className = 'classification'
+    const standingsTitle = document.createElement('b')
+    standingsTitle.textContent = t('Standings')
+    classification.append(standingsTitle, standings)
+    if (eventMode === 'GP' && player.bestLap > 0) {
+      const stat = document.createElement('p')
+      stat.textContent = t('Fastest lap') + ' · ' + raceTime(player.bestLap)
+      reward_.append(stat)
+    }
+    body.append(classification, reward_)
+    const actions = document.createElement('footer')
+    section.append(actions)
+    actions.append(
       button(t('Rematch'), start, true),
       button(t('Garage'), () => {
         if (touring) {
@@ -1098,14 +1520,14 @@ async function boot() {
           total.textContent = t('Total +{n} · Balance {balance}', { n: reward + 10, balance: profile.tokens })
         } else bonus.textContent = t('Ad unavailable · Try again')
       })
-      section.append(bonus)
+      actions.append(bonus)
     }
   }
   function refresh() {
     const h = ui.querySelector('.hud')
     if (!h) return
     const c = player.car,
-      rank = 1 + entries.slice(1).filter((e) => e.progress > player.progress).length
+      rank = racePlace(entries, player)
     const lap = ui.querySelector<HTMLElement>('.speed .lap')!
     lap.hidden = testing || eventMode !== 'GP'
     lap.textContent = t('LAP {lap}/3', { lap: Math.min(3, player.lap) })
@@ -1132,6 +1554,7 @@ async function boot() {
     const v = c.body.linvel(),
       speed = Math.round(3.6 * Math.hypot(v.x, v.z))
     ui.querySelector('.speed b')!.textContent = String(speed)
+    ui.querySelector<HTMLElement>('.speed')!.style.setProperty('--needle', -120 + Math.min(1, speed / 260) * 240 + 'deg')
     ui.querySelector('.speed .turbo-n')!.textContent = t('TURBO {n} / 100', { n: Math.floor(c.energy) })
     ui.querySelector<HTMLElement>('.speed .turbo s')!.style.width = Math.min(100, c.energy) + '%'
     // Turbo charging feedback: the bar glows and a tag names the source.
@@ -1153,9 +1576,11 @@ async function boot() {
       const c = activeCrossing
       if (c.phase !== 'open' || c.warningIn < 2) {
         pit.hidden = false
-        const [what, shut, detour] = mountain
-          ? ['Train crossing', 'Train passing', 'canyon cut straight ahead']
-          : ['Bridge lifting', 'Bridge up', 'beach route on the left']
+        const [what, shut, detour] = feature
+          ? mechanismText[feature.kind]
+          : mountain
+            ? ['Train crossing', 'Train passing', 'canyon cut straight ahead']
+            : ['Bridge lifting', 'Bridge up', 'beach route on the left']
         pit.textContent =
           c.phase === 'warning'
             ? t('{what} in {n} · {detour}', {
@@ -1174,6 +1599,12 @@ async function boot() {
           : drawParts(player.seed, player.lap)
               .map((id, i) => ['A', 'B', 'C'][i] + ' · ' + t(parts[id].name))
               .join('   /   ')
+    // A GP gate the player drove past without scoring holds their position
+    // back: say so, instead of a silent wrong place.
+    if (!testing && eventMode === 'GP' && !player.finish && player.missedGate()) {
+      pit.hidden = false
+      pit.textContent = t(touch ? 'Missed checkpoint · pause, then back to checkpoint' : 'Missed checkpoint · press R to return')
+    }
     const countEl = ui.querySelector<HTMLElement>('.count')!
     countEl.classList.toggle('long', mode !== 'grid' && perfectStart && time < 1.4)
     countEl.textContent =
@@ -1236,7 +1667,8 @@ async function boot() {
       priorRot[i].copy(c.body.rotation())
     })
     const active = mode === 'race',
-      input = readInput(keys, autoGas)
+      // QA: `?autopilot` lets the bot driver steer the player car (captures).
+      input = autopilot && active && !testing && !player.finish ? player.drive() : readInput(keys, autoGas)
     if (testing) {
       const car = player.car
       car.step(input)
@@ -1304,7 +1736,7 @@ async function boot() {
         Math.abs(p.x) > bounds.x ||
         Math.abs(p.z) > bounds.z ||
         inWater(p.x, p.z, activeCrossing?.deckDown ?? true)
-      if (e.needsRecovery(i > 0 || (input.gas > 0 && !input.brake), outside)) {
+      if (e.needsRecovery(i > 0 || (input.gas > 0 && !input.brake), outside, i > 0 && eventMode === 'GP')) {
         recover(i)
         return
       }
@@ -1321,7 +1753,7 @@ async function boot() {
       if (crown.done) finish()
       return
     }
-    const position = 1 + entries.slice(1).filter((e) => e.progress > player.progress).length
+    const position = racePlace(entries, player)
     if (position >= 7) fellBehind = true
     if (fellBehind && position <= 3) comeback = true
     if (!firstFinish && entries.some((e) => e.finish)) firstFinish = time
@@ -1336,29 +1768,36 @@ async function boot() {
     )
       finish()
   }
+  const factoryKit = stock()
   function watch(snap = false) {
     const homeView = mode === 'home'
-    display.applyKit(practiceKit)
+    if (homeView) {
+      const kit = comparing ? practiceKit : previewKit ?? profile.kits[display.id] ?? factoryKit
+      display.applyKit(kit)
+      // Soft floor shadow, redrawn only when the fitted parts change.
+      if (studioLook()) contactShadow(renderer, display.root, JSON.stringify(kit))
+      useContactShadow(display.root, studioLook())
+    }
     display.root.visible = homeView
     stage.visible = homeView
-    if (homeView) {
-      display.root.position.copy(stage.position).add(new T.Vector3(0, 0.38, 0.35))
-      display.root.rotation.y = 0.7 + Math.sin(performance.now() / 6800) * 0.22
-    }
+    if (homeView) return viewer.frame(stage, display.root, frameMs, calmMotion.matches)
     const used = rig.update({
-      root: homeView ? display.root : models[0].root,
+      root: models[0].root,
       car: player.car,
       view: cam,
-      home: homeView,
+      home: false,
       frameMs,
       snap,
       effects: prefs.effects,
       cockpit: vehicle(player.car.vehicleId).cockpit,
     })
     backdrop.update(used)
-    interior.cabin.visible = !homeView && cam === View.Cockpit
+    interior.cabin.visible = cam === View.Cockpit
     interior.steering.rotation.z = player.car.angle * 2.5
-    models[0].shell.visible = homeView || cam !== View.Cockpit
+    models[0].shell.visible = cam !== View.Cockpit
+    models[0].trim.visible = cam !== View.Cockpit
+    const seated = models[0].root.getObjectByName('driver')
+    if (seated) seated.visible = cam !== View.Cockpit
     return used
   }
   document.addEventListener('keydown', (e) => {
@@ -1394,7 +1833,7 @@ async function boot() {
     if (document.hidden) pause()
   })
   const budget = Number(new URLSearchParams(location.search).get('autoBudget')) || (touch ? 33.3 : 16.7)
-  const auto = new AutoQuality(touch ? 'low' : 'standard', budget)
+  const auto = new AutoQuality(touch ? 'low' : 'high', budget)
   function currentTier(): Tier {
     return prefs.quality === 'auto' ? auto.current : tierNamed(prefs.quality)
   }
@@ -1402,7 +1841,8 @@ async function boot() {
   function shadowFlags(root: T.Object3D) {
     root.traverse((o) => {
       if (!(o instanceof T.Mesh) || o.userData.noShadow) return
-      o.castShadow = o.receiveShadow = true
+      o.castShadow = !o.userData.receiveOnly
+      o.receiveShadow = true
     })
   }
   function applyShadows() {
@@ -1410,12 +1850,14 @@ async function boot() {
       on = size > 0
     if (renderer.shadowMap.enabled !== on) {
       renderer.shadowMap.enabled = on
-      scene.traverse((o) => {
-        if (o instanceof T.Mesh)
-          for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.needsUpdate = true
-      })
+      for (const root of [scene, garageScene])
+        root.traverse((o) => {
+          if (o instanceof T.Mesh)
+            for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.needsUpdate = true
+        })
     }
     sun.castShadow = on
+    keyLight.castShadow = on && studio
     if (on && sun.shadow.mapSize.x !== size) {
       sun.shadow.mapSize.set(size, size)
       sun.shadow.map?.dispose()
@@ -1447,7 +1889,10 @@ async function boot() {
   window.addEventListener('resize', resize)
   place()
   home()
-  if (!touring && new URLSearchParams(location.search).get('menu') === 'garage') garage()
+  const requestedMenu = new URLSearchParams(location.search).get('menu')
+  if (!touring && requestedMenu === 'garage') garage()
+  if (!touring && requestedMenu === 'parts') workbench()
+  if (!touring && requestedMenu === 'events') events()
   platform.loaded()
   let firstVisit = true
   try {
@@ -1455,7 +1900,7 @@ async function boot() {
   } catch {
     /* Session-only mode */
   }
-  if (touring || (firstVisit && !new URLSearchParams(location.search).has('menu'))) start()
+  if (touring || (platform.offersRewards && firstVisit && !new URLSearchParams(location.search).has('menu'))) start()
   // iOS only resumes Web Audio inside touchend / click handlers, so keep
   // listening on every gesture until the context is actually running.
   const unlockEvents = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const
@@ -1466,10 +1911,14 @@ async function boot() {
   }
   for (const name of unlockEvents) document.addEventListener(name, unlockSound, true)
   let last = performance.now(),
-    fxClock = 0
+    fxClock = 0,
+    renderedPanel: Element | null = null
   renderer.setAnimationLoop((now) => {
     frameMs = Math.max(0, now - last)
     last = now
+    const panel = ui.firstElementChild
+    if (mode === 'home' && panel === renderedPanel && panel?.classList.contains('club-events')) return
+    renderedPanel = panel
     const running = mode === 'race' || mode === 'grid',
       begin = performance.now()
     if (running)
@@ -1521,6 +1970,10 @@ async function boot() {
     effects.density = currentTier().density
     if (renderer.shadowMap.enabled)
       followSun(mode === 'home' ? display.root.position : (player.car.body.translation() as T.Vector3))
+    if (mode === 'home') {
+      keyLight.target.position.copy(display.root.position)
+      keyLight.position.copy(display.root.position).add(keyOffset)
+    }
     effects.update(
       entries.map((e) => e.car),
       camera.position,
@@ -1529,8 +1982,25 @@ async function boot() {
       prefs.effects && mode !== 'home',
     )
     post.enabled = prefs.outlines && currentTier().outlines
+    // Comic feedback: speed lines and sound-effect cards follow the player's
+    // boost and drift; reduced motion or Driving effects off skips both.
+    const lively = prefs.comic && prefs.effects && !calmMotion.matches && mode === 'race'
+    const boosting = lively && player.car.boosting,
+      drifting = lively && player.car.drift > 0.4 && player.car.speed > 12
+    post.comic = prefs.comic
+    // Garage studio look: ambient occlusion in creases, never in a race.
+    post.ao = mode === 'home' && studioLook() ? 0.9 : 0
+    effects.comic = prefs.comic
+    post.time = fxClock
+    post.rush += ((boosting ? 1 : 0) - post.rush) * Math.min(1, fxSeconds * 6)
+    if (running && boosting && !wasBoosting) cards.show('BOOST!!', 'boost', fxClock)
+    if (running && drifting && !wasDrifting) cards.show('SKRRT!', 'drift', fxClock)
+    wasBoosting = boosting
+    wasDrifting = drifting
+    if (world3d && mode !== 'home') worldFrame(camera, fxSeconds)
     renderer.info.reset()
-    post.render(scene, camera)
+    post.render(mode === 'home' ? garageScene : scene, camera)
+    if (mode === 'home') viewer.afterRender()
     hudElapsed += frameMs
     if (running && hudElapsed >= 90) {
       refresh()
@@ -1582,14 +2052,28 @@ async function boot() {
         autoQuality: auto.log,
         shadows: renderer.shadowMap.enabled,
         triangles: renderer.info.render.triangles,
+        comic: prefs.comic,
         position: player.car.body.translation(),
         speed: player.car.speed,
         energy: player.car.energy,
         contacts: player.car.contacts,
+        crossing: activeCrossing
+          ? { phase: activeCrossing.phase, progress: activeCrossing.progress, span: crossing!.span }
+          : null,
       }),
+    })
+  if (new URLSearchParams(location.search).has('telemetry'))
+    // Capture tooling only: put the player car on the centreline at index i.
+    Object.defineProperty(window, 'raceWarp', {
+      value: (i: number) => {
+        const p = line[i]
+        player.car.reset(p.x, p.z, heading(i), roadHeight(p.z, p.x))
+        player.car.freeze = 0
+      },
     })
 }
 boot().catch((error) => {
+  console.error(error)
   ui.innerHTML =
     '<section class="poster"><h2>The fairgrounds could not open</h2><p></p><button>Retry</button></section>'
   ui.querySelector('p')!.textContent = String(error)

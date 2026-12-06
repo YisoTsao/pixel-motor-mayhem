@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {station,batch} from './scenery'
 import { loadModel } from './model'
+import { loadStationModel } from './stationModel'
 async function inspect() {
   const base = import.meta.env.BASE_URL + 'assets/'
   const [factory, response, atlas] = await Promise.all([
@@ -12,11 +13,17 @@ async function inspect() {
     model = factory()
   const scene = new T.Scene()
   scene.background = new T.Color('#506877')
-  const landmark=new URLSearchParams(location.search).get('asset')==='station'
-  const building=new T.Group()
-  if(landmark){
-    station(building);batch(building);scene.add(building)
-    document.querySelector('header')!.textContent='Motorville · Soda Pop Service Station'
+  const query = new URLSearchParams(location.search)
+  const landmark = query.get('asset') === 'station'
+  const building = new T.Group()
+  if (landmark) {
+    if (!query.has('originalScenery')) building.add(await loadStationModel())
+    else {
+      station(building)
+      batch(building)
+    }
+    scene.add(building)
+    document.querySelector('header')!.textContent = 'Motorville · Soda Pop Service Station'
   }
   scene.add(model.root)
   scene.add(new T.HemisphereLight('#fff2d7', '#9aabaf', 2))

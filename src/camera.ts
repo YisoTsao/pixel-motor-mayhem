@@ -7,6 +7,17 @@ import type { CockpitView } from './vehicles'
 
 export const View = { Chase: 0, Isometric: 1, Cockpit: 2 } as const
 export type View = (typeof View)[keyof typeof View]
+const scales = new WeakMap<T.Object3D, number>()
+/** Chase distance factor from the followed car's height, measured once. */
+function carScale(root: T.Object3D) {
+  let k = scales.get(root)
+  if (k === undefined) {
+    const box = new T.Box3().setFromObject(root)
+    k = T.MathUtils.clamp((box.max.y - box.min.y) / 1.45, 1, 1.3)
+    scales.set(root, k)
+  }
+  return k
+}
 export interface RigFrame {
   /** Interpolated render root of the followed car (or the showroom car). */
   root: T.Object3D
@@ -142,8 +153,11 @@ export class CameraRig {
       ahead = f.clone().applyAxisAngle(worldUp, c.turn)
     // Portrait screens show far more sky: sit higher and look further down.
     const tall = Math.max(0, 1 - this.camera.aspect)
-    pos.addScaledVector(back, -6.9)
-    pos.y += 2.75 + tall * 2.4
+    // Taller bodies (roll cages, roof spares) sit further back so every car
+    // fills about the same share of the frame (docs/ART_DIRECTION.md §3).
+    const size = carScale(frame.root)
+    pos.addScaledVector(back, -6.9 * size)
+    pos.y += 2.75 * size + tall * 2.4
     aim.addScaledVector(ahead, 9)
     aim.y += 0.95 - tall * 6.5
     if (effects && car.impactCooldown > 0.21 && c.impact <= 0.21)

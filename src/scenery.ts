@@ -1,7 +1,8 @@
 import { landscape, dinerSite, grandstandSite } from './landmarks'
-import { shortcut, branchGates } from './track'
+import { shortcut, branchGates, nearby } from './track'
 import * as T from 'three'
 import { groundGrain } from './surface'
+import { kitMaterial, kitProp, stoneShades } from './natureKit'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { line, heading, start, trackPoint, pitOffset, pitEntry, pitExit, pitPick } from './track'
 const cream = '#f5e6c8',
@@ -136,23 +137,48 @@ export function ribbon(
   const m = mesh(art, geometry, color, 0, 0, 0)
   return m
 }
+/**
+ * Shared vertex-coloured material for every plain opaque Lambert part: one
+ * draw call per batch cell instead of one per colour.
+ */
+const painted = groundGrain(new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }))
+function paintable(m: T.Material): m is T.MeshLambertMaterial {
+  return m instanceof T.MeshLambertMaterial && !m.map && !m.transparent && !m.vertexColors && m.visible
+}
 export function batch(group: T.Group) {
   group.updateMatrixWorld(true)
   const inv = group.matrixWorld.clone().invert(),
-    bins = new Map<T.Material, T.BufferGeometry[]>()
+    bins = new Map<string, { material: T.Material; geos: T.BufferGeometry[] }>(),
+    at = new T.Vector3()
   group.traverse((item) => {
     if (!(item instanceof T.Mesh) || Array.isArray(item.material)) return
     const geo = item.geometry.index ? item.geometry.toNonIndexed() : item.geometry.clone()
     if (!item.material.map) geo.deleteAttribute('uv')
     geo.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, item.matrixWorld))
-    if (!bins.has(item.material)) bins.set(item.material, [])
-    bins.get(item.material)!.push(geo)
-    item.geometry.dispose()
+    let material: T.Material = item.material
+    if (paintable(material)) {
+      const { r, g, b } = material.color,
+        rgb = new Float32Array(geo.getAttribute('position').count * 3)
+      for (let i = 0; i < rgb.length; i += 3) rgb.set([r, g, b], i)
+      geo.setAttribute('color', new T.BufferAttribute(rgb, 3))
+      material = painted
+    }
+    // Voxel kit props are dense: bin them per 200 m cell so the main and
+    // shadow cameras can cull the cells they cannot see.
+    let key = material.uuid
+    if (material === kitMaterial || material === painted) {
+      item.getWorldPosition(at)
+      key += ':' + Math.floor(at.x / 200) + ',' + Math.floor(at.z / 200)
+    }
+    if (!bins.has(key)) bins.set(key, { material, geos: [] })
+    bins.get(key)!.geos.push(geo)
+    if (item.material !== kitMaterial) item.geometry.dispose()
   })
   group.clear()
-  for (const [m, geos] of bins) {
+  for (const { material, geos } of bins.values()) {
     const g = mergeGeometries(geos)
-    group.add(new T.Mesh(g, m))
+    g.computeBoundingSphere()
+    group.add(new T.Mesh(g, material))
     for (const src of geos) src.dispose()
   }
 }
@@ -269,6 +295,26 @@ function cornerBoard(parent: T.Group, index: number, side: number) {
   geometry.dispose()
 }
 
+/**
+ * M01 trees and terraced hills from the voxel kit. Not baked: props.ts adds
+ * them to the course dressing so they share its culled, per-cell batches.
+ */
+export function fairgroundNature(g: T.Object3D) {
+  // Voxel broadleaves from the shared nature kit; a few birches and autumn
+  // maples break up the rows. Colliders match the trunks (fixtures.ts).
+  for (const [k, { x, z, s }] of landscape.trees.entries()) {
+    const name = k % 11 === 5 ? 'maple' + (k % 2) : k % 7 === 3 ? 'birch' + (k % 2) : 'round' + (k % 3)
+    kitProp(g, name, x, 0, z, k * 2.39, 0.75 + s * 0.32, nearby(x, z).distance < 30 ? 'near' : 'far')
+  }
+  // Terraced voxel hills ring the fairgrounds (same footprint as before).
+  for (let i = 0; i < 40; i++) {
+    const a = i * 0.16,
+      h = landscape.hills[i] - 9
+    kitProp(g, 'mound' + (i % 3), 250 * Math.sin(a), -2, 230 * Math.cos(a), a, [3.5, (h + 2) / 9, 3.6], 'far',
+      stoneShades(i % 2 ? '#839d82' : '#a6b798'))
+  }
+}
+
 export function scenery(scene: T.Scene) {
   const g = new T.Group()
   scene.add(g)
@@ -300,6 +346,19 @@ export function scenery(scene: T.Scene) {
   ribbon(-8.4, 8.4, '#727c81', 0.012)
   ribbon(-7.1, 7.1, cream, 0.025)
   ribbon(-6.7, 6.7, '#56616a', 0.045)
+  // Centre dashes like the other courses, and a few low-contrast repair
+  // patches so the asphalt is not one flat grey slab at speed.
+  for (let i = 0; i < line.length; i += 4) {
+    const p = line[i],
+      q = line[(i + 1) % line.length]
+    box(g, '#e9b956', (p.x + q.x) / 2, 0.052, (p.z + q.z) / 2, 0.2, 0.012, Math.hypot(q.x - p.x, q.z - p.z) * 1.6).rotation.y =
+      heading(i)
+  }
+  for (let i = 5; i < line.length; i += 13) {
+    const patch = trackPoint(i, ((i * 7) % 9) - 4)
+    box(g, i % 2 ? '#4f5960' : '#5d666e', patch.x, 0.05, patch.z, 2.2 + (i % 3), 0.01, 3 + (i % 4)).rotation.y =
+      heading(i) + ((i % 5) - 2) * 0.04
+  }
   for (let i = 0; i < line.length; i++) {
     const a = heading(i),
       p = line[i]
@@ -449,38 +508,15 @@ export function scenery(scene: T.Scene) {
   sign(grid, 'MOTORVILLE    •    MOTOR CLUB', 0, 5.38, -0.38, 14, 0.95, ink, cream).rotation.y =
     Math.PI
   const st = new T.Group()
-  g.add(st)
+  const stationArt = new T.Group()
+  stationArt.name = 'soda-station'
+  scene.add(stationArt)
+  stationArt.add(st)
   st.position.set(-89, 0, 25)
   st.rotation.y = -0.92
   station(st)
   for (let i = 0; i < 9; i++)
     tent(g, (-2 + (i % 4)) * 12, (-1 + Math.floor(i / 4)) * 14, i % 2 ? red : gold)
-  for (const { x, z, s } of landscape.trees) {
-    cyl(g, '#906b4d', x, 1.1 * s, z, 0.32 * s, 0.43 * s, 2.2 * s, 7)
-    for (let j = 0; j < 3; j++) {
-      const m = mesh(
-        g,
-        new T.IcosahedronGeometry(1, 0),
-        ['#4d8061', '#72965b', '#a2b763'][j],
-        x + (j - 1) * s,
-        (2.9 + j * 0.59) * s,
-        z + (j % 2) * s,
-      )
-      m.scale.set(2.4 * s, 2.2 * s, 2.15 * s)
-    }
-  }
-  for (let i = 0; i < 40; i++) {
-    const a = i * 0.16,
-      m = mesh(
-        g,
-        new T.IcosahedronGeometry(1, 1),
-        i % 2 ? '#839d82' : '#a6b798',
-        250 * Math.sin(a),
-        -9,
-        230 * Math.cos(a),
-      )
-    m.scale.set(42, landscape.hills[i], 36)
-  }
   // Roadside aluminium diner with raised chrome bands, wraparound windows and a pylon.
   const diner = new T.Group()
   g.add(diner)
@@ -621,4 +657,5 @@ export function scenery(scene: T.Scene) {
     }
   }
   batch(g)
+  batch(stationArt)
 }

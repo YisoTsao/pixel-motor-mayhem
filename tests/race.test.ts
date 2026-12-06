@@ -4,8 +4,45 @@ import { writeFileSync } from 'node:fs'
 import R from '@dimforge/rapier3d-compat'
 import { Car, createWorld, dt } from '../src/physics'
 import { line, heading, nearby } from '../src/track'
-import { Entry } from '../src/race'
+import { Entry, gateIndices, racePlace } from '../src/race'
 await R.init()
+
+test('running wide past a checkpoint retains sector progress without awarding the gate', () => {
+  const world = createWorld()
+  try {
+    const player = new Entry(new Car(world), 'Player', 0)
+    const bot = new Entry(new Car(world), 'Bot', 1)
+    const gate = gateIndices[1]
+    function sample(signed: number, across: number) {
+      const { x, z } = line[gate]
+      const yaw = heading(gate)
+      player.car.body.setTranslation({
+        x: x + Math.sin(yaw) * signed + Math.cos(yaw) * across,
+        y: 1,
+        z: z + Math.cos(yaw) * signed - Math.sin(yaw) * across,
+      }, true)
+      player.update(1)
+    }
+    bot.index = gate - 4
+    sample(-2, 11)
+    assert.equal(racePlace([player, bot], player), 1)
+    sample(8, 11)
+    assert.equal(player.next, 1)
+    assert.ok(player.progress < gate)
+    assert.equal(racePlace([player, bot], player), 1)
+    // The car can back up and cross legally. Use a diagonal where the next
+    // endpoint is already over the outside edge but the plane crossing is in bounds.
+    sample(-0.8, 7.45)
+    sample(0.4, 8.1)
+    assert.equal(player.next, 2)
+    bot.finish = 10
+    assert.equal(racePlace([player, bot], player), 2)
+    player.finish = 9
+    assert.equal(racePlace([player, bot], player), 1)
+  } finally {
+    world.free()
+  }
+})
 test('V01 bot drives three ordered laps under wheel physics', () => {
   const w = createWorld(),
     p = line[0],
@@ -58,6 +95,30 @@ test('P13 recovery counts consecutive ticks and preserves the earned branch and 
     assert.equal(entry.pitLap, 1)
     assert.equal(entry.needsRecovery(true, false), false)
     assert.equal(entry.needsRecovery(false, true), true)
+  } finally {
+    world.free()
+  }
+})
+
+test('a gate driven past without scoring is reported as missed, then cleared once scored', () => {
+  const world = createWorld()
+  try {
+    const player = new Entry(new Car(world), 'Player', 0)
+    const gate = gateIndices[player.next]
+    player.index = gate + 20
+    assert.equal(player.missedGate(), true)
+    player.index = gate + 5
+    assert.equal(player.missedGate(), false)
+    // Crossing the gate plane 9 m off the centreline (inside the rails) scores it.
+    const { x, z } = line[gate],
+      yaw = heading(gate)
+    for (const signed of [-1, 1]) {
+      player.car.body.setTranslation({ x: x + Math.sin(yaw) * signed + Math.cos(yaw) * 9, y: 1, z: z + Math.cos(yaw) * signed - Math.sin(yaw) * 9 }, true)
+      player.update(1)
+    }
+    assert.equal(player.lastGate, gate)
+    player.index = gate + 20
+    assert.equal(player.missedGate(), false)
   } finally {
     world.free()
   }

@@ -362,5 +362,6 @@ def build(spec, shape):
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
-    build(MUD, mud_hound)
+    # V02 is now built at 1/32 m by tools/voxel_hd.py; mud_hound() stays as
+    # the 1/16 m reference.
     build(POCKET, pocket_rocket)

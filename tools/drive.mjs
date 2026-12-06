@@ -8,7 +8,7 @@ const url = address.href
 mkdirSync('screenshots', { recursive: true })
 mkdirSync('reports', { recursive: true })
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: 'en-US' })
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.setDefaultTimeout(150000)
@@ -61,6 +61,7 @@ try {
   }
   await page.close()
   const mobile = await browser.newContext({
+    locale: 'en-US',
     viewport: { width: 844, height: 390 },
     isMobile: true,
     hasTouch: true,

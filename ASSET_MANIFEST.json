@@ -4,6 +4,18 @@
   "approvedReferences": [],
   "assets": [
     {
+      "id": "vehicle_cherry_bomb_v3",
+      "source": "src/vehicleFactory.ts",
+      "generator": "tools/vehicle-factory.mjs",
+      "authoring": "art/vehicles/cherry-v3/cherry-lod0.glb",
+      "metadata": "reports/vehicle-v3-factory.json",
+      "preview": "art/vehicles/cherry-v3/threeQuarter.png",
+      "units": "m",
+      "lod": "0 near/player, 1 AI",
+      "origin": "original procedural geometry; project reference for art direction",
+      "visualSignOff": "pending"
+    },
+    {
       "id": "vehicle_cherry_bomb_body",
       "source": "tools/vehicle.py",
       "generator": "tools/blender_asset.py",
@@ -124,6 +136,20 @@
       "preview": "screenshots/seabreeze-chase.png",
       "origin": "Original procedural lighthouse, boardwalk, pier, boats, fish market, ice cream truck, cottages, containers, lift bridge, inlet, marina and harbour circuit",
       "visualSignOff": "pending"
+    },
+    {
+      "id": "env_nature_kit",
+      "source": "tools/voxel_props.py",
+      "generator": "tools/voxel_props.py (pure-Python), tools/blender_props.py (Blender 5.2 review file and renders)",
+      "runtime": "public/assets/nature-kit.json",
+      "inspection": "public/assets/nature-kit.glb",
+      "preview": "screenshots/nature-kit-0.png",
+      "units": "m",
+      "voxelSize": "0.25 near / 0.5 far (hills 1.0 / 1.5 before scaling)",
+      "lod": "merged exterior quads, two LODs, far beyond 45 m from the road",
+      "origin": "original project geometry and palette",
+      "visualSignOff": "pending",
+      "authoring": "art/environments/nature-kit.blend"
     }
   ],
   "distribution": "Development candidate. Review bundled dependency notices and baked sign lettering before external distribution."

@@ -1,0 +1,145 @@
+import { line, trackPoint } from '../../track'
+import type { Placement } from '../kit'
+import { bridgeSpan, buildings, inSpan, riverAt, sectionAt, tunnelSpan, waterLake } from '../layout'
+import { fbm, seeded } from '../noise'
+import { coast, crater, summit, templeAt } from '../sites/caldera'
+import { gantry, grandstand, hairpinBoards, massif, place, placeBridge, placeMany, tunnel } from '../setpieces'
+import { clearOfPads, tinter } from './pinewood'
+import type { Dress, ScatterContext } from './types'
+// M13 Emberfall Caldera dressing (reference poster): the beach village with
+// its pier and umbrellas, cliff watchtowers, the rope bridge over the lava
+// canyon, steam vents in the crater, the smoke plume on the summit, the
+// temple ruins with banners and torches and the stone Lava Tunnel portal.
+// Twelve tree species (ENVIRONMENT_ASSET_SPEC §9): palms on the coast,
+// rainforest in the lowlands, charred trees and crystals by the lava.
+
+export const calderaDress: Dress = {
+  railKind: (i) => {
+    if (inSpan(i, [tunnelSpan[0] - 3, tunnelSpan[1] + 3])) return 'concrete'
+    if (inSpan(i, [bridgeSpan[0] - 2, bridgeSpan[1] + 2])) return 'wood'
+    const id = sectionAt(i).id
+    return id === 3 || id === 5 ? 'steel' : 'wood'
+  },
+  landmarks(ctx) {
+    placeMany(ctx, buildings.map(([name, x, z, yaw]) => [name, x, z, yaw]))
+    // Smoke plume over the summit crater, steam vents in the rim crater.
+    const plume = place(ctx, 'plume', summit.x, summit.z, 0.4, 0)
+    plume.position.y = summit.h - 40
+    plume.scale.setScalar(1.4)
+    plume.userData.receiveOnly = true
+    for (const [a, r] of [
+      [0.3, 52],
+      [1.5, 58],
+      [2.6, 50],
+      [3.9, 56],
+      [5.1, 60],
+    ])
+      place(ctx, 'vent', crater.x + Math.cos(a) * r, crater.z + Math.sin(a) * r, a, 0.6)
+    placeBridge(ctx.art, 'bridge_rope', 100)
+    tunnel(ctx.art, 'tunnel_portal_stone', ['basalt', 'lava_crust'])
+    // Temple approach: banners and torches.
+    for (const k of [-1, 1]) {
+      place(ctx, 'banner', templeAt[0] + k * 14, templeAt[1] + 34, 0)
+      place(ctx, 'torch', templeAt[0] + k * 8, templeAt[1] + 30, 0)
+    }
+    // Start: banners along the village side, piers and umbrellas on the beach.
+    for (let x = -260; x <= 140; x += 50) place(ctx, 'banner', x, 336, 0)
+    for (const x of [-180, -10]) {
+      const p = place(ctx, 'pier', x, 418, -Math.PI / 2, 0)
+      p.position.y = 0.9
+    }
+    placeMany(
+      ctx,
+      [-300, -270, -230, -90, -60, 40, 80, 120, 160].map((x, k) => ['umbrella', x, 400 + (k % 3) * 6, k] as [string, number, number, number]),
+    )
+    // Sea stacks offshore.
+    massif(ctx, 'island_stack', -760, 120, 0.3, 0.6, 12)
+    massif(ctx, 'island_stack', 720, -180, 1.4, 0.8, 12)
+    massif(ctx, 'island_stack', 260, 620, 2.2, 0.7, 12)
+    massif(ctx, 'island_stack', -520, 560, 0.9, 0.5, 12)
+    gantry(ctx.art, 'checker')
+    grandstand(ctx.art, ctx.ground, 'thatch')
+    hairpinBoards(ctx.art)
+  },
+  scatter({ terrain, ground }: ScatterContext) {
+    const rand = seeded(1301),
+      tint = tinter(rand)
+    const out: Placement[] = []
+    const pick = (names: string[]) => names[Math.floor(rand() * names.length)]
+    for (let x = -740; x <= 700; x += 8)
+      for (let z = -880; z <= 560; z += 8) {
+        const px = x + (rand() - 0.5) * 6,
+          pz = z + (rand() - 0.5) * 6
+        const d = terrain.roadDistance(px, pz)
+        const shore = coast(px, pz)
+        if (d < 16 || shore > -12) continue
+        const y = ground(px, pz)
+        if (y < 3.2 || terrain.slope(px, pz) > 0.42 || !clearOfPads(px, pz, 6)) continue
+        const lava = riverAt(px, pz, 'lava')
+        if (lava.distance < 30 || riverAt(px, pz, 'water').distance < 16 || waterLake(px, pz) < 1.5) continue
+        if (Math.hypot(px - crater.x, pz - crater.z) < crater.r + 18) continue
+        const toSummit = Math.hypot(px - summit.x, pz - summit.z)
+        const grove = fbm(px / 70, pz / 70, 59)
+        let density = 0.22 + Math.max(0, grove + 0.1) * 1.4
+        // Rainforest thins out up the volcano; only charred trees on the ash.
+        const high = y > 78 || toSummit < 300
+        if (high) density *= 0.18
+        else density *= 1 - Math.max(0, (y - 45) / 40) * 0.6
+        if (d > 260) density *= 0.55
+        // The beach village keeps its open sand.
+        if (pz > 280 && px > -320 && px < 200) density *= 0.2
+        if (rand() > density) continue
+        const nearLava = lava.distance < 70 || waterLake(px, pz, 'lava') < 2.2
+        const name = high || nearLava
+          ? pick(['tree_dead', 'tree_dead', 'tree_fern', 'tree_dead'])
+          : shore > -70
+            ? pick(['palm_coconut', 'palm_coconut', 'palm_fan', 'tree_pandanus'])
+            : y > 45
+              ? pick(['tree_fern', 'tree_kapok', 'tree_mango', 'palm_royal', 'tree_dead', 'tree_bamboo'])
+              : pick(['tree_kapok', 'tree_mango', 'tree_banana', 'tree_bamboo', 'tree_fern', 'tree_flame', 'tree_frangipani',
+                  'palm_royal', 'palm_coconut', 'tree_mango', 'tree_kapok', 'tree_fern'])
+        out.push({ name, x: px, y: y - 0.2, z: pz, yaw: rand() * 6.28, scale: 0.8 + rand() * 0.45, tint: tint() })
+      }
+    // Palms along the start straight and the beach.
+    for (let x = -360; x < 300; x += 13)
+      for (const z of [330 + rand() * 8, 392 + rand() * 14]) {
+        if (coast(x, z) > -8 || terrain.roadDistance(x, z) < 16 || !clearOfPads(x, z, 3)) continue
+        out.push({ name: rand() < 0.7 ? 'palm_coconut' : 'palm_fan', x, y: ground(x, z) - 0.2, z, yaw: rand() * 6.28, scale: 0.9 + rand() * 0.3, tint: tint() })
+      }
+    // Ferns and flowering shrubs along the road, ash rocks higher up.
+    for (let k = 0; k < 800; k++) {
+      const i = Math.floor(rand() * line.length),
+        side = rand() < 0.5 ? -1 : 1,
+        p = trackPoint(i, side * (14 + rand() * 26))
+      const y = ground(p.x, p.z)
+      if (terrain.roadDistance(p.x, p.z) < 13.5 || terrain.slope(p.x, p.z) > 0.25 || y < 3.2) continue
+      if (!clearOfPads(p.x, p.z, 2) || riverAt(p.x, p.z).distance < 24 || waterLake(p.x, p.z) < 1.4) continue
+      const names = y > 60 ? ['rock_ash', 'rock_lava', 'fern_small', 'crystal_red'] : ['fern_big', 'fern_small', 'shrub_tropical', 'shrub_flower']
+      out.push({ name: pick(names), x: p.x, y: y - 0.1, z: p.z, yaw: rand() * 6.28, scale: 0.8 + rand() * 0.6, tint: tint() })
+    }
+    // Rocks: basalt and obsidian by the lava, crystals, boulders on the cone
+    // and the shore.
+    let rocks = 0
+    for (let k = 0; k < 7000 && rocks < 700; k++) {
+      const x = -700 + rand() * 1380,
+        z = -880 + rand() * 1400
+      const d = terrain.roadDistance(x, z),
+        y = ground(x, z),
+        s = terrain.slope(x, z),
+        lava = riverAt(x, z, 'lava')
+      if (d < 14 || !clearOfPads(x, z, 4) || waterLake(x, z) < 1.15 || coast(x, z) > 4) continue
+      if (lava.distance < 10) continue
+      const lavaSide = lava.distance < 45 || waterLake(x, z, 'lava') < 1.7
+      const cone = y > 70
+      if (!(s > 0.3 || lavaSide || (cone && rand() < 0.5) || (y < 3 && rand() < 0.3))) continue
+      const names = lavaSide
+        ? ['rock_obsidian', 'rock_lava', 'basalt_cluster', 'crystal_red']
+        : cone
+          ? ['rock_lava', 'rock_lava_big', 'rock_ash', 'basalt_cluster', 'rock_slab', 'crystal_red']
+          : ['rock_lava', 'rock_lava_big', 'rock_slab', 'basalt_cluster']
+      out.push({ name: pick(names), x, y: y - 0.4, z, yaw: rand() * 6.28, scale: 0.7 + rand() * 1.1 })
+      rocks++
+    }
+    return out
+  },
+}

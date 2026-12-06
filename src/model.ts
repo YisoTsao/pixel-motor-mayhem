@@ -1,4 +1,5 @@
 import { vehicle, vehicleIds, type CockpitView, type VehicleId } from './vehicles'
+import { batchCherryBody, buildCherryBody } from './vehicleFactory'
 import { vehicleKit } from './kitModel'
 import { combinePaintedParts } from './coloredMesh'
 import * as T from 'three'
@@ -11,27 +12,47 @@ export type CarModel = ReturnType<Awaited<ReturnType<typeof loadModel>>>
  * the physics contact points; V01 also carries its hand-placed trim.
  */
 export async function loadModel() {
+  // ?vehicleArt=factory keeps the V3 Cherry Bomb factory body, =legacy the
+  // first 1/16 m Cherry Bomb; by default V01 is the 1/32 m voxel body.
+  const art = new URLSearchParams(location.search).get('vehicleArt')
+  const legacy = art === 'legacy',
+    factory = art === 'factory'
   const loader = new GLTFLoader()
   const bodies = new Map(
     await Promise.all(
-      vehicleIds.map(
+      vehicleIds.filter((id) => !factory || id !== 'V01').map(
         async (id) =>
           [
             id,
-            await loader.loadAsync(import.meta.env.BASE_URL + 'assets/' + vehicle(id).asset),
+            await loader.loadAsync(
+              import.meta.env.BASE_URL + 'assets/' + (legacy && id === 'V01' ? 'cherry.glb' : vehicle(id).asset),
+            ),
           ] as const,
       ),
     ),
   )
   const pool = new Map<string, T.Group>()
-  const wheelTemplates = new Map<VehicleId, T.Group>()
-  return (paint?: string, id: VehicleId = 'V01') => {
+  const wheelTemplates = new Map<string, T.Group>()
+  return (paint?: string, id: VehicleId = 'V01', lod = 0) => {
     const def = vehicle(id),
       { track, base, radius } = def.chassis,
-      key = id + (paint ?? 'stock')
+      key = id + (paint ?? 'stock') + ':' + lod
+    const wheelKey = id + ':' + lod
+    // hero: V01 with shop-part wheels, rims, exhaust and wing (kitModel).
+    const hero = id === 'V01' && !legacy
+    const factoryBody = hero && factory
     const root = new T.Group(),
-      shell = pool.get(key)?.clone() ?? bodies.get(id)!.scene.clone(true)
-    if (!pool.has(key)) {
+      shell = pool.get(key)?.clone() ?? (factoryBody ? batchCherryBody(buildCherryBody(paint, lod)) : bodies.get(id)!.scene.clone(true))
+    // tools/voxel_hd.py bodies: 'Body' plus a 1/16 m 'BodyLod1', unlit lamps,
+    // glazing and (unless the wheels are shop parts) a voxel wheel.
+    const suffix = lod ? 'Lod1' : ''
+    const source = factoryBody ? undefined : bodies.get(id)!.scene
+    const voxel = !!source?.getObjectByName('Body')
+    const voxelWheel = hero ? undefined : source?.getObjectByName('Wheel' + suffix)
+    if (!pool.has(key) && !factoryBody) {
+      if (voxel)
+        for (const name of ['Wheel', 'WheelLod1', lod ? 'Body' : 'BodyLod1'])
+          shell.getObjectByName(name)?.removeFromParent()
       if (paint)
         shell.traverse((m) => {
           const shade = m instanceof T.Mesh ? def.paintMaterials.indexOf(m.material.name) : -1
@@ -41,22 +62,50 @@ export async function loadModel() {
             m.material = mat
           }
         })
-      combinePaintedParts(shell)
-      pool.set(key, shell.clone())
+      if (voxel) {
+        const glow = takePart(shell, 'glow'),
+          glass = takePart(shell, 'glass')
+        combinePaintedParts(shell, true)
+        if (glass) {
+          glass.material = new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.78, depthWrite: false })
+          glass.name = 'Glass'
+          shell.add(glass)
+        }
+        if (glow) {
+          // Lamps stay visible when switched off: an unlit copy draws over a
+          // dim lit one, and the garage toggles only the unlit 'Lamps' group.
+          const off = glow.clone()
+          off.material = new T.MeshLambertMaterial({ vertexColors: true, color: '#5a5a5a' })
+          glow.material = new T.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+          const lamps = new T.Group()
+          lamps.name = 'Lamps'
+          lamps.add(glow)
+          shell.add(off, lamps)
+        }
+      } else combinePaintedParts(shell)
     }
+    if (!pool.has(key)) pool.set(key, shell.clone())
     root.add(shell)
     const wheels: T.Group[] = []
     const k = radius / 0.34,
       width = def.tireWidth
     for (const z of [base / 2, -base / 2])
       for (const s of [-1, 1]) {
-        const template = wheelTemplates.get(id)
+        const template = wheelTemplates.get(wheelKey)
         const wheel = template?.clone() ?? new T.Group()
         wheel.rotation.order = 'YXZ'
         wheel.position.set((s * track) / 2, radius, z)
+        wheel.name = z > 0 ? s > 0 ? 'Wheel_FL' : 'Wheel_FR' : s > 0 ? 'Wheel_RL' : 'Wheel_RR'
         root.add(wheel)
         wheels.push(wheel)
-        if (template) {
+        if (hero || template) {
+          wheel.scale.x = s
+          continue
+        }
+        if (voxelWheel) {
+          wheel.add(voxelWheel.clone())
+          combinePaintedParts(wheel, true)
+          wheelTemplates.set(wheelKey, wheel.clone())
           wheel.scale.x = s
           continue
         }
@@ -70,30 +119,31 @@ export async function loadModel() {
             Math.PI / 2
         }
         if (id === 'V02')
-          // Chunky off-road tread blocks.
-          for (let i = 0; i < 14; i++) {
-            const a = (i * Math.PI * 2) / 14
+          // Staggered off-road lugs in two rows. A full-width band of blocks
+          // read as a tank track from behind; offset lugs read as a tyre.
+          for (let i = 0; i < 20; i++) {
+            const a = (i * Math.PI * 2) / 20
             box(
               wheel,
               '#262a2f',
-              0,
+              (i % 2 ? 0.22 : -0.22) * width,
               Math.cos(a) * radius,
               Math.sin(a) * radius,
-              width * 0.9,
-              0.07,
-              0.11,
+              width * 0.42,
+              0.055,
+              0.1,
             ).rotation.x = -a
           }
         combinePaintedParts(wheel)
-        wheelTemplates.set(id, wheel.clone())
+        wheelTemplates.set(wheelKey, wheel.clone())
         wheel.scale.x = s
       }
     const shadow = new T.Mesh(
-      new T.CircleGeometry(1, 24),
+      pixelDisc(),
       new T.MeshBasicMaterial({
         color: '#30353e',
         transparent: true,
-        opacity: 0.23,
+        opacity: 0.3,
         depthWrite: false,
       }),
     )
@@ -102,28 +152,125 @@ export async function loadModel() {
     shadow.position.y = 0.092
     // Contact blob under the car; the sun's shadow (standard/high) adds to it.
     shadow.userData.noShadow = true
+    shadow.name = 'Blob'
     root.add(shadow)
+    root.add(driver(id, paint ?? '#d94b3d'))
     const trim = new T.Group()
     root.add(trim)
-    if (id === 'V01') cherryTrim(trim)
-    return { root, shell, wheels, trim, id, applyKit: vehicleKit(root, id) }
+    if (id === 'V01' && !hero) cherryTrim(trim)
+    const lights = hero ? shell.getObjectByName('Lamps') : undefined
+    return { root, shell, wheels, trim, lights, id, applyKit: vehicleKit(root, id, wheels, hero ? paint ?? '#bd392a' : undefined, lod) }
   }
+}
+
+/** Detaches a voxel body's faces of one material ('glow', 'glass') as one mesh. */
+function takePart(shell: T.Object3D, material: string) {
+  const parts: T.Mesh[] = []
+  shell.traverse((m) => {
+    if (m instanceof T.Mesh && m.material.name === material) parts.push(m)
+  })
+  if (!parts.length) return undefined
+  const g = new T.Group()
+  for (const m of parts) g.add(m.removeFromParent())
+  combinePaintedParts(g, true)
+  return g.children[0] as T.Mesh
+}
+
+/**
+ * Seat geometry per car, metres in the body frame (+X is the car's left, so
+ * x > 0 is the US driver's seat). hip and head are [y, z]; hands [y, z].
+ */
+const seats: Record<VehicleId, { x: number; hip: [number, number]; head: [number, number]; hands: [number, number] }> = {
+  V01: { x: 0.38, hip: [0.62, -0.3], head: [1.13, -0.36], hands: [0.92, 0.3] },
+  V02: { x: 0.27, hip: [0.9, -0.48], head: [1.33, -0.5], hands: [1.06, 0.22] },
+  V03: { x: 0, hip: [0.34, -0.45], head: [0.9, -0.5], hands: [0.62, 0.08] },
+}
+const helmets = ['#f5e6c8', '#e8b84d', '#419e9b', '#f4f6fb', '#d94b3d', '#354661']
+/**
+ * Cartoon driver: helmet with visor and paint stripe, suit, arms and gloves on
+ * the wheel (ART_DIRECTION §4: helmet and gloves only, no rig). Hidden in the
+ * first-person view, where the camera sits in the helmet.
+ */
+function driver(id: VehicleId, paint: string) {
+  const g = new T.Group()
+  g.name = 'driver'
+  const seat = seats[id],
+    [hipY, hipZ] = seat.hip,
+    [headY, headZ] = seat.head,
+    [handY, handZ] = seat.hands
+  let hash = 0
+  for (const ch of paint) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
+  const shell = helmets[hash % helmets.length] === paint.toLowerCase() ? '#f5e6c8' : helmets[hash % helmets.length]
+  const suit = '#263447',
+    glove = '#f5e6c8'
+  const x = seat.x
+  // Torso leaning back from the hips to the shoulders.
+  const shoulderY = headY - 0.24,
+    shoulderZ = headZ + 0.02
+  const torso = box(g, suit, x, (hipY + shoulderY) / 2, (hipZ + shoulderZ) / 2, 0.42, shoulderY - hipY + 0.08, 0.26)
+  torso.rotation.x = Math.atan2(shoulderZ - hipZ, shoulderY - hipY)
+  box(g, paint, x, shoulderY - 0.02, shoulderZ, 0.46, 0.08, 0.28)
+  // Helmet: stacked blocks for a stepped round silhouette, visor, stripe.
+  box(g, shell, x, headY, headZ, 0.32, 0.3, 0.34)
+  box(g, shell, x, headY + 0.02, headZ, 0.36, 0.22, 0.3)
+  box(g, shell, x, headY + 0.17, headZ, 0.24, 0.06, 0.26)
+  box(g, '#151a24', x, headY + 0.01, headZ + 0.16, 0.28, 0.1, 0.04)
+  box(g, '#7fb6c4', x - 0.07, headY + 0.03, headZ + 0.181, 0.06, 0.03, 0.01)
+  box(g, paint, x, headY + 0.205, headZ, 0.06, 0.02, 0.27)
+  box(g, paint, x, headY + 0.14, headZ - 0.172, 0.06, 0.18, 0.02)
+  // Arms from the shoulders to gloves on the wheel rim.
+  for (const side of [-1, 1]) {
+    const sx = x + side * 0.2,
+      hx = x + side * 0.15
+    const from = new T.Vector3(sx, shoulderY - 0.05, shoulderZ),
+      to = new T.Vector3(hx, handY, handZ)
+    const arm = box(g, suit, (from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2, 0.1, 0.1, from.distanceTo(to))
+    arm.lookAt(g.localToWorld(to.clone()))
+    box(g, glove, hx, handY, handZ, 0.12, 0.12, 0.1)
+  }
+  combinePaintedParts(g)
+  return g
+}
+
+/** Unit disc with stair-stepped edges: a hard pixel contact shadow. */
+function pixelDisc(steps = 6) {
+  const shape = new T.Shape()
+  const pts: [number, number][] = []
+  for (let i = 0; i < steps; i++) {
+    const x = 1 - i / steps,
+      y = Math.sqrt(1 - ((i + 0.5) / steps) ** 2)
+    pts.push([x, Math.round(y * steps) / steps * 0.98], [1 - (i + 1) / steps, Math.round(y * steps) / steps * 0.98])
+  }
+  // Quarter outline mirrored into the other three quadrants.
+  const quarter = pts.map(([x, y]) => [x, y] as [number, number])
+  const ring = [
+    ...quarter,
+    ...quarter.slice().reverse().map(([x, y]) => [-x, y] as [number, number]),
+    ...quarter.map(([x, y]) => [-x, -y] as [number, number]),
+    ...quarter.slice().reverse().map(([x, y]) => [x, -y] as [number, number]),
+  ]
+  shape.moveTo(...ring[0])
+  for (const p of ring.slice(1)) shape.lineTo(...p)
+  return new T.ShapeGeometry(shape)
 }
 
 /** Cherry Bomb lamps, grille, exhausts, wing and door roundels. */
 function cherryTrim(trim: T.Group) {
-  for (const x of [-0.6, 0.6]) {
-    box(trim, '#263447', x, 0.91, -1.73, 0.12, 0.22, 0.14)
-    mesh(
-      trim,
-      new T.CylinderGeometry(0.084, 0.084, 0.42, 12),
-      '#879397',
-      x,
-      0.3,
-      -1.99,
-    ).rotation.x = Math.PI / 2
+  // Raised rear wing on two struts, with end plates and the cream stripes.
+  for (const x of [-0.6, 0.6]) box(trim, '#263447', x, 1.0, -1.76, 0.1, 0.36, 0.14)
+  box(trim, '#ae3734', 0, 1.2, -1.8, 1.95, 0.08, 0.4)
+  for (const x of [-0.12, 0.12]) box(trim, '#f5e6c8', x, 1.243, -1.8, 0.15, 0.012, 0.4)
+  for (const x of [-0.99, 0.99]) box(trim, '#8f2b2d', x, 1.19, -1.8, 0.05, 0.24, 0.44)
+  // Quad exhaust: two twin chrome tips under the bumper.
+  for (const x of [-0.52, -0.36, 0.36, 0.52]) {
+    mesh(trim, new T.CylinderGeometry(0.07, 0.07, 0.42, 12), '#b8c2c6', x, 0.3, -1.99).rotation.x =
+      Math.PI / 2
+    mesh(trim, new T.CylinderGeometry(0.048, 0.048, 0.02, 12), '#151a24', x, 0.3, -2.205).rotation.x =
+      Math.PI / 2
   }
-  box(trim, '#ae3734', 0, 1.05, -1.75, 1.87, 0.09, 0.34)
+  // Black tail panel and plate between the lamps.
+  box(trim, '#151a24', 0, 0.645, -2.135, 1.62, 0.2, 0.03)
+  box(trim, '#e8e4d8', 0, 0.43, -2.14, 0.42, 0.14, 0.02)
   // Round sealed beams, chrome rings and a recessed grille read at chase distance.
   for (const side of [-1, 1]) {
     for (const dx of [0.47, 0.72]) {
@@ -145,8 +292,6 @@ function cherryTrim(trim: T.Group) {
         2.151,
       ).rotation.x = Math.PI / 2
     }
-    box(trim, '#b3262c', side * 0.63, 0.64, -2.121, 0.34, 0.11, 0.06)
-    box(trim, '#e8c2a1', side * 0.63, 0.67, -2.156, 0.28, 0.032, 0.019)
     box(trim, '#bec8c1', side * 0.923, 0.795, -0.39, 0.07, 0.047, 0.21)
     const disk = mesh(
       trim,
@@ -177,7 +322,18 @@ function cherryTrim(trim: T.Group) {
   for (const x of [-0.52, 0.52]) box(trim, '#8e999a', x, 0.385, 2.146, 0.092, 0.195, 0.11)
   for (let i = 0; i < 3; i++) box(trim, '#9caaa8', 0, 0.53 + i * 0.073, 2.125, 0.64, 0.03, 0.038)
   combinePaintedParts(trim)
+  // Tail lamps stay lit whatever the sun does: three amber cells in a red
+  // frame per side, one unlit draw.
+  const lamps = new T.Group()
+  for (const side of [-1, 1]) {
+    box(lamps, '#d9302a', side * 0.58, 0.645, -2.152, 0.5, 0.16, 0.012)
+    for (const dx of [0.42, 0.58, 0.74]) box(lamps, '#ffc04a', side * dx, 0.645, -2.16, 0.12, 0.11, 0.01)
+  }
+  combinePaintedParts(lamps)
+  for (const item of lamps.children) if (item instanceof T.Mesh) item.material = lampMaterial
+  trim.add(lamps)
 }
+const lampMaterial = new T.MeshBasicMaterial({ vertexColors: true })
 
 // Dashboard and hood cutaway use the player's body space and metres.
 export function cockpit(root: T.Group, shell: T.Group, view: CockpitView = vehicle('V01').cockpit) {
@@ -246,5 +402,5 @@ export function cockpit(root: T.Group, shell: T.Group, view: CockpitView = vehic
   }
   mesh(steering, new T.SphereGeometry(0.045, 12, 6), '#d94b3d', 0, 0, 0)
   cabin.visible = false
-  return { cabin, steering }
+  return { cabin, hood, steering }
 }

@@ -61,7 +61,7 @@ export interface VehicleDefinition {
 }
 
 const shared = {
-  brake: 14,
+  brake: 16,
   damping: 0.85,
   rest: 0.32,
   travel: 0.22,
@@ -88,8 +88,8 @@ export const vehicles = {
     chassis: {
       ...shared,
       mass: 1000,
-      target: 28.6,
-      accel: 9,
+      target: 54,
+      accel: 9.6,
       track: 1.6,
       base: 2.65,
       radius: 0.34,
@@ -98,7 +98,7 @@ export const vehicles = {
       grip: 1,
       offroad: 0.9,
     },
-    asset: 'cherry.glb',
+    asset: 'cherry-hd.glb',
     paintMaterials: ['#AC3335', '#C63832', '#E14E3E'],
     tireWidth: 0.31,
     blurb: 'Long-nose muscle car. Top speed and slipstream, weak in mud.',
@@ -113,8 +113,8 @@ export const vehicles = {
     chassis: {
       ...shared,
       mass: 1100,
-      target: 24.7,
-      accel: 9.27,
+      target: 47,
+      accel: 9.9,
       track: 1.68,
       base: 2.35,
       radius: 0.43,
@@ -148,8 +148,8 @@ export const vehicles = {
     chassis: {
       ...shared,
       mass: 650,
-      target: 26,
-      accel: 10.44,
+      target: 50,
+      accel: 11.1,
       track: 1.32,
       base: 1.7,
       radius: 0.25,

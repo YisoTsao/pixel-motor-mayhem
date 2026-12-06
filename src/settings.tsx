@@ -53,6 +53,14 @@ export function settingsPanel(
             />{' '}
             {t('Ink outlines')}
           </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={state.comic}
+              onChange={(e) => apply({ ...state, comic: e.target.checked })}
+            />{' '}
+            {t('Comic art style')}
+          </label>
         </fieldset>
         <fieldset>
           <legend>{t('Language')}</legend>

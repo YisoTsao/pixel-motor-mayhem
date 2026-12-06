@@ -274,6 +274,8 @@ export class DrivingEffects {
   private timers = new Map<Car, { puff: number; flame: number; impact: number }>()
   /** 1 on standard/high quality, 0.5 on low. */
   density = 1
+  /** Pixel Comic palette: blue-white boost flames instead of orange. */
+  comic = false
   constructor(scene: T.Scene) {
     this.marks = new SkidMarks(scene)
     this.puffs = new Burst(scene, new T.MeshLambertMaterial(), 220)
@@ -326,11 +328,14 @@ export class DrivingEffects {
       t.flame = 0
       const { base, com } = car.config
       for (const side of [-1, 1]) {
-        world.set(side * 0.3, 0.45 - com, -base * 0.5 - 0.6).applyQuaternion(quat)
+        world.set(side * 0.44, 0.45 - com, -base * 0.5 - 0.6).applyQuaternion(quat)
         world.add(car.body.translation() as T.Vector3)
         local.set((Math.random() - 0.5) * 0.8, 0.3, -5).applyQuaternion(quat)
         local.add(car.body.linvel() as T.Vector3)
-        this.glow.emit(world, local, Math.random() < 0.5 ? '#ffc254' : '#e64e36', 0.16, 0.2, -0.6)
+        const flame = this.comic
+          ? Math.random() < 0.35 ? '#ffffff' : Math.random() < 0.5 ? '#7fd4ff' : '#3a6dff'
+          : Math.random() < 0.5 ? '#ffc254' : '#e64e36'
+        this.glow.emit(world, local, flame, 0.16, 0.2, -0.6)
       }
     }
     // Sparks on a hard hit, once per impact.

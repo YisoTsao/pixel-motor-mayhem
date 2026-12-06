@@ -1,0 +1,87 @@
+import { Material, Mesh, ShaderChunk, type Object3D } from 'three'
+// Pixel Comic art style. Every lit surface in the game is a vertex-coloured
+// Lambert material, so the three-step cel lighting is patched into the shared
+// Lambert chunk once at boot instead of per material. Faces then fall into
+// three flat tones: warm cream-lit tops, mid sides and cool violet shade.
+// The classic soft Lambert stays available behind a per-material define so
+// Settings can switch back without reloading.
+
+let installed = false
+/** Patches the shared Lambert lighting chunks. Call before the first render. */
+export function installComicShading() {
+  if (installed) return
+  installed = true
+  ShaderChunk.lights_lambert_pars_fragment = ShaderChunk.lights_lambert_pars_fragment.replace(
+    'vec3 irradiance = dotNL * directLight.color;',
+    `#ifdef CLASSIC_SHADING
+    vec3 irradiance = dotNL * directLight.color;
+    #elif defined( TOON_STEPS )
+    float band = clamp(floor(dotNL * float(TOON_STEPS) + 0.3) / float(TOON_STEPS - 1), 0.0, 1.0);
+    vec3 tint = mix(vec3(0.80, 0.86, 1.0), vec3(1.05, 1.02, 0.93), band);
+    vec3 irradiance = band * directLight.color * tint;
+    #else
+    float band = dotNL < 0.22 ? 0.0 : (dotNL < 0.62 ? 0.42 : 1.0);
+    vec3 tint = mix(vec3(0.80, 0.86, 1.0), vec3(1.05, 1.02, 0.93), band);
+    vec3 irradiance = band * directLight.color * tint;
+    #endif`,
+  )
+  ShaderChunk.lights_fragment_end = ShaderChunk.lights_fragment_end.concat(`
+    #if defined( RE_IndirectDiffuse_Lambert ) && !defined( CLASSIC_SHADING )
+    reflectedLight.indirectDiffuse *= vec3(0.72, 0.76, 0.92);
+    #endif`)
+}
+
+/** Switches every Lambert material under `root` between comic and classic. */
+export function setComicShading(root: Object3D, comic: boolean) {
+  const seen = new Set<Material>()
+  root.traverse((object) => {
+    if (!(object instanceof Mesh)) return
+    const list: Material[] = Array.isArray(object.material) ? object.material : [object.material]
+    for (const material of list) {
+      if (seen.has(material) || material.type !== 'MeshLambertMaterial') continue
+      seen.add(material)
+      const defines = (material.defines ??= {})
+      if (comic === !('CLASSIC_SHADING' in defines)) continue
+      if (comic) delete defines.CLASSIC_SHADING
+      else defines.CLASSIC_SHADING = ''
+      material.needsUpdate = true
+    }
+  })
+}
+
+/**
+ * Visual Lab: overrides the three cel bands with `steps` evenly spaced bands
+ * (2–6) on every Lambert material under `root`; null restores the default.
+ */
+export function setToonSteps(root: Object3D, steps: number | null) {
+  const seen = new Set<Material>()
+  root.traverse((object) => {
+    if (!(object instanceof Mesh)) return
+    const list: Material[] = Array.isArray(object.material) ? object.material : [object.material]
+    for (const material of list) {
+      if (seen.has(material) || material.type !== 'MeshLambertMaterial') continue
+      seen.add(material)
+      const defines = (material.defines ??= {})
+      if (steps === null) delete defines.TOON_STEPS
+      else defines.TOON_STEPS = Math.round(steps)
+      material.needsUpdate = true
+    }
+  })
+}
+
+/** Short comic sound-effect cards ("BOOST!!", "SKRRT!") over the race view. */
+export class ComicCards {
+  private last = new Map<string, number>()
+  constructor(private host: HTMLElement) {}
+  show(text: string, kind: 'boost' | 'drift', now: number) {
+    if (now - (this.last.get(kind) ?? -Infinity) < 1.6) return
+    this.last.set(kind, now)
+    this.host.querySelector('.pow.' + kind)?.remove()
+    const card = document.createElement('b')
+    card.className = 'pow ' + kind
+    card.textContent = text
+    card.setAttribute('aria-hidden', 'true')
+    card.addEventListener('animationend', () => card.remove())
+    this.host.append(card)
+  }
+}

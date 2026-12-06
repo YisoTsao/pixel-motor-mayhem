@@ -178,6 +178,24 @@ h1 {
 .finishes button:disabled {
   opacity: 0.62;
 }
+.finishes button.current,
+.finishes button.current:disabled {
+  opacity: 1;
+  background: var(--ink, #263447);
+  color: var(--cream, #f5e6c8);
+}
+.finishes button.locked {
+  border-style: dashed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.finishes button .icon {
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.35em;
+  vertical-align: -0.08em;
+}
 .poster footer {
   margin-top: 12px;
 }
@@ -624,6 +642,14 @@ h1 {
   display: flex;
   gap: 6px;
 }
+.comic-toggle {
+  position: absolute;
+  top: calc(var(--top) + 56px);
+  right: var(--right);
+  min-width: 96px;
+  min-height: 44px;
+  padding-inline: 8px;
+}
 .icon {
   display: block;
   width: 22px;
@@ -836,4 +862,346 @@ h1 {
   font-size: 10px;
   letter-spacing: 0.08em;
   color: #ffdf59;
+}
+
+/* Pixel Comic HUD: slanted yellow/ink caption boxes with hard black borders
+   and offset shadows, plus short sound-effect cards for boost and drift. */
+.comic-art {
+  --comic-ink: #141a26;
+  --comic-yellow: #ffd23f;
+}
+.comic-art .hud,
+.comic-art .speed {
+  background: var(--comic-ink);
+  border: 3px solid #000;
+  border-radius: 2px;
+  box-shadow: 4px 4px 0 #000;
+}
+.comic-art .hud {
+  transform: skewX(-8deg);
+}
+.comic-art .speed {
+  transform: translateX(-50%) skewX(-8deg);
+}
+.comic-art .hud.rank small,
+.comic-art .speed .lap {
+  background: var(--comic-yellow);
+  color: var(--comic-ink);
+  font-weight: 900;
+  padding: 1px 5px;
+}
+.comic-art .hud.rank b,
+.comic-art .speed b,
+.comic-art .count {
+  color: #fff;
+  -webkit-text-stroke: 1px #000;
+  paint-order: stroke fill;
+  text-shadow: 3px 3px 0 #e8402f;
+}
+.comic-art .speed .turbo {
+  border: 2px solid #000;
+  background: #2b3141;
+}
+.comic-art .speed .turbo s {
+  background: repeating-linear-gradient(90deg, var(--comic-yellow) 0 12px, #000 12px 14px);
+}
+.comic-art .count {
+  text-shadow: 5px 5px 0 #e8402f, 8px 8px 0 #000;
+}
+.comic-art .minimap {
+  border: 3px solid #000;
+  box-shadow: 4px 4px 0 #000;
+}
+.pow {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  font: italic 900 clamp(30px, 6.5vw, 76px) / 1 Impact, 'Arial Black', sans-serif;
+  letter-spacing: 0.02em;
+  color: var(--comic-yellow, #ffd23f);
+  -webkit-text-stroke: 2px #000;
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 #e8402f, 7px 7px 0 #000;
+  animation: pow 1.1s ease-out forwards;
+}
+/* Beside the car, clear of its tail, the next corner and the touch pads. */
+.pow.boost {
+  right: 18%;
+  bottom: 34%;
+  --tilt: -10deg;
+}
+.pow.drift {
+  left: 14%;
+  bottom: 34%;
+  --tilt: 8deg;
+  color: #fff;
+  text-shadow: 4px 4px 0 #2f7de8, 7px 7px 0 #000;
+}
+@keyframes pow {
+  0% {
+    transform: rotate(var(--tilt)) scale(0.3);
+    opacity: 0;
+  }
+  18% {
+    transform: rotate(var(--tilt)) scale(1.18);
+    opacity: 1;
+  }
+  32% {
+    transform: rotate(var(--tilt)) scale(1);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--tilt)) scale(1.05) translateY(-12px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pow {
+    display: none;
+  }
+}
+
+/* Comic speedometer: a white-ticked arc with a red line zone and a yellow
+   needle (--needle is set with the speed readout). */
+.comic-art .speed {
+  padding-top: 50px;
+  min-width: 150px;
+}
+.comic-art .speed::before,
+.comic-art .speed::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  pointer-events: none;
+}
+.comic-art .speed::before {
+  top: 6px;
+  width: 100px;
+  height: 100px;
+  margin-left: -50px;
+  border-radius: 50%;
+  background:
+    conic-gradient(from -120deg, transparent 0 185deg, #e8402f 185deg 240deg, transparent 240deg),
+    repeating-conic-gradient(from -120deg, #fff 0 3deg, transparent 3deg 24deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 78%, #000 80%);
+  mask: radial-gradient(circle closest-side, transparent 78%, #000 80%);
+  clip-path: inset(0 0 56% 0);
+}
+.comic-art .speed::after {
+  top: 14px;
+  width: 4px;
+  height: 42px;
+  margin-left: -2px;
+  background: var(--comic-yellow);
+  border: 1px solid #000;
+  transform-origin: 50% 100%;
+  transform: rotate(var(--needle, -120deg));
+  transition: transform 0.09s linear;
+}
+.comic-art .speed .lap {
+  position: absolute;
+  left: -8px;
+  top: -10px;
+  border: 2px solid #000;
+  box-shadow: 2px 2px 0 #000;
+}
+@media (max-height: 500px) {
+  .comic-art .speed {
+    padding-top: 36px;
+    min-width: 120px;
+  }
+  .comic-art .speed::before {
+    width: 72px;
+    height: 72px;
+    margin-left: -36px;
+  }
+  .comic-art .speed::after {
+    top: 10px;
+    height: 30px;
+  }
+}
+/* Starburst balloon behind the boost card. */
+.pow.boost::before {
+  content: '';
+  position: absolute;
+  inset: -55% -22%;
+  z-index: -1;
+  background: #e8402f;
+  clip-path: polygon(50.0% 0.0%, 58.9% 11.0%, 71.7% 5.0%, 71.2% 23.4%, 89.1% 18.8%, 86.0% 32.6%, 98.7% 38.9%, 84.0% 50.0%, 98.7% 61.1%, 86.0% 67.4%, 89.1% 81.2%, 71.2% 76.6%, 71.7% 95.0%, 58.9% 89.0%, 50.0% 100.0%, 42.4% 83.1%, 28.3% 95.0%, 25.1% 81.3%, 10.9% 81.2%, 19.4% 64.8%, 1.3% 61.1%, 10.0% 50.0%, 1.3% 38.9%, 19.4% 35.2%, 10.9% 18.8%, 25.1% 18.7%, 28.3% 5.0%, 42.4% 16.9%);
+}
+.pow.boost {
+  filter: drop-shadow(3px 3px 0 #000);
+}
+/* Comic ink on the race buttons and touch pads. */
+.comic-art .controls .icon-button,
+.comic-art .touch button,
+.comic-art .touch .steer b {
+  border: 3px solid #000;
+  box-shadow: 3px 3px 0 #000;
+}
+
+/* Parts shop (2026-12-05): tabs per slot, part cards that preview on the
+   display car, a stat comparison and a confirm-to-buy footer. The panel
+   stays on the left so the turntable car remains visible. */
+.poster.shop {
+  left: 2vw;
+  width: min(600px, 54vw);
+  max-height: 94vh;
+  overflow: auto;
+  pointer-events: auto;
+  transform: translateY(-50%) rotate(-1deg);
+  padding: clamp(12px, 1.8vw, 26px);
+}
+.shop h2 {
+  margin: 4px 0;
+  font-size: clamp(20px, 2.3vw, 30px);
+  line-height: 1.05;
+}
+.shop .wallet {
+  margin: 4px 0 8px;
+  font-size: 0.85rem;
+}
+.shop .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.shop .tabs b {
+  width: 100%;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+.shop .tab {
+  padding: 4px 9px;
+  min-height: 30px;
+  font-size: 0.8rem;
+  text-transform: capitalize;
+  background: #efe1bd;
+}
+.shop .tab.modded::after {
+  content: ' ●';
+  color: var(--red);
+}
+.shop .tab.on {
+  background: var(--ink);
+  color: var(--gold);
+}
+.shop .items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0;
+}
+.part-card {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding: 8px 10px;
+  min-height: 74px;
+  background: #fff8e6;
+  position: relative;
+}
+.part-card b {
+  font-size: 0.92rem;
+}
+.part-card span {
+  font-size: 0.74rem;
+  line-height: 1.25;
+  opacity: 0.85;
+}
+.part-card em {
+  font-style: normal;
+  font-weight: 900;
+  font-size: 0.74rem;
+  color: #245d63;
+}
+.part-card.short em {
+  color: #9b3a33;
+}
+.part-card.fitted {
+  background: #dff0e6;
+}
+.part-card.picked {
+  outline: 4px solid var(--gold);
+  background: #ffe9a8;
+}
+.stat em {
+  font-style: normal;
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.stat {
+  grid-template-columns: 7.5em 1fr 8.5em;
+  gap: 8px;
+}
+.stat i {
+  position: relative;
+  overflow: hidden;
+}
+.stat i u {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.stat i u.up {
+  background: #4fbf6a;
+}
+.stat i u.down {
+  background: repeating-linear-gradient(45deg, #263447 0 3px, #e0a090 3px 6px);
+}
+.stat s {
+  text-decoration: none;
+}
+.stat s.up {
+  color: #237a3b;
+}
+.stat s.down {
+  color: #b0392f;
+}
+.shop footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.shop footer button:disabled {
+  opacity: 0.55;
+}
+@media (max-height: 560px), (max-width: 760px) {
+  .poster.shop {
+    width: min(560px, 60vw);
+    font-size: 0.85rem;
+  }
+  .shop .items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .part-card {
+    min-height: 0;
+    padding: 5px 7px;
+  }
+  .part-card span {
+    display: none;
+  }
+}
+/* Speedometer bottom right (2026-12-05, user request); on touch screens it
+   sits above the pedal cluster so no control is covered. */
+.speed,
+.comic-art .speed {
+  top: auto;
+  left: auto;
+  right: calc(var(--right) + 12px);
+  bottom: calc(var(--bottom) + 12px);
+  transform: none;
+}
+.comic-art .speed {
+  transform: skewX(-8deg);
+}
+body.touch-ui .speed {
+  bottom: calc(var(--bottom) + clamp(54px, min(17vh, 19vw), 84px) * 2.3 + 20px);
 }
