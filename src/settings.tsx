@@ -63,6 +63,37 @@ export function settingsPanel(
           </label>
         </fieldset>
         <fieldset>
+          <legend>{t('Interface')}</legend>
+          <label>
+            {t('Menu size')}{' '}
+            <select
+              aria-label="Menu size"
+              value={state.uiScale}
+              onChange={(e) => apply({ ...state, uiScale: e.target.value as Preferences['uiScale'] })}
+            >
+              <option value="auto">{t('Automatic')}</option>
+              <option value="small">{t('Small')}</option>
+              <option value="compact">{t('Compact')}</option>
+              <option value="standard">{t('Standard')}</option>
+              <option value="large">{t('Large')}</option>
+            </select>
+          </label>
+          <label>
+            {t('Race HUD size')}{' '}
+            <select
+              aria-label="Race HUD size"
+              value={state.hudScale}
+              onChange={(e) => apply({ ...state, hudScale: e.target.value as Preferences['hudScale'] })}
+            >
+              <option value="auto">{t('Automatic')}</option>
+              <option value="small">{t('Small')}</option>
+              <option value="standard">{t('Standard')}</option>
+              <option value="large">{t('Large')}</option>
+            </select>
+          </label>
+          <p className="note">{t('Menu and HUD sizes never change the 3D view, the camera or the driving.')}</p>
+        </fieldset>
+        <fieldset>
           <legend>{t('Language')}</legend>
           <label>
             {t('Language')}{' '}
@@ -104,10 +135,12 @@ export function settingsPanel(
           </label>
         </fieldset>
         {!saved && <p role="alert">{t('Storage unavailable. These settings apply for this session.')}</p>}
-        <button className="primary" onClick={onBack}>
-          {t('Back')}
-        </button>{' '}
-        <button onClick={() => apply({ ...defaults })}>{t('Defaults')}</button>
+        <footer className="settings-actions">
+          <button className="primary" onClick={onBack}>
+            {t('Back')}
+          </button>
+          <button onClick={() => apply({ ...defaults })}>{t('Defaults')}</button>
+        </footer>
       </section>
     )
   }

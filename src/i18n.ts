@@ -393,6 +393,16 @@ const zh: Record<string, string> = {
   Defaults: '預設值',
   Language: '語言',
   'Automatic': '自動',
+  // Compact Mobile UI V4.0
+  Interface: '介面',
+  'Menu size': '選單尺寸',
+  'Race HUD size': '比賽 HUD 尺寸',
+  Small: '小',
+  Compact: '緊湊',
+  Large: '大',
+  More: '更多',
+  'More view tools': '更多視角工具',
+  'Menu and HUD sizes never change the 3D view, the camera or the driving.': '選單與 HUD 尺寸不會影響 3D 畫面、攝影機或車輛操控。',
 }
 const tables: Record<Lang, Record<string, string>> = { en: {}, 'zh-TW': zh }
 
