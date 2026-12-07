@@ -47,6 +47,9 @@ export class GarageViewer {
       }
       if (kind) b.className = kind
       controls.append(b)
+      // Compact layouts keep the quick views on the toolbar and fold the rest
+      // behind "More" (Compact Mobile UI V4.0).
+      if (!['Front', 'Side', 'Rear', 'Rotate', 'More'].includes(label)) b.dataset.more = ''
       return b
     }
     // Auto-rotate shows its state; any manual move stops it (2026-12-07).
@@ -63,6 +66,12 @@ export class GarageViewer {
     control('Zoom in', () => this.changeZoom(-0.7), 'zoom')
     control('Zoom out', () => this.changeZoom(0.7), 'zoom')
     control('Reset view', () => this.reset())
+    const more = control('More', () => {
+      const open = controls.classList.toggle('open')
+      more.setAttribute('aria-expanded', String(open))
+    }, 'more')
+    more.setAttribute('aria-expanded', 'false')
+    more.setAttribute('aria-label', t('More view tools'))
     if (toggleLights)
       control('Lights', () => {
         const enabled = toggleLights()
