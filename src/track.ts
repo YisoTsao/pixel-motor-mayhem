@@ -1,30 +1,8 @@
 import { CatmullRomCurve3, Vector3 } from 'three'
 /** Courses: M01 is the home fairgrounds, the others load by URL (?track=). */
-export type TrackId =
-  | 'motorville'
-  | 'cactus'
-  | 'seabreeze'
-  | 'metro'
-  | 'alpine'
-  | 'jungle'
-  | 'airfield'
-  | 'pier'
-  | 'maple'
-  | 'works'
-  | 'pinewood'
-  | 'harbor'
-  | 'caldera'
+export type TrackId = 'motorville' | 'pinewood' | 'harbor' | 'caldera'
 export const tracks: Record<TrackId, { code: string; name: string; event: string }> = {
   motorville: { code: 'M01', name: 'Motorville Fairgrounds', event: 'Motorville Grand Prix' },
-  cactus: { code: 'M02', name: 'Cactus County', event: 'Cactus County Mountain GP' },
-  seabreeze: { code: 'M03', name: 'Seabreeze Boardwalk', event: 'Seabreeze Boardwalk GP' },
-  metro: { code: 'M04', name: 'Neon Bay City', event: 'Neon Bay City Street GP' },
-  alpine: { code: 'M05', name: 'Frostpeak Pass', event: 'Frostpeak Pass Alpine GP' },
-  jungle: { code: 'M06', name: 'Volcano Isle', event: 'Volcano Isle Jungle GP' },
-  airfield: { code: 'M07', name: 'Skyway Airfield', event: 'Skyway Airfield Speed GP' },
-  pier: { code: 'M08', name: 'Rocket Pier', event: 'Rocket Pier Fun Fair GP' },
-  maple: { code: 'M09', name: 'Maple Ridge', event: 'Maple Ridge Autumn GP' },
-  works: { code: 'M10', name: 'Wrenchworks', event: 'Wrenchworks Factory GP' },
   pinewood: { code: 'M11', name: 'Pinewood Summit', event: 'Pinewood Summit Mountain GP' },
   harbor: { code: 'M12', name: 'Saltwater Harbor', event: 'Saltwater Harbor Coastal GP' },
   caldera: { code: 'M13', name: 'Emberfall Caldera', event: 'Emberfall Caldera Volcano GP' },
@@ -35,8 +13,6 @@ const requested =
 export const trackId: TrackId =
   requested && requested in tracks ? (requested as TrackId) : 'motorville'
 export const motorville = trackId === 'motorville'
-export const mountain = trackId === 'cactus'
-export const seabreeze = trackId === 'seabreeze'
 /**
  * M11 Pinewood Summit (2026-12-05, references/scenes/Pinewood Summit
  * Mountain Circuit Map.png): the first course with a true 3D road. It is a
@@ -50,150 +26,20 @@ export const pinewood = trackId === 'pinewood'
  */
 export const harbor = trackId === 'harbor'
 export const caldera = trackId === 'caldera'
-/**
- * M04–M07 (2026-12-05): flat full-length circuits built by circuits.ts. They
- * share the touring rules (pit lane, no shortcut or crossing) and are longer,
- * with straights where the cars reach about 200 km/h.
- */
-export const circuit = !motorville && !mountain && !seabreeze
+/** Every course but M01 runs the touring rules (pit lane, gates, bots). */
+export const circuit = !motorville
 /** Surface beside the road on each circuit. */
 const circuitVerge: Partial<Record<TrackId, 'grass' | 'dirt'>> = {
-  metro: 'grass',
-  alpine: 'dirt',
-  jungle: 'dirt',
-  airfield: 'grass',
-  pier: 'dirt',
-  maple: 'grass',
-  works: 'dirt',
   pinewood: 'grass',
   harbor: 'grass',
   caldera: 'dirt',
 }
-export const circuitGates: Partial<Record<TrackId, number[][]>> = {
-  // Downtown blocks and the bay boulevard: square corners, one long avenue.
-  metro: [
-    [-200, -120],
-    [-60, -130],
-    [60, -130],
-    [180, -120],
-    [210, -60],
-    [200, 20],
-    [150, 40],
-    [100, 30],
-    [60, 70],
-    [70, 130],
-    [20, 150],
-    [-80, 150],
-    [-170, 140],
-    [-210, 80],
-    [-220, -30],
-  ],
-  // Around a frozen lake and through the pines: long flowing esses.
-  alpine: [
-    [0, -200],
-    [120, -190],
-    [220, -140],
-    [260, -40],
-    [230, 40],
-    [160, 60],
-    [120, 120],
-    [150, 190],
-    [80, 240],
-    [-20, 220],
-    [-80, 160],
-    [-160, 170],
-    [-240, 120],
-    [-250, 20],
-    [-200, -80],
-    [-120, -150],
-  ],
-  // Beach front, jungle hairpins and the lava-rock climb under the volcano.
-  jungle: [
-    [-180, -60],
-    [-120, -150],
-    [-20, -170],
-    [60, -120],
-    [90, -40],
-    [160, -30],
-    [220, -90],
-    [270, -20],
-    [240, 80],
-    [150, 120],
-    [60, 100],
-    [0, 160],
-    [-90, 170],
-    [-170, 120],
-    [-220, 40],
-  ],
-  // Two runways joined by hairpins and a hangar chicane: the fastest course.
-  airfield: [
-    [-300, -40],
-    [-100, -60],
-    [100, -60],
-    [280, -50],
-    [320, 0],
-    [290, 50],
-    [150, 40],
-    [80, 90],
-    [0, 60],
-    [-80, 90],
-    [-160, 50],
-    [-280, 60],
-    [-330, 20],
-  ],
-  // M08 1950s space-age fun pier: the sea to the north, rides along the loop.
-  pier: [
-    [-300, -40],
-    [-120, -70],
-    [40, -60],
-    [180, -90],
-    [280, -40],
-    [300, 50],
-    [220, 110],
-    [120, 90],
-    [60, 160],
-    [-40, 170],
-    [-110, 110],
-    [-200, 140],
-    [-300, 90],
-    [-330, 20],
-  ],
-  // M09 autumn hill road: hairpins around a lookout, a barn and a covered bridge.
-  maple: [
-    [-235, -50],
-    [-101, -76],
-    [0, -143],
-    [101, -151],
-    [168, -92],
-    [118, -34],
-    [176, 25],
-    [244, 76],
-    [185, 160],
-    [84, 126],
-    [17, 168],
-    [-67, 126],
-    [-25, 50],
-    [-126, 34],
-    [-193, 92],
-    [-269, 34],
-  ],
-  // M10 factory district: square blocks, a long loading-dock straight.
-  works: [
-    [-270, -45],
-    [-108, -54],
-    [36, -54],
-    [144, -135],
-    [252, -117],
-    [270, -18],
-    [198, 36],
-    [216, 126],
-    [117, 171],
-    [27, 108],
-    [-54, 162],
-    [-162, 135],
-    [-189, 54],
-    [-288, 36],
-  ],
+export const circuitGates: Partial<Record<TrackId, number[][]>> = {}
+/** Comic sky colours (overhead, horizon) per circuit. */
+export const circuitSky: Partial<Record<TrackId, [string, string]>> = {
+  pinewood: ['#2f86d6', '#cfe8f2'],
+  harbor: ['#2c7fd0', '#d6ecf5'],
+  caldera: ['#5d7fc4', '#f4c69a'],
 }
 /**
  * M11 centreline gates [x, z, elevation]; +z is south (toward the reference
@@ -360,63 +206,28 @@ export const world3d = trackId in worldGates
 /** Grand Prix-only courses that are left by reloading back to M01. */
 export const touring = !motorville
 /**
- * Road surface height at (x, z). Only the 3D courses need x; the M02 slope
- * is a plane along z, so older callers may pass z alone.
+ * Road surface height at (x, z). Only the 3D courses need x; M01 is flat,
+ * so older callers may pass z alone.
  */
-export const roadHeight = (z: number, x = 0) =>
-  mountain ? 15 + 0.085 * z : world3d ? worldHeight(x, z) : 0
-// M03 runs counter-clockwise along the harbour front (north, z ≈ 90) and
-// back through the warehouse district; the sea starts at seaLine.
-export const seaLine = 140
-const gatesFor = (id: TrackId) => circuitGates[id] ?? (id === 'seabreeze'
-    ? [
-        [-108, 83],
-        [-157, 31],
-        [-143, -44],
-        [-91, -94],
-        [-28, -75],
-        [40, -100],
-        [116, -80],
-        [152, -14],
-        [127, 56],
-        [57, 99],
-        [-23, 107],
-      ]
-    : id === 'cactus'
-      ? [
-          [-62, 80],
-          [-116, 48],
-          [-125, -40],
-          [-92, -89],
-          [-44, -78],
-          [-25, -36],
-          [13, -25],
-          [44, -78],
-          [96, -84],
-          [127, -40],
-          [115, 5],
-          [64, 24],
-          [84, 66],
-          [49, 94],
-          [-7, 80],
-        ]
-      : [
-          [-75, 75],
-          [-110, 40],
-          [-105, -50],
-          [-65, -85],
-          [35, -85],
-          [105, -50],
-          [110, 15],
-          [75, 75],
-          [15, 92],
-        ])
+export const roadHeight = (z: number, x = 0) => (world3d ? worldHeight(x, z) : 0)
+const gatesFor = (id: TrackId) =>
+  circuitGates[id] ?? [
+    [-75, 75],
+    [-110, 40],
+    [-105, -50],
+    [-65, -85],
+    [35, -85],
+    [105, -50],
+    [110, 15],
+    [75, 75],
+    [15, 92],
+  ]
 export const gates = gatesFor(trackId)
 
 export function coursePreview(id: TrackId) {
   const curve = new CatmullRomCurve3(
     worldGates[id]?.map(([x, z, y]) => new Vector3(x, y, z)) ??
-      gatesFor(id).map(([x, z]) => new Vector3(x, id === 'cactus' ? 15 + 0.085 * z : 0, z)),
+      gatesFor(id).map(([x, z]) => new Vector3(x, 0, z)),
     true,
   )
   const points = curve.getPoints(200), heights = points.map((p) => p.y)
@@ -487,13 +298,7 @@ export function trackSurface(x: number, z: number) {
   const side = offsetAt(x, z, index)
   if (index >= pitEntry && index <= pitExit && side <= 0 && side >= pitOffset(index, 2) - 1.65)
     return 'road' as const
-  if (mountain) return 'dirt' as const
-  if (feature && crossing && polyProjection(crossing.bypass, x, z).distance < 4.6) return feature.surface
-  // M07 runway apron beside the main straight is paved.
-  if (trackId === 'airfield' && Math.abs(z + 78) < 30 && Math.abs(x) < 330) return 'road' as const
   if (circuit) return circuitVerge[trackId]!
-  // M03: beach sand toward the sea, coastal turf inland.
-  if (seabreeze) return z > 70 ? ('dirt' as const) : ('grass' as const)
   if (x > -107 && x < 110 && z < -47 && z > -75 && branchProjection(x, z).distance < 3.7)
     return 'dirt' as const
   for (const [idx, bx, bz] of dirtLinks) {
@@ -515,14 +320,8 @@ export const dirtLinks = [
 ]
 export function nearestGateIndices() {
   const indices = gates.map(([x, z]) => nearby(x, z).index)
-  // The pit and bypass share the sector between pit entry and the finish,
-  // and a crossing bypass shares the sector between its fork and merge.
-  return touring
-    ? indices.filter(
-        (index) =>
-          index < pitEntry - 7 && !(crossing && index > crossing.fork && index < crossing.merge),
-      )
-    : indices
+  // The pit shares the sector between pit entry and the finish.
+  return touring ? indices.filter((index) => index < pitEntry - 7) : indices
 }
 
 // B–E dirt chord. Logical C/D checkpoints correspond to the two interior bends.
@@ -665,11 +464,7 @@ export const bounds = pinewood
   ? { x: 600, z: 480 }
   : caldera
   ? { x: 580, z: 640 }
-  : circuit
-  ? { x: 345, z: 290 }
-  : seabreeze
-    ? { x: 215, z: 175 }
-    : { x: 170, z: 145 }
+  : { x: 170, z: 145 }
 /** Centreline spacing, m (300 points per lap on every course). */
 export const spacing = route.getLength() / 300
 
@@ -703,154 +498,4 @@ export function polyPoint(points: readonly Vector3[], metres: number) {
     metres -= len
   }
   return points[points.length - 1].clone()
-}
-
-// Timed crossings: a stretch of the main road that a barrier closes on a
-// cycle (M03 lift bridge), with an always-open bypass so the route is never
-// fully blocked. Gates never sit between the fork and the merge.
-export interface CrossingLayout {
-  /** First and last line index of the closable stretch. */
-  span: [number, number]
-  /** Line indices where the bypass leaves and rejoins the road. */
-  fork: number
-  merge: number
-  bypass: Vector3[]
-}
-function spanWhere(test: (p: Vector3) => boolean): [number, number] {
-  const hits = line.flatMap((p, i) => (test(p) ? [i] : []))
-  return [Math.min(...hits), Math.max(...hits)]
-}
-/** M03 harbour inlet: water from the marina (south) to the sea (north). */
-export const canal = { x: 22, half: 8, south: 60, marina: [6, 46, 60, 92] as const }
-const inletSpan = seabreeze
-  ? spanWhere((p) => Math.abs(p.x - canal.x) < canal.half + 1.5 && p.z > 90)
-  : ([0, 0] as [number, number])
-/** The beach sandbar ford that crosses the inlet mouth. */
-export const sandbarZ = seabreeze ? line[inletSpan[0]].z + 21 : 0
-/** M02 freight spur: runs north–south through the canyon hairpin apex. */
-export const railX = 4
-/**
- * Circuit mechanisms (2026-12-05, MAP_PLAN): every M04–M10 circuit gets one
- * timed closure on the main road and an always-open shortcut across the
- * inside of a bend. The shortcut is a gently bowed chord, chosen as the
- * candidate nearest `near` that is clearly shorter than the road and keeps
- * 18 m from every other part of it; its surface (dirt, ice) is the trade-off.
- */
-export type MechanismKind = 'tram' | 'snowgate' | 'lava' | 'plane' | 'coaster' | 'logtruck' | 'shutter'
-export interface CircuitFeature {
-  kind: MechanismKind
-  surface: 'dirt' | 'ice'
-  /** Preferred shortcut midpoint. */
-  near: [number, number]
-}
-export const circuitFeatures: Partial<Record<TrackId, CircuitFeature>> = {
-  metro: { kind: 'tram', surface: 'dirt', near: [-120, 20] },
-  alpine: { kind: 'snowgate', surface: 'ice', near: [-10, 20] },
-  jungle: { kind: 'lava', surface: 'dirt', near: [150, 40] },
-  airfield: { kind: 'plane', surface: 'dirt', near: [0, 60] },
-  pier: { kind: 'coaster', surface: 'dirt', near: [150, 60] },
-  maple: { kind: 'logtruck', surface: 'dirt', near: [100, -60] },
-  works: { kind: 'shutter', surface: 'dirt', near: [150, 0] },
-}
-export const feature = circuit ? circuitFeatures[trackId] : undefined
-function bowedChord(f: number, m: number, bow: number) {
-  const a = line[f],
-    b = line[m],
-    mid = line[Math.round((f + m) / 2)],
-    chordMid = a.clone().lerp(b, 0.5),
-    pull = mid.clone().sub(chordMid).multiplyScalar(bow)
-  const points = [trackPoint(f, 0)]
-  for (const t of [0.12, 0.3, 0.5, 0.7, 0.88])
-    points.push(a.clone().lerp(b, t).addScaledVector(pull, 4 * t * (1 - t)))
-  points.push(trackPoint(m, 0))
-  return points
-}
-function circuitLayout(near: [number, number]): CrossingLayout | undefined {
-  let best: { score: number; f: number; m: number; points: Vector3[] } | undefined
-  for (let f = 24; f < pitEntry - 70; f += 2)
-    for (let length = 24; length <= 64; length += 4) {
-      const m = f + length
-      if (m > pitEntry - 14) continue
-      const points = bowedChord(f, m, 0.22),
-        chord = pathLength(points),
-        arc = (length * route.getLength()) / line.length
-      if (chord > arc * 0.86 || chord < 70 || chord > 280) continue
-      // Away from its ends the shortcut keeps clear of every part of the road
-      // (the ends must leave and rejoin it).
-      let clear = true
-      const total = chord
-      for (let d = 0; d <= total && clear; d += 4) {
-        const q = polyPoint(points, d),
-          ends = Math.min(d, total - d)
-        if (nearby(q.x, q.z).distance < Math.min(18, ends * 0.45 - 2)) clear = false
-      }
-      if (!clear) continue
-      const mid = polyPoint(points, total / 2)
-      const score = Math.hypot(mid.x - near[0], mid.z - near[1])
-      if (!best || score < best.score) best = { score, f, m, points }
-    }
-  if (!best) return undefined
-  const { f, m, points } = best,
-    length = m - f
-  return { span: [f + Math.round(length * 0.42), f + Math.round(length * 0.58)], fork: f, merge: m, bypass: points }
-}
-function pathLength(points: readonly Vector3[]) {
-  let total = 0
-  for (let i = 1; i < points.length; i++) total += points[i].distanceTo(points[i - 1])
-  return total
-}
-export const crossing: CrossingLayout | undefined = feature
-  ? circuitLayout(feature.near)
-  : mountain
-  ? (() => {
-      const fork = nearby(-44, -78).index,
-        merge = nearby(44, -78).index
-      return {
-        span: spanWhere((p) => Math.abs(p.x - railX) < 5.5 && p.z > -34 && p.z < -10),
-        fork,
-        merge,
-        // Sand canyon cut across the mouth of the hairpin.
-        bypass: [
-          trackPoint(fork, 0),
-          new Vector3(-30, 0, -84),
-          new Vector3(-8, 0, -88),
-          new Vector3(14, 0, -87),
-          new Vector3(32, 0, -83),
-          trackPoint(merge, 0),
-        ],
-      }
-    })()
-  : seabreeze
-    ? (() => {
-        const [first, last] = inletSpan,
-          fork = first - 7,
-          merge = last + 4
-        return {
-          span: inletSpan,
-          fork,
-          merge,
-          bypass: [
-            trackPoint(fork, 2),
-            trackPoint(fork + 3, 12),
-            new Vector3(canal.x + 13, 0, sandbarZ),
-            new Vector3(canal.x - 13, 0, sandbarZ),
-            trackPoint(merge - 2, 12),
-            trackPoint(merge + 1, 2),
-          ],
-        }
-      })()
-    : undefined
-/**
- * M03 water: the open sea, the inlet and the marina. The lowered bridge deck
- * and the sandbar are dry. Cars whose centre enters water are recovered.
- */
-export function inWater(x: number, z: number, deckDown = true) {
-  if (!seabreeze) return false
-  if (z > seaLine + 2) return true
-  const [x0, x1, z0, z1] = canal.marina
-  if (x > x0 + 0.8 && x < x1 - 0.8 && z > z0 + 0.8 && z < z1 - 0.8) return true
-  if (Math.abs(x - canal.x) > canal.half - 0.8 || z < canal.south) return false
-  if (Math.abs(z - sandbarZ) < 4.5) return false
-  if (deckDown && nearby(x, z).distance < 8.6) return false
-  return true
 }

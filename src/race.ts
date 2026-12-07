@@ -3,7 +3,6 @@ import { Car, dt, idle } from './physics'
 import {
   circuit,
   spacing,
-  mountain,
   motorville,
   roadHeight,
   line,
@@ -15,15 +14,11 @@ import {
   pitOffset,
   offsetAt,
   nearestGateIndices,
+  route,
   branchProjection,
   branchPoint,
   branchGates,
-  crossing,
-  route,
-  polyProjection,
-  polyPoint,
 } from './track'
-import { activeCrossing } from './crossing'
 import { drawParts, type Part } from './parts'
 import { Vector3, Quaternion } from 'three'
 export const gateIndices = nearestGateIndices()
@@ -55,8 +50,6 @@ export class Entry {
   skill = 1
   /** Learned corner margin: drops when the car runs wide, creeps back after. */
   margin = 1
-  /** Speed cap set while lining up for a crossing bypass, m/s. */
-  private approachCap = Infinity
   /** Seconds spent stuck nose-in, and seconds left backing out. */
   private pinned = 0
   private backing = 0
@@ -82,9 +75,6 @@ export class Entry {
   branchProgress = 0
   branchCount = 0
   savedBranch = -1
-  /** On a crossing bypass (M03 beach). */
-  onBypass = false
-  bypassCount = 0
   constructor(
     public car: Car,
     public name: string,
@@ -180,16 +170,13 @@ export class Entry {
       wide =
         !inPits &&
         !this.onBranch &&
-        !this.onBypass &&
         nearby(p.x, p.z).distance - Math.abs(this.lane) > 4.2
     this.margin = Math.min(1, Math.max(0.72, this.margin + (wide ? -0.004 : 0.0003)))
     const i = this.index,
       look = circuit
-        ? // Same aim distance in metres as M01 on the longer M04–M07 spacing.
+        ? // Same aim distance in metres as M01 on the longer course spacing.
           Math.max(2, Math.round(((4 + Math.max(0, car.speed) * 0.24) * 2.24) / spacing))
-        : mountain
-          ? Math.floor(3 + Math.max(0, car.speed) * 0.17)
-          : Math.floor(4 + Math.max(0, car.speed) * 0.24)
+        : Math.floor(4 + Math.max(0, car.speed) * 0.24)
     const target = line[(i + look) % line.length],
       a = heading((i + look) % line.length)
     const ahead = (i + look) % line.length,
@@ -226,59 +213,19 @@ export class Entry {
       target.x + Math.cos(a) * offset - p.x,
       target.z - Math.sin(a) * offset - p.z,
     )
-    this.approachCap = Infinity
-    if (crossing) {
-      const detour = this.crossingRoute(p, i)
-      if (detour) return detour
-    }
-    return this.steerToward(yaw, Math.min(this.pace(), pitLimit, this.approachCap))
-  }
-  /** Bypass choice and barrier stops around a timed crossing. */
-  private crossingRoute(p: { x: number; z: number }, i: number) {
-    const layout = crossing!,
-      c = activeCrossing,
-      car = this.car
-    if (!this.onBypass && i >= layout.fork - 14 && i <= layout.fork) {
-      const metres = ((layout.span[0] - i) * route.getLength()) / line.length,
-        eta = metres / Math.max(6, car.speed)
-      const prefer =
-        this.lane < -1.8 && (car.kit.tires === 'T03' || (this.seed % 3 === 1 && this.lap === 2))
-      // Slow for the bypass turn-in before the fork when it will be taken.
-      if (prefer || c?.blockedWithin(eta + 3)) this.approachCap = 15
-      if (i >= layout.fork - 1 && (prefer || c?.blockedWithin(eta + 1.5))) {
-        this.onBypass = true
-        this.bypassCount++
-      }
-    }
-    if (this.onBypass) {
-      const q = polyProjection(layout.bypass, p.x, p.z)
-      // Leave by progress along the bypass, not by the nearest road index:
-      // a shortcut may pass close to another stretch of the course.
-      if (q.along >= q.total - 3 || q.distance > 14) this.onBypass = false
-      else {
-        const aim = polyPoint(layout.bypass, q.along + 6 + Math.max(0, car.speed) * 0.45)
-        return this.steerToward(Math.atan2(aim.x - p.x, aim.z - p.z), 13)
-      }
-    }
-    // Caught on the road by the barriers: stop short and wait (or recover).
-    if (c?.blocked && i >= layout.fork - 1 && i < layout.span[0]) {
-      const input = idle()
-      input.brake = car.speed > 0.3 ? 1 : 0
-      return input
-    }
-    return undefined
+    return this.steerToward(yaw, Math.min(this.pace(), pitLimit))
   }
   /** Planned speed a little ahead of the car, scaled by skill and grip. */
   pace() {
     const n = line.length
     let v = Infinity
     for (let k = 0; k <= 3; k++) v = Math.min(v, pacePlan[(this.index + k) % n])
-    // Loose surfaces under the wheels cost grip; mountain grades cost a little.
+    // Loose surfaces under the wheels cost grip.
     const loose = this.car.surfaceFactor < 0.95 ? 0.8 : 1
     // Tall cars roll more: scale the plan by grip and centre-of-mass height.
     const c = this.car.config,
       balance = Math.min(1.05, c.grip * Math.sqrt(0.52 / c.com))
-    return v * this.skill * this.margin * balance * loose * (mountain ? 0.94 : 1)
+    return v * this.skill * this.margin * balance * loose
   }
   steerToward(yaw: number, speedLimit = this.pace()) {
     const car = this.car
@@ -309,7 +256,7 @@ export class Entry {
     if (outside) return true
     // A bot that ran wide past its next gate without scoring it goes back,
     // as a player would with R, instead of lapping without counting.
-    if (bot && !this.onBranch && !this.onBypass) {
+    if (bot && !this.onBranch) {
       const past = (this.index - gateIndices[this.next] + line.length) % line.length
       if (past > 12 && past < 60) return true
     }
@@ -374,7 +321,6 @@ export class Entry {
         this.pinned = this.backing = 0
         this.index = nearby(spot.x, spot.z).index
         this.onBranch = !!marker
-        this.onBypass = false
         return true
       }
     }
@@ -382,7 +328,7 @@ export class Entry {
   }
   /** Past the next gate along the road without having scored it. */
   missedGate() {
-    if (this.onBranch || this.onBypass) return false
+    if (this.onBranch) return false
     const past = (this.index - gateIndices[this.next] + line.length) % line.length
     return past > 12 && past < 60
   }

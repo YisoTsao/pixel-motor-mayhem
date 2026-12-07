@@ -2,30 +2,23 @@
 // leave the road"). A steel W-beam on posts follows both sides of every
 // course 11 m from the centreline (asphalt ±7, kerbs to 8.3, then run-off).
 // On the left it swings out around the pit lanes. It opens where a legal
-// route leaves the road (shortcuts, crossing bypasses, M01 dirt links), at
-// the M02 level crossing and the M03 inlet, and never crosses another part
-// of the course. Colliders are low-friction so a car scrapes along the rail.
+// route leaves the road (the M01 shortcut and dirt links), and never crosses
+// another part of the course. Colliders are low-friction so a car scrapes along the rail.
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import { box } from './scenery'
 import {
   branchProjection,
-  canal,
-  crossing,
   dirtLinks,
   heading,
   line,
   motorville,
-  mountain,
   nearby,
   offsetAt as sideOf,
   pitEntry,
   pitExit,
   pitOffset,
-  polyProjection,
-  railX,
   roadHeight,
-  seabreeze,
   trackPoint,
 } from './track'
 
@@ -48,13 +41,6 @@ function offsetAt(i: number, side: number) {
 }
 
 function opening(x: number, z: number, i: number) {
-  if (crossing) {
-    // Wider mouths where the bypass leaves and rejoins, so a car exiting it
-    // a little wide still lands inside the rails.
-    const q = polyProjection(crossing.bypass, x, z),
-      mouth = Math.min(q.along, q.total - q.along) < 40
-    if (q.distance < (mouth ? 16 : 9)) return true
-  }
   if (motorville) {
     if (branchProjection(x, z).distance < 8) return true
     for (const [idx, bx, bz] of dirtLinks) {
@@ -65,8 +51,6 @@ function opening(x: number, z: number, i: number) {
       if (Math.hypot(a.x + dx * t - x, a.z + dz * t - z) < 7) return true
     }
   }
-  if (mountain && Math.abs(x - railX) < 7) return true
-  if (seabreeze && Math.abs(x - canal.x) < canal.half + 4 && z > canal.south - 4) return true
   // Never on the drivable area: road, kerbs, run-off or the pit lanes (the
   // inside of a tight hairpin and a pit lane round a bend stay unrailed).
   const near = nearby(x, z)

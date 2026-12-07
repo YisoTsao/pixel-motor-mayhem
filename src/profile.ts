@@ -89,8 +89,6 @@ export interface Profile {
   driftSeconds: number
   crownBest: number
   lapBest: number
-  mountainBest: number
-  seabreezeBest: number
   tokens: number
   wins: number
   races: number
@@ -108,10 +106,10 @@ export interface Profile {
   parts: Part[]
   /** Fitted performance setup per car. */
   kits: Partial<Record<VehicleId, Kit>>
-  /** Grand Prix bests on the M04–M07 circuits, s. */
+  /** Grand Prix bests on the touring courses (M11–M13), s. */
   bests: Record<string, number>
 }
-const circuitIds = ['metro', 'alpine', 'jungle', 'airfield', 'pier', 'maple', 'works']
+const circuitIds = ['pinewood', 'harbor', 'caldera']
 export const newProfile = (): Profile => ({
   version: 1,
   completed: [],
@@ -119,8 +117,6 @@ export const newProfile = (): Profile => ({
   driftSeconds: 0,
   crownBest: 0,
   lapBest: 0,
-  mountainBest: 0,
-  seabreezeBest: 0,
   tokens: 0,
   wins: 0,
   races: 0,
@@ -153,8 +149,6 @@ export function readProfile(): Profile {
       'driftSeconds',
       'crownBest',
       'lapBest',
-      'mountainBest',
-      'seabreezeBest',
     ] as const)
       if (Number.isFinite(stored[k]) && stored[k] >= 0) p[k] = stored[k]
     for (const key of ['completed', 'claimed'] as const)
