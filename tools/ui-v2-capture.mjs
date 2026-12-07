@@ -83,7 +83,7 @@ async function races() {
       () =>
         new Promise((resolve) => {
           const timer = setInterval(() => {
-            const button = document.querySelector('.club-home nav button')
+            const button = document.querySelector('.club-home .cta')
             if (!button) return
             clearInterval(timer)
             button.click()
@@ -242,7 +242,7 @@ try {
       console.log('Layout', width, height)
       const suffix = width + 'x' + height
       try {
-        await waitFor(page, '.club-home nav button')
+        await waitFor(page, '.club-home .cta')
       } catch (error) {
         console.log(
           'UI at timeout',

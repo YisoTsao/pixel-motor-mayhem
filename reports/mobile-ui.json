@@ -1,0 +1,53 @@
+{
+  "sizes": [
+    {
+      "size": "320x568",
+      "problems": []
+    },
+    {
+      "size": "375x667",
+      "problems": []
+    },
+    {
+      "size": "390x844",
+      "problems": []
+    },
+    {
+      "size": "430x932",
+      "problems": []
+    },
+    {
+      "size": "667x375",
+      "problems": []
+    },
+    {
+      "size": "844x390",
+      "problems": []
+    },
+    {
+      "size": "932x430",
+      "problems": []
+    },
+    {
+      "size": "1280x720",
+      "problems": []
+    },
+    {
+      "size": "1920x1080",
+      "problems": []
+    }
+  ],
+  "rotation": {
+    "before": "霓虹灣市",
+    "after": "霓虹灣市",
+    "kept": true,
+    "canvases": 1
+  },
+  "landscapeHint": {
+    "shown": true,
+    "raceStarted": true,
+    "held": true,
+    "released": true
+  },
+  "errors": []
+}

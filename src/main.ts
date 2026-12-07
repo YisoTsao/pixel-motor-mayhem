@@ -1,5 +1,6 @@
 import './style.css'
 import './clubUI.css'
+import './mobileUI.css'
 import { clubMark, confirmPurchase, courseImage, courseMap, raceTime } from './clubUI'
 import { GarageViewer } from './garageViewer'
 import partThumbnails from '../public/assets/parts/catalogue.json'
@@ -160,6 +161,32 @@ async function boot() {
   stage.position.set(0, 0, 0)
   const viewer = new GarageViewer()
   const wireframe = new URLSearchParams(location.search).has('vehicleWire')
+  /**
+   * Club page frame shared by home, garage and shop (mobile UI V3, 2026-12-07):
+   * a top bar, the 3D stage (the viewer frames the car inside it), a scrolling
+   * sheet and a fixed action bar. CSS places the stage above the sheet on
+   * portrait phones and beside the panel in landscape and on desktop.
+   */
+  function shell(kind: string) {
+    document.body.classList.remove('showcase')
+    ui.innerHTML =
+      '<section class="poster club-panel shell ' + kind + '"><header class="shell-top"></header><div class="stage"></div><div class="sheet"></div><footer class="actions"></footer></section>'
+    const section = ui.querySelector<HTMLElement>('section')!
+    return {
+      section,
+      top: section.querySelector<HTMLElement>('.shell-top')!,
+      stage: section.querySelector<HTMLElement>('.stage')!,
+      sheet: section.querySelector<HTMLElement>('.sheet')!,
+      actions: section.querySelector<HTMLElement>('.actions')!,
+    }
+  }
+  /** Token balance chip for the top bar. */
+  function walletChip() {
+    const chip = document.createElement('span')
+    chip.className = 'wallet-chip'
+    chip.textContent = t('{n} tokens', { n: profile.tokens })
+    return chip
+  }
   function mountViewer(section: HTMLElement, label: string, interactive: boolean) {
     const region = document.createElement('aside')
     region.className = 'club-viewer'
@@ -171,7 +198,7 @@ async function boot() {
       display.lights.visible = !display.lights.visible
       return display.lights.visible
     } : undefined)
-    section.after(region)
+    section.append(region)
   }
   const world = createWorld()
   const rig = new CameraRig(world)
@@ -472,42 +499,72 @@ async function boot() {
     comparing = false
     previewPaint = null
     viewer.reset()
-    ui.innerHTML = '<section class="poster club-panel club-home"><header><h1>Pixel Motor<br> Mayhem</h1></header><div class="club-wallet"></div><div class="home-menu"><nav></nav><article class="featured"></article></div><footer></footer></section>'
-    const section = ui.querySelector<HTMLElement>('section')!
-    section.querySelector('header')!.append(clubMark())
-    section.querySelector('.club-wallet')!.textContent =
-      t('{tokens} garage tokens', { tokens: profile.tokens }) + '  /  ' + vehicle(profile.vehicle).name
+    const { top, stage, sheet, actions } = shell('club-home')
+    const title = document.createElement('h1')
+    title.innerHTML = 'Pixel Motor<br> Mayhem'
+    const gear = iconButton(t('Settings'), 'gear', () => settings(home))
+    gear.classList.add('top-icon')
+    top.append(clubMark(), title, walletChip(), gear)
     display.root.visible = false
     display = showroomCar(profile.vehicle, profile.paint)
     if (display.lights) display.lights.visible = true
     garageView = profile.vehicle
+    // Current car: name, class and the three headline stats.
+    const def = vehicle(profile.vehicle)
+    const card = document.createElement('article')
+    card.className = 'car-card'
+    const name = document.createElement('h2'),
+      role = document.createElement('small')
+    name.textContent = def.name
+    role.textContent = t(def.role)
+    const rows = document.createElement('div')
+    rows.className = 'stats'
+    for (const row of carStats(profile.vehicle, kitFor(profile, profile.vehicle)).slice(0, 3)) {
+      const el = stat(row.label, Math.max(0.03, Math.min(1, row.bar))),
+        value = document.createElement('em')
+      value.textContent = row.text
+      el.append(value)
+      rows.append(el)
+    }
+    const tune = button(t('Garage'), garage)
+    tune.className = 'card-link'
+    card.append(name, role, rows, tune)
     const quick = button(t('Quick race'), () => {
       eventMode = 'GP'
       start()
     }, true)
-    section.querySelector('nav')!.append(
-      quick,
-      button(t('Events'), events),
-      button(t('Garage'), garage),
-      button(t('Club log'), records),
-      button(t('Challenges'), challengeList),
-    )
-    const feature = section.querySelector('.featured')!
-    const title = document.createElement('b')
-    title.textContent = t(tracks.motorville.name)
-    const callout = document.createElement('small')
+    quick.classList.add('cta')
+    // Recommended course card.
+    const feature = document.createElement('article')
+    feature.className = 'featured'
+    const callout = document.createElement('small'),
+      course = document.createElement('b'),
+      facts = document.createElement('span'),
+      preview = coursePreview('motorville')
     callout.textContent = t('Club circuit')
+    course.textContent = t(tracks.motorville.name)
+    facts.textContent = (preview.length / 1000).toFixed(2) + ' km · ' + t('{n} laps', { n: 3 })
     const link = button(t('Course details'), () => {
       selectedCourse = 'motorville'
+      selectedEvent = 'GP'
       events()
     })
-    feature.append(callout, courseImage('motorville'), title, link)
-    section.querySelector('footer')!.append(
-      button(t('Settings'), () => settings(home)),
-      button(t('Controls'), help),
-      button(t('Credits'), credits),
-    )
-    mountViewer(section, vehicle(profile.vehicle).name + ' / ' + profile.vehicle, false)
+    feature.append(courseImage('motorville'), callout, course, facts, link)
+    sheet.append(card, quick, feature)
+    // Bottom navigation: Home, Events, Garage, Club.
+    actions.className = 'bottom-nav'
+    for (const [label, glyph, go] of [
+      ['Home', 'home', null],
+      ['Events', 'flag', events],
+      ['Garage', 'car', garage],
+      ['Club', 'trophy', records],
+    ] as const) {
+      const tab = button(t(label), () => go?.())
+      tab.innerHTML = icon(glyph) + '<span>' + t(label) + '</span>'
+      if (!go) tab.setAttribute('aria-current', 'page')
+      actions.append(tab)
+    }
+    mountViewer(stage, def.name + ' / ' + profile.vehicle, false)
   }
   let garageView: VehicleId = profile.vehicle
   function stat(label: string, value: number) {
@@ -519,16 +576,59 @@ async function boot() {
     return row
   }
   let previewPaint: number | null = null
+  let garageTab: 'stats' | 'paint' = 'stats'
+  /** Top bar for garage and shop: back, page title and the token balance. */
+  function garageTop(top: HTMLElement, title: string, back: () => void) {
+    const leave = button('◀ ' + t('Back'), back)
+    leave.className = 'back'
+    const heading = document.createElement('h1')
+    heading.textContent = title
+    top.append(leave, heading, walletChip())
+  }
+  /** Garage tabs: performance, paint, parts (parts opens the shop page). */
+  function garageTabs(active: 'stats' | 'paint' | 'parts') {
+    const nav = document.createElement('nav')
+    nav.className = 'garage-tabs'
+    nav.setAttribute('role', 'tablist')
+    for (const [id, label] of [
+      ['stats', 'Stats'],
+      ['paint', 'Paint'],
+      ['parts', 'Parts'],
+    ] as const) {
+      const tab = button(t(label), () => {
+        if (id === active) return
+        if (id === 'parts') {
+          previewPaint = null
+          display.root.visible = false
+          display = showroomCar(profile.vehicle, profile.paint)
+          workbench()
+          return
+        }
+        if (active === 'parts') {
+          previewKit = null
+          shopPick = null
+        }
+        if (id === 'stats') previewPaint = null
+        garageTab = id
+        garage()
+      })
+      tab.setAttribute('role', 'tab')
+      tab.setAttribute('aria-selected', String(id === active))
+      nav.append(tab)
+    }
+    return nav
+  }
   function garage() {
     const id = garageView,
       def = vehicle(id),
       owned = profile.cars.includes(id),
       current = profile.vehicle === id
-    ui.innerHTML =
-      '<section class="poster club-panel garage"><small>' +
-      t('MOTORVILLE CUSTOM SHOP') +
-      '</small><nav class="picker"></nav><p class="blurb"></p><div class="stats"></div><p class="wallet"></p><div class="finishes"></div><footer></footer></section>'
-    const section = ui.querySelector('section')!
+    if (!current) garageTab = 'stats'
+    if (previewPaint !== null) garageTab = 'paint'
+    const scroll = ui.querySelector('.sheet')?.scrollTop ?? 0
+    const { top, stage, sheet, actions } = shell('garage')
+    garageTop(top, t('Garage'), home)
+    sheet.innerHTML = '<nav class="picker"></nav>'
     const order = playableVehicles(),
       step = (d: number) => () => {
         previewPaint = null
@@ -537,35 +637,48 @@ async function boot() {
       }
     const title = document.createElement('h2')
     title.textContent = def.name
-    section.querySelector('.picker')!.append(button('◀', step(-1)), title, button('▶', step(1)))
-    section.querySelector('.blurb')!.textContent = t(def.role) + ' · ' + t(def.blurb)
-    const kit = owned ? kitFor(profile, id) : stock()
-    section.querySelector('.stats')!.append(
-      ...carStats(id, kit).map((row) => {
-        const el = stat(row.label, Math.max(0.03, Math.min(1, row.bar)))
-        const value = document.createElement('em')
-        value.textContent = row.text
-        el.append(value)
-        return el
-      }),
-      (() => {
-        const weight = stat('Weight', def.chassis.mass / 1300),
-          value = document.createElement('em')
-        value.textContent = def.chassis.mass.toFixed(0) + ' kg'
-        weight.append(value)
-        return weight
-      })(),
-    )
-    section.querySelector('.wallet')!.textContent = t('{tokens} tokens · {races} events · {wins} wins', {
-      tokens: profile.tokens,
-      races: profile.races,
-      wins: profile.wins,
-    })
+    const prev = button('◀', step(-1)),
+      next = button('▶', step(1))
+    prev.setAttribute('aria-label', t('Previous car'))
+    next.setAttribute('aria-label', t('Next car'))
+    sheet.querySelector('.picker')!.append(prev, title, next)
+    if (current) sheet.append(garageTabs(garageTab))
     // Showroom follows the car being browsed.
     display.root.visible = false
     display = showroomCar(id, current ? previewPaint ?? profile.paint : (profile.paintBy[id] ?? 0))
-    mountViewer(section, def.name + ' / ' + id, true)
-    const footer = section.querySelector('footer')!
+    mountViewer(stage, def.name + ' / ' + id, true)
+    if (garageTab === 'stats') {
+      const blurb = document.createElement('p'),
+        stats = document.createElement('div'),
+        wallet = document.createElement('p')
+      blurb.className = 'blurb'
+      stats.className = 'stats'
+      wallet.className = 'wallet'
+      blurb.textContent = t(def.role) + ' · ' + t(def.blurb)
+      const kit = owned ? kitFor(profile, id) : stock()
+      stats.append(
+        ...carStats(id, kit).map((row) => {
+          const el = stat(row.label, Math.max(0.03, Math.min(1, row.bar)))
+          const value = document.createElement('em')
+          value.textContent = row.text
+          el.append(value)
+          return el
+        }),
+        (() => {
+          const weight = stat('Weight', def.chassis.mass / 1300),
+            value = document.createElement('em')
+          value.textContent = def.chassis.mass.toFixed(0) + ' kg'
+          weight.append(value)
+          return weight
+        })(),
+      )
+      wallet.textContent = t('{tokens} tokens · {races} events · {wins} wins', {
+        tokens: profile.tokens,
+        races: profile.races,
+        wins: profile.wins,
+      })
+      sheet.append(blurb, stats, wallet)
+    }
     if (!owned) {
       const buy = button(
         t('Buy · {price} tokens', { price: vehiclePrices[id] }),
@@ -583,11 +696,11 @@ async function boot() {
         true,
       )
       buy.disabled = profile.tokens < vehiclePrices[id]
-      footer.append(buy, button(t('Home'), home))
+      actions.append(buy)
       return
     }
     if (!current) {
-      footer.append(
+      actions.append(
         button(
           t('Race this car'),
           () => {
@@ -595,52 +708,60 @@ async function boot() {
             const saved = saveProfile(profile)
             applyPlayerCar()
             garage()
-            if (!saved) ui.querySelector('footer')!.append(t('Storage unavailable'))
+            if (!saved) ui.querySelector('.actions')!.append(t('Storage unavailable'))
           },
           true,
         ),
-        button(t('Home'), home),
       )
       return
     }
-    finishes.forEach((name, i) => {
-      const unlocked = profile.unlocked.includes(i),
-        control = button(t(name) + (i === profile.paint ? ' ✓' : unlocked ? '' : ' · 30'), () => {
-          previewPaint = i
-          garage()
-        })
-      control.setAttribute('aria-pressed', String(i === (previewPaint ?? profile.paint)))
-      control.style.setProperty('--swatch', paints[i] ?? '')
-      control.disabled = i === profile.paint && previewPaint === null
-      if (i === profile.paint) control.classList.add('current')
-      else if (!unlocked) control.classList.add('locked')
-      ui.querySelector('.finishes')!.append(control)
-    })
-    if (previewPaint !== null && previewPaint !== profile.paint) {
-      const paint = previewPaint, price = profile.unlocked.includes(paint) ? 0 : 30
-      const buy = button(price ? t('Buy · {price} tokens', { price }) : t('Fit paint'), () => {
-        const commit = () => {
-          if (!storePurchase((draft) => equip(draft, paint))) return
-          previewPaint = null
-          applyPlayerCar()
-          garage()
-        }
-        if (price) confirmPurchase(t('Spend {price} tokens · balance after purchase {balance}', { price, balance: profile.tokens - price }), buy.textContent!, commit)
-        else commit()
-      }, true)
-      buy.disabled = profile.tokens < price
-      footer.append(buy, button(t('Cancel preview'), () => { previewPaint = null; garage() }))
+    if (garageTab === 'paint') {
+      const grid = document.createElement('div')
+      grid.className = 'finishes'
+      finishes.forEach((name, i) => {
+        const unlocked = profile.unlocked.includes(i),
+          control = button('', () => {
+            previewPaint = i === profile.paint ? null : i
+            garage()
+          })
+        const label = document.createElement('b'),
+          state = document.createElement('small')
+        label.textContent = t(name)
+        state.textContent = i === profile.paint ? t('Fitted') : unlocked ? t('Owned') : t('{price} tokens', { price: 30 })
+        control.append(label, state)
+        control.setAttribute('aria-pressed', String(i === (previewPaint ?? profile.paint)))
+        control.style.setProperty('--swatch', paints[i] ?? '')
+        if (i === profile.paint) control.classList.add('current')
+        else if (!unlocked) control.classList.add('locked')
+        grid.append(control)
+      })
+      const hint = document.createElement('p')
+      hint.className = 'hint-line'
+      hint.textContent = t('Tap a colour to preview it on the car, then confirm.')
+      sheet.append(hint, grid)
+      if (previewPaint !== null && previewPaint !== profile.paint) {
+        const paint = previewPaint, price = profile.unlocked.includes(paint) ? 0 : 30
+        const buy = button(price ? t('Buy · {price} tokens', { price }) : t('Fit paint'), () => {
+          const commit = () => {
+            if (!storePurchase((draft) => equip(draft, paint))) return
+            previewPaint = null
+            applyPlayerCar()
+            garage()
+          }
+          if (price) confirmPurchase(t('Spend {price} tokens · balance after purchase {balance}', { price, balance: profile.tokens - price }), buy.textContent!, commit)
+          else commit()
+        }, true)
+        buy.disabled = profile.tokens < price
+        actions.append(buy, button(t('Cancel preview'), () => { previewPaint = null; garage() }))
+      }
     }
-    footer.append(
-      button(t('Parts shop'), () => {
-        previewPaint = null
-        display.root.visible = false
-        display = showroomCar(profile.vehicle, profile.paint)
-        workbench()
-      }, previewPaint === null),
-      button(t('Test drive'), testDrive),
-      button(t('Home'), home),
-    )
+    if (!actions.querySelector('.primary'))
+      actions.append(button(t('Quick race'), () => {
+        eventMode = 'GP'
+        start()
+      }, true))
+    actions.append(button(t('Test drive'), testDrive))
+    sheet.scrollTop = scroll
   }
   function storePurchase(update: (draft: typeof profile) => boolean) {
     const draft = structuredClone(profile)
@@ -725,15 +846,21 @@ async function boot() {
       pick = shopPick && parts[shopPick].slot === shopSlot ? shopPick : fitted[shopSlot]
     previewKit = { ...fitted, [shopSlot]: pick }
     comparing = false
-    const scroll = ui.querySelector('.shop')?.scrollTop ?? 0
+    const scroll = ui.querySelector('.sheet')?.scrollTop ?? 0
     const active = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.shopFocus : undefined
-    ui.innerHTML =
-      '<section class="poster club-panel shop"><small>' +
-      t('MOTORVILLE CUSTOM SHOP') +
-      '</small><h2></h2><p class="wallet"></p><nav class="tabs"></nav><div class="items"></div><div class="compare-box"></div><footer></footer></section>'
-    const section = ui.querySelector('section')!
-    mountViewer(section, def.name + ' / ' + def.id, true)
-    section.querySelector('h2')!.textContent = t('Parts & paint shop') + ' · ' + def.name
+    const { top, stage, sheet, actions } = shell('shop')
+    garageTop(top, t('Parts shop'), () => {
+      previewKit = null
+      shopPick = null
+      garageTab = 'stats'
+      garage()
+    })
+    sheet.innerHTML =
+      '<h2></h2><p class="wallet"></p><nav class="tabs"></nav><div class="items"></div><div class="compare-box"></div><div class="shop-tools"></div>'
+    const section = sheet
+    section.querySelector('h2')!.before(garageTabs('parts'))
+    mountViewer(stage, def.name + ' / ' + def.id, true)
+    section.querySelector('h2')!.textContent = def.name
     section.querySelector('.wallet')!.textContent = t('{tokens} tokens · pick a part to preview it, then confirm to buy.', {
       tokens: profile.tokens,
     })
@@ -811,7 +938,8 @@ async function boot() {
       items.append(card)
     }
     section.querySelector('.compare-box')!.append(compareStats(profile.vehicle, fitted, previewKit))
-    const footer = section.querySelector('footer')!
+    const footer = actions,
+      tools = section.querySelector<HTMLElement>('.shop-tools')!
     const owned = pick.endsWith('01') || profile.parts.includes(pick),
       price = partPrice(pick)
     const confirm = button(
@@ -839,21 +967,22 @@ async function boot() {
     )
     confirm.disabled = pick === fitted[shopSlot] || (!owned && profile.tokens < price)
     footer.append(confirm)
-    if (pick !== fitted[shopSlot])
+    if (pick !== fitted[shopSlot]) {
+      const compare = button(t('Show fitted setup'), () => {
+        comparing = !comparing
+        compare.textContent = t(comparing ? 'Show preview' : 'Show fitted setup')
+        compare.setAttribute('aria-pressed', String(comparing))
+      })
+      compare.setAttribute('data-compare', '')
+      tools.append(compare)
       footer.append(
-        button(t('Show fitted setup'), () => {
-          comparing = !comparing
-          const compare = footer.querySelector('[data-compare]')!
-          compare.textContent = t(comparing ? 'Show preview' : 'Show fitted setup')
-          compare.setAttribute('aria-pressed', String(comparing))
-        }),
         button(t('Cancel preview'), () => {
           shopPick = null
           workbench()
         }),
       )
-    if (pick !== fitted[shopSlot]) footer.children[1]?.setAttribute('data-compare', '')
-    footer.append(
+    }
+    tools.append(
       button(t('Stock setup'), () => {
         if (!storePurchase((draft) => {
           for (const part of Object.values(stock())) fitPart(draft, part)
@@ -863,14 +992,9 @@ async function boot() {
         shopPick = null
         workbench()
       }),
-      button(t('Test drive'), testDrive),
-      button(t('Back'), () => {
-        previewKit = null
-        shopPick = null
-        garage()
-      }),
     )
-    section.scrollTop = scroll
+    footer.append(button(t('Test drive'), testDrive))
+    sheet.scrollTop = scroll
     if (active) section.querySelector<HTMLElement>('[data-shop-focus="' + active + '"]')?.focus({ preventScroll: true })
   }
   let selectedCourse: TrackId = 'motorville'
@@ -905,11 +1029,15 @@ async function boot() {
       const image = courseImage(id)
       image.loading = 'lazy'
       card.prepend(image)
+      const length = document.createElement('small')
+      length.textContent = (coursePreview(id).length / 1000).toFixed(2) + ' km'
+      card.append(length)
       card.setAttribute('aria-pressed', String(id === selectedCourse))
       list.append(card)
     }
     list.scrollTop = y
     list.scrollLeft = x
+    if (!oldList) list.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
     const track = tracks[selectedCourse], map = coursePreview(selectedCourse)
     const best = selectedCourse === 'motorville' ? profile.best :
       selectedCourse === 'cactus' ? profile.mountainBest :
@@ -991,7 +1119,15 @@ async function boot() {
     circuits.textContent = (['metro', 'alpine', 'jungle', 'airfield', 'pier', 'maple', 'works'] as const)
       .map((id) => t(tracks[id].name) + ' · ' + secs(profile.bests[id] ?? 0))
       .join(' / ')
-    ui.querySelector('section')!.append(details, circuits, button(t('Back'), home))
+    const links = document.createElement('nav')
+    links.className = 'club-links'
+    links.append(
+      button(t('Challenges'), challengeList),
+      button(t('Controls'), help),
+      button(t('Credits'), credits),
+    )
+    ui.querySelector('section')!.classList.add('club-page')
+    ui.querySelector('section')!.append(details, circuits, links, button(t('Back'), home))
   }
   let closeSettings: (() => void) | undefined
   function settings(back: () => void) {
@@ -1046,7 +1182,7 @@ async function boot() {
       else row.append(t('{n} tokens', { n: ch.tokens }))
       panel.querySelector('div')!.append(row)
     }
-    panel.append(button(t('Back'), home))
+    panel.append(button(t('Back'), records))
   }
   function credits() {
     ui.innerHTML =
@@ -1073,7 +1209,7 @@ async function boot() {
       link.rel = 'noopener'
       nav.append(link, ' ')
     }
-    ui.querySelector('section')!.append(button(t('Back'), home))
+    ui.querySelector('section')!.append(button(t('Back'), records))
   }
   function help() {
     ui.innerHTML =
@@ -1090,7 +1226,7 @@ async function boot() {
       '<br>' +
       t('Esc pauses. F3 shows wheel telemetry.') +
       '</p></section>'
-    ui.querySelector('section')!.append(button(t('Back'), home))
+    ui.querySelector('section')!.append(button(t('Back'), records))
   }
   const recording = new LabRecording()
   let returnFromDrive = garage
@@ -1114,7 +1250,69 @@ async function boot() {
     hud()
     watch(true)
   }
+  /**
+   * Landscape suggestion (mobile UI V3, 2026-12-07): the first time a phone
+   * starts a race in portrait, offer landscape. Portrait stays playable;
+   * "don't remind me" is stored with the profile settings.
+   */
+  let landscapeAsked = false
+  function suggestLandscape(go: () => void) {
+    const asked = landscapeAsked
+    landscapeAsked = true
+    let off = false
+    try {
+      off = platform.storage.getItem('pmm.landscapeHint') === 'off'
+    } catch {
+      /* Session-only mode */
+    }
+    if (!touch || off || asked || !matchMedia('(orientation: portrait)').matches) return go()
+    const modal = document.createElement('dialog')
+    modal.className = 'purchase-dialog landscape-hint'
+    modal.innerHTML = '<div class="rotate-art" aria-hidden="true"><i></i><b></b></div><h2></h2><p></p><div class="choices"></div>'
+    modal.querySelector('h2')!.textContent = t('Landscape recommended')
+    modal.querySelector('p')!.textContent = t('Turn your phone sideways for a wider view of the road and roomier controls.')
+    const choices = modal.querySelector('.choices')!
+    const close = () => {
+      modal.close()
+      modal.remove()
+    }
+    const rotate = button(t('Play in landscape'), async () => {
+      try {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
+        await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')
+        if (!matchMedia('(orientation: landscape)').matches) throw new Error('not rotated')
+        close()
+        go()
+      } catch {
+        // No orientation lock (iOS Safari, iframes): ask for a manual turn.
+        modal.querySelector('p')!.textContent = t('Rotate your phone to landscape. The race adjusts automatically.')
+        rotate.remove()
+      }
+    }, true)
+    const portrait = button(t('Keep playing in portrait'), () => {
+      close()
+      go()
+    })
+    const never = button(t('Do not remind me again'), () => {
+      try {
+        platform.storage.setItem('pmm.landscapeHint', 'off')
+      } catch {
+        /* Session-only mode */
+      }
+      close()
+      go()
+    })
+    choices.append(rotate, portrait, never)
+    modal.addEventListener('cancel', (e) => {
+      e.preventDefault()
+      close()
+      go()
+    })
+    document.body.append(modal)
+    modal.showModal()
+  }
   function start() {
+    if (!landscapeAsked && mode === 'home') return suggestLandscape(start)
     try {
       platform.storage.setItem('pmm.hasDriven', '1')
     } catch {
@@ -1146,6 +1344,7 @@ async function boot() {
     watch(true)
   }
   function hud() {
+    document.body.classList.remove('showcase')
     ui.innerHTML =
       '<div class="hud"></div><div class="controls"></div><div class="pit"></div><div class="count"></div><div class="dash" hidden><span id="dial"></span><span id="rpm"></span></div><div class="speed"><small class="lap"></small><span><b>0</b> km/h</span><i class="turbo"><s></s></i><small class="turbo-n"></small><small class="note" hidden></small></div><div class="diag" hidden></div>'
     ui.querySelector('.controls')!.append(
@@ -1887,6 +2086,25 @@ async function boot() {
   shadowFlags(scene)
   resize()
   window.addEventListener('resize', resize)
+  // Phone browsers change the visible height as the address bar and toolbar
+  // slide, and on rotation; keep the canvas and --app-height in step.
+  // The renderer is resized, never rebuilt, so selections survive rotation.
+  const syncViewport = () => {
+    const height = window.visualViewport?.height ?? innerHeight
+    document.documentElement.style.setProperty('--app-height', Math.round(height) + 'px')
+  }
+  let viewportFrame = 0
+  const onViewport = () => {
+    cancelAnimationFrame(viewportFrame)
+    viewportFrame = requestAnimationFrame(() => {
+      syncViewport()
+      resize()
+    })
+  }
+  syncViewport()
+  window.visualViewport?.addEventListener('resize', onViewport)
+  window.addEventListener('orientationchange', onViewport)
+  document.addEventListener('fullscreenchange', onViewport)
   place()
   home()
   const requestedMenu = new URLSearchParams(location.search).get('menu')
