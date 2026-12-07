@@ -51,7 +51,7 @@ test('P02 straight-line acceleration, coast and stopping distance', () => {
   const { w, c, run } = fixture()
   const gas = { ...idle(), gas: 1 }
   let ticks = 0
-  // 0–100 km/h (2026-12-05 retune: top speeds near 200 km/h).
+  // Run the same 0–100 km/h benchmark as the prior tuning.
   while (c.speed < 100 / 3.6 && ticks < 600) {
     run(1, gas)
     ticks++
@@ -73,6 +73,30 @@ test('P02 straight-line acceleration, coast and stopping distance', () => {
   assert.ok(Math.abs(steady / tuning.target - 1) < 0.05)
   assert.ok(c.speed < steady)
   w.free()
+})
+test('P02 stock chassis accelerate smoothly through five automatic gears', () => {
+  for (const id of ['V01', 'V02', 'V03'] as const) {
+    const w = createWorld(),
+      c = new Car(w, 0, 0, 0, () => 'road', id)
+    const gears = new Set<number>()
+    let previousSpeed = 0
+    for (let tick = -300; tick < 1800; tick++) {
+      c.step({ ...idle(), gas: Number(tick >= 0) })
+      w.step()
+      if (tick < 0) continue
+      gears.add(c.gear)
+      assert.ok(c.speed - previousSpeed < 0.2, id + ' jumped in speed')
+      if (tick === 59) assert.equal(c.gear, 1)
+      if (c.speed >= c.config.target * 0.9) assert.equal(c.gear, 5)
+      previousSpeed = c.speed
+    }
+    assert.deepEqual([...gears], [1, 2, 3, 4, 5])
+    assert.ok(c.speed / c.config.target > 0.95)
+    c.reset(0, 0, 0)
+    assert.equal(c.gear, 1)
+    assert.equal(c.rpm, 900)
+    w.free()
+  }
 })
 test('P03 reverse limited, P07 boost latch and consumption', () => {
   const { w, c, run } = fixture()

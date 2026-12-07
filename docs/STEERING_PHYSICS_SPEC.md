@@ -6,23 +6,23 @@
 
 - Rapier dynamic body 仍是唯一積分器；輸入只決定**目標**轉向值，不每幀累加角度。
 - 街機手感優先（Yiso 2026-12-04：不要擬真、左右要立即反應）。所有平滑都很短，並以 deltaTime 計算。
-- 鍵盤與左右方向鍵維持數位 ±1，物理路徑與數值完全不變；Bot 不經輸入層。
+- 鍵盤與左右方向鍵維持數位 ±1。玩家和 Bot 共用車輛物理，Bot 直接提供駕駛指令。
 - 參數全部集中、可調；預設值以既有測試驗證過的數值為準，新數值附量測。
 
-## 2. 物理層：速度相關轉向角（參數化，數值不變）
+## 2. 物理層：v01-r2 速度相關轉向角
 
-`angle = steer × 車型 steering × 零件 steer × lockDeg(v) × driftLock`
+`angle = steer × 車型 steering × 零件 steer × (lockDeg(v) + drift × 2°)`
 
 | 參數 | 預設 | 說明 |
 | --- | --- | --- |
-| `arcade.steerLowDeg` | 35° | 靜止時滿舵前輪角（低速可過髮夾彎） |
-| `arcade.steerHighDeg` | 14° | 極速時滿舵前輪角（高速降低最大轉角） |
-| 混合 | `smooth(|v| / 極速)` | 與原本 `35 − 21·smooth()` 相同 |
-| `arcade.driftSteerTau` | 0.045 s | 甩尾中 steer 趨近時間常數（原本寫死，現獨立參數） |
-| `arcade.driftLockScale` | 1 | 甩尾中滿舵倍率，依 `car.drift` 混合 |
-| `arcade.steerIn / steerOut` | 0.075 / 0.06 s | 抓地時轉入、回正時間常數（2026-12-05 既有） |
+| `arcade.steerLowDeg` | 33° | 靜止時滿舵前輪角 |
+| `arcade.steerHighDeg` | 12° | 極速時滿舵前輪角 |
+| 混合 | `smooth(|v| / 極速)` | `33 − 21·smooth()` |
+| `arcade.driftSteerTau` | 0.045 s | 甩尾中 steer 趨近時間常數 |
+| `arcade.driftExtraLockDeg` | 2° | 甩尾額外前輪角，依 `car.drift` 混合 |
+| `arcade.steerIn / steerOut` | 0.11 / 0.075 s | 抓地時轉入、回正時間常數 |
 
-車型 `steering` 與輪胎／懸吊零件 `steer`、`yaw` 修正全部保留，所以改裝效果照常生效。`npm test` 的 P04/P06 物理報告在改動前後逐位元相同（同一組測試在 main 與本分支輸出相同 JSON）。
+前輪角套用車型 `steering` 及零件 `steer` 修正，yaw 輔助套用零件 `yaw` 修正。新版 P04/P06 回歸及同速入彎量測見 [專案狀態](../PROJECT_STATE.md)。
 
 ## 3. 輸入層：類比搖桿
 
@@ -48,10 +48,10 @@
 `turn = m × r + (1 − r) × m^tail`，`r = analogRange(1.3)`，`tail = 3`
 
 - 低速 `r = 1`：完全線性，滿舵可過髮夾彎。
-- 高速：前段線性落在可用範圍內（半推 ≈ 一半轉彎），尾段陡升，**推到底 = 鍵盤滿舵**，搖桿玩家不吃虧。
+- 高速：前段線性落在可用範圍內，尾段陡升。關閉高速轉向輔助時，推到底送出與鍵盤相同的滿舵指令。
 - 甩尾中 `r` 依 `car.drift` 混合回 1（甩尾使用獨立、完整的轉向範圍）。
 
-### 3.3 量測（`npx tsx tools/analog-steer-sweep.ts`，V01、平路、維持速度 2 s 平均 yaw rate，°/s）
+### 3.3 v01-r2 調校前量測（`npx tsx tools/analog-steer-sweep.ts`，V01、平路、維持速度 2 s 平均 yaw rate，°/s）
 
 | 速度 | 鍵盤滿舵 | 搖桿 100% | 50% | 15% | 範圍 r |
 | --- | --- | --- | --- | --- | --- |
@@ -66,7 +66,7 @@
 
 | 規格 | 證據 |
 | --- | --- |
-| 微幅轉向 | 15% 輸入 45 m/s 時 3.6°/s、側滑 < 6°（`high-speed micro-correction is stable`） |
+| 微幅轉向 | 12% 輸入 39 m/s 時 yaw < 20°/s、側滑 < 6°（`high-speed micro-correction is stable`） |
 | 長按不累加 | 持續 0.6 輸入 10 s，值收斂到固定目標且從不超過；瀏覽器實測滿舵 1.5 s 物理 steer 穩定在 -1 |
 | 放開回正 | ≤ 8 tick 回 0（單元測試）；瀏覽器實測 turn 歸零 |
 | 低速髮夾彎 | 8 m/s 滿舵轉彎半徑 < 10 m（測試） |

@@ -88,8 +88,8 @@ export const vehicles = {
     chassis: {
       ...shared,
       mass: 1000,
-      target: 54,
-      accel: 9.6,
+      target: 42,
+      accel: 8.1,
       track: 1.6,
       base: 2.65,
       radius: 0.34,
@@ -113,8 +113,8 @@ export const vehicles = {
     chassis: {
       ...shared,
       mass: 1100,
-      target: 47,
-      accel: 9.9,
+      target: 37,
+      accel: 8.3,
       track: 1.68,
       base: 2.35,
       radius: 0.43,
@@ -148,8 +148,8 @@ export const vehicles = {
     chassis: {
       ...shared,
       mass: 650,
-      target: 50,
-      accel: 11.1,
+      target: 40,
+      accel: 9.25,
       track: 1.32,
       base: 1.7,
       radius: 0.25,

@@ -26,9 +26,13 @@ SI：m、kg、s、N、rad；UI km/h = 3.6 × 水平速度。Three/Rapier +Y 向�
 
 用單速等效引擎扭力曲線代替複雜變速箱。令 q=abs(vLong)/max(Vtarget,0.1)。driveFade=1−smooth((q−0.65)/0.35)，阻力加速度 d(v)=cRoll+cDrag v²（cRoll=0.30 m/s²、cDrag=0.0012 1/m）。前進引擎力 Fengine=m throttle [A × driveFade + d(Vtarget) × smooth(q)]；在目標速度全油門時平衡阻力，超過目標則令引擎力不超過上述補償項且加額外柔性限速阻力 m × 3 × max(0,abs(vLong)−Vtarget)（速度超限時才作用，沿速度反向）。Turbo 結束不硬截速度。低速阻力使用 sign(vLong)×min(d(vLong),abs(vLong)/dt)，避免零速抖動。引擎等效輪上扭矩 T=Fengine×radius，若展示 RPM，使用 900+6500×clamp(q,0,1)，加虛擬換檔聲效但不影響物理；不假裝是真實引擎曲線。無油門時只受滾阻、空阻及制動；空中只保留弱空阻。煞車請求 Fbrake=−m B brake sign(vLong)，近零限制不跨零；倒車同一模型，A×0.55、V=6，方向反向。坡道重力由 Rapier 自然產生，不再另加 g sinθ。
 
+2026-12-07 v01-r2 沿用等效引擎曲線，並在前進推力加入五段自動換檔的扭力變化。換檔點依裝配後的柏油基準極速固定在 23%、43%、63%、82%，起步扭力從 86% 漸增，換檔附近平順減少最多 14% 推力。檔位內的速度比例用於虛擬 RPM，供儀表與引擎聲使用。
+
 ## 5. 轉彎、輪胎與側滑
 
 > 2026-12-04 起改為街機轉向，轉向輸入不平滑、yaw 以 50 ms 追蹤目標，詳 docs/planning/DECISION_LOG.md 與 src/physics.ts `arcade`。本節以下公式為原始基準。
+
+2026-12-07 v01-r2 抓地轉入／回正時間常數為 110／75 ms，yaw 追蹤 55 ms，低速至高速的前輪最大轉角為 33° 至 12°，yaw 目標的橫向加速度上限為 1.32g。甩尾時隨滑移混合補回最多 2° 前輪轉角。
 
 Bicycle model 提供期望 yaw rate，不單獨積分車身。δ=steer × lerp(35°,14°,smooth(abs(vLong)/V)) × steerMultiplier，限制 |δ|≤45°。κ=tan(δ)/L；ωref=vLong κ；低/高速 yaw cap=lerp(105°,55°,smooth(abs(vLong)/V))×steerMultiplier。抓地極限 |ωref|≤μ g/max(abs(vLong),2)；近零時不允許原地旋轉。轉向前輪角度 δ 由視覺與輪胎共用；後輪 δ=0。倒車 yaw 符號自然翻轉。
 

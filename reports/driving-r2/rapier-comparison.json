@@ -1,0 +1,385 @@
+{
+  "node": "v22.22.2",
+  "arch": "arm64",
+  "rapier": "0.21.0",
+  "dt": 0.016666666666666666,
+  "inputs": {
+    "settleTicks": 300,
+    "straight": "1800 ticks, gas=1",
+    "steering": "equal entry speeds, 15 ticks, turn=1, no pedals"
+  },
+  "baseline": "c0202b5",
+  "revision": "v01-r2",
+  "before": {
+    "speed": [
+      {
+        "car": "V01",
+        "to100Sec": 3.05,
+        "samples": [
+          {
+            "sec": 1,
+            "kmh": 30.19
+          },
+          {
+            "sec": 2,
+            "kmh": 63.83
+          },
+          {
+            "sec": 3,
+            "kmh": 98.3
+          },
+          {
+            "sec": 4,
+            "kmh": 133.03
+          },
+          {
+            "sec": 5,
+            "kmh": 161.23
+          },
+          {
+            "sec": 6,
+            "kmh": 174.65
+          },
+          {
+            "sec": 15,
+            "kmh": 192.34
+          },
+          {
+            "sec": 30,
+            "kmh": 194.16
+          }
+        ]
+      },
+      {
+        "car": "V02",
+        "to100Sec": 2.933333333333333,
+        "samples": [
+          {
+            "sec": 1,
+            "kmh": 31.25
+          },
+          {
+            "sec": 2,
+            "kmh": 66.67
+          },
+          {
+            "sec": 3,
+            "kmh": 102.88
+          },
+          {
+            "sec": 4,
+            "kmh": 135.53
+          },
+          {
+            "sec": 5,
+            "kmh": 150.96
+          },
+          {
+            "sec": 6,
+            "kmh": 157.66
+          },
+          {
+            "sec": 15,
+            "kmh": 167.67
+          },
+          {
+            "sec": 30,
+            "kmh": 168.98
+          }
+        ]
+      },
+      {
+        "car": "V03",
+        "to100Sec": 2.7666666666666666,
+        "samples": [
+          {
+            "sec": 1,
+            "kmh": 34.68
+          },
+          {
+            "sec": 2,
+            "kmh": 71.77
+          },
+          {
+            "sec": 3,
+            "kmh": 109.34
+          },
+          {
+            "sec": 4,
+            "kmh": 144.54
+          },
+          {
+            "sec": 5,
+            "kmh": 161.29
+          },
+          {
+            "sec": 6,
+            "kmh": 168.31
+          },
+          {
+            "sec": 15,
+            "kmh": 178.53
+          },
+          {
+            "sec": 30,
+            "kmh": 179.81
+          }
+        ]
+      }
+    ],
+    "steering": [
+      {
+        "entryMps": 8,
+        "elapsedSec": 0.05,
+        "yawDegPerSec": 14.12,
+        "wheelDeg": 14.79
+      },
+      {
+        "entryMps": 8,
+        "elapsedSec": 0.1,
+        "yawDegPerSec": 34.13,
+        "wheelDeg": 22.41
+      },
+      {
+        "entryMps": 8,
+        "elapsedSec": 0.25,
+        "yawDegPerSec": 72.03,
+        "wheelDeg": 29.46
+      },
+      {
+        "entryMps": 20,
+        "elapsedSec": 0.05,
+        "yawDegPerSec": 15.12,
+        "wheelDeg": 12.49
+      },
+      {
+        "entryMps": 20,
+        "elapsedSec": 0.1,
+        "yawDegPerSec": 34.09,
+        "wheelDeg": 18.95
+      },
+      {
+        "entryMps": 20,
+        "elapsedSec": 0.25,
+        "yawDegPerSec": 63.74,
+        "wheelDeg": 25.11
+      },
+      {
+        "entryMps": 35,
+        "elapsedSec": 0.05,
+        "yawDegPerSec": 13.87,
+        "wheelDeg": 8.76
+      },
+      {
+        "entryMps": 35,
+        "elapsedSec": 0.1,
+        "yawDegPerSec": 32.83,
+        "wheelDeg": 13.31
+      },
+      {
+        "entryMps": 35,
+        "elapsedSec": 0.25,
+        "yawDegPerSec": 43.27,
+        "wheelDeg": 17.74
+      }
+    ]
+  },
+  "after": {
+    "speed": [
+      {
+        "car": "V01",
+        "to100Sec": 3.75,
+        "samples": [
+          {
+            "sec": 1,
+            "kmh": 22.33,
+            "gear": 1
+          },
+          {
+            "sec": 2,
+            "kmh": 49.34,
+            "gear": 2
+          },
+          {
+            "sec": 3,
+            "kmh": 78.21,
+            "gear": 3
+          },
+          {
+            "sec": 4,
+            "kmh": 107.75,
+            "gear": 4
+          },
+          {
+            "sec": 5,
+            "kmh": 127.8,
+            "gear": 5
+          },
+          {
+            "sec": 6,
+            "kmh": 137.11,
+            "gear": 5
+          },
+          {
+            "sec": 15,
+            "kmh": 149.45,
+            "gear": 5
+          },
+          {
+            "sec": 30,
+            "kmh": 150.92,
+            "gear": 5
+          }
+        ]
+      },
+      {
+        "car": "V02",
+        "to100Sec": 3.6666666666666665,
+        "samples": [
+          {
+            "sec": 1,
+            "kmh": 22.98,
+            "gear": 1
+          },
+          {
+            "sec": 2,
+            "kmh": 51.22,
+            "gear": 2
+          },
+          {
+            "sec": 3,
+            "kmh": 81.07,
+            "gear": 3
+          },
+          {
+            "sec": 4,
+            "kmh": 107.4,
+            "gear": 4
+          },
+          {
+            "sec": 5,
+            "kmh": 119.13,
+            "gear": 5
+          },
+          {
+            "sec": 6,
+            "kmh": 124.27,
+            "gear": 5
+          },
+          {
+            "sec": 15,
+            "kmh": 131.88,
+            "gear": 5
+          },
+          {
+            "sec": 30,
+            "kmh": 132.95,
+            "gear": 5
+          }
+        ]
+      },
+      {
+        "car": "V03",
+        "to100Sec": 3.3,
+        "samples": [
+          {
+            "sec": 1,
+            "kmh": 25.74,
+            "gear": 1
+          },
+          {
+            "sec": 2,
+            "kmh": 57.01,
+            "gear": 2
+          },
+          {
+            "sec": 3,
+            "kmh": 90.3,
+            "gear": 3
+          },
+          {
+            "sec": 4,
+            "kmh": 118.17,
+            "gear": 5
+          },
+          {
+            "sec": 5,
+            "kmh": 129.96,
+            "gear": 5
+          },
+          {
+            "sec": 6,
+            "kmh": 135.04,
+            "gear": 5
+          },
+          {
+            "sec": 15,
+            "kmh": 142.69,
+            "gear": 5
+          },
+          {
+            "sec": 30,
+            "kmh": 143.77,
+            "gear": 5
+          }
+        ]
+      }
+    ],
+    "steering": [
+      {
+        "entryMps": 8,
+        "elapsedSec": 0.05,
+        "yawDegPerSec": 13.03,
+        "wheelDeg": 10.2
+      },
+      {
+        "entryMps": 8,
+        "elapsedSec": 0.1,
+        "yawDegPerSec": 32.89,
+        "wheelDeg": 16.7
+      },
+      {
+        "entryMps": 8,
+        "elapsedSec": 0.25,
+        "yawDegPerSec": 64.38,
+        "wheelDeg": 25.19
+      },
+      {
+        "entryMps": 20,
+        "elapsedSec": 0.05,
+        "yawDegPerSec": 13.71,
+        "wheelDeg": 7.65
+      },
+      {
+        "entryMps": 20,
+        "elapsedSec": 0.1,
+        "yawDegPerSec": 33.24,
+        "wheelDeg": 12.55
+      },
+      {
+        "entryMps": 20,
+        "elapsedSec": 0.25,
+        "yawDegPerSec": 59.26,
+        "wheelDeg": 19.12
+      },
+      {
+        "entryMps": 35,
+        "elapsedSec": 0.05,
+        "yawDegPerSec": 9.54,
+        "wheelDeg": 4.47
+      },
+      {
+        "entryMps": 35,
+        "elapsedSec": 0.1,
+        "yawDegPerSec": 29.1,
+        "wheelDeg": 7.33
+      },
+      {
+        "entryMps": 35,
+        "elapsedSec": 0.25,
+        "yawDegPerSec": 39.9,
+        "wheelDeg": 11.19
+      }
+    ]
+  }
+}

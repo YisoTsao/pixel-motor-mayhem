@@ -72,38 +72,42 @@ export interface TouchOptions {
 type MakeButton = (label: string, fn: () => void) => HTMLButtonElement
 
 /**
- * Horizontal analog stick. Only X steers; vertical travel is ignored. The
+ * Circular analog stick. The horizontal component steers. The
  * zone captures its pointer, so a thumb that slides off the stick keeps
  * steering until it lifts. Floating: the base appears under the thumb.
  */
 function mountStick(zone: HTMLElement, touch: TouchInput, floating: boolean) {
   zone.className = 'stick-zone' + (floating ? ' floating' : '')
-  zone.innerHTML = '<div class="stick" role="slider" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><i class="track"></i><b class="knob"></b></div>'
-  zone.setAttribute('aria-label', t('Steering stick'))
+  zone.innerHTML = '<div class="stick" role="slider" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><b class="knob"></b></div>'
   const base = zone.querySelector<HTMLElement>('.stick')!,
     knob = zone.querySelector<HTMLElement>('.knob')!
   let active: number | null = null,
-    cx = 0
-  const show = (x: number) => {
-    const radius = base.offsetWidth * 0.42
-    knob.style.transform = 'translateX(' + (x * radius).toFixed(1) + 'px)'
-    base.setAttribute('aria-valuenow', x.toFixed(2))
+    cx = 0,
+    cy = 0
+  base.setAttribute('aria-label', t('Steering stick'))
+  const show = (x: number, y: number, radius: number) => {
+    knob.style.transform = 'translate(' + (x * radius).toFixed(1) + 'px, ' + (y * radius).toFixed(1) + 'px)'
+    base.setAttribute('aria-valuenow', (-x).toFixed(2))
     base.classList.toggle('on', active !== null)
   }
   const release = () => {
-    if (active !== null && zone.hasPointerCapture?.(active)) zone.releasePointerCapture(active)
+    const pointer = active
     active = null
+    if (pointer !== null && zone.hasPointerCapture(pointer)) zone.releasePointerCapture(pointer)
     touch.source.analogSteer = null
     base.style.left = base.style.top = base.style.bottom = ''
     zone.classList.remove('held')
-    show(0)
+    show(0, 0, 0)
   }
   const move = (e: PointerEvent) => {
-    const radius = base.offsetWidth * 0.42
-    const x = Math.max(-1, Math.min(1, (e.clientX - cx) / radius))
+    const radius = base.offsetWidth * 0.42,
+      dx = e.clientX - cx,
+      dy = e.clientY - cy,
+      extent = Math.max(radius, Math.hypot(dx, dy)),
+      x = dx / extent
     // Screen right = negative turn (physics: +turn is left).
     touch.source.analogSteer = -x
-    show(x)
+    show(x, dy / extent, radius)
   }
   zone.addEventListener('pointerdown', (e) => {
     if (active !== null) return
@@ -118,23 +122,22 @@ function mountStick(zone: HTMLElement, touch: TouchInput, floating: boolean) {
       base.style.left = x - box.left - half + 'px'
       base.style.top = y - box.top - half + 'px'
       base.style.bottom = 'auto'
-      cx = x
-    } else {
-      const r = base.getBoundingClientRect()
-      cx = r.left + r.width / 2
     }
+    const r = base.getBoundingClientRect()
+    cx = floating ? e.clientX : r.left + r.width / 2
+    cy = floating ? e.clientY : r.top + r.height / 2
     zone.classList.add('held')
     move(e)
   })
   zone.addEventListener('pointermove', (e) => {
     if (e.pointerId === active) move(e)
   })
-  zone.addEventListener('pointerup', (e) => {
+  const releasePointer = (e: PointerEvent) => {
     if (e.pointerId === active) release()
-  })
-  // A cancelled or lost touch always lets go, whatever id it reports.
-  zone.addEventListener('pointercancel', release)
-  zone.addEventListener('lostpointercapture', release)
+  }
+  zone.addEventListener('pointerup', releasePointer)
+  zone.addEventListener('pointercancel', releasePointer)
+  zone.addEventListener('lostpointercapture', releasePointer)
   return release
 }
 

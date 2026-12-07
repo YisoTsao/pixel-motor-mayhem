@@ -9,6 +9,8 @@ function sample(c: Car, input: Input, tick: number) {
     velocity: c.body.linvel(),
     angularVelocity: c.body.angvel(),
     speed: c.speed,
+    gear: c.gear,
+    rpm: c.rpm,
     slipRadians: c.slip,
     energy: c.energy,
     contacts: c.contacts,
@@ -34,7 +36,7 @@ export class LabRecording {
   download(c: Car, dropped: number) {
     const offset = this.count > this.capacity ? this.count % this.capacity : 0
     const data = {
-      revision: 'v01-r1',
+      revision: 'v01-r2',
       dt,
       rapier: R.version(),
       environment: navigator.userAgent,

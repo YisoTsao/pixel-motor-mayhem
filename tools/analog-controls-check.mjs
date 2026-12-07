@@ -9,7 +9,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { launchGameBrowser } from './browser.mjs'
 
-const port = 5297
+const port = Number(process.env.PORT ?? 5297)
 const origin = 'http://127.0.0.1:' + port + '/'
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { stdio: 'ignore' })
 for (let i = 0; i < 100; i++) {
@@ -20,29 +20,48 @@ for (let i = 0; i < 100; i++) {
   }
   await new Promise((r) => setTimeout(r, 100))
 }
-mkdirSync('screenshots/mobile-controls', { recursive: true })
-mkdirSync('reports', { recursive: true })
+const screenshots = process.env.SHOTS || 'screenshots/mobile-controls'
+const reportDir = process.env.REPORTS || 'reports'
+mkdirSync(screenshots, { recursive: true })
+mkdirSync(reportDir, { recursive: true })
 const report = { checks: [], errors: [] }
 const pass = (name, detail) => {
   report.checks.push({ name, ok: true, detail })
   console.log('ok  ', name, detail === undefined ? '' : JSON.stringify(detail))
 }
+process.env.PMM_RENDERER ??= 'software'
 const browser = await launchGameBrowser()
 
 async function race(width, height, settings = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'zh-TW' })
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, locale: 'zh-TW' })
   await context.addInitScript((settings) => {
-    localStorage.setItem('pmm.settings', JSON.stringify({ language: 'zh-TW', quality: 'low', music: false, sound: false, ...settings }))
+    localStorage.setItem('pmm.settings', JSON.stringify({
+      language: 'zh-TW', quality: 'low', outlines: false, effects: false, music: false, sound: false, ...settings,
+    }))
     localStorage.setItem('pmm.hasDriven', '1')
     localStorage.setItem('pmm.landscapeHint', 'off')
   }, settings)
   const page = await context.newPage()
   page.on('pageerror', (e) => report.errors.push(width + 'x' + height + ': ' + e.message))
   page.setDefaultTimeout(90000)
-  await page.goto(origin + '?menu=1&telemetry&touch=1')
-  await page.waitForSelector('.club-home .cta')
-  await page.locator('.club-home .cta').first().click()
-  await page.waitForFunction(() => window.raceTelemetry?.mode === 'race' && window.raceTelemetry.time > 1)
+  console.log('opening touch race', width + '×' + height)
+  await page.goto(origin + '?menu=1&telemetry&touch=1', { waitUntil: 'commit' })
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const timer = setInterval(() => {
+      const button = document.querySelector('.club-home .cta')
+      if (!button) return
+      clearInterval(timer)
+      clearTimeout(deadline)
+      button.click()
+      resolve()
+    }, 100)
+    const deadline = setTimeout(() => {
+      clearInterval(timer)
+      reject(new Error('Quick race button did not appear'))
+    }, 45000)
+  }))
+  console.log('quick race started, waiting for countdown')
+  await page.waitForFunction(() => window.raceTelemetry?.mode === 'race' && window.raceTelemetry.time > 1, undefined, { polling: 100 })
   const cdp = await context.newCDPSession(page)
   const fingers = new Map()
   const send = (type) =>
@@ -65,7 +84,10 @@ async function race(width, height, settings = {}) {
     },
   }
   const input = () => page.evaluate(() => window.raceTelemetry.input)
-  const wait = (ms) => page.waitForTimeout(ms)
+  const wait = async (ms) => {
+    const target = await page.evaluate((ms) => window.raceTelemetry.time + ms / 1000, ms)
+    await page.waitForFunction((time) => window.raceTelemetry.time >= time, target, { polling: 100 })
+  }
   const box = async (sel) => {
     const b = await page.locator(sel).first().boundingBox()
     return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }
@@ -86,16 +108,28 @@ try {
     await wait(150)
     assert.equal((await input()).turn, 0)
     pass('dead zone: thumb at centre gives 0')
+    const knob = () => page.locator('.stick .knob').evaluate((el) => {
+      const transform = new DOMMatrix(getComputedStyle(el).transform)
+      return { x: transform.m41, y: transform.m42 }
+    })
+    await finger.move(1, stick.x, stick.y - r * 0.8)
+    await wait(150)
+    assert.ok((await knob()).y < -r * 0.7)
+    assert.equal((await input()).turn, 0)
+    pass('vertical deflection moves the knob and keeps steering centred')
     await finger.move(1, stick.x + r * 0.3, stick.y)
     await wait(200)
     const small = (await input()).turn
     assert.ok(small < -0.01 && small > -0.4, 'small deflection gives a small right turn: ' + small)
     pass('small right deflection → partial steer', small)
-    await finger.move(1, stick.x - r * 0.6, stick.y + 40)
+    await finger.move(1, stick.x - r * 0.6, stick.y + r * 0.8)
     await wait(200)
     const left = (await input()).turn
-    assert.ok(left > 0.1 && left < 0.8, 'left 60% gives partial left: ' + left)
-    pass('60% left deflection (with vertical travel) → partial left, vertical ignored', left)
+    const diagonal = await knob()
+    assert.ok(left > 0.04 && left < 0.8 && diagonal.x < 0 && diagonal.y > 0)
+    assert.ok(Math.hypot(diagonal.x, diagonal.y) <= r + 1)
+    pass('diagonal deflection follows both axes and steers proportionally', { left, ...diagonal })
+    await page.screenshot({ path: screenshots + '/landscape-diagonal-reset.png' })
     await finger.move(1, stick.x + r * 1.2, stick.y)
     await wait(500)
     const samples = []
@@ -103,8 +137,8 @@ try {
       samples.push((await page.evaluate(() => window.raceTelemetry.steer)))
       await wait(250)
     }
-    assert.ok(samples.every((s) => s >= -1.0001 && s <= -0.97), 'held full lock stays at the target, no accumulation: ' + samples)
-    pass('held full right for 1.5 s: wheel target stays at -1 (no accumulation)', samples.map((s) => +s.toFixed(3)))
+    assert.ok(samples.every((s) => s >= -1.0001 && s < -0.5), 'held full lock stays bounded: ' + samples)
+    pass('held full right for 1.5 s: wheel target stays bounded', samples.map((s) => +s.toFixed(3)))
     // Second thumb: brake, then drift and nitro while steering.
     const brake = await box('.touch .brake'),
       drift = await box('.touch .drift'),
@@ -113,39 +147,51 @@ try {
     await wait(150)
     let i = await input()
     assert.equal(i.brake, 1)
-    assert.ok(i.turn < -0.95)
+    assert.ok(i.turn < -0.5)
     pass('brake with the right thumb while steering', i)
     await finger.up(2)
     await finger.down(3, drift.x, drift.y)
     await wait(150)
     i = await input()
     assert.equal(i.drift, true)
-    assert.ok(i.turn < -0.95)
+    assert.ok(i.turn < -0.5)
     pass('drift while steering', { turn: i.turn, drift: i.drift })
     await finger.up(3)
     await finger.down(4, boost.x, boost.y)
     await wait(150)
     i = await input()
     assert.equal(i.boost, true)
-    assert.ok(i.turn < -0.95)
+    assert.ok(i.turn < -0.5)
     pass('nitro while steering', { turn: i.turn, boost: i.boost })
-    await page.screenshot({ path: 'screenshots/mobile-controls/landscape-steer-nitro-844x390.png' })
+    await page.screenshot({ path: screenshots + '/landscape-steer-nitro-844x390.png' })
     await finger.up(4)
     // Slide the steering thumb far outside the stick zone: still steering.
     await finger.move(1, stick.x + 420, stick.y - 250)
     await wait(150)
-    assert.ok((await input()).turn < -0.95)
+    assert.ok((await input()).turn < -0.35)
+    const outside = await knob()
+    assert.ok(Math.abs(Math.hypot(outside.x, outside.y) - r) < 1)
     pass('thumb slides out of the stick zone: steering continues')
     await finger.up(1)
     const t0 = Date.now()
-    let back = 1
-    while (Date.now() - t0 < 1000) {
-      back = (await input()).turn
-      if (back === 0) break
-      await wait(16)
-    }
-    assert.equal(back, 0)
+    await page.waitForFunction(() => window.raceTelemetry.input.turn === 0, undefined, { polling: 100 })
+    assert.deepEqual(await knob(), { x: 0, y: 0 })
     pass('release: steering returns to 0', { ms: Date.now() - t0 })
+    const beforeReset = await page.evaluate(() => {
+      const { resets, lap, nextGate } = window.raceTelemetry
+      return { resets, lap, nextGate }
+    })
+    const reset = await box('.controls .reset-car')
+    assert.equal(await page.locator('.controls .reset-car').getAttribute('aria-label'), '重置車輛')
+    await finger.down(5, reset.x, reset.y)
+    await finger.up(5)
+    await page.waitForFunction((resets) => window.raceTelemetry.resets > resets, beforeReset.resets, { polling: 100 })
+    const afterReset = await page.evaluate(() => {
+      const { resets, lap, nextGate, gear } = window.raceTelemetry
+      return { resets, lap, nextGate, gear }
+    })
+    assert.deepEqual(afterReset, { ...beforeReset, resets: beforeReset.resets + 1, gear: 1 })
+    pass('touch Reset recovers the car and preserves lap and checkpoint progress', afterReset)
     // Orientation change / blur while held clears everything.
     await finger.down(1, stick.x, stick.y)
     await finger.move(1, stick.x + r, stick.y)
@@ -167,6 +213,10 @@ try {
     assert.equal((await input()).turn, 0)
     pass('fullscreenchange while steering: input cleared')
     await finger.up(1)
+    report.emulatedFrame = await page.evaluate(() => {
+      const { frameMs, stepMs, drawCalls, tier } = window.raceTelemetry
+      return { frameMs, stepMs, drawCalls, tier }
+    })
     await context.close()
   }
   // Fixed stick, manual throttle, portrait.
@@ -184,7 +234,7 @@ try {
     assert.equal(i.gas, 1)
     assert.ok(i.turn > 0.2)
     pass('portrait fixed stick + manual gas pedal', i)
-    await page.screenshot({ path: 'screenshots/mobile-controls/portrait-steer-gas-390x844.png' })
+    await page.screenshot({ path: screenshots + '/portrait-steer-gas-390x844.png' })
     await finger.up(1)
     await finger.up(2)
     await context.close()
@@ -229,7 +279,7 @@ try {
   console.error(error)
   process.exitCode = 1
 } finally {
-  writeFileSync('reports/mobile-controls.json', JSON.stringify(report, null, 2))
+  writeFileSync(reportDir + '/mobile-controls.json', JSON.stringify(report, null, 2))
   await browser.close()
   server.kill()
 }

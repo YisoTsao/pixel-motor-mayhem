@@ -616,6 +616,16 @@ h1 {
   font: italic 900 34px/1 Georgia, serif;
   margin-right: 2px;
 }
+.speed .drive-gear {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.45em;
+  margin-inline-start: 3px;
+  border: 1px solid currentColor;
+  color: var(--gold);
+  font-size: 1em;
+  font-weight: 800;
+}
 .speed .turbo {
   display: block;
   height: 8px;
@@ -733,13 +743,12 @@ h1 {
   display: grid;
   place-items: center;
 }
-.touch .stick .track {
+.touch .stick::before {
+  content: '';
   position: absolute;
-  left: 12%;
-  right: 12%;
-  height: 22%;
-  border-radius: 999px;
-  background: rgb(15 22 34 / 0.55);
+  inset: 12%;
+  border-radius: 50%;
+  background: rgb(15 22 34 / 0.35);
   border: 2px solid rgb(255 244 214 / 0.55);
 }
 .touch .stick .knob {

@@ -5,17 +5,16 @@ import { chassisOf, type Chassis, type VehicleId } from './vehicles'
 export const dt = 1 / 60
 // V01 baseline kept for callers that show stock numbers; per-car values live in vehicles.ts.
 export const tuning = chassisOf('V01')
-// Arcade handling contract (DECISION_LOG 2026-12-04): steering input reaches the
-// front wheels on the next tick and the body yaw follows a short time constant,
-// instead of the earlier Arcade-Sim smoothing. Rapier still integrates the body.
+// The front wheels ease toward the requested lock and bounded torque follows
+// the resulting yaw target. Rapier integrates the body.
 export const arcade = {
   /** Time constant (s) of the yaw-rate tracker while gripping. */
-  yawTau: 0.036,
+  yawTau: 0.055,
   /** Lateral acceleration the yaw target may ask for, in g. */
-  lateralG: 1.55,
+  lateralG: 1.32,
   /** Low / high speed yaw caps (deg/s). */
-  yawLow: 120,
-  yawHigh: 72,
+  yawLow: 108,
+  yawHigh: 62,
   /** Extra lateral tire budget so the velocity follows the heading. */
   lateralGrip: 1.85,
   /** Low-speed precision and extra tire response at racing speed. */
@@ -37,22 +36,20 @@ export const arcade = {
    * angle eases in over steerIn and back over steerOut instead of jumping;
    * a reversal still answers on the next tick through the countersteer path.
    */
-  steerIn: 0.075,
-  steerOut: 0.06,
+  steerIn: 0.11,
+  steerOut: 0.075,
   /** Share of sideways speed turned into forward speed per second while gripping. */
   carve: 6,
   /**
    * Speed-sensitive steering (STEERING_PHYSICS_SPEC, 2026-12-07). Full-lock
    * front wheel angle at standstill and at the car's top speed, blended with
-   * smoothstep(|v| / target). Values are the ones the physics tests already
-   * verified (35° → 14°); they are scaled by each car's `steering` and the
-   * installed tire/suspension `steer` modifier, so parts keep their effect.
+   * smoothstep(|v| / target). Chassis and parts scale the resulting angle.
    */
-  steerLowDeg: 35,
-  steerHighDeg: 14,
-  /** Drift has its own steering response: blend time (s) and lock scale. */
+  steerLowDeg: 33,
+  steerHighDeg: 12,
+  /** Drift keeps its steering response and extra lock for corrections. */
   driftSteerTau: 0.045,
-  driftLockScale: 1,
+  driftExtraLockDeg: 2,
 }
 export type ChassisId = VehicleId
 /** Ground under a wheel. Ice: low grip, nearly full speed. */
@@ -65,6 +62,16 @@ const smooth = (x: number) => {
   return t * t * (3 - 2 * t)
 }
 const approach = (x: number, t: number, tau: number) => t + (x - t) * Math.exp(-dt / tau)
+// Upshift points are fractions of the fitted car's asphalt speed target.
+const shiftPoints = [0.23, 0.43, 0.63, 0.82]
+const wheelLock = (speedRatio: number) =>
+  arcade.steerLowDeg - (arcade.steerLowDeg - arcade.steerHighDeg) * smooth(speedRatio)
+const maxYaw = (speed: number, chassis: Chassis) =>
+  Math.min(
+    ((arcade.yawLow - (arcade.yawLow - arcade.yawHigh) * smooth(speed / chassis.target)) * Math.PI / 180) *
+      chassis.steering,
+    (arcade.lateralG * 9.81) / Math.max(2, speed),
+  )
 export function gripScale(long: number, lat: number, limit: number) {
   return Math.min(1, Math.max(0, limit) / Math.max(1e-9, Math.hypot(long, lat)))
 }
@@ -105,6 +112,9 @@ export class Car {
   body: R.RigidBody
   energy = 50
   speed = 0
+  /** 0 represents reverse. */
+  gear = 1
+  rpm = 900
   slip = 0
   contacts = 0
   load = 0
@@ -173,12 +183,9 @@ export class Car {
     const t = this.config,
       v = Math.abs(this.speed)
     if (v < 2) return 1
-    const cap = Math.min(
-      (((arcade.yawLow - (arcade.yawLow - arcade.yawHigh) * smooth(v / t.target)) * Math.PI) / 180) * t.steering,
-      (arcade.lateralG * 9.81) / v,
-    )
+    const cap = maxYaw(v, t)
     const needed = Math.atan((cap * t.base) / v)
-    const lockDeg = arcade.steerLowDeg - (arcade.steerLowDeg - arcade.steerHighDeg) * smooth(v / t.target)
+    const lockDeg = wheelLock(v / t.target)
     const full = (t.steering * this.factors.steer * lockDeg * Math.PI) / 180
     return clamp((needed / full) * margin, 0, 1)
   }
@@ -197,6 +204,8 @@ export class Car {
     this.throttle = this.braking = this.steer = this.reverseWait = this.drift = this.boostBlend = 0
     this.launch = 0
     this.boosting = false
+    this.gear = 1
+    this.rpm = 900
   }
   step(command: Input) {
     const mod = this.factors
@@ -292,8 +301,7 @@ export class Car {
     if (!directSteer) this.turnAssistTicks = 0
     if (directSteer && reversingSteer && Math.abs(this.steer) >= 0.45)
       this.turnAssistTicks = 6
-    // Arcade: the wheel angle follows the input on this tick while gripping.
-    // Drift keeps a short blend so the slide entry stays readable.
+    // Ease normal turn-in while keeping drift and deliberate countersteer responsive.
     this.steer =
       this.turnAssistTicks
         ? input.turn
@@ -357,9 +365,26 @@ export class Car {
       q = Math.abs(v) / target
     const drag = (s: number) => 0.3 + 0.0012 * s * s
     const power = reverse ? -this.braking * 0.55 : input.brake || v < -0.5 ? 0 : this.throttle
+    const roadRatio = Math.max(0, v) / (t.target * mod.speed)
+    let gear = 1,
+      shiftDip = 0
+    for (const threshold of shiftPoints) {
+      if (roadRatio >= threshold) gear++
+      shiftDip = Math.max(shiftDip, 1 - smooth(Math.abs(roadRatio - threshold) / 0.024))
+    }
+    this.gear = reverse || v < -0.5 ? 0 : gear
+    const lower = shiftPoints[gear - 2] ?? 0,
+      upper = shiftPoints[gear - 1] ?? 1,
+      revs = clamp((roadRatio - lower) / (upper - lower), 0, 1)
+    const idleRpm = gear === 1 ? 900 : 3300
+    this.rpm = this.gear === 0
+      ? 900 + 3500 * clamp(-v / 6, 0, 1)
+      : idleRpm + (7100 - idleRpm) * revs
+    const launchTorque = 0.86 + 0.14 * smooth(roadRatio / 0.32)
+    const driveScale = reverse ? 1 : launchTorque * (1 - 0.14 * shiftDip)
     let request =
       power *
-      (t.accel * mod.accel * (1 + 0.35 * this.boostBlend) * (1 - smooth((q - 0.65) / 0.35)) +
+      (t.accel * mod.accel * driveScale * (1 + 0.35 * this.boostBlend) * (1 - smooth((q - 0.65) / 0.35)) +
         drag(target) * smooth(q))
     const brake = reverse ? 0 : v < -0.5 ? this.throttle : this.braking
     request -=
@@ -370,15 +395,14 @@ export class Car {
           3 * Math.max(0, Math.abs(v) - straightTarget) +
           Math.min(4, 3 * Math.max(0, Math.min(Math.abs(v), straightTarget) - target)),
       )
-    const lockDeg = arcade.steerLowDeg - (arcade.steerLowDeg - arcade.steerHighDeg) * smooth(Math.abs(v) / t.target)
-    const lockScale = 1 + (arcade.driftLockScale - 1) * this.drift
-    this.angle = (this.steer * t.steering * mod.steer * lockDeg * lockScale * Math.PI) / 180
+    const lockDeg = wheelLock(Math.abs(v) / t.target) + arcade.driftExtraLockDeg * this.drift
+    this.angle = (this.steer * t.steering * mod.steer * lockDeg * Math.PI) / 180
     const recovery = smooth(((Math.abs(this.slip) * 180) / Math.PI - 45) / 20)
     // Blend countersteer into the actual front wheel angle as the rear breaks away.
     // Recovery consumes the same contact patch budget as a driver steering input.
     const countersteer = this.drift * smooth(((Math.abs(this.slip) * 180) / Math.PI - 27) / 23)
     this.angle += (clamp(this.slip, -0.52, 0.52) - this.angle) * countersteer
-    const yawCap = (arcade.lateralG * 9.81) / Math.max(2, Math.abs(v))
+    const yawCap = maxYaw(Math.abs(v), t)
     const slipLimit = (this.drift * 20 * Math.PI) / 180
     const slipError = Math.sign(this.slip) * Math.max(0, Math.abs(this.slip) - slipLimit)
     const requestedYaw = clamp((v * Math.tan(this.angle)) / t.base, -yawCap, yawCap) + slipError * 2
@@ -447,14 +471,7 @@ export class Car {
       b.applyTorqueImpulse(torque, true)
     }
     if (ground) {
-      const cap = Math.min(
-        (((arcade.yawLow - (arcade.yawLow - arcade.yawHigh) * smooth(Math.abs(v) / t.target)) *
-          Math.PI) /
-          180) *
-          t.steering,
-        (arcade.lateralG * 9.81) / Math.max(2, Math.abs(v)),
-      )
-      const targetYaw = clamp((v * Math.tan(this.angle)) / t.base, -cap, cap)
+      const targetYaw = clamp((v * Math.tan(this.angle)) / t.base, -yawCap, yawCap)
       const torque = clamp(
         (1500 * (targetYaw - this.actualYaw) * mod.yaw) / 0.22,
         -0.25 * t.mass * 9.81 * t.base,
@@ -477,7 +494,7 @@ export class Car {
         const limit = 1.2 * t.mass * 9.81 * t.base * dt * (wheels.length / 4)
         // If the car starts sliding across its own heading, let the tires
         // bring it back in line before asking for more rotation.
-        const gripYaw = clamp(targetYaw + this.slip * 2, -cap, cap)
+        const gripYaw = clamp(targetYaw + this.slip * 2, -yawCap, yawCap)
         const impulse = clamp(inertia * (gripYaw - this.actualYaw) * gain, -limit, limit)
         b.applyTorqueImpulse(up.multiplyScalar(impulse), true)
       } else {

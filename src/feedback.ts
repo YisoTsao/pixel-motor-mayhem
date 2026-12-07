@@ -90,7 +90,7 @@ export class Feedback {
     } else this.nextBeat = now
     this.motorGain.gain.setTargetAtTime(driving ? 0.05 + car.throttle * 0.025 : 0, now, 0.06)
     this.motor.frequency.setTargetAtTime(
-      38 + Math.abs(car.speed) * 3.7 + (car.boosting ? 22 : 0),
+      38 + (car.rpm - 900) * 0.02 + (car.boosting ? 22 : 0),
       now,
       0.045,
     )

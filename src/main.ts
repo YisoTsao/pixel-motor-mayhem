@@ -1373,7 +1373,7 @@ async function boot() {
   function hud() {
     document.body.classList.remove('showcase')
     ui.innerHTML =
-      '<div class="hud"></div><div class="controls"></div><div class="pit"></div><div class="count"></div><div class="dash" hidden><span id="dial"></span><span id="rpm"></span></div><div class="speed"><small class="lap"></small><span><b>0</b> km/h</span><i class="turbo"><s></s></i><small class="turbo-n"></small><small class="note" hidden></small></div><div class="diag" hidden></div>'
+      '<div class="hud"></div><div class="controls"></div><div class="pit"></div><div class="count"></div><div class="dash" hidden><span id="dial"></span><span id="rpm"></span></div><div class="speed"><small class="lap"></small><span><b>0</b> km/h <small class="drive-gear"></small></span><i class="turbo"><s></s></i><small class="turbo-n"></small><small class="note" hidden></small></div><div class="diag" hidden></div>'
     ui.querySelector('.controls')!.append(
       iconButton(t('View · C'), 'camera', cycle),
       iconButton(t('Pause'), 'pause', pause),
@@ -1408,6 +1408,9 @@ async function boot() {
       ui.append(mini)
     }
     if (touch) {
+      const reset = iconButton(t('Reset car'), 'reset', resetPlayer)
+      reset.classList.add('reset-car')
+      ui.querySelector('.controls')!.prepend(reset)
       mountTouchPad(
         ui,
         touchInput,
@@ -1446,7 +1449,7 @@ async function boot() {
         ? [
             button(t('Back to last checkpoint'), () => {
               resume()
-              recover(0)
+              resetPlayer()
             }),
           ]
         : []),
@@ -1783,6 +1786,11 @@ async function boot() {
     const v = c.body.linvel(),
       speed = Math.round(3.6 * Math.hypot(v.x, v.z))
     ui.querySelector('.speed b')!.textContent = String(speed)
+    const gear = ui.querySelector<HTMLElement>('.drive-gear')!
+    gear.textContent = c.gear === 0 ? 'R' : String(c.gear)
+    gear.setAttribute('aria-label', c.gear === 0 ? t('Reverse') : t('Gear {n}', { n: c.gear }))
+    const reset = ui.querySelector<HTMLButtonElement>('.reset-car')
+    if (reset) reset.disabled = mode !== 'race' || !!player.finish
     ui.querySelector<HTMLElement>('.speed')!.style.setProperty('--needle', -120 + Math.min(1, speed / 260) * 240 + 'deg')
     ui.querySelector('.speed .turbo-n')!.textContent = t('TURBO {n} / 100', { n: Math.floor(c.energy) })
     ui.querySelector<HTMLElement>('.speed .turbo s')!.style.width = Math.min(100, c.energy) + '%'
@@ -1811,7 +1819,7 @@ async function boot() {
     // back: say so, instead of a silent wrong place.
     if (!testing && eventMode === 'GP' && !player.finish && player.missedGate()) {
       pit.hidden = false
-      pit.textContent = t(touch ? 'Missed checkpoint · pause, then back to checkpoint' : 'Missed checkpoint · press R to return')
+      pit.textContent = t(touch ? 'Missed checkpoint · tap Reset to return' : 'Missed checkpoint · press R to return')
     }
     const countEl = ui.querySelector<HTMLElement>('.count')!
     countEl.classList.toggle('long', mode !== 'grid' && perfectStart && time < 1.4)
@@ -1826,8 +1834,7 @@ async function boot() {
     // The 3D cabin already carries the dashboard; the speed box covers readouts.
     ui.querySelector<HTMLElement>('.dash')!.hidden = true
     ui.querySelector('#dial')!.textContent = speed + ' kph'
-    ui.querySelector('#rpm')!.textContent =
-      Math.round(900 + 6500 * Math.min(1, Math.abs(c.speed) / c.config.target)) + ' rpm'
+    ui.querySelector('#rpm')!.textContent = Math.round(c.rpm) + ' rpm'
     const map = ui.querySelector<HTMLCanvasElement>('canvas.minimap')
     if (map)
       drawMinimap(map, line, {
@@ -1867,6 +1874,9 @@ async function boot() {
       return restored
     }
     return entry.reset(entries)
+  }
+  function resetPlayer() {
+    if (mode === 'race' && !player.finish) recover(0)
   }
   /** One VehicleInput per physics tick from every device (INPUT_MANAGER_SPEC). */
   function readDriver() {
@@ -2034,7 +2044,7 @@ async function boot() {
       }
       if (mode === 'race' || mode === 'grid') {
         if (e.code === 'KeyC') cycle()
-        if (e.code === 'KeyR' && mode === 'race') recover(0)
+        if (e.code === 'KeyR') resetPlayer()
         if (e.code === 'F3') {
           e.preventDefault()
           debug = !debug
@@ -2292,6 +2302,9 @@ async function boot() {
         comic: prefs.comic,
         position: player.car.body.translation(),
         speed: player.car.speed,
+        gear: player.car.gear,
+        rpm: player.car.rpm,
+        resets: player.resets,
         energy: player.car.energy,
         contacts: player.car.contacts,
       }),

@@ -159,8 +159,8 @@ test('analog range: full lock at walking pace, a fraction of lock at speed, digi
   w.free()
 })
 test('high-speed micro-correction is stable; low-speed full lock is tight', () => {
-  const fast = corner(45, 0.12, 3)
-  assert.ok(fast.maxSlip < 6, 'slip at 45 m/s with a 12% input: ' + fast.maxSlip.toFixed(2))
+  const fast = corner(39, 0.12, 3)
+  assert.ok(fast.maxSlip < 6, 'slip at 39 m/s with a 12% input: ' + fast.maxSlip.toFixed(2))
   assert.ok(fast.rate > 0 && fast.rate < 20, 'yaw rate ' + fast.rate.toFixed(1))
   const slow = corner(8, 1, 3)
   // Hairpin: radius = v / yaw rate.
