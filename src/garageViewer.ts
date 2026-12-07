@@ -37,24 +37,31 @@ export class GarageViewer {
     if (!interactive) return
     region.tabIndex = 0
     region.setAttribute('aria-label', t('Vehicle preview'))
-    const control = (label: string, action: () => void) => {
+    const control = (label: string, action: () => void, kind = '') => {
       const b = document.createElement('button')
       b.type = 'button'
       b.textContent = t(label)
-      b.onclick = action
+      b.onclick = () => {
+        action()
+        sync()
+      }
+      if (kind) b.className = kind
       controls.append(b)
+      return b
     }
+    // Auto-rotate shows its state; any manual move stops it (2026-12-07).
+    const sync = () => rotate?.setAttribute('aria-pressed', String(this.spin))
     const controls = document.createElement('div')
     controls.className = 'viewer-controls'
     region.append(controls)
     control('Front', () => this.angle(0))
     control('Side', () => this.angle(Math.PI / 2))
     control('Rear', () => this.angle(Math.PI))
-    control('Rotate', () => {
+    const rotate = control('Rotate', () => {
       this.spin = !this.spin
     })
-    control('Zoom in', () => this.changeZoom(-0.7))
-    control('Zoom out', () => this.changeZoom(0.7))
+    control('Zoom in', () => this.changeZoom(-0.7), 'zoom')
+    control('Zoom out', () => this.changeZoom(0.7), 'zoom')
     control('Reset view', () => this.reset())
     if (toggleLights)
       control('Lights', () => {
@@ -95,9 +102,16 @@ export class GarageViewer {
         })
       }
     })
+    // Showcase: hide the page panels so the car fills the screen.
+    const showcase = control('Showcase', () => {
+      const on = document.body.classList.toggle('showcase')
+      showcase.textContent = t(on ? 'Exit showcase' : 'Showcase')
+    }, 'showcase-toggle')
+    sync()
     region.onpointerdown = (e) => {
       if ((e.target as Element).closest('button') || e.button !== 0) return
       this.spin = false
+      sync()
       region.setPointerCapture(e.pointerId)
       this.contacts.set(e.pointerId, [e.clientX, e.clientY])
     }

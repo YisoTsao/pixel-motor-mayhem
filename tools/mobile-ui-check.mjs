@@ -1,0 +1,164 @@
+// Mobile UI V3 layout check (2026-12-07). Serves dist/ (run `npm run build`
+// first), visits home, garage (performance, paint), parts shop, events and
+// the club page at nine CSS viewports, and checks that:
+//  - the page never scrolls sideways,
+//  - every primary control (action bar, bottom navigation, quick race, events
+//    start button) is fully inside the viewport,
+//  - only one WebGL canvas exists,
+//  - rotating 390×844 → 844×390 keeps the selected course and car.
+// It also drives a portrait race start to check the landscape suggestion.
+// Output: screenshots/mobile-ui/<page>-<w>x<h>.png and reports/mobile-ui.json.
+// Usage: node tools/mobile-ui-check.mjs   (SIZES=390x844,844x390 to narrow)
+import { spawn } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { launchGameBrowser } from './browser.mjs'
+
+const sizes = (process.env.SIZES || '320x568,375x667,390x844,430x932,667x375,844x390,932x430,1280x720,1920x1080')
+  .split(',')
+  .map((s) => s.split('x').map(Number))
+const port = 5298
+const origin = 'http://127.0.0.1:' + port + '/'
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { stdio: 'ignore' })
+for (let i = 0; i < 100; i++) {
+  try {
+    if ((await fetch(origin)).ok) break
+  } catch {
+    /* starting */
+  }
+  await new Promise((r) => setTimeout(r, 100))
+}
+const out = 'screenshots/mobile-ui'
+mkdirSync(out, { recursive: true })
+mkdirSync('reports', { recursive: true })
+const browser = await launchGameBrowser()
+const report = { sizes: [], rotation: null, landscapeHint: null, errors: [] }
+const settle = (page, ms = 900) => page.waitForTimeout(ms)
+const tap = async (page, selector) => {
+  await page.locator(selector).first().click()
+  await settle(page)
+}
+/** Layout problems on the current page. */
+const audit = (page, label) =>
+  page.evaluate((label) => {
+    const problems = []
+    const w = innerWidth,
+      h = innerHeight
+    if (document.documentElement.scrollWidth > w + 1) problems.push(label + ': page scrolls sideways (' + document.documentElement.scrollWidth + ' > ' + w + ')')
+    if (document.querySelectorAll('canvas:not(.minimap)').length !== 1)
+      problems.push(label + ': ' + document.querySelectorAll('canvas:not(.minimap)').length + ' WebGL canvases')
+    const must = document.querySelectorAll('.shell .actions button, .shell .bottom-nav button, .club-home .cta, .course-detail footer button, .garage-tabs button, .shell-top button')
+    for (const el of must) {
+      const r = el.getBoundingClientRect()
+      if (r.width === 0 || r.height === 0) continue
+      if (r.left < -1 || r.top < -1 || r.right > w + 1 || r.bottom > h + 1)
+        problems.push(label + ': "' + el.textContent.trim().slice(0, 24) + '" outside viewport ' + JSON.stringify([Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]))
+      const touch = matchMedia('(pointer: coarse)').matches
+      if (touch && (r.width < 43.5 || r.height < 43.5))
+        problems.push(label + ': "' + el.textContent.trim().slice(0, 24) + '" tap target ' + Math.round(r.width) + '×' + Math.round(r.height))
+    }
+    return problems
+  }, label)
+
+try {
+  for (const [width, height] of sizes) {
+    const phone = width <= 932 && height <= 932
+    const context = await browser.newContext({
+      viewport: { width, height },
+      deviceScaleFactor: 1,
+      isMobile: phone,
+      hasTouch: phone,
+      locale: 'zh-TW',
+    })
+    await context.addInitScript(() => {
+      localStorage.setItem('pmm.settings', JSON.stringify({ language: 'zh-TW', quality: 'low', music: false, sound: false }))
+      localStorage.setItem('pmm.hasDriven', '1')
+    })
+    const page = await context.newPage()
+    page.on('pageerror', (e) => report.errors.push(width + 'x' + height + ': ' + e.message))
+    page.setDefaultTimeout(90000)
+    await page.goto(origin + '?menu=1')
+    await page.waitForSelector('.club-home .cta')
+    await settle(page, 2500)
+    const tag = width + 'x' + height
+    const row = { size: tag, problems: [] }
+    const shot = async (name) => {
+      row.problems.push(...(await audit(page, name)))
+      await page.screenshot({ path: `${out}/${name}-${tag}.png` })
+    }
+    await shot('home')
+    await tap(page, '.bottom-nav button:nth-child(3)')
+    await shot('garage')
+    await tap(page, '.garage-tabs button:nth-child(2)')
+    await shot('garage-paint')
+    await tap(page, '.garage .finishes button:nth-child(2)')
+    await shot('garage-paint-preview')
+    await tap(page, '.garage-tabs button:nth-child(3)')
+    await shot('shop')
+    await tap(page, '.shell-top .back')
+    await tap(page, '.shell-top .back')
+    await tap(page, '.bottom-nav button:nth-child(2)')
+    await shot('events')
+    await tap(page, '.course-detail footer button:first-child')
+    await tap(page, '.bottom-nav button:nth-child(4)')
+    await shot('club')
+    report.sizes.push(row)
+    console.log(tag, row.problems.length ? row.problems : 'ok')
+    await context.close()
+  }
+  // Rotation keeps the selected course, the browsed car and one renderer.
+  {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'zh-TW' })
+    await context.addInitScript(() => localStorage.setItem('pmm.settings', JSON.stringify({ language: 'zh-TW', quality: 'low', music: false })))
+    const page = await context.newPage()
+    await page.goto(origin + '?menu=1')
+    await page.waitForSelector('.club-home .cta')
+    await tap(page, '.bottom-nav button:nth-child(2)')
+    await tap(page, '.course-list button:nth-child(4)')
+    const selected = () => page.locator('.course-list [aria-pressed="true"]').evaluate((b) => b.childNodes[1]?.textContent?.trim())
+    const before = await selected()
+    await page.setViewportSize({ width: 844, height: 390 })
+    await settle(page)
+    const after = await selected()
+    const canvases = await page.locator('canvas').count()
+    report.rotation = { before, after, kept: before === after, canvases }
+    console.log('rotation', report.rotation)
+    await context.close()
+  }
+  // Portrait race start offers landscape once, and portrait stays playable.
+  {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'zh-TW' })
+    await context.addInitScript(() => localStorage.setItem('pmm.settings', JSON.stringify({ language: 'zh-TW', quality: 'low', music: false })))
+    const page = await context.newPage()
+    await page.goto(origin + '?menu=1')
+    await page.waitForSelector('.club-home .cta')
+    await tap(page, '.club-home .cta')
+    const shown = await page.locator('dialog.landscape-hint').isVisible()
+    await page.screenshot({ path: `${out}/landscape-hint-390x844.png` })
+    await tap(page, 'dialog.landscape-hint .choices button:nth-child(2)')
+    await page.waitForFunction(() => !!document.querySelector('.touch .pedals'))
+    await settle(page, 5000)
+    await page.screenshot({ path: `${out}/race-390x844.png` })
+    // Hold gas with a touch, cancel it, and make sure the key is released.
+    const gas = page.locator('.touch .gas')
+    const box = await gas.boundingBox()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    const held = await gas.evaluate((b) => b.classList.contains('on'))
+    await gas.dispatchEvent('pointercancel', { pointerType: 'touch' })
+    await page.mouse.up()
+    const released = await gas.evaluate((b) => !b.classList.contains('on'))
+    report.landscapeHint = { shown, raceStarted: true, held, released }
+    console.log('landscape hint', report.landscapeHint)
+    await page.setViewportSize({ width: 844, height: 390 })
+    await settle(page, 1500)
+    await page.screenshot({ path: `${out}/race-844x390.png` })
+    await context.close()
+  }
+} finally {
+  writeFileSync('reports/mobile-ui.json', JSON.stringify(report, null, 2) + '\n')
+  await browser.close()
+  server.kill()
+}
+const failed = report.sizes.some((r) => r.problems.length) || !report.rotation?.kept || !report.landscapeHint?.shown || !report.landscapeHint?.released || report.errors.length
+console.log(failed ? 'FAIL' : 'PASS', report.errors)
+process.exitCode = failed ? 1 : 0

@@ -98,12 +98,19 @@ export function mountTouchPad(parent: HTMLElement, keys: Set<string>, autoGas: b
   }
   // Rotating the phone or leaving the page can strand a held pad; let go of everything.
   const releaseAll = () => releases.forEach((r) => r())
+  const hidden = () => {
+    if (document.hidden) releaseAll()
+  }
   addEventListener('orientationchange', releaseAll)
   addEventListener('blur', releaseAll)
+  document.addEventListener('visibilitychange', hidden)
+  // Long-press and edge swipes must not open menus or select text on the pads.
+  pad.addEventListener('contextmenu', (e) => e.preventDefault())
   new MutationObserver((_, observer) => {
     if (pad.isConnected) return
     removeEventListener('orientationchange', releaseAll)
     removeEventListener('blur', releaseAll)
+    document.removeEventListener('visibilitychange', hidden)
     observer.disconnect()
   }).observe(parent, { childList: true })
   return pad
