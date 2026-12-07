@@ -1,0 +1,67 @@
+{
+  "sizes": [
+    {
+      "size": "320x568",
+      "problems": []
+    },
+    {
+      "size": "375x667",
+      "problems": []
+    },
+    {
+      "size": "390x844",
+      "problems": []
+    },
+    {
+      "size": "430x932",
+      "problems": []
+    },
+    {
+      "size": "667x375",
+      "problems": []
+    },
+    {
+      "size": "844x390",
+      "problems": []
+    },
+    {
+      "size": "932x430",
+      "problems": []
+    },
+    {
+      "size": "760x300",
+      "problems": [
+        "events: \"返回\" outside viewport [270,293,330,337]",
+        "events: \"開始比賽\" outside viewport [656,293,746,337]"
+      ]
+    },
+    {
+      "size": "760x260",
+      "problems": [
+        "events: \"返回\" outside viewport [270,293,330,337]",
+        "events: \"開始比賽\" outside viewport [656,293,746,337]"
+      ]
+    },
+    {
+      "size": "1280x720",
+      "problems": []
+    },
+    {
+      "size": "1920x1080",
+      "problems": []
+    }
+  ],
+  "rotation": {
+    "before": "餘燼火山口",
+    "after": "餘燼火山口",
+    "kept": true,
+    "canvases": 1
+  },
+  "landscapeHint": {
+    "shown": true,
+    "raceStarted": true,
+    "held": true,
+    "released": true
+  },
+  "errors": []
+}

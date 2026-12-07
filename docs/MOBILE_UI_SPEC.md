@@ -1,5 +1,9 @@
 # Mobile UI Spec (V3.0, 2026-12-07)
 
+> Superseded in part by Compact Mobile UI V4.0 (docs/COMPACT_UI_SPEC.md):
+> density tokens, home/garage/events compaction, paint swatches, viewer
+> toolbar and the Menu / Race HUD size settings.
+
 Phone-first layout for the club menus and the race HUD. Desktop keeps its
 existing look; phones get layouts of their own rather than a scaled desktop.
 The reference mockups Yiso shared are layout and mood references only: no

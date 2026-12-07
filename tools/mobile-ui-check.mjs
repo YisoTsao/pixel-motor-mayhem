@@ -13,7 +13,7 @@ import { spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { launchGameBrowser } from './browser.mjs'
 
-const sizes = (process.env.SIZES || '320x568,375x667,390x844,430x932,667x375,844x390,932x430,1280x720,1920x1080')
+const sizes = (process.env.SIZES || '320x568,375x667,390x844,430x932,667x375,844x390,932x430,760x300,760x260,1280x720,1920x1080')
   .split(',')
   .map((s) => s.split('x').map(Number))
 const port = 5298
@@ -27,7 +27,7 @@ for (let i = 0; i < 100; i++) {
   }
   await new Promise((r) => setTimeout(r, 100))
 }
-const out = 'screenshots/mobile-ui'
+const out = process.env.OUT || 'screenshots/mobile-ui'
 mkdirSync(out, { recursive: true })
 mkdirSync('reports', { recursive: true })
 const browser = await launchGameBrowser()
@@ -46,15 +46,24 @@ const audit = (page, label) =>
     if (document.documentElement.scrollWidth > w + 1) problems.push(label + ': page scrolls sideways (' + document.documentElement.scrollWidth + ' > ' + w + ')')
     if (document.querySelectorAll('canvas:not(.minimap)').length !== 1)
       problems.push(label + ': ' + document.querySelectorAll('canvas:not(.minimap)').length + ' WebGL canvases')
-    const must = document.querySelectorAll('.shell .actions button, .shell .bottom-nav button, .club-home .cta, .course-detail footer button, .garage-tabs button, .shell-top button')
+    const must = document.querySelectorAll('.shell .actions button, .shell .bottom-nav button, .settings-actions button, .club-home .cta, .course-detail footer button, .course-side .back, .garage-tabs button, .shell-top button, .viewer-controls button, .garage .finishes button')
     for (const el of must) {
       const r = el.getBoundingClientRect()
       if (r.width === 0 || r.height === 0) continue
-      if (r.left < -1 || r.top < -1 || r.right > w + 1 || r.bottom > h + 1)
+      // Paint swatches sit in the scrolling sheet: only their size is checked.
+      const scrolls = el.closest('.finishes')
+      if (!scrolls && (r.left < -1 || r.top < -1 || r.right > w + 1 || r.bottom > h + 1))
         problems.push(label + ': "' + el.textContent.trim().slice(0, 24) + '" outside viewport ' + JSON.stringify([Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]))
       const touch = matchMedia('(pointer: coarse)').matches
       if (touch && (r.width < 43.5 || r.height < 43.5))
         problems.push(label + ': "' + el.textContent.trim().slice(0, 24) + '" tap target ' + Math.round(r.width) + '×' + Math.round(r.height))
+    }
+    // Readable text: no visible control label under 12 CSS px.
+    for (const el of document.querySelectorAll('.shell button, .club-events button, .stat-strip dd, .stat-strip dt')) {
+      const r = el.getBoundingClientRect()
+      if (!r.width || !r.height || !el.textContent.trim()) continue
+      const size = parseFloat(getComputedStyle(el).fontSize)
+      if (size < 11.5) problems.push(label + ': "' + el.textContent.trim().slice(0, 24) + '" text ' + size + 'px')
     }
     return problems
   }, label)
@@ -69,10 +78,10 @@ try {
       hasTouch: phone,
       locale: 'zh-TW',
     })
-    await context.addInitScript(() => {
-      localStorage.setItem('pmm.settings', JSON.stringify({ language: 'zh-TW', quality: 'low', music: false, sound: false }))
+    await context.addInitScript((uiScale) => {
+      localStorage.setItem('pmm.settings', JSON.stringify({ language: 'zh-TW', quality: 'low', music: false, sound: false, uiScale }))
       localStorage.setItem('pmm.hasDriven', '1')
-    })
+    }, process.env.UI_SCALE || 'auto')
     const page = await context.newPage()
     page.on('pageerror', (e) => report.errors.push(width + 'x' + height + ': ' + e.message))
     page.setDefaultTimeout(90000)
@@ -86,6 +95,9 @@ try {
       await page.screenshot({ path: `${out}/${name}-${tag}.png` })
     }
     await shot('home')
+    await tap(page, '.club-home .top-icon')
+    await shot('settings')
+    await tap(page, '.settings-actions .primary')
     await tap(page, '.bottom-nav button:nth-child(3)')
     await shot('garage')
     await tap(page, '.garage-tabs button:nth-child(2)')
@@ -98,7 +110,7 @@ try {
     await tap(page, '.shell-top .back')
     await tap(page, '.bottom-nav button:nth-child(2)')
     await shot('events')
-    await tap(page, '.course-detail footer button:first-child')
+    await tap(page, '.course-side .back')
     await tap(page, '.bottom-nav button:nth-child(4)')
     await shot('club')
     report.sizes.push(row)

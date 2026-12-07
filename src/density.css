@@ -1,0 +1,990 @@
+/* Compact Mobile UI V4.0 (2026-12-07): responsive density and design tokens.
+   src/uiDensity.ts writes <html data-density="comfortable|compact|ultra">
+   from the usable viewport (orientation, height, width and safe area) plus
+   --ui-scale and --hud-scale from the player's size settings. Everything
+   below sizes the menus from the tokens; nothing scales a whole page with a
+   transform, and touch targets never drop below --touch (44 px).
+   The race touch controls are not styled here.
+   See docs/COMPACT_UI_SPEC.md. */
+:root {
+  --ui-scale: 1;
+  --hud-scale: 1;
+  --touch: 44px;
+  /* Comfortable (desktop, large tablets): the existing look. */
+  --fs-title: calc(32px * var(--ui-scale));
+  --fs-h2: calc(28px * var(--ui-scale));
+  --fs-body: max(13px, calc(15px * var(--ui-scale)));
+  --fs-small: max(12px, calc(13px * var(--ui-scale)));
+  --lh: 1.3;
+  --lh-tight: 1.1;
+  --space: calc(8px * var(--ui-scale));
+  --pad: calc(14px * var(--ui-scale));
+  --gap-ui: calc(8px * var(--ui-scale));
+  --border: 3px;
+  --shadow: 3px;
+  --btn-h: var(--touch);
+  --btn-primary-h: max(var(--touch), calc(56px * var(--ui-scale)));
+  --header-h: calc(56px * var(--ui-scale));
+  --icon: calc(22px * var(--ui-scale));
+  --panel-radius: 7px;
+  --density: 1;
+}
+:root[data-density='compact'] {
+  --fs-title: calc(22px * var(--ui-scale));
+  --fs-h2: calc(20px * var(--ui-scale));
+  --fs-body: max(13px, calc(15px * var(--ui-scale)));
+  --fs-small: max(12px, calc(12.5px * var(--ui-scale)));
+  --space: calc(6px * var(--ui-scale));
+  --pad: calc(10px * var(--ui-scale));
+  --gap-ui: calc(8px * var(--ui-scale));
+  --gap: var(--gap-ui);
+  --border: 2px;
+  --shadow: 2px;
+  --btn-h: max(var(--touch), calc(46px * var(--ui-scale)));
+  --btn-primary-h: max(48px, calc(52px * var(--ui-scale)));
+  --header-h: max(var(--touch), calc(48px * var(--ui-scale)));
+  --icon: calc(20px * var(--ui-scale));
+  --panel-radius: 6px;
+  --density: 0.85;
+}
+:root[data-density='ultra'] {
+  --fs-title: calc(20px * var(--ui-scale));
+  --fs-h2: calc(18px * var(--ui-scale));
+  --fs-body: max(13px, calc(14px * var(--ui-scale)));
+  --fs-small: max(12px, calc(12px * var(--ui-scale)));
+  --space: calc(4px * var(--ui-scale));
+  --pad: calc(8px * var(--ui-scale));
+  --gap-ui: calc(6px * var(--ui-scale));
+  --gap: var(--gap-ui);
+  --border: 2px;
+  --shadow: 2px;
+  --btn-h: var(--touch);
+  --btn-primary-h: 48px;
+  --header-h: var(--touch);
+  --icon: calc(18px * var(--ui-scale));
+  --panel-radius: 6px;
+  --density: 0.7;
+}
+
+/* ---------- Shared: stat strip (home and garage) ---------- */
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(var(--strip-cols, 3), minmax(0, 1fr));
+  gap: 4px;
+  margin: var(--space) 0 0;
+}
+.stat-strip > div {
+  min-width: 0;
+  padding: 3px 6px 4px;
+  background: var(--paper-light);
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+}
+.stat-strip dt {
+  font-size: var(--fs-small);
+  font-weight: 800;
+  line-height: 1.15;
+  opacity: 0.8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat-strip dd {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 900;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat-strip i {
+  display: block;
+  height: 3px;
+  margin-top: 2px;
+  background: linear-gradient(90deg, var(--red) calc(var(--v, 0) * 100%), #d9c8a6 0);
+}
+.stat-strip > .wide {
+  grid-column: span 2;
+}
+/* Garage: bars on desktop, the strip on phones. */
+.garage .stat-strip {
+  --strip-cols: 4;
+  display: none;
+}
+.garage .stat-strip > div {
+  padding-inline: 5px;
+}
+.garage .stat-strip dd {
+  font-size: max(13px, calc(14px * var(--ui-scale)));
+}
+@media (max-width: 359px) {
+  .garage .stat-strip {
+    --strip-cols: 3;
+  }
+}
+
+/* ---------- Home: featured course is one tap target ---------- */
+.club-home .featured {
+  display: block;
+  padding: 0;
+}
+.club-home .featured-link {
+  display: grid;
+  grid-template-columns: minmax(96px, 38%) minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  gap: 3px 10px;
+  align-items: start;
+  width: 100%;
+  margin: 0;
+  padding: 6px;
+  text-align: left;
+  background: var(--paper-light);
+  border: 0;
+  box-shadow: none;
+  font-size: var(--fs-body);
+}
+.club-home .featured-link img {
+  grid-row: 1 / -1;
+  align-self: stretch;
+  height: 100%;
+  min-height: 56px;
+  border-radius: 3px;
+}
+.club-home .featured-link small {
+  justify-self: start;
+  font-size: var(--fs-small);
+}
+.club-home .featured-link b {
+  font-size: var(--fs-body);
+  line-height: 1.2;
+}
+.club-home .featured-link span {
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+}
+.club-home .featured-link::after {
+  content: '›';
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 24px;
+}
+.club-home .featured-link {
+  position: relative;
+}
+
+/* ---------- Garage paint: swatch picker ---------- */
+.garage .finishes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--touch), 1fr));
+  gap: 6px;
+  max-width: 520px;
+}
+.garage .finishes button {
+  position: relative;
+  display: block;
+  min-height: 0;
+  height: auto;
+  aspect-ratio: 1;
+  min-width: var(--touch);
+  padding: 0;
+  background: var(--swatch);
+  border: var(--border) solid var(--ink);
+  border-radius: 6px;
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
+}
+.garage .finishes button::before {
+  display: none;
+}
+.garage .finishes button b,
+.garage .finishes button small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.garage .finishes button.current,
+.garage .finishes button.current:disabled {
+  background: var(--swatch);
+}
+.garage .finishes button.current::after {
+  content: '✓';
+  position: absolute;
+  inset: auto 2px 2px auto;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  font-size: 11px;
+  color: var(--gold);
+  background: var(--ink);
+  border-radius: 3px;
+}
+.garage .finishes button.locked::after {
+  content: '';
+  position: absolute;
+  inset: 3px 3px auto auto;
+  width: 9px;
+  height: 9px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--paper-light);
+  border-radius: 2px;
+}
+.garage .finishes button[aria-pressed='true'] {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.swatch-caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: var(--space) 0;
+  font-size: var(--fs-body);
+}
+.swatch-caption i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background: var(--swatch);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+}
+.swatch-caption small {
+  font-size: var(--fs-small);
+  font-weight: 800;
+  opacity: 0.85;
+}
+
+/* ---------- Viewer toolbar ---------- */
+.viewer-controls .more {
+  display: none;
+}
+
+/* ---------- Events: back now lives in the header ---------- */
+.course-side header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.course-side header .back {
+  margin: 0;
+  min-height: var(--touch);
+  padding: 6px 10px;
+  font-size: 14px;
+}
+.course-side header h2 {
+  flex: 1 1 100%;
+}
+.club-events .course-detail footer {
+  justify-content: flex-end;
+}
+.course-list,
+.event-modes {
+  scrollbar-width: none;
+}
+.course-list::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- Settings ---------- */
+.settings .note {
+  margin: 4px 0 0;
+  font-size: var(--fs-small);
+  opacity: 0.8;
+}
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.settings-actions button {
+  margin: 0;
+}
+/* Settings grew a Controls section (Analog Control V5.0): at every density
+   the poster scrolls inside the screen and Back / Defaults stay pinned. */
+.poster.settings {
+  max-height: calc(var(--app-h, 100dvh) - var(--sa-top, 0px) - var(--sa-bottom, 0px) - 16px);
+  overflow-y: auto;
+  /* The pinned footer supplies the bottom spacing. */
+  padding-bottom: 0;
+}
+.settings-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-block: 10px 14px;
+  background: var(--cream);
+}
+
+/* ---------- Race HUD scale (layout only; never the renderer) ---------- */
+.hud.rank {
+  scale: var(--hud-scale);
+  transform-origin: top left;
+}
+.minimap {
+  scale: var(--hud-scale);
+  transform-origin: top left;
+}
+:where(.speed) {
+  transform-origin: bottom right;
+}
+.speed {
+  scale: var(--hud-scale);
+}
+
+/* =================================================================
+   Compact and ultra compact (phones). One selector group, tokens do
+   the per-density sizing.
+   ================================================================= */
+:is([data-density='compact'], [data-density='ultra']) .poster {
+  border-width: var(--border);
+  box-shadow: calc(var(--shadow) + 1px) calc(var(--shadow) + 1px) 0 #15212d;
+}
+:is([data-density='compact'], [data-density='ultra']) :is(.poster, .purchase-dialog) button {
+  min-height: var(--btn-h);
+  padding: 6px 10px;
+  border-width: var(--border);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
+  font-size: var(--fs-body);
+  line-height: var(--lh-tight);
+}
+:is([data-density='compact'], [data-density='ultra']) .poster h2 {
+  font-size: var(--fs-h2);
+  margin: 0.15em 0 0.25em;
+}
+:is([data-density='compact'], [data-density='ultra']) .poster small {
+  font-size: var(--fs-small);
+}
+
+/* Shell frame */
+:is([data-density='compact'], [data-density='ultra']) .shell .shell-top {
+  min-height: var(--header-h);
+  gap: var(--gap-ui);
+  border-bottom-width: var(--border);
+}
+:is([data-density='compact'], [data-density='ultra']) .shell .shell-top h1 {
+  font-size: var(--fs-title);
+  letter-spacing: -0.05em;
+  padding-right: 2px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:is([data-density='compact'], [data-density='ultra']) .shell .shell-top h1 br {
+  display: none;
+}
+:is([data-density='compact'], [data-density='ultra']) .shell .shell-top .club-mark {
+  display: none;
+}
+:is([data-density='compact'], [data-density='ultra']) .wallet-chip {
+  font-size: var(--fs-small);
+  padding: 4px 9px;
+}
+:is([data-density='compact'], [data-density='ultra']) .shell .shell-top :is(.back, .top-icon) {
+  min-height: var(--touch);
+  min-width: var(--touch);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
+}
+:is([data-density='compact'], [data-density='ultra']) .shell .top-icon .icon {
+  width: var(--icon);
+  height: var(--icon);
+}
+:is([data-density='compact'], [data-density='ultra']) .shell .sheet {
+  padding-top: var(--pad);
+  padding-bottom: var(--pad);
+}
+:is([data-density='compact'], [data-density='ultra']) .shell .actions {
+  gap: var(--gap-ui);
+  border-top-width: var(--border);
+}
+:is([data-density='compact'], [data-density='ultra']) .shell .actions button {
+  min-height: var(--btn-primary-h);
+}
+:is([data-density='compact'], [data-density='ultra']) .shell .bottom-nav {
+  gap: var(--gap-ui);
+  border-top-width: var(--border);
+}
+:is([data-density='compact'], [data-density='ultra']) .shell .bottom-nav button {
+  min-height: var(--btn-primary-h);
+  font-size: var(--fs-small);
+}
+:is([data-density='compact'], [data-density='ultra']) .shell .bottom-nav .icon {
+  width: var(--icon);
+  height: var(--icon);
+}
+/* The car name already shows in the card or picker: no plate on the stage. */
+:is([data-density='compact'], [data-density='ultra']) .shell .club-viewer > b {
+  display: none;
+}
+
+/* Home */
+:is([data-density='compact'], [data-density='ultra']) .club-home .car-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  padding: 6px 8px 8px;
+  border-width: var(--border);
+}
+:is([data-density='compact'], [data-density='ultra']) .club-home .car-card h2 {
+  font-size: var(--fs-h2);
+  margin: 0;
+}
+:is([data-density='compact'], [data-density='ultra']) .club-home .car-card small {
+  font-size: var(--fs-small);
+}
+:is([data-density='compact'], [data-density='ultra']) .club-home .car-card .stat-strip {
+  flex: 1 1 100%;
+}
+.club-home .car-card .stat-strip {
+  grid-column: 1 / -1;
+}
+:is([data-density='compact'], [data-density='ultra']) .club-home .cta {
+  min-height: var(--btn-primary-h);
+  margin: var(--gap-ui) 0;
+  font-size: calc(20px * var(--ui-scale));
+  box-shadow: calc(var(--shadow) + 1px) calc(var(--shadow) + 1px) 0 var(--ink);
+}
+:is([data-density='compact'], [data-density='ultra']) .club-home .featured {
+  border-width: var(--border);
+}
+:is([data-density='compact'], [data-density='ultra']) .club-home .featured-link {
+  grid-template-columns: 88px minmax(0, 1fr);
+  min-height: 56px;
+  padding: 4px 28px 4px 4px;
+  box-shadow: none;
+}
+:is([data-density='compact'], [data-density='ultra']) .club-home .featured-link img {
+  min-height: 48px;
+  aspect-ratio: 16 / 9;
+  height: auto;
+}
+
+/* Garage */
+:is([data-density='compact'], [data-density='ultra']) .garage .stats {
+  display: none;
+}
+:is([data-density='compact'], [data-density='ultra']) .garage .stat-strip {
+  display: grid;
+}
+:is([data-density='compact'], [data-density='ultra']) .garage .blurb {
+  font-size: var(--fs-small);
+  line-height: 1.3;
+  margin: var(--space) 0 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+:is([data-density='compact'], [data-density='ultra']) .garage .wallet {
+  margin: var(--space) 0 0;
+  font-size: var(--fs-small);
+}
+:is([data-density='compact'], [data-density='ultra']) .shell .picker {
+  gap: var(--gap-ui);
+}
+:is([data-density='compact'], [data-density='ultra']) .shell .picker h2 {
+  font-size: var(--fs-h2);
+  margin: 0;
+}
+:is([data-density='compact'], [data-density='ultra']) .garage-tabs {
+  margin: var(--gap-ui) 0 var(--space);
+}
+:is([data-density='compact'], [data-density='ultra']) .garage-tabs button {
+  min-height: var(--touch);
+  font-size: var(--fs-body);
+}
+:is([data-density='compact'], [data-density='ultra']) .hint-line {
+  font-size: var(--fs-small);
+  margin: 0 0 var(--space);
+}
+:is([data-density='compact'], [data-density='ultra']) .garage .finishes {
+  grid-template-columns: repeat(auto-fill, minmax(var(--touch), 1fr));
+  gap: 8px;
+  margin: 4px 2px 0;
+}
+
+/* Viewer toolbar: quick views + "More" */
+:is([data-density='compact'], [data-density='ultra']) .viewer-controls {
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  align-content: flex-start;
+  gap: 4px;
+  overflow: visible;
+}
+:is([data-density='compact'], [data-density='ultra']) .viewer-controls button {
+  min-height: var(--touch);
+  min-width: var(--touch);
+  padding: 4px 8px;
+  font-size: 12px;
+  border-width: 2px;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+:is([data-density='compact'], [data-density='ultra']) .viewer-controls .more {
+  display: block;
+}
+:is([data-density='compact'], [data-density='ultra']) .viewer-controls:not(.open) [data-more] {
+  display: none;
+}
+:is([data-density='compact'], [data-density='ultra']) body.touch-ui .viewer-controls .zoom {
+  display: none;
+}
+
+/* Parts shop */
+:is([data-density='compact'], [data-density='ultra']) .shop .sheet h2 {
+  font-size: var(--fs-h2);
+  margin: var(--space) 0 0;
+}
+:is([data-density='compact'], [data-density='ultra']) .shop .wallet {
+  font-size: var(--fs-small);
+  margin: 2px 0 var(--space);
+}
+:is([data-density='compact'], [data-density='ultra']) .shop .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--space);
+}
+:is([data-density='compact'], [data-density='ultra']) .shop .catalogue-group {
+  min-height: var(--touch);
+  margin: 0;
+}
+:is([data-density='compact'], [data-density='ultra']) .shop .slot-bar {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  padding: 2px 2px 4px;
+}
+:is([data-density='compact'], [data-density='ultra']) .shop .slot-bar::-webkit-scrollbar {
+  display: none;
+}
+:is([data-density='compact'], [data-density='ultra']) .shop .slot-bar button {
+  flex: none;
+  min-height: var(--touch);
+  padding: 4px 10px;
+  font-size: var(--fs-small);
+}
+:is([data-density='compact'], [data-density='ultra']) .club-panel.shop .part-card {
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 1px;
+  padding: 5px;
+  text-align: left;
+}
+:is([data-density='compact'], [data-density='ultra']) .club-panel.shop .part-card > :is(img, .part-symbol) {
+  grid-row: 1 / span 3;
+  width: 56px;
+  height: 48px;
+}
+:is([data-density='compact'], [data-density='ultra']) .club-panel.shop .part-card b {
+  font-size: var(--fs-body);
+  line-height: 1.15;
+}
+:is([data-density='compact'], [data-density='ultra']) .club-panel.shop .part-card span:not(.part-symbol) {
+  font-size: var(--fs-small);
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+:is([data-density='compact'], [data-density='ultra']) .club-panel.shop .part-card em {
+  font-size: var(--fs-small);
+}
+:is([data-density='compact'], [data-density='ultra']) .club-panel .compare .stat {
+  font-size: var(--fs-small);
+}
+
+/* Events */
+:is([data-density='compact'], [data-density='ultra']) .club-events.poster {
+  border-width: var(--border);
+}
+:is([data-density='compact'], [data-density='ultra']) .course-side header {
+  flex-wrap: nowrap;
+  min-height: var(--header-h);
+  gap: var(--gap-ui);
+}
+:is([data-density='compact'], [data-density='ultra']) .course-side header .club-mark {
+  display: none;
+}
+:is([data-density='compact'], [data-density='ultra']) .course-side header h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--fs-title);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:is([data-density='compact'], [data-density='ultra']) .event-modes button {
+  min-height: var(--touch);
+  font-size: var(--fs-small);
+  padding: 3px 4px;
+}
+/* The course name is already on the selected card. */
+:is([data-density='compact'], [data-density='ultra']) .course-detail header {
+  display: none;
+}
+:is([data-density='compact'], [data-density='ultra']) .course-facts {
+  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-areas:
+    'stats stats'
+    'map text';
+  gap: var(--space) 10px;
+  margin-top: var(--space);
+  font-size: var(--fs-small);
+}
+:is([data-density='compact'], [data-density='ultra']) .course-facts dl {
+  grid-area: stats;
+  grid-template-columns: none;
+  grid-template-rows: auto auto;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+}
+:is([data-density='compact'], [data-density='ultra']) .course-facts dt {
+  font-size: var(--fs-small);
+  opacity: 0.8;
+  white-space: nowrap;
+}
+:is([data-density='compact'], [data-density='ultra']) .course-facts dd {
+  text-align: left;
+  white-space: nowrap;
+  font-size: var(--fs-body);
+}
+:is([data-density='compact'], [data-density='ultra']) .course-facts svg {
+  grid-area: map;
+  height: 58px;
+}
+:is([data-density='compact'], [data-density='ultra']) .course-facts p {
+  grid-area: text;
+  grid-column: auto;
+  align-self: center;
+  font-size: var(--fs-small);
+  line-height: 1.35;
+}
+:is([data-density='compact'], [data-density='ultra']) .course-detail footer {
+  flex: none;
+  flex-wrap: nowrap;
+}
+:is([data-density='compact'], [data-density='ultra']) .course-detail footer .primary {
+  flex: 1;
+  margin: 0;
+  min-height: var(--btn-primary-h);
+  font-size: calc(17px * var(--ui-scale));
+}
+
+/* Club log and settings posters fit the screen and scroll inside */
+:is([data-density='compact'], [data-density='ultra']) .poster.settings,
+:is([data-density='compact'], [data-density='ultra']) .club-page.poster,
+:is([data-density='compact'], [data-density='ultra']) .poster.ledger {
+  left: calc(var(--sa-left) + 8px);
+  right: calc(var(--sa-right) + 8px);
+  width: auto;
+  max-width: 560px;
+  margin-inline: auto;
+  max-height: calc(var(--app-h) - var(--sa-top) - var(--sa-bottom) - 16px);
+  padding: var(--pad);
+  overflow-y: auto;
+}
+:is([data-density='compact'], [data-density='ultra']) .settings fieldset {
+  margin: 0 0 var(--space);
+  padding: 4px 10px 6px;
+  border-width: 2px;
+}
+:is([data-density='compact'], [data-density='ultra']) .settings label {
+  min-height: var(--touch);
+  font-size: var(--fs-body);
+}
+:is([data-density='compact'], [data-density='ultra']) .settings select {
+  min-height: 40px;
+  font-size: var(--fs-body);
+}
+:is([data-density='compact'], [data-density='ultra']) .settings-actions {
+  position: sticky;
+  bottom: calc(var(--pad) * -1);
+  margin: var(--space) calc(var(--pad) * -1) calc(var(--pad) * -1);
+  padding: 8px var(--pad);
+  background: var(--cream);
+  border-top: 2px solid var(--ink);
+}
+:is([data-density='compact'], [data-density='ultra']) .settings-actions button {
+  flex: 1;
+}
+
+/* =================================================================
+   Compact portrait
+   ================================================================= */
+[data-density='compact'] .shell .shell-top {
+  padding-top: calc(var(--sa-top) + 2px);
+  padding-bottom: 2px;
+}
+/* Home: the car takes the space; the sheet only holds what it needs. */
+[data-density='compact'] .club-home .stage {
+  flex: 1 1 0;
+  min-height: 140px;
+}
+[data-density='compact'] .club-home .sheet {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+/* Garage and shop: the stage takes what the sheet does not need, and the
+   sheet scrolls once it passes 58 % of the screen. */
+[data-density='compact'] .garage .stage,
+[data-density='compact'] .shop .stage {
+  flex: 1 1 0;
+  min-height: clamp(170px, calc(var(--app-h) * 0.34), 360px);
+}
+[data-density='compact'] .garage .sheet,
+[data-density='compact'] .shop .sheet {
+  flex: 0 1 auto;
+  max-height: calc(var(--app-h) * 0.58);
+}
+[data-density='compact'] .viewer-controls {
+  inset: auto 6px 6px 6px;
+  padding: 0;
+}
+/* Events, portrait: compact header, big swipe cards, pinned start. */
+[data-density='compact'] .club-events.poster {
+  inset: 0;
+  height: var(--app-h);
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: 0;
+}
+[data-density='compact'] .course-side header {
+  padding: calc(var(--sa-top) + 2px) calc(var(--sa-right) + 10px) 2px calc(var(--sa-left) + 10px);
+  border-bottom: var(--border) solid var(--ink);
+}
+[data-density='compact'] .event-modes {
+  padding: 8px calc(var(--sa-right) + 10px) 6px calc(var(--sa-left) + 10px);
+  background: var(--cream);
+}
+[data-density='compact'] .club-events .course-list {
+  flex: 1 1 0;
+  min-height: 150px;
+  align-items: stretch;
+  padding: 8px 10px;
+}
+[data-density='compact'] .club-events .course-list button {
+  flex: 0 0 min(84vw, 420px);
+  grid-template-rows: minmax(0, 1fr) auto;
+  margin: 0;
+  padding: 5px;
+  font-size: var(--fs-body);
+}
+[data-density='compact'] .club-events .course-list img {
+  height: 100%;
+  object-position: center 62%;
+  min-height: 0;
+  aspect-ratio: auto;
+  object-fit: cover;
+}
+[data-density='compact'] .course-detail {
+  flex: none;
+  overflow: visible;
+  padding: 6px calc(var(--sa-right) + 10px) 0 calc(var(--sa-left) + 10px);
+}
+[data-density='compact'] .club-events .course-detail footer {
+  position: static;
+  margin-top: auto;
+  margin-right: calc((var(--sa-right) + 10px) * -1);
+  margin-left: calc((var(--sa-left) + 10px) * -1);
+  padding: 8px calc(var(--sa-right) + 10px) calc(var(--sa-bottom) + 8px) calc(var(--sa-left) + 10px);
+  border-top: var(--border) solid var(--ink);
+  background: var(--cream);
+}
+/* Short portrait phones (SE): drop the description, keep the stats. */
+@media (max-height: 640px) {
+  [data-density='compact'] .club-home .featured {
+    display: none;
+  }
+  [data-density='compact'] .course-facts {
+    grid-template-areas: 'map stats';
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+  [data-density='compact'] .course-facts p {
+    display: none;
+  }
+  [data-density='compact'] .course-facts svg {
+    height: 46px;
+  }
+  [data-density='compact'] .course-facts dl {
+    grid-template-rows: auto auto;
+  }
+}
+
+/* =================================================================
+   Ultra compact (short landscape)
+   ================================================================= */
+/* The club panel gives up width to the car stage (was 46 %). */
+[data-density='ultra'] {
+  --panel-w: clamp(300px, 40vw, 420px);
+}
+[data-density='ultra'] .club-home .shell-top h1 {
+  white-space: normal;
+  font-size: min(var(--fs-title), 18px);
+  line-height: 0.95;
+}
+[data-density='ultra'] .club-home .shell-top h1 br {
+  display: inline;
+}
+[data-density='ultra'] .club-panel.shell {
+  inset: calc(var(--sa-top) + 4px) auto calc(var(--sa-bottom) + 4px) calc(var(--sa-left) + 6px);
+}
+[data-density='ultra'] .shell .shell-top {
+  padding: 0 8px;
+}
+[data-density='ultra'] .shell .sheet {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+[data-density='ultra'] .shell .actions,
+[data-density='ultra'] .shell .bottom-nav {
+  padding: 6px 8px;
+}
+[data-density='ultra'] .shell .bottom-nav button {
+  grid-auto-flow: column;
+  gap: 4px;
+  white-space: nowrap;
+  padding-inline: 2px;
+}
+[data-density='ultra'] .shell .bottom-nav .icon {
+  width: 16px;
+  height: 16px;
+}
+[data-density='ultra'] .club-home .cta {
+  margin: 6px 0 0;
+}
+[data-density='ultra'] .club-home .featured {
+  margin-top: 6px;
+}
+[data-density='ultra'] .club-home .featured-link span {
+  display: block;
+}
+[data-density='ultra'] .viewer-controls {
+  inset: auto calc(var(--sa-right) + 6px) calc(var(--sa-bottom) + 6px) 6px;
+  padding: 0;
+}
+/* Events, landscape: list left, scenery + stats + start right. */
+[data-density='ultra'] .club-events.poster {
+  inset: calc(var(--sa-top) + 4px) calc(var(--sa-right) + 6px) calc(var(--sa-bottom) + 4px) calc(var(--sa-left) + 6px);
+  width: auto;
+  grid-template-columns: minmax(200px, 36%) minmax(0, 1fr);
+  gap: 3px;
+}
+[data-density='ultra'] .course-side {
+  padding: 4px 8px 6px;
+}
+[data-density='ultra'] .course-side header {
+  padding: 0;
+}
+[data-density='ultra'] .event-modes {
+  margin-top: 4px;
+}
+[data-density='ultra'] .course-list {
+  margin-top: 6px;
+  flex: 1 1 0;
+  min-height: 0;
+}
+[data-density='ultra'] .course-list button {
+  min-height: var(--touch);
+  margin: 0;
+  padding: 2px 6px;
+  grid-template-columns: 56px minmax(0, 1fr);
+  font-size: var(--fs-small);
+}
+[data-density='ultra'] .course-list img {
+  width: 56px;
+}
+[data-density='ultra'] .course-detail {
+  padding: 4px 8px 6px;
+  overflow: hidden;
+}
+[data-density='ultra'] .course-detail figure {
+  flex: 1 1 0;
+  min-height: 40px;
+  margin: 4px 0 0;
+}
+[data-density='ultra'] .course-facts {
+  flex: none;
+  grid-template-columns: 74px minmax(0, 1fr);
+  grid-template-areas: 'map stats';
+}
+[data-density='ultra'] .course-facts svg {
+  height: 44px;
+}
+[data-density='ultra'] .course-facts p {
+  display: none;
+}
+[data-density='ultra'] .course-detail footer {
+  margin-top: 6px;
+  padding: 0;
+}
+@media (min-height: 380px) {
+  [data-density='ultra'] .course-facts {
+    grid-template-areas:
+      'stats stats'
+      'map text';
+  }
+  [data-density='ultra'] .course-facts p {
+    display: block;
+  }
+}
+/* Very short landscape (toolbars showing, 260–320 px): keep only what you
+   need to start; the stage stays full height. */
+@media (max-height: 320px) {
+  [data-density='ultra'] .club-home .featured {
+    display: none;
+  }
+  [data-density='ultra'] .club-home .car-card .stat-strip {
+    display: none;
+  }
+  [data-density='ultra'] .garage .blurb,
+  [data-density='ultra'] .garage .wallet,
+  [data-density='ultra'] .hint-line {
+    display: none;
+  }
+}
+
+/* Narrow portrait (320–360 px): the game name takes two short lines
+   instead of being cut. */
+@media (max-width: 360px) {
+  [data-density='compact'] .club-home .shell-top h1 {
+    white-space: normal;
+    font-size: min(var(--fs-title), 20px);
+    line-height: 0.95;
+  }
+  [data-density='compact'] .club-home .shell-top h1 br {
+    display: inline;
+  }
+}
+@media (max-width: 360px) and (max-height: 640px) {
+  [data-density='compact'] .course-facts {
+    grid-template-areas: 'stats';
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-density='compact'] .course-facts svg {
+    display: none;
+  }
+}
+/* Large menu size on the narrowest phones: values shrink before they cut. */
+[data-density='compact'] .stat-strip dd,
+[data-density='compact'] .course-facts dd {
+  font-size: min(var(--fs-body), 4.4vw);
+}

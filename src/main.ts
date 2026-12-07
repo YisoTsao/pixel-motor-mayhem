@@ -1,6 +1,7 @@
 import './style.css'
 import './clubUI.css'
 import './mobileUI.css'
+import './density.css'
 import { clubMark, confirmPurchase, courseImage, courseMap, raceTime } from './clubUI'
 import { GarageViewer } from './garageViewer'
 import partThumbnails from '../public/assets/parts/catalogue.json'
@@ -74,6 +75,7 @@ import { loadFairgrounds } from './baked'
 import { loadNatureKit } from './natureKit'
 import { loadModel, cockpit, type CarModel } from './model'
 import { worldFrame } from './world/frame'
+import { applyDensity } from './uiDensity'
 
 const ui = document.querySelector<HTMLElement>('#ui')!
 async function boot() {
@@ -514,18 +516,10 @@ async function boot() {
       role = document.createElement('small')
     name.textContent = def.name
     role.textContent = t(def.role)
-    const rows = document.createElement('div')
-    rows.className = 'stats'
-    for (const row of carStats(profile.vehicle, kitFor(profile, profile.vehicle)).slice(0, 3)) {
-      const el = stat(row.label, Math.max(0.03, Math.min(1, row.bar))),
-        value = document.createElement('em')
-      value.textContent = row.text
-      el.append(value)
-      rows.append(el)
-    }
-    const tune = button(t('Garage'), garage)
-    tune.className = 'card-link'
-    card.append(name, role, rows, tune)
+    // One-row stat strip (Compact Mobile UI V4.0): the bottom navigation
+    // already links the garage, so the card carries no second garage button.
+    const rows = statStrip(carStats(profile.vehicle, kitFor(profile, profile.vehicle)).slice(0, 3))
+    card.append(name, role, rows)
     const quick = button(t('Quick race'), () => {
       eventMode = 'GP'
       start()
@@ -541,12 +535,16 @@ async function boot() {
     callout.textContent = t('Club circuit')
     course.textContent = t(tracks.motorville.name)
     facts.textContent = (preview.length / 1000).toFixed(2) + ' km · ' + t('{n} laps', { n: 3 })
-    const link = button(t('Course details'), () => {
+    // The whole card opens the course details (one tap target, no extra button).
+    const link = button('', () => {
       selectedCourse = 'motorville'
       selectedEvent = 'GP'
       events()
     })
-    feature.append(courseImage('motorville'), callout, course, facts, link)
+    link.className = 'featured-link'
+    link.setAttribute('aria-label', t('Course details') + ' · ' + t(tracks.motorville.name))
+    feature.append(link)
+    link.append(courseImage('motorville'), callout, course, facts)
     sheet.append(card, quick, feature)
     // Bottom navigation: Home, Events, Garage, Club.
     actions.className = 'bottom-nav'
@@ -564,6 +562,24 @@ async function boot() {
     mountViewer(stage, def.name + ' / ' + profile.vehicle, false)
   }
   let garageView: VehicleId = profile.vehicle
+  /** Compact one-row stat tiles: label, value and a thin bar each. */
+  function statStrip(rows: { label: string; text: string; bar: number }[]) {
+    const strip = document.createElement('dl')
+    strip.className = 'stat-strip'
+    for (const row of rows) {
+      const tile = document.createElement('div'),
+        dt = document.createElement('dt'),
+        dd = document.createElement('dd'),
+        bar = document.createElement('i')
+      dt.textContent = t(row.label)
+      dd.textContent = row.text
+      bar.style.setProperty('--v', String(Math.max(0.03, Math.min(1, row.bar))))
+      tile.append(dt, dd, bar)
+      if (row.text.length > 9) tile.className = 'wide'
+      strip.append(tile)
+    }
+    return strip
+  }
   function stat(label: string, value: number) {
     const row = document.createElement('div')
     row.className = 'stat'
@@ -674,7 +690,11 @@ async function boot() {
         races: profile.races,
         wins: profile.wins,
       })
-      sheet.append(blurb, stats, wallet)
+      const strip = statStrip([
+        ...carStats(id, kit),
+        { label: 'Weight', text: def.chassis.mass.toFixed(0) + ' kg', bar: def.chassis.mass / 1300 },
+      ])
+      sheet.append(blurb, strip, stats, wallet)
     }
     if (!owned) {
       const buy = button(
@@ -726,6 +746,8 @@ async function boot() {
         label.textContent = t(name)
         state.textContent = i === profile.paint ? t('Fitted') : unlocked ? t('Owned') : t('{price} tokens', { price: 30 })
         control.append(label, state)
+        control.setAttribute('aria-label', t(name) + ' · ' + state.textContent)
+        control.title = t(name) + ' · ' + state.textContent
         control.setAttribute('aria-pressed', String(i === (previewPaint ?? profile.paint)))
         control.style.setProperty('--swatch', paints[i] ?? '')
         if (i === profile.paint) control.classList.add('current')
@@ -735,7 +757,16 @@ async function boot() {
       const hint = document.createElement('p')
       hint.className = 'hint-line'
       hint.textContent = t('Tap a colour to preview it on the car, then confirm.')
-      sheet.append(hint, grid)
+      // Swatch picker caption: the colour on the car now and its state.
+      const shown = previewPaint ?? profile.paint,
+        caption = document.createElement('p')
+      caption.className = 'swatch-caption'
+      caption.innerHTML = '<i></i><b></b><small></small>'
+      caption.querySelector('i')!.style.setProperty('--swatch', paints[shown] ?? '')
+      caption.querySelector('b')!.textContent = t(finishes[shown])
+      caption.querySelector('small')!.textContent =
+        shown === profile.paint ? t('Fitted') : profile.unlocked.includes(shown) ? t('Owned') : t('{price} tokens', { price: 30 })
+      sheet.append(hint, grid, caption)
       if (previewPaint !== null && previewPaint !== profile.paint) {
         const paint = previewPaint, price = profile.unlocked.includes(paint) ? 0 : 30
         const buy = button(price ? t('Buy · {price} tokens', { price }) : t('Fit paint'), () => {
@@ -1004,7 +1035,9 @@ async function boot() {
     const header = section.querySelector('.course-side header')!
     const title = document.createElement('h2')
     title.textContent = t('Choose an event')
-    header.append(clubMark(), title)
+    const leave = button('◀ ' + t('Back'), home)
+    leave.className = 'back'
+    header.append(leave, clubMark(), title)
     const modes = section.querySelector('.event-modes')!
     const list = section.querySelector('.course-list')!
     for (const [id, label] of [['GP', 'Grand Prix'], ['CP', 'Checkpoint Rush'], ['CC', 'Crown Chase']] as const) {
@@ -1070,7 +1103,6 @@ async function boot() {
         : 'Grand Prix · Three laps, two pit upgrades.')
     facts.append(description)
     section.querySelector('footer')!.append(
-      button(t('Back'), home),
       button(t('Start race'), () => {
         if (selectedCourse === trackId) {
           eventMode = selectedEvent
@@ -1136,6 +1168,7 @@ async function boot() {
         applyArtStyle()
         autoGas = touch && prefs.autoThrottle
         applyControlPrefs()
+        syncViewport()
         resize()
         return storePrefs(prefs)
       },
@@ -2071,13 +2104,13 @@ async function boot() {
   shadowFlags(scene)
   resize()
   window.addEventListener('resize', resize)
+  window.addEventListener('resize', () => onViewport())
   // Phone browsers change the visible height as the address bar and toolbar
   // slide, and on rotation; keep the canvas and --app-height in step.
   // The renderer is resized, never rebuilt, so selections survive rotation.
-  const syncViewport = () => {
-    const height = window.visualViewport?.height ?? innerHeight
-    document.documentElement.style.setProperty('--app-height', Math.round(height) + 'px')
-  }
+  // Density (comfortable / compact / ultra) follows the usable size,
+  // orientation and safe area; see src/uiDensity.ts.
+  const syncViewport = () => applyDensity(prefs.uiScale, prefs.hudScale)
   let viewportFrame = 0
   const onViewport = () => {
     cancelAnimationFrame(viewportFrame)
