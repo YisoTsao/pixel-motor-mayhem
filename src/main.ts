@@ -472,7 +472,7 @@ async function boot() {
     comparing = false
     previewPaint = null
     viewer.reset()
-    ui.innerHTML = '<section class="poster club-panel club-home"><header><h1>Pixel Motor<br>Mayhem</h1></header><div class="club-wallet"></div><div class="home-menu"><nav></nav><article class="featured"></article></div><footer></footer></section>'
+    ui.innerHTML = '<section class="poster club-panel club-home"><header><h1>Pixel Motor<br> Mayhem</h1></header><div class="club-wallet"></div><div class="home-menu"><nav></nav><article class="featured"></article></div><footer></footer></section>'
     const section = ui.querySelector<HTMLElement>('section')!
     section.querySelector('header')!.append(clubMark())
     section.querySelector('.club-wallet')!.textContent =
