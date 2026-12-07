@@ -1,0 +1,105 @@
+{
+  "checks": [
+    {
+      "name": "landscape: auto accelerate on by default, no gas pedal",
+      "ok": true
+    },
+    {
+      "name": "dead zone: thumb at centre gives 0",
+      "ok": true
+    },
+    {
+      "name": "small right deflection → partial steer",
+      "ok": true,
+      "detail": -0.03994986758806161
+    },
+    {
+      "name": "60% left deflection (with vertical travel) → partial left, vertical ignored",
+      "ok": true,
+      "detail": 0.1824447885839034
+    },
+    {
+      "name": "held full right for 1.5 s: wheel target stays at -1 (no accumulation)",
+      "ok": true,
+      "detail": [
+        -0.996,
+        -0.995,
+        -0.99,
+        -0.989,
+        -0.995,
+        -0.998
+      ]
+    },
+    {
+      "name": "brake with the right thumb while steering",
+      "ok": true,
+      "detail": {
+        "turn": -1,
+        "gas": 1,
+        "brake": 1,
+        "drift": false,
+        "boost": false
+      }
+    },
+    {
+      "name": "drift while steering",
+      "ok": true,
+      "detail": {
+        "turn": -1,
+        "drift": true
+      }
+    },
+    {
+      "name": "nitro while steering",
+      "ok": true,
+      "detail": {
+        "turn": -1,
+        "boost": true
+      }
+    },
+    {
+      "name": "thumb slides out of the stick zone: steering continues",
+      "ok": true
+    },
+    {
+      "name": "release: steering returns to 0",
+      "ok": true,
+      "detail": {
+        "ms": 156
+      }
+    },
+    {
+      "name": "orientationchange with two fingers down: no stuck steer or brake",
+      "ok": true
+    },
+    {
+      "name": "fullscreenchange while steering: input cleared",
+      "ok": true
+    },
+    {
+      "name": "portrait fixed stick + manual gas pedal",
+      "ok": true,
+      "detail": {
+        "turn": 0.38203565407531626,
+        "gas": 1,
+        "brake": 0,
+        "drift": false,
+        "boost": false
+      }
+    },
+    {
+      "name": "arrow-button mode: left, slide right, release",
+      "ok": true
+    },
+    {
+      "name": "keyboard A still steers left with touch UI present",
+      "ok": true
+    },
+    {
+      "name": "pause while steering and resume: no residual steer",
+      "ok": true
+    }
+  ],
+  "errors": [],
+  "ok": true
+}

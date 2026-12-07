@@ -41,6 +41,18 @@ export const arcade = {
   steerOut: 0.06,
   /** Share of sideways speed turned into forward speed per second while gripping. */
   carve: 6,
+  /**
+   * Speed-sensitive steering (STEERING_PHYSICS_SPEC, 2026-12-07). Full-lock
+   * front wheel angle at standstill and at the car's top speed, blended with
+   * smoothstep(|v| / target). Values are the ones the physics tests already
+   * verified (35° → 14°); they are scaled by each car's `steering` and the
+   * installed tire/suspension `steer` modifier, so parts keep their effect.
+   */
+  steerLowDeg: 35,
+  steerHighDeg: 14,
+  /** Drift has its own steering response: blend time (s) and lock scale. */
+  driftSteerTau: 0.045,
+  driftLockScale: 1,
 }
 export type ChassisId = VehicleId
 /** Ground under a wheel. Ice: low grip, nearly full speed. */
@@ -149,6 +161,26 @@ export class Car {
         .setFriction(0.3),
       this.body,
     )
+  }
+  /**
+   * Analog steering range (STEERING_PHYSICS_SPEC): the steering input share
+   * (0..1) whose wheel angle already asks for the arcade yaw-rate cap at the
+   * current speed. Keyboard ±1 always saturates the cap; analog input is
+   * mapped onto 0..range so half a stick is about half the turn at any speed.
+   * Read-only: uses the same formulas as step(), changes nothing.
+   */
+  analogRange(margin = 1.1) {
+    const t = this.config,
+      v = Math.abs(this.speed)
+    if (v < 2) return 1
+    const cap = Math.min(
+      (((arcade.yawLow - (arcade.yawLow - arcade.yawHigh) * smooth(v / t.target)) * Math.PI) / 180) * t.steering,
+      (arcade.lateralG * 9.81) / v,
+    )
+    const needed = Math.atan((cap * t.base) / v)
+    const lockDeg = arcade.steerLowDeg - (arcade.steerLowDeg - arcade.steerHighDeg) * smooth(v / t.target)
+    const full = (t.steering * this.factors.steer * lockDeg * Math.PI) / 180
+    return clamp((needed / full) * margin, 0, 1)
   }
   reset(x: number, z: number, yaw: number, height = 0) {
     this.heldSteer = this.turnAssistTicks = 0
@@ -267,7 +299,7 @@ export class Car {
         ? input.turn
         : this.drift < 0.1
           ? approach(this.steer, input.turn, Math.abs(input.turn) > Math.abs(this.steer) ? arcade.steerIn : arcade.steerOut)
-          : approach(this.steer, input.turn, 0.045)
+          : approach(this.steer, input.turn, arcade.driftSteerTau)
     this.throttle = approach(this.throttle, input.gas, 0.08)
     this.braking = approach(this.braking, input.brake, 0.05)
     this.reverseWait = input.brake && v < 0.5 ? this.reverseWait + dt : 0
@@ -338,9 +370,9 @@ export class Car {
           3 * Math.max(0, Math.abs(v) - straightTarget) +
           Math.min(4, 3 * Math.max(0, Math.min(Math.abs(v), straightTarget) - target)),
       )
-    this.angle =
-      (this.steer * t.steering * mod.steer * (35 - 21 * smooth(Math.abs(v) / t.target)) * Math.PI) /
-      180
+    const lockDeg = arcade.steerLowDeg - (arcade.steerLowDeg - arcade.steerHighDeg) * smooth(Math.abs(v) / t.target)
+    const lockScale = 1 + (arcade.driftLockScale - 1) * this.drift
+    this.angle = (this.steer * t.steering * mod.steer * lockDeg * lockScale * Math.PI) / 180
     const recovery = smooth(((Math.abs(this.slip) * 180) / Math.PI - 45) / 20)
     // Blend countersteer into the actual front wheel angle as the rear breaks away.
     // Recovery consumes the same contact patch budget as a driver steering input.

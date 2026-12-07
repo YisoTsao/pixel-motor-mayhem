@@ -689,20 +689,76 @@ h1 {
     opacity: 0;
   }
 }
-/* Touch gamepad: arrow pads bottom left, round pedals bottom right. */
+/* Touch gamepad (Mobile Analog Control V5.0): analog stick bottom left,
+   brake-led pedal cluster bottom right. --touch-scale and --touch-opacity come
+   from Settings and are independent of any UI scale; the game canvas and
+   camera never read them. */
 .touch {
   inset: auto 0 0 0;
   height: 100%;
   pointer-events: none;
-  padding: 0 var(--right) var(--bottom) var(--left);
+  padding: 0 calc(var(--right) + 10px) calc(var(--bottom) + 10px) calc(var(--left) + 10px);
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  --pad: clamp(54px, min(17vh, 19vw), 84px);
+  --pad: calc(clamp(54px, min(17vh, 19vw), 84px) * var(--touch-scale, 1));
 }
-.touch .steer {
+.touch > * {
+  opacity: var(--touch-opacity, 0.8);
+}
+/* Only the control areas block scrolling and gestures; menus keep theirs. */
+.touch .stick-zone,
+.touch .steer,
+.touch .pedals button {
   pointer-events: auto;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.touch .stick-zone {
+  position: relative;
+  width: min(44vw, calc(var(--pad) * 3.6));
+  height: min(56vh, calc(var(--pad) * 2.7));
+}
+.touch .stick {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(var(--pad) * 1.85);
+  height: calc(var(--pad) * 1.85);
+  border-radius: 50%;
+  background: rgb(38 52 71 / 0.55);
+  border: 3px solid var(--cream);
+  box-shadow: 0 3px 0 rgb(15 22 34 / 0.5);
+  display: grid;
+  place-items: center;
+}
+.touch .stick .track {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  height: 22%;
+  border-radius: 999px;
+  background: rgb(15 22 34 / 0.55);
+  border: 2px solid rgb(255 244 214 / 0.55);
+}
+.touch .stick .knob {
+  position: relative;
+  width: 46%;
+  height: 46%;
+  border-radius: 50%;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+}
+.touch .stick.on .knob {
+  background: var(--gold);
+}
+.touch .stick-zone.held > .stick,
+.touch .stick-zone.held {
+  opacity: 1;
+}
+.touch .steer {
   display: flex;
   gap: 10px;
 }
@@ -727,11 +783,19 @@ h1 {
 }
 .touch .pedals {
   display: grid;
-  grid-template-areas: 'drift boost' 'brake gas';
-  grid-template-columns: calc(var(--pad) * 0.95) calc(var(--pad) * 1.15);
   align-items: end;
   justify-items: center;
   gap: 8px 12px;
+}
+/* Auto accelerate: brake is the main key, drift to its left, nitro above. */
+.touch.auto-gas .pedals {
+  grid-template-areas: '. boost' 'drift brake';
+  grid-template-columns: calc(var(--pad) * 0.9) calc(var(--pad) * 1.2);
+}
+/* Manual throttle: gas takes the corner, brake beside it. */
+.touch.manual-gas .pedals {
+  grid-template-areas: 'drift boost' 'brake gas';
+  grid-template-columns: calc(var(--pad) * 0.95) calc(var(--pad) * 1.15);
 }
 .touch .pedals button {
   min-width: 0;
@@ -755,16 +819,15 @@ h1 {
 }
 .touch .pedals .drift {
   grid-area: drift;
-  width: calc(var(--pad) * 0.72);
-  height: calc(var(--pad) * 0.72);
+  width: calc(var(--pad) * 0.85);
+  height: calc(var(--pad) * 0.85);
 }
 .touch .pedals .boost {
   grid-area: boost;
-  width: calc(var(--pad) * 0.8);
-  height: calc(var(--pad) * 0.8);
+  width: calc(var(--pad) * 0.85);
+  height: calc(var(--pad) * 0.85);
   color: var(--gold);
 }
-.touch .pedals .drift span,
 .touch .pedals .boost span {
   display: none;
 }
@@ -773,6 +836,10 @@ h1 {
   width: calc(var(--pad) * 0.95);
   height: calc(var(--pad) * 0.95);
   background: rgb(150 50 46 / 0.75);
+}
+.touch.auto-gas .pedals .brake {
+  width: calc(var(--pad) * 1.2);
+  height: calc(var(--pad) * 1.2);
 }
 .touch .pedals .gas {
   grid-area: gas;
@@ -1037,7 +1104,8 @@ h1 {
 /* Comic ink on the race buttons and touch pads. */
 .comic-art .controls .icon-button,
 .comic-art .touch button,
-.comic-art .touch .steer b {
+.comic-art .touch .steer b,
+.comic-art .touch .stick {
   border: 3px solid #000;
   box-shadow: 3px 3px 0 #000;
 }
@@ -1203,5 +1271,5 @@ h1 {
   transform: skewX(-8deg);
 }
 body.touch-ui .speed {
-  bottom: calc(var(--bottom) + clamp(54px, min(17vh, 19vw), 84px) * 2.3 + 20px);
+  bottom: calc(var(--bottom) + clamp(54px, min(17vh, 19vw), 84px) * 2.3 * var(--touch-size, 1) + 20px);
 }

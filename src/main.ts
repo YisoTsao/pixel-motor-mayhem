@@ -29,7 +29,8 @@ import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import { Clock, Car, createWorld, dt, idle } from './physics'
 import { chassisOf, gridVehicle, playableVehicles, vehicle, type VehicleId } from './vehicles'
-import { mountTouchPad, readInput } from './input'
+import { mountTouchPad, readKeyboard, TouchInput } from './input'
+import { combine, readGamepad, SteerFilter, steerShapeDefaults, toPhysics } from './vehicleInput'
 import { CameraRig, View } from './camera'
 import { drawMinimap } from './hud'
 import {
@@ -290,8 +291,26 @@ async function boot() {
   const player = entries[0],
     keys = new Set<string>(),
     clock = new Clock(),
-    touch = platform.touchControls
+    touch = platform.touchControls,
+    touchInput = new TouchInput(),
+    steerFilter = new SteerFilter()
   document.body.classList.toggle('touch-ui', touch)
+  /** Analog steering tuning from Settings (docs/STEERING_PHYSICS_SPEC.md). */
+  const applyControlPrefs = () => {
+    steerFilter.shape.sensitivity = prefs.steerSensitivity
+    steerFilter.shape.highSpeedAssist = prefs.steerAssist ? steerShapeDefaults.highSpeedAssist : 0
+    document.body.style.setProperty('--touch-size', String(prefs.touchScale))
+  }
+  applyControlPrefs()
+  // Rotation, blur or fullscreen changes release the pads; drop filtered steer too.
+  touchInput.onRelease(() => steerFilter.reset())
+  /** Let go of every key, finger and filtered steering value. */
+  function resetInput() {
+    keys.clear()
+    touchInput.reset()
+    steerFilter.reset()
+  }
+  let lastInput = idle()
   let eventMode: 'GP' | 'CC' | 'CP' = 'GP',
     checkpoint = new CheckpointRush(0, 8),
     crown = new Crown(8)
@@ -471,7 +490,7 @@ async function boot() {
     }
     testing = false
     place()
-    keys.clear()
+    resetInput()
     mode = 'home'
     previewKit = null
     comparing = false
@@ -1116,6 +1135,7 @@ async function boot() {
         applyLanguage()
         applyArtStyle()
         autoGas = touch && prefs.autoThrottle
+        applyControlPrefs()
         resize()
         return storePrefs(prefs)
       },
@@ -1219,7 +1239,7 @@ async function boot() {
     player.car.reset(labOrigin.x, labOrigin.z, 0)
     mode = 'race'
     time = 0
-    keys.clear()
+    resetInput()
     clock.remainder = 0
     hud()
     watch(true)
@@ -1307,7 +1327,7 @@ async function boot() {
     crypto.getRandomValues(seed)
     checkpoint = new CheckpointRush(seed[0], entries.length)
     for (const e of entries) e.seed = seed[0]
-    keys.clear()
+    resetInput()
     mode = 'grid'
     count = 3
     gasFrom = -1
@@ -1355,7 +1375,12 @@ async function boot() {
       ui.append(mini)
     }
     if (touch) {
-      mountTouchPad(ui, keys, autoGas, button)
+      mountTouchPad(
+        ui,
+        touchInput,
+        { autoGas, steer: prefs.touchSteer, stick: prefs.stickType, scale: prefs.touchScale, opacity: prefs.touchOpacity },
+        button,
+      )
     } else {
       const hint = document.createElement('div')
       hint.className = 'hint'
@@ -1373,7 +1398,7 @@ async function boot() {
     if (mode !== 'grid' && mode !== 'race') return
     previous = mode
     mode = 'pause'
-    keys.clear()
+    resetInput()
     clock.remainder = 0
     ui.innerHTML =
       '<section class="poster center"><small>' +
@@ -1470,7 +1495,7 @@ async function boot() {
   function resume() {
     mode = previous
     clock.remainder = 0
-    keys.clear()
+    resetInput()
     hud()
   }
   /** Banner shown the moment the player crosses the line in a Grand Prix. */
@@ -1810,6 +1835,20 @@ async function boot() {
     }
     return entry.reset(entries)
   }
+  /** One VehicleInput per physics tick from every device (INPUT_MANAGER_SPEC). */
+  function readDriver() {
+    const sources = [readKeyboard(keys), touchInput.source],
+      pad = readGamepad()
+    if (pad) sources.push(pad)
+    const car = player.car
+    const context = {
+      speedRatio: Math.abs(car.speed) / car.config.target,
+      range: car.analogRange(steerFilter.shape.rangeMargin),
+      drift: car.drift,
+    }
+    lastInput = toPhysics(combine(sources, steerFilter, dt, context, autoGas))
+    return lastInput
+  }
   function tick() {
     if (mode !== 'grid' && mode !== 'race') return
     cars.forEach((c, i) => {
@@ -1818,7 +1857,7 @@ async function boot() {
     })
     const active = mode === 'race',
       // QA: `?autopilot` lets the bot driver steer the player car (captures).
-      input = autopilot && active && !testing && !player.finish ? player.drive() : readInput(keys, autoGas)
+      input = autopilot && active && !testing && !player.finish ? player.drive() : readDriver()
     if (testing) {
       const car = player.car
       car.step(input)
@@ -2172,7 +2211,7 @@ async function boot() {
     }
   })
   window.addEventListener('pagehide', (event) => {
-    keys.clear()
+    resetInput()
     if (event.persisted) {
       pause()
       return
@@ -2201,6 +2240,7 @@ async function boot() {
         dropped: clock.dropped,
         frameMs,
         steer: player.car.steer,
+        input: { ...lastInput },
         throttle: player.car.throttle,
         braking: player.car.braking,
         kit: { ...player.car.kit },

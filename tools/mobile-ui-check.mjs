@@ -138,8 +138,9 @@ try {
     await page.waitForFunction(() => !!document.querySelector('.touch .pedals'))
     await settle(page, 5000)
     await page.screenshot({ path: `${out}/race-390x844.png` })
-    // Hold gas with a touch, cancel it, and make sure the key is released.
-    const gas = page.locator('.touch .gas')
+    // Hold brake with a touch, cancel it, and make sure the key is released.
+    // (V5.0: auto accelerate is the touch default, so brake is always shown.)
+    const gas = page.locator('.touch .brake')
     const box = await gas.boundingBox()
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await page.mouse.down()

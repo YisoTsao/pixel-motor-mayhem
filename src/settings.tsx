@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { defaults, type Preferences } from './preferences'
+import { controlKeys, defaults, type Preferences } from './preferences'
 import { t } from './i18n'
 
 export function settingsPanel(
@@ -92,16 +92,77 @@ export function settingsPanel(
             </label>
           ))}
         </fieldset>
-        <fieldset>
+        <fieldset className="control-settings">
           <legend>{t('Controls')}</legend>
+          <label>
+            {t('Throttle')}{' '}
+            <select
+              aria-label={t('Throttle')}
+              value={state.autoThrottle ? 'auto' : 'manual'}
+              onChange={(e) => apply({ ...state, autoThrottle: e.target.value === 'auto' })}
+            >
+              <option value="auto">{t('Auto accelerate')}</option>
+              <option value="manual">{t('Manual throttle')}</option>
+            </select>
+          </label>
+          <label>
+            {t('Touch steering')}{' '}
+            <select
+              aria-label={t('Touch steering')}
+              value={state.touchSteer}
+              onChange={(e) => apply({ ...state, touchSteer: e.target.value as Preferences['touchSteer'] })}
+            >
+              <option value="joystick">{t('Analog stick')}</option>
+              <option value="buttons">{t('Arrow buttons')}</option>
+            </select>
+          </label>
+          <label>
+            {t('Stick type')}{' '}
+            <select
+              aria-label={t('Stick type')}
+              disabled={state.touchSteer !== 'joystick'}
+              value={state.stickType}
+              onChange={(e) => apply({ ...state, stickType: e.target.value as Preferences['stickType'] })}
+            >
+              <option value="floating">{t('Floating')}</option>
+              <option value="fixed">{t('Fixed')}</option>
+            </select>
+          </label>
+          {(
+            [
+              ['steerSensitivity', 'Steering sensitivity', 0.6, 1.6, 0.05],
+              ['touchScale', 'Control size', 0.8, 1.3, 0.05],
+              ['touchOpacity', 'Control opacity', 0.35, 1, 0.05],
+            ] as const
+          ).map(([key, label, min, max, step]) => (
+            <label key={key} className="range">
+              {t(label)}{' '}
+              <input
+                type="range"
+                aria-label={t(label)}
+                min={min}
+                max={max}
+                step={step}
+                value={state[key]}
+                onChange={(e) => apply({ ...state, [key]: Number(e.target.value) })}
+              />
+              <output>{Math.round(state[key] * 100)}%</output>
+            </label>
+          ))}
           <label>
             <input
               type="checkbox"
-              checked={state.autoThrottle}
-              onChange={(e) => apply({ ...state, autoThrottle: e.target.checked })}
+              checked={state.steerAssist}
+              onChange={(e) => apply({ ...state, steerAssist: e.target.checked })}
             />{' '}
-            {t('Touch auto throttle')}
+            {t('High-speed steering assist')}
           </label>
+          <button
+            type="button"
+            onClick={() => apply({ ...state, ...Object.fromEntries(controlKeys.map((k) => [k, defaults[k]])) })}
+          >
+            {t('Reset controls')}
+          </button>
         </fieldset>
         {!saved && <p role="alert">{t('Storage unavailable. These settings apply for this session.')}</p>}
         <button className="primary" onClick={onBack}>

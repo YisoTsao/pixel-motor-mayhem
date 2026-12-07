@@ -9,6 +9,18 @@ export interface Preferences {
   /** Pixel Comic art style (cel shading, ink, comic cards). */
   comic: boolean
   autoThrottle: boolean
+  /** Touch steering: analog stick or the older left/right arrow pads. */
+  touchSteer: 'joystick' | 'buttons'
+  /** Fixed stick base, or a base that appears where the thumb lands. */
+  stickType: 'fixed' | 'floating'
+  /** Analog steering gain, 0.6–1.6. */
+  steerSensitivity: number
+  /** Touch control scale, 0.8–1.3 (separate from any UI scale). */
+  touchScale: number
+  /** Touch control opacity, 0.35–1. */
+  touchOpacity: number
+  /** Trim analog lock at high speed for steadier straights. */
+  steerAssist: boolean
   quality: 'auto' | 'low' | 'standard' | 'high'
   language: LangSetting
 }
@@ -18,7 +30,14 @@ export const defaults: Preferences = {
   effects: true,
   outlines: true,
   comic: true,
-  autoThrottle: false,
+  // Mobile Analog Control V5.0: auto accelerate by default, manual stays a setting.
+  autoThrottle: true,
+  touchSteer: 'joystick',
+  stickType: 'floating',
+  steerSensitivity: 1,
+  touchScale: 1,
+  touchOpacity: 0.8,
+  steerAssist: true,
   quality: 'auto',
   language: 'auto',
 }
@@ -30,6 +49,7 @@ export function readPrefs(): Preferences {
       if (typeof value[key] === 'boolean') result[key] = value[key]
     if (['low', 'standard', 'high'].includes(value.quality)) result.quality = value.quality
     if (['en', 'zh-TW'].includes(value.language)) result.language = value.language
+    readControls(value, result)
   } catch {
     /* Default settings remain usable with blocked or malformed storage. */
   }
@@ -41,5 +61,18 @@ export function storePrefs(p: Preferences) {
     return true
   } catch {
     return false
+  }
+}
+
+/** Control fields of defaults, for the Settings "reset controls" button. */
+export const controlKeys = ['autoThrottle', 'touchSteer', 'stickType', 'steerSensitivity', 'touchScale', 'touchOpacity', 'steerAssist'] as const
+const ranges = { steerSensitivity: [0.6, 1.6], touchScale: [0.8, 1.3], touchOpacity: [0.35, 1] } as const
+export function readControls(value: Record<string, unknown>, result: Preferences) {
+  if (typeof value.steerAssist === 'boolean') result.steerAssist = value.steerAssist
+  if (value.touchSteer === 'joystick' || value.touchSteer === 'buttons') result.touchSteer = value.touchSteer
+  if (value.stickType === 'fixed' || value.stickType === 'floating') result.stickType = value.stickType
+  for (const key of Object.keys(ranges) as (keyof typeof ranges)[]) {
+    const n = value[key]
+    if (typeof n === 'number' && Number.isFinite(n)) result[key] = Math.min(ranges[key][1], Math.max(ranges[key][0], n))
   }
 }
