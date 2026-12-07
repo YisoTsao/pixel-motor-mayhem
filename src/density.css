@@ -307,6 +307,21 @@
 .settings-actions button {
   margin: 0;
 }
+/* Settings grew a Controls section (Analog Control V5.0): at every density
+   the poster scrolls inside the screen and Back / Defaults stay pinned. */
+.poster.settings {
+  max-height: calc(var(--app-h, 100dvh) - var(--sa-top, 0px) - var(--sa-bottom, 0px) - 16px);
+  overflow-y: auto;
+  /* The pinned footer supplies the bottom spacing. */
+  padding-bottom: 0;
+}
+.settings-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-block: 10px 14px;
+  background: var(--cream);
+}
 
 /* ---------- Race HUD scale (layout only; never the renderer) ---------- */
 .hud.rank {
