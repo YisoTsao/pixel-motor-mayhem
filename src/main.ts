@@ -33,9 +33,7 @@ import { mountTouchPad, readInput } from './input'
 import { CameraRig, View } from './camera'
 import { drawMinimap } from './hud'
 import {
-  mountain,
   motorville,
-  seabreeze,
   circuit,
   world3d,
   touring,
@@ -46,9 +44,7 @@ import {
   type TrackId,
   roadHeight,
   bounds,
-  inWater,
-  crossing,
-  feature,
+  circuitSky,
   route,
   line,
   heading,
@@ -75,8 +71,6 @@ import { showroom } from './showroom'
 import { contactShadow, useContactShadow } from './contactShadow'
 import { loadFairgrounds } from './baked'
 import { loadNatureKit } from './natureKit'
-import { activeCrossing } from './crossing'
-import { mechanismText } from './mechanisms'
 import { loadModel, cockpit, type CarModel } from './model'
 import { worldFrame } from './world/frame'
 
@@ -202,13 +196,7 @@ async function boot() {
   }
   const world = createWorld()
   const rig = new CameraRig(world)
-  if (mountain) {
-    const { mountainScenery } = await import('./mountain')
-    mountainScenery(scene, world)
-  } else if (seabreeze) {
-    const { seabreezeScenery } = await import('./seabreeze')
-    seabreezeScenery(scene, world)
-  } else if (world3d) {
+  if (world3d) {
     const { worldScenery } = await import('./world/scenery')
     worldScenery(scene, world)
     // Summits and cliffs look across the whole map: see further, and keep depth
@@ -216,14 +204,11 @@ async function boot() {
     rig.camera.far = 4200
     rig.camera.near = 0.12
     rig.camera.updateProjectionMatrix()
-  } else if (circuit) {
-    const { circuitScenery } = await import('./circuits')
-    circuitScenery(scene, world)
   } else setupFixtures(scene, world)
   if (!world3d) {
     // Trackside furniture and far-field set pieces on every course.
-    const { dressTrack, trackTheme } = await import('./props')
-    dressTrack(scene, world, trackTheme[trackId])
+    const { dressTrack } = await import('./props')
+    dressTrack(scene, world)
   }
   const backdrop = new Backdrop(trackId)
   scene.add(backdrop.group)
@@ -288,12 +273,8 @@ async function boot() {
         : prefs.language,
     )
   applyLanguage()
-  // Comic skies per track: poster blue, or the golden canyon of Cactus County.
-  if (mountain) {
-    post.skyTop.set('#f39a3d')
-    post.skyHorizon.set('#ffe3a1')
-  } else if (circuit) {
-    const { circuitSky } = await import('./circuits')
+  // Comic skies per touring course.
+  if (circuit) {
     const [top, horizon] = circuitSky[trackId]!
     post.skyTop.set(top)
     post.skyHorizon.set(horizon)
@@ -385,7 +366,6 @@ async function boot() {
     fellBehind = comeback = false
     finishShown = 0
     effects.clear()
-    activeCrossing?.reset()
     entries.forEach((e, i) => {
       const t = 1 - (4 + Math.floor(i / 2) * 5.5) / route.getLength(),
         p = route.getPointAt(t),
@@ -405,8 +385,6 @@ async function boot() {
       Object.assign(e.car.config, chassisOf(e.car.vehicleId))
       e.car.energy = 50
       e.onBranch = false
-      e.onBypass = false
-      e.bypassCount = 0
       e.savedBranch = -1
       e.branchCount = 0
       e.branchProgress = 0
@@ -1039,9 +1017,7 @@ async function boot() {
     list.scrollLeft = x
     if (!oldList) list.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
     const track = tracks[selectedCourse], map = coursePreview(selectedCourse)
-    const best = selectedCourse === 'motorville' ? profile.best :
-      selectedCourse === 'cactus' ? profile.mountainBest :
-      selectedCourse === 'seabreeze' ? profile.seabreezeBest : profile.bests[selectedCourse]
+    const best = selectedCourse === 'motorville' ? profile.best : profile.bests[selectedCourse]
     section.querySelector('.course-detail small')!.textContent = track.code
     section.querySelector('.course-detail h2')!.textContent = t(track.event)
     const figure = section.querySelector('figure')!
@@ -1107,16 +1083,14 @@ async function boot() {
     const details = document.createElement('p')
     const secs = (n: number) => (n ? t('{n} s', { n: n.toFixed(2) }) : '—')
     details.textContent = t(
-      'Fastest lap · {lap} / Mountain GP · {mountain} / Seabreeze GP · {sea} / Crown hold · {crown} s',
+      'Fastest lap · {lap} / Crown hold · {crown} s',
       {
         lap: secs(profile.lapBest),
-        mountain: secs(profile.mountainBest),
-        sea: secs(profile.seabreezeBest),
         crown: profile.crownBest.toFixed(1),
       },
     )
     const circuits = document.createElement('p')
-    circuits.textContent = (['metro', 'alpine', 'jungle', 'airfield', 'pier', 'maple', 'works'] as const)
+    circuits.textContent = (['pinewood', 'harbor', 'caldera'] as const)
       .map((id) => t(tracks[id].name) + ' · ' + secs(profile.bests[id] ?? 0))
       .join(' / ')
     const links = document.createElement('nav')
@@ -1530,22 +1504,20 @@ async function boot() {
       cc = eventMode === 'CC',
       rank = cp ? cpOrder.indexOf(0) + 1 : cc ? crown.rank(0) : order.indexOf(player) + 1,
       completed = cp || cc || player.finish > 0
-    const bestKey = mountain ? 'mountainBest' : seabreeze ? 'seabreezeBest' : 'best'
-    // M04–M07 keep their bests in the per-course map.
-    const best = () => (circuit ? (profile.bests[trackId] ?? 0) : profile[bestKey])
+    // Touring courses keep their bests in the per-course map.
+    const best = () => (circuit ? (profile.bests[trackId] ?? 0) : profile.best)
     const previousBest = best()
     const reward = award(profile, eventId, rank, cp || cc || touring ? 0 : player.finish, completed, {
       driftSeconds: player.car.scoredDrift,
       comeback: eventMode === 'GP' && comeback,
-      shortcut: eventMode === 'GP' && (player.branchCount > 0 || player.bypassCount > 0),
+      shortcut: eventMode === 'GP' && player.branchCount > 0,
       clean: eventMode === 'GP' && player.resets === 0,
       crownSeconds: cc ? crown.scores[0] : 0,
       bestLap: cp || cc || touring ? 0 : player.bestLap,
     })
     const report = lastAward
     if (touring && player.finish && (!best() || player.finish < best())) {
-      if (circuit) profile.bests[trackId] = player.finish
-      else profile[bestKey] = player.finish
+      profile.bests[trackId] = player.finish
     }
     const newBest =
       eventMode === 'GP' && player.finish > 0 && (!previousBest || player.finish < previousBest)
@@ -1770,28 +1742,7 @@ async function boot() {
       player.index < pitEntry - 15 ||
       player.index > pitExit ||
       player.lap > 2
-    const ahead = crossing ? (crossing.span[0] - player.index + line.length) % line.length : 999
-    if (pit.hidden && activeCrossing && !testing && ahead < 45 && ahead > 0) {
-      const c = activeCrossing
-      if (c.phase !== 'open' || c.warningIn < 2) {
-        pit.hidden = false
-        const [what, shut, detour] = feature
-          ? mechanismText[feature.kind]
-          : mountain
-            ? ['Train crossing', 'Train passing', 'canyon cut straight ahead']
-            : ['Bridge lifting', 'Bridge up', 'beach route on the left']
-        pit.textContent =
-          c.phase === 'warning'
-            ? t('{what} in {n} · {detour}', {
-                what: t(what),
-                n: Math.max(1, Math.ceil(c.timing.warning - c.t)),
-                detour: t(detour),
-              })
-            : c.phase === 'closed'
-              ? t('{what} · {detour}', { what: t(shut), detour: t(detour) })
-              : t('Bells ringing · {detour}', { detour: t(detour) })
-      }
-    } else if (!pit.hidden)
+    if (!pit.hidden)
       pit.textContent =
         player.pitChoice && player.pitLap === player.lap
           ? t('Fitted · {part}', { part: t(parts[player.pitChoice].name) })
@@ -1923,18 +1874,13 @@ async function boot() {
     }
     if (!active) return
     time += dt
-    activeCrossing?.update(
-      dt,
-      cars.map((c) => c.body.translation()),
-    )
     updateDraft(cars)
     entries.forEach((e, i) => {
       const p = e.car.body.translation()
       const outside =
         p.y < -3 ||
         Math.abs(p.x) > bounds.x ||
-        Math.abs(p.z) > bounds.z ||
-        inWater(p.x, p.z, activeCrossing?.deckDown ?? true)
+        Math.abs(p.z) > bounds.z
       if (e.needsRecovery(i > 0 || (input.gas > 0 && !input.brake), outside, i > 0 && eventMode === 'GP')) {
         recover(i)
         return
@@ -2275,9 +2221,6 @@ async function boot() {
         speed: player.car.speed,
         energy: player.car.energy,
         contacts: player.car.contacts,
-        crossing: activeCrossing
-          ? { phase: activeCrossing.phase, progress: activeCrossing.progress, span: crossing!.span }
-          : null,
       }),
     })
   if (new URLSearchParams(location.search).has('telemetry'))

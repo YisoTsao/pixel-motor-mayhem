@@ -146,7 +146,7 @@ export function buildRoad(art: T.Object3D, world?: R.World) {
   art.add(road)
   const skirts = under.mesh(shared())
   art.add(skirts)
-  // Start / finish chequer and the pit lane gates (shared style with M02).
+  // Start / finish chequer and the pit lane gates (shared style with M01).
   for (let c = 0; c < 22; c++) {
     for (let r = 0; r < 2; r++) {
       const p = trackPoint(0, (c - 10.5) * 0.66)

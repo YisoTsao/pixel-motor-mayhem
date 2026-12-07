@@ -122,22 +122,6 @@
       "visualSignOff": "pending"
     },
     {
-      "id": "track_cactus_county_mountain",
-      "source": "src/mountain.ts",
-      "logic": "src/track.ts",
-      "preview": "screenshots/cactus-mountain.png",
-      "origin": "Original procedural sandstone mesas, rock arch, saguaros, donut diner, canyon cut, freight spur, depot, freight train and mountain circuit",
-      "visualSignOff": "pending"
-    },
-    {
-      "id": "track_seabreeze_boardwalk",
-      "source": "src/seabreeze.ts",
-      "logic": "src/track.ts",
-      "preview": "screenshots/seabreeze-chase.png",
-      "origin": "Original procedural lighthouse, boardwalk, pier, boats, fish market, ice cream truck, cottages, containers, lift bridge, inlet, marina and harbour circuit",
-      "visualSignOff": "pending"
-    },
-    {
       "id": "env_nature_kit",
       "source": "tools/voxel_props.py",
       "generator": "tools/voxel_props.py (pure-Python), tools/blender_props.py (Blender 5.2 review file and renders)",

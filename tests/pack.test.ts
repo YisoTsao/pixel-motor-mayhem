@@ -4,30 +4,20 @@ import { writeFileSync } from 'node:fs'
 import R from '@dimforge/rapier3d-compat'
 import { Car, createWorld, dt, idle, type ChassisId } from '../src/physics'
 import { gridVehicle } from '../src/vehicles'
-import { circuit, mountain, seabreeze, motorville, trackId, roadHeight, route, trackSurface, nearby, inWater, bounds, world3d } from '../src/track'
+import { motorville, trackId, roadHeight, route, trackSurface, nearby, bounds, world3d } from '../src/track'
 import { Scene } from 'three'
-import { mountainScenery } from '../src/mountain'
-import { seabreezeScenery } from '../src/seabreeze'
 import { setupFixtures } from '../src/fixtures'
 import { Entry } from '../src/race'
-import { circuitScenery } from '../src/circuits'
-import { dressTrack, trackTheme } from '../src/props'
+import { dressTrack } from '../src/props'
 import { worldScenery } from '../src/world/scenery'
 await R.init()
 function runPack(seed: number, grid: (i: number) => ChassisId = () => 'V01') {
   const world = createWorld()
   if (world3d) worldScenery(new Scene(), world)
-  const crossing = world3d
-    ? undefined
-    : seabreeze
-    ? seabreezeScenery(new Scene(), world)
-    : mountain
-      ? mountainScenery(new Scene(), world)
-      : circuit
-        ? circuitScenery(new Scene(), world)
-        : undefined
-  if (!circuit && !crossing) setupFixtures(new Scene(), world)
-  if (!world3d) dressTrack(new Scene(), world, trackTheme[trackId])
+  else {
+    setupFixtures(new Scene(), world)
+    dressTrack(new Scene(), world)
+  }
   const pack = Array.from({ length: 8 }, (_, i) => {
     const t = 1 - (4 + Math.floor(i / 2) * 5.5) / route.getLength(),
       p = route.getPointAt(t),
@@ -42,7 +32,7 @@ function runPack(seed: number, grid: (i: number) => ChassisId = () => 'V01') {
       trackSurface,
       grid(i),
     )
-    if (mountain || world3d) {
+    if (world3d) {
       const pos = car.body.translation()
       car.reset(pos.x, pos.z, a, roadHeight(pos.z, pos.x))
     }
@@ -55,18 +45,16 @@ function runPack(seed: number, grid: (i: number) => ChassisId = () => 'V01') {
   for (let i = 0; i < 60 * seconds; i++) {
     for (const e of pack) e.car.step(i < 180 || e.finish ? idle() : e.drive())
     world.step()
-    if (i >= 180) crossing?.update(dt, pack.map((e) => e.car.body.translation()))
     for (const e of pack) {
       e.update((i + 1) * dt)
       const p = e.car.body.translation()
       const outside =
-        p.y < -3 || Math.abs(p.x) > bounds.x || Math.abs(p.z) > bounds.z || inWater(p.x, p.z, crossing?.deckDown ?? true)
+        p.y < -3 || Math.abs(p.x) > bounds.x || Math.abs(p.z) > bounds.z
       if (i > 180 && e.needsRecovery(true, outside, true)) e.reset(pack)
     }
     if (pack.every((e) => e.finish)) break
   }
   const results = pack.map((e) => ({
-    bypassCount: e.bypassCount,
     resets: e.resets,
     name: e.name,
     lap: e.lap,

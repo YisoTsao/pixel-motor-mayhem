@@ -5,7 +5,7 @@ import { launchGameBrowser } from './browser.mjs'
 import { writeFileSync } from 'node:fs'
 const browser = await launchGameBrowser()
 const base = new URL(process.env.GAME_URL || 'http://127.0.0.1:5184')
-const ids = (process.env.TRACKS || 'motorville,cactus,seabreeze,metro,alpine,jungle,airfield').split(',')
+const ids = (process.env.TRACKS || 'motorville,pinewood,harbor,caldera').split(',')
 const rows = []
 try {
   for (const id of ids) {

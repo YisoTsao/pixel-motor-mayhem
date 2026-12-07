@@ -43,7 +43,7 @@ export const arcade = {
   carve: 6,
 }
 export type ChassisId = VehicleId
-/** Ground under a wheel. Ice (M05 lake shortcut): low grip, nearly full speed. */
+/** Ground under a wheel. Ice: low grip, nearly full speed. */
 export type Surface = 'road' | 'grass' | 'dirt' | 'ice'
 export const idle = () => ({ gas: 0, brake: 0, turn: 0, drift: false, boost: false })
 export type Input = ReturnType<typeof idle>

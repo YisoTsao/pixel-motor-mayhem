@@ -51,8 +51,9 @@ try {
   await page.keyboard.up('w')
   // Other tracks: one chase still each after a short run.
   for (const [track, label] of [
-    ['cactus', 'Cactus County · Mountain GP'],
-    ['seabreeze', 'Seabreeze Boardwalk · GP'],
+    ['pinewood', 'Pinewood Summit'],
+    ['harbor', 'Saltwater Harbor'],
+    ['caldera', 'Emberfall Caldera'],
   ]) {
     await page.goto(address.href, { waitUntil: 'commit' })
     await page.getByText('Events', { exact: true }).click()

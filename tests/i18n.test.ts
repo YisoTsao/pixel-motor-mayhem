@@ -5,6 +5,7 @@ import { t, setLang, detectLang, translated } from '../src/i18n'
 import { challenges, finishes, newProfile, award, lastAward } from '../src/profile'
 import { parts } from '../src/parts'
 import { vehicles } from '../src/vehicles'
+import { tracks } from '../src/track'
 
 test('every literal passed to t() in the UI has a Traditional Chinese entry', () => {
   const zh = new Set(translated('zh-TW'))
@@ -23,6 +24,7 @@ test('data shown through t() (challenges, paints, parts, car roles) is translate
     ...finishes,
     ...Object.values(parts).flatMap((p) => [p.name, p.slot, p.note]),
     ...Object.values(vehicles).flatMap((v) => [v.role, v.blurb]),
+    ...Object.values(tracks).flatMap((c) => [c.name, c.event]),
     'Finished the race',
     '1st place',
     '2nd place',

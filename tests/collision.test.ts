@@ -1,6 +1,6 @@
 // Collision audit: no fixed collider may sit on the driving surface of the
-// loaded track (main road, pit lanes, shortcut or crossing bypass). Runs on
-// M01 by default; `npm run test:tracks` repeats it for M02 and M03.
+// loaded track (main road, pit lanes, M01 shortcut). Runs on M01 by default;
+// `npm run test:tracks` repeats it for M11–M13.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import R from '@dimforge/rapier3d-compat'
@@ -8,9 +8,6 @@ import { Scene, Vector3 } from 'three'
 import { createWorld } from '../src/physics'
 import {
   trackId,
-  circuit,
-  mountain,
-  seabreeze,
   motorville,
   line,
   heading,
@@ -19,17 +16,12 @@ import {
   pitEntry,
   pitExit,
   pitOffset,
-  crossing,
   shortcut,
-  inWater,
   world3d,
 } from '../src/track'
 import { setupFixtures } from '../src/fixtures'
-import { mountainScenery } from '../src/mountain'
-import { seabreezeScenery } from '../src/seabreeze'
 import { pathLength, pointAlong } from '../src/scenery'
-import { circuitScenery } from '../src/circuits'
-import { dressTrack, trackTheme } from '../src/props'
+import { dressTrack } from '../src/props'
 import { worldScenery } from '../src/world/scenery'
 await R.init()
 
@@ -37,17 +29,11 @@ const world = createWorld()
 const scene = new Scene()
 // M11–M13 build their own terrain, road, rails and set pieces.
 if (world3d) worldScenery(scene, world)
-const active = world3d
-  ? undefined
-  : seabreeze
-  ? seabreezeScenery(scene, world)
-  : mountain
-    ? mountainScenery(scene, world)
-    : circuit
-      ? circuitScenery(scene, world)
-      : (setupFixtures(scene, world), undefined)
-// Trackside props and far-field set pieces carry colliders too.
-if (!world3d) dressTrack(scene, world, trackTheme[trackId])
+else {
+  setupFixtures(scene, world)
+  // Trackside props and far-field set pieces carry colliders too.
+  dressTrack(scene, world)
+}
 world.step()
 
 // A car-sized probe (2.0 × 0.6 × 4.0 m) floating 0.5 m above the surface,
@@ -78,9 +64,8 @@ test(`${trackId}: main road and pit lanes are free of colliders`, () => {
   assert.deepEqual(hits, [])
 })
 
-test(`${trackId}: the shortcut and crossing bypass are free of colliders`, () => {
+test(`${trackId}: the shortcut is free of colliders`, () => {
   const routes: Vector3[][] = []
-  if (crossing) routes.push(crossing.bypass)
   if (motorville) routes.push(shortcut)
   const hits: string[] = []
   for (const route of routes)
@@ -92,32 +77,8 @@ test(`${trackId}: the shortcut and crossing bypass are free of colliders`, () =>
         const x = p.x + Math.cos(yaw) * side,
           z = p.z - Math.sin(yaw) * side
         if (blocked(x, z, yaw)) hits.push(`${m} m side ${side}`)
-        if (inWater(x, z)) hits.push(`${m} m side ${side} in water`)
       }
     }
   assert.deepEqual(hits, [])
 })
 
-test(`${trackId}: crossing barriers only close the road at the span`, { skip: !active }, () => {
-  const c = active!
-  // Run the cycle to the closed phase with no cars around.
-  for (let t = 0; t < 40 && c.phase !== 'closed'; t++) for (let k = 0; k < 60; k++) c.update(1 / 60, [])
-  assert.equal(c.phase, 'closed')
-  assert.ok(c.blocked)
-  world.step()
-  const [first, last] = c.layout.span
-  // Barriers stand right outside the span and nowhere else.
-  for (let i = 0; i < line.length; i++) {
-    const near = i >= first - 2 && i <= last + 2
-    if (near) continue
-    const p = trackPoint(i, 0)
-    assert.equal(blocked(p.x, p.z, heading(i)), false, 'index ' + i)
-  }
-  const before = trackPoint(first - 1, 0)
-  assert.equal(blocked(before.x, before.z, heading(first - 1)), true)
-  // The bypass stays open while the road is shut.
-  for (let m = 0; m < pathLength(c.layout.bypass); m += 2) {
-    const p = pointAlong(c.layout.bypass, m)
-    assert.equal(blocked(p.x, p.z, 0), false, m + ' m')
-  }
-})

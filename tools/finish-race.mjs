@@ -48,36 +48,7 @@ try {
   })
   const isCrown = process.argv.includes('--crown')
   const isRush = process.argv.includes('--checkpoint')
-  const isMountain = process.argv.includes('--mountain')
-  const isSeabreeze = process.argv.includes('--seabreeze')
-  const touring = isMountain || isSeabreeze
-  if (isSeabreeze) {
-    await page.getByText('Events', { exact: true }).click()
-    await page.getByRole('button', { name: 'Seabreeze Boardwalk', exact: true }).click()
-    await page.getByRole('button', { name: 'Start race', exact: true }).click()
-    await page.waitForFunction(() => window.raceTelemetry?.time > 4)
-    await page.screenshot({ path: 'screenshots/seabreeze-start.png' })
-    await page.waitForFunction(() => {
-      const p = window.raceTelemetry.position
-      return p.x > 100 && p.z > 20
-    })
-    await page.screenshot({ path: 'screenshots/seabreeze-lighthouse.png' })
-  } else if (isMountain) {
-    await page.getByText('Events', { exact: true }).click()
-    await page.getByRole('button', { name: 'Cactus County', exact: true }).click()
-    await page.getByRole('button', { name: 'Start race', exact: true }).click()
-    await page.waitForFunction(() => window.raceTelemetry?.time > 4)
-    await page.screenshot({ path: 'screenshots/cactus-mountain.png' })
-    await page.keyboard.press('c')
-    await page.screenshot({ path: 'screenshots/cactus-isometric.png' })
-    await page.keyboard.press('c')
-    await page.waitForFunction(() => {
-      const p = window.raceTelemetry.position
-      return p.x > 55 && p.x < 81 && p.z > 31 && p.z < 48
-    })
-    await page.screenshot({ path: 'screenshots/cactus-arch.png' })
-    await page.keyboard.press('c')
-  } else if (isCrown || isRush) {
+  if (isCrown || isRush) {
     await page.getByText('Events', { exact: true }).click()
     await page.getByRole('button', { name: isRush ? 'Checkpoint Rush' : 'Crown Chase', exact: true }).click()
     await page.getByRole('button', { name: 'Start race', exact: true }).click()
@@ -92,11 +63,7 @@ try {
   const text = await page.locator('.poster').innerText()
   assert.ok(!text.includes('Finish window closed'), text)
   await page.screenshot({
-    path: isSeabreeze
-      ? 'screenshots/seabreeze-results.png'
-      : isMountain
-      ? 'screenshots/cactus-results.png'
-      : isRush
+    path: isRush
         ? 'screenshots/checkpoint-results.png'
         : isCrown
           ? 'screenshots/crown-results.png'
@@ -107,8 +74,7 @@ try {
   )
   assert.ok(
     profile.tokens >= 30 &&
-      (touring || isRush || isCrown || profile.best > 0) &&
-      (!isSeabreeze || profile.seabreezeBest > 0) &&
+      (isRush || isCrown || profile.best > 0) &&
       profile.races === 1,
   )
   let rewarded = false
@@ -123,14 +89,10 @@ try {
   await page.getByRole('dialog').getByRole('button', { name: 'Buy · 30 tokens', exact: true }).click()
   await page.screenshot({ path: 'screenshots/garage.png' })
   await page.reload({ waitUntil: 'commit' })
-  if (!touring) await page.getByText('Garage', { exact: true }).click()
+  await page.getByText('Garage', { exact: true }).click()
   assert.ok(await page.getByText('Seafoam ✓', { exact: true }).isDisabled())
   writeFileSync(
-    isSeabreeze
-      ? 'reports/seabreeze-flow.json'
-      : isMountain
-      ? 'reports/cactus-flow.json'
-      : isRush
+    isRush
         ? 'reports/checkpoint-flow.json'
         : isCrown
           ? 'reports/crown-flow.json'
