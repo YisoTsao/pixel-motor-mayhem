@@ -271,6 +271,57 @@ try {
     pass('pause while steering and resume: no residual steer')
     await context.close()
   }
+  // Stuck stick (iPhone report 2026-12-09): a touch whose pointerup never
+  // arrives must not lock the stick or the buttons.
+  {
+    const { context, page, finger, input, wait, box } = await race(390, 844)
+    const stick = await box('.touch .stick')
+    const r = stick.w * 0.42
+    // A "ghost" pointer: pointerdown with no real finger, so no pointerup.
+    await page.locator('.touch .stick-zone').evaluate((zone, [x, y]) => {
+      zone.setPointerCapture = () => {}
+      zone.hasPointerCapture = () => false
+      zone.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 991, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true }))
+      zone.dispatchEvent(new PointerEvent('pointermove', { pointerId: 991, pointerType: 'touch', clientX: x + 80, clientY: y, bubbles: true }))
+    }, [stick.x, stick.y])
+    await wait(200)
+    assert.ok((await input()).turn < -0.5, 'ghost pointer steers right')
+    // A new thumb on the stick takes over and steers the other way.
+    await finger.down(1, stick.x, stick.y)
+    await finger.move(1, stick.x - r * 1.2, stick.y)
+    await wait(250)
+    assert.ok((await input()).turn > 0.5, 'new thumb takes over the stuck stick: ' + (await input()).turn)
+    pass('stuck stick: a new thumb takes it over')
+    // Tap Pause with a second finger while steering. iOS sends no click for
+    // that tap; CDP cannot lift one of two fingers, so the second finger's
+    // pointer events are dispatched directly (isPrimary false, no click).
+    await page.locator('.controls button:nth-child(3)').evaluate((b) => {
+      const box = b.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2
+      for (const type of ['pointerdown', 'pointerup'])
+        b.dispatchEvent(new PointerEvent(type, { pointerId: 77, pointerType: 'touch', isPrimary: false, clientX: x, clientY: y, bubbles: true }))
+    })
+    await page.waitForFunction(() => window.raceTelemetry.mode === 'pause', undefined, { timeout: 3000 })
+    pass('second-finger tap on Pause while steering pauses the race')
+    await finger.up(1)
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => window.raceTelemetry.mode === 'race', undefined, { timeout: 3000 })
+    // Ghost again, then lift every real finger: the stick must let go.
+    await page.locator('.touch .stick-zone').evaluate((zone, [x, y]) => {
+      zone.setPointerCapture = () => {}
+      zone.hasPointerCapture = () => false
+      zone.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 992, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true }))
+      zone.dispatchEvent(new PointerEvent('pointermove', { pointerId: 992, pointerType: 'touch', clientX: x + 80, clientY: y, bubbles: true }))
+    }, [stick.x, stick.y])
+    await wait(200)
+    assert.ok((await input()).turn < -0.5)
+    await finger.down(3, 200, 300)
+    await finger.up(3)
+    await wait(250)
+    assert.equal((await input()).turn, 0, 'no finger on screen: stick released')
+    assert.equal(await page.locator('.touch .stick.on').count(), 0)
+    pass('stuck stick: lifting every finger releases it')
+    await context.close()
+  }
   assert.deepEqual(report.errors, [])
   report.ok = true
 } catch (error) {

@@ -5,10 +5,10 @@
   "node": "v22.23.5",
   "arch": "x64",
   "startEnergy": 50,
-  "energy": 81.00000000000044,
-  "validTicks": 155,
+  "energy": 80.60000000000043,
+  "validTicks": 153,
   "stage": 3,
-  "maxSlipDeg": 36.60117898844609,
-  "blend": 0.999999942222515,
-  "recoveredBlend": 0.0067379466097838014
+  "maxSlipDeg": 35.29808076211795,
+  "blend": 0.9999999366172488,
+  "recoveredBlend": 0.006737946572015812
 }

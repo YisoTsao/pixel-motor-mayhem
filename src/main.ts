@@ -468,9 +468,39 @@ async function boot() {
     const b = document.createElement('button')
     b.textContent = label
     if (primary) b.className = 'primary'
-    b.onclick = () => {
+    // iOS Safari sends no click for a tap while another finger is down (the
+    // stick or a pedal), so HUD and pause buttons ignored taps mid-race. A
+    // second-finger tap fires on pointerup instead; the click that some
+    // browsers still send after it is swallowed.
+    let second: number | null = null, sx = 0, sy = 0, firedAt = -1e9
+    const fire = () => {
       feedback.tone(340, 440, 0.055, 0.024)
       fn()
+    }
+    b.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch' || e.isPrimary) return
+      second = e.pointerId
+      sx = e.clientX
+      sy = e.clientY
+    })
+    b.addEventListener('pointerup', (e) => {
+      if (e.pointerId !== second) return
+      second = null
+      const box = b.getBoundingClientRect()
+      if (Math.hypot(e.clientX - sx, e.clientY - sy) > 14 || e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) return
+      if (b.disabled) return
+      firedAt = performance.now()
+      fire()
+    })
+    b.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === second) second = null
+    })
+    b.addEventListener('touchend', (e) => {
+      if (performance.now() - firedAt < 50) e.preventDefault()
+    }, { passive: false })
+    b.onclick = () => {
+      if (performance.now() - firedAt < 700) return
+      fire()
     }
     return b
   }
@@ -842,6 +872,7 @@ async function boot() {
     ['Body', ['rear', 'weight']],
     ['Looks', styleGroup],
   ]
+  const partImages = new Map<string, HTMLImageElement>()
   function workbench() {
     const def = vehicle(profile.vehicle),
       fitted = practiceKit,
@@ -925,11 +956,22 @@ async function boot() {
       }
       let thumbnail: HTMLElement = symbol()
       if (partThumbnails[profile.vehicle].includes(id)) {
-        const image = document.createElement('img')
-        image.alt = ''
-        image.loading = 'lazy'
-        image.src = import.meta.env.BASE_URL + 'assets/parts/' + profile.vehicle + '-' + id + '.webp'
-        image.onerror = () => image.replaceWith(symbol())
+        // Reuse the same <img> across re-renders so picking a part does not
+        // flash blank thumbnails while Safari decodes them again.
+        const key = profile.vehicle + '-' + id
+        let image = partImages.get(key)
+        if (!image) {
+          const fresh = document.createElement('img')
+          fresh.alt = ''
+          fresh.decoding = 'async'
+          fresh.src = import.meta.env.BASE_URL + 'assets/parts/' + key + '.webp'
+          fresh.onerror = () => {
+            partImages.delete(key)
+            fresh.replaceWith(symbol())
+          }
+          partImages.set(key, fresh)
+          image = fresh
+        }
         thumbnail = image
       }
       card.append(thumbnail, name, note, tag)
@@ -1002,9 +1044,10 @@ async function boot() {
   }
   let selectedCourse: TrackId = 'motorville'
   let selectedEvent: 'GP' | 'CP' | 'CC' = 'GP'
+  /** Events page. Built once; picking a course or mode updates the page in
+   * place so the course pictures are never recreated (recreating them made
+   * every tap flash a blank frame on iPhone Safari, 2026-12-09). */
   function events() {
-    const oldList = ui.querySelector('.course-list')
-    const x = oldList?.scrollLeft ?? 0, y = oldList?.scrollTop ?? 0
     ui.innerHTML = '<section class="poster club-events"><aside class="course-side"><header></header><nav class="event-modes"></nav><div class="course-list"></div></aside><article class="course-detail"><header><small></small><h2></h2></header><figure></figure><div class="course-facts"></div><footer></footer></article></section>'
     const section = ui.querySelector<HTMLElement>('section')!
     const header = section.querySelector('.course-side header')!
@@ -1015,74 +1058,61 @@ async function boot() {
     header.append(leave, clubMark(), title)
     const modes = section.querySelector('.event-modes')!
     const list = section.querySelector('.course-list')!
+    const modeButtons: [typeof selectedEvent, HTMLButtonElement][] = []
     for (const [id, label] of [['GP', 'Grand Prix'], ['CP', 'Checkpoints'], ['CC', 'Crown Chase']] as const) {
       const control = button(t(label), () => {
+        if (selectedEvent === id) return
         selectedEvent = id
         if (id !== 'GP') selectedCourse = 'motorville'
-        events()
-        ui.querySelector<HTMLElement>('.event-modes [aria-pressed="true"]')?.focus({ preventScroll: true })
+        refresh()
       })
-      control.setAttribute('aria-pressed', String(id === selectedEvent))
+      modeButtons.push([id, control])
       modes.append(control)
     }
-    for (const id of selectedEvent === 'GP' ? trackIds : ['motorville'] as const) {
+    const cards: { id: TrackId, card: HTMLButtonElement, best: HTMLElement }[] = []
+    for (const id of trackIds) {
       const card = button('', () => {
+        if (selectedCourse === id) return
         selectedCourse = id
-        events()
-        ui.querySelector<HTMLElement>('.course-list [aria-pressed="true"]')?.focus({ preventScroll: true })
+        refresh()
       })
       const image = courseImage(id)
-      image.loading = 'lazy'
       // One row per course: picture, name, code and length, personal best.
       const name = document.createElement('b'),
         length = document.createElement('small'),
-        bestTime = document.createElement('em'),
-        courseBest = id === 'motorville' ? profile.best : profile.bests[id]
+        bestTime = document.createElement('em')
       name.textContent = t(tracks[id].name)
       length.textContent = tracks[id].code + ' · ' + (coursePreview(id).length / 1000).toFixed(2) + ' km'
-      bestTime.textContent = selectedEvent !== 'GP' ? '' : courseBest ? raceTime(courseBest) : t('Not raced')
       card.append(image, name, length, bestTime)
-      card.setAttribute('aria-pressed', String(id === selectedCourse))
+      cards.push({ id, card, best: bestTime })
       list.append(card)
     }
-    list.scrollTop = y
-    list.scrollLeft = x
-    if (!oldList) list.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
-    const track = tracks[selectedCourse], map = coursePreview(selectedCourse)
-    const best = selectedCourse === 'motorville' ? profile.best : profile.bests[selectedCourse]
-    section.querySelector('.course-detail small')!.textContent = track.code
-    section.querySelector('.course-detail h2')!.textContent = t(track.event)
+    // Detail picture: one cached <img> per course, swapped rather than rebuilt.
     const figure = section.querySelector('figure')!
-    const image = courseImage(selectedCourse)
-    for (const index of [-1, 1]) {
-      const adjacent = trackIds[trackIds.indexOf(selectedCourse) + index]
-      if (adjacent) courseImage(adjacent)
+    const detailImages = new Map<TrackId, HTMLImageElement>()
+    const detailImage = (id: TrackId) => {
+      let image = detailImages.get(id)
+      if (!image) {
+        const fresh = courseImage(id)
+        fresh.onerror = () => {
+          if (selectedCourse !== id || figure.querySelector('.retry')) return
+          const retry = button(t('Retry'), () => {
+            fresh.hidden = false
+            fresh.src = fresh.src.split('?')[0] + '?retry=' + Date.now()
+            retry.remove()
+          })
+          retry.classList.add('retry')
+          fresh.hidden = true
+          figure.append(retry)
+        }
+        detailImages.set(id, fresh)
+        image = fresh
+      }
+      return image
     }
-    image.onerror = () => {
-      const retry = button(t('Retry'), () => { image.hidden = false; image.src = courseImage(selectedCourse).src; retry.remove() })
-      image.hidden = true
-      figure.append(retry)
-    }
-    figure.append(image)
     const facts = section.querySelector('.course-facts')!
-    const data = document.createElement('dl')
-    for (const [label, value] of [
-      ...(selectedEvent === 'GP' ? [[t('Laps'), String(3)]] : []),
-      [t('Length'), (map.length / 1000).toFixed(2) + ' km'],
-      ...(selectedEvent === 'GP' ? [[t('Personal best'), best ? raceTime(best) : '—']] : []),
-    ]) {
-      const dt = document.createElement('dt'), dd = document.createElement('dd')
-      dt.textContent = label; dd.textContent = value
-      data.append(dt, dd)
-    }
-    facts.append(courseMap(map), data)
-    const description = document.createElement('p')
-    description.textContent = t(selectedEvent === 'CP'
-      ? 'Checkpoint Rush · First three through each gate score 5, 3 and 1.'
-      : selectedEvent === 'CC' ? 'Crown Chase · Claim the crown and hold it for the longest time.'
-        : 'Grand Prix · Three laps, two pit upgrades.')
-    facts.append(description)
-    section.querySelector('footer')!.append(
+    const footer = section.querySelector('footer')!
+    footer.append(
       button(t('Start race'), () => {
         if (selectedCourse === trackId) {
           eventMode = selectedEvent
@@ -1095,6 +1125,43 @@ async function boot() {
         }
       }, true),
     )
+    function refresh() {
+      for (const [id, control] of modeButtons) control.setAttribute('aria-pressed', String(id === selectedEvent))
+      for (const { id, card, best } of cards) {
+        card.hidden = selectedEvent !== 'GP' && id !== 'motorville'
+        card.setAttribute('aria-pressed', String(id === selectedCourse))
+        const courseBest = id === 'motorville' ? profile.best : profile.bests[id]
+        best.textContent = selectedEvent !== 'GP' ? '' : courseBest ? raceTime(courseBest) : t('Not raced')
+      }
+      const track = tracks[selectedCourse], map = coursePreview(selectedCourse)
+      const best = selectedCourse === 'motorville' ? profile.best : profile.bests[selectedCourse]
+      section.querySelector('.course-detail small')!.textContent = track.code
+      section.querySelector('.course-detail h2')!.textContent = t(track.event)
+      const image = detailImage(selectedCourse)
+      if (figure.firstElementChild !== image) figure.replaceChildren(image)
+      for (const index of [-1, 1]) {
+        const adjacent = trackIds[trackIds.indexOf(selectedCourse) + index]
+        if (adjacent) detailImage(adjacent)
+      }
+      const data = document.createElement('dl')
+      for (const [label, value] of [
+        ...(selectedEvent === 'GP' ? [[t('Laps'), String(3)]] : []),
+        [t('Length'), (map.length / 1000).toFixed(2) + ' km'],
+        ...(selectedEvent === 'GP' ? [[t('Personal best'), best ? raceTime(best) : '—']] : []),
+      ]) {
+        const dt = document.createElement('dt'), dd = document.createElement('dd')
+        dt.textContent = label; dd.textContent = value
+        data.append(dt, dd)
+      }
+      const description = document.createElement('p')
+      description.textContent = t(selectedEvent === 'CP'
+        ? 'Checkpoint Rush · First three through each gate score 5, 3 and 1.'
+        : selectedEvent === 'CC' ? 'Crown Chase · Claim the crown and hold it for the longest time.'
+          : 'Grand Prix · Three laps, two pit upgrades.')
+      facts.replaceChildren(courseMap(map), data, description)
+    }
+    refresh()
+    list.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
   }
   function records() {
     ui.innerHTML =

@@ -69,6 +69,16 @@ export interface TouchOptions {
   opacity: number
 }
 
+/**
+ * Stop iOS from turning a held control into a native gesture (text loupe,
+ * double-tap zoom, edge swipe). Such a gesture steals the touch and may never
+ * send its pointerup, which left the stick stuck. Pointer events still fire.
+ */
+function blockGestures(element: HTMLElement) {
+  element.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false })
+  element.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false })
+}
+
 type MakeButton = (label: string, fn: () => void) => HTMLButtonElement
 
 /**
@@ -110,7 +120,11 @@ function mountStick(zone: HTMLElement, touch: TouchInput, floating: boolean) {
     show(x, dy / extent, radius)
   }
   zone.addEventListener('pointerdown', (e) => {
-    if (active !== null) return
+    if (active === e.pointerId) return
+    // A new thumb on the stick while another is still "held" means the old
+    // touch was lost (iOS can drop its pointerup); hand the stick over
+    // instead of ignoring the new thumb, so a stuck stick heals itself.
+    if (active !== null) release()
     active = e.pointerId
     zone.setPointerCapture(e.pointerId)
     e.preventDefault()
@@ -138,6 +152,7 @@ function mountStick(zone: HTMLElement, touch: TouchInput, floating: boolean) {
   zone.addEventListener('pointerup', releasePointer)
   zone.addEventListener('pointercancel', releasePointer)
   zone.addEventListener('lostpointercapture', releasePointer)
+  blockGestures(zone)
   return release
 }
 
@@ -161,7 +176,8 @@ function mountArrows(zone: HTMLElement, touch: TouchInput) {
     steerTo(0)
   }
   zone.onpointerdown = (e) => {
-    if (active !== null) return
+    if (active === e.pointerId) return
+    if (active !== null) release()
     active = e.pointerId
     zone.setPointerCapture(e.pointerId)
     steerAt(e)
@@ -173,6 +189,7 @@ function mountArrows(zone: HTMLElement, touch: TouchInput) {
     if (e.pointerId === active) release()
   }
   zone.onpointercancel = zone.onlostpointercapture = release
+  blockGestures(zone)
   return release
 }
 
@@ -221,7 +238,8 @@ export function mountTouchPad(parent: HTMLElement, touch: TouchInput, options: T
     }
     offs.push(touch.onRelease(release))
     b.onpointerdown = (e) => {
-      if (active !== null) return
+      if (active === e.pointerId) return
+      if (active !== null) release()
       active = e.pointerId
       b.setPointerCapture(e.pointerId)
       set[kind](true)
@@ -231,6 +249,7 @@ export function mountTouchPad(parent: HTMLElement, touch: TouchInput, options: T
       if (e.pointerId === active) release()
     }
     b.onlostpointercapture = b.onpointercancel = release
+    blockGestures(b)
   }
   // Rotating the phone, fullscreen changes or leaving the page can strand a
   // held control; let go of everything.
@@ -238,6 +257,15 @@ export function mountTouchPad(parent: HTMLElement, touch: TouchInput, options: T
   const hidden = () => {
     if (document.hidden) releaseAll()
   }
+  // Last line of defence: when the screen reports no finger down at all,
+  // nothing can still be held. iOS sometimes ends a touch (system gesture,
+  // toolbar edge, notification) without a pointerup for the stick.
+  const lifted = (e: TouchEvent) => {
+    if (e.touches.length === 0) releaseAll()
+  }
+  document.addEventListener('touchend', lifted, true)
+  document.addEventListener('touchcancel', lifted, true)
+
   addEventListener('orientationchange', releaseAll)
   screen.orientation?.addEventListener?.('change', releaseAll)
   addEventListener('blur', releaseAll)
@@ -252,6 +280,8 @@ export function mountTouchPad(parent: HTMLElement, touch: TouchInput, options: T
     removeEventListener('blur', releaseAll)
     document.removeEventListener('fullscreenchange', releaseAll)
     document.removeEventListener('visibilitychange', hidden)
+    document.removeEventListener('touchend', lifted, true)
+    document.removeEventListener('touchcancel', lifted, true)
     offs.forEach((off) => off())
     touch.source = emptySource()
     observer.disconnect()
