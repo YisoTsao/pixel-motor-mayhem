@@ -38,6 +38,10 @@ export const platform = {
     return Boolean(sdk?.game.settings.muteAudio) || this.adActive
   },
   adActive: false,
+  /** Running inside CrazyGames (SDK initialised). */
+  get crazyGames() {
+    return Boolean(sdk)
+  },
   /**
    * Whether to show on-screen driving controls. CrazyGames asks games to use the
    * SDK's device type rather than touch detection; outside the platform we fall

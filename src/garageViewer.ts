@@ -47,9 +47,9 @@ export class GarageViewer {
       }
       if (kind) b.className = kind
       controls.append(b)
-      // Compact layouts keep the quick views on the toolbar and fold the rest
-      // behind "More" (Compact Mobile UI V4.0).
-      if (!['Front', 'Side', 'Rear', 'Rotate', 'More'].includes(label)) b.dataset.more = ''
+      // Compact layouts fold every view tool behind "More" so the turntable
+      // stays clear; dragging still turns the car (simple UI, 2026-12-09).
+      if (label !== 'More') b.dataset.more = ''
       return b
     }
     // Auto-rotate shows its state; any manual move stops it (2026-12-07).

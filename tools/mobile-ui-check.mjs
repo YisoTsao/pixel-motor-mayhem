@@ -13,7 +13,7 @@ import { spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { launchGameBrowser } from './browser.mjs'
 
-const sizes = (process.env.SIZES || '320x568,375x667,390x844,430x932,667x375,844x390,932x430,760x300,760x260,1280x720,1920x1080')
+const sizes = (process.env.SIZES || '320x568,375x667,390x664,390x844,430x932,820x1180,667x375,844x390,932x430,760x300,760x260,1180x820,1280x720,1366x768,1920x1080')
   .split(',')
   .map((s) => s.split('x').map(Number))
 const port = 5298
@@ -98,7 +98,7 @@ try {
     await tap(page, '.club-home .top-icon')
     await shot('settings')
     await tap(page, '.settings-actions .primary')
-    await tap(page, '.bottom-nav button:nth-child(3)')
+    await tap(page, '.bottom-nav button:nth-child(2)')
     await shot('garage')
     await tap(page, '.garage-tabs button:nth-child(2)')
     await shot('garage-paint')
@@ -108,10 +108,10 @@ try {
     await shot('shop')
     await tap(page, '.shell-top .back')
     await tap(page, '.shell-top .back')
-    await tap(page, '.bottom-nav button:nth-child(2)')
+    await tap(page, '.bottom-nav button:nth-child(1)')
     await shot('events')
     await tap(page, '.course-side .back')
-    await tap(page, '.bottom-nav button:nth-child(4)')
+    await tap(page, '.bottom-nav button:nth-child(3)')
     await shot('club')
     report.sizes.push(row)
     console.log(tag, row.problems.length ? row.problems : 'ok')
@@ -124,9 +124,9 @@ try {
     const page = await context.newPage()
     await page.goto(origin + '?menu=1')
     await page.waitForSelector('.club-home .cta')
-    await tap(page, '.bottom-nav button:nth-child(2)')
+    await tap(page, '.bottom-nav button:nth-child(1)')
     await tap(page, '.course-list button:nth-child(4)')
-    const selected = () => page.locator('.course-list [aria-pressed="true"]').evaluate((b) => b.childNodes[1]?.textContent?.trim())
+    const selected = () => page.locator('.course-list [aria-pressed="true"] b').evaluate((b) => b.textContent?.trim())
     const before = await selected()
     await page.setViewportSize({ width: 844, height: 390 })
     await settle(page)
