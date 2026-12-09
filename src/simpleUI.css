@@ -275,3 +275,8 @@
     margin: 0 0 6px;
   }
 }
+
+/* Courses hidden for a mode stay hidden even where rows use grid. */
+.club-events .course-list button[hidden] {
+  display: none;
+}

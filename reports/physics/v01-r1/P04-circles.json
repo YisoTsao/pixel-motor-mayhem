@@ -7,17 +7,17 @@
   "rows": [
     {
       "radius": 25,
-      "meanRadius": 24.947331663536588,
-      "peakRadialError": 0.0527028545906596,
-      "peakLateralAccel": 3.933297081710189,
-      "speed": 9.903634200347357
+      "meanRadius": 24.964789464040027,
+      "peakRadialError": 0.035465160314007704,
+      "peakLateralAccel": 6.706061957052578,
+      "speed": 9.864902507923974
     },
     {
       "radius": 45,
-      "meanRadius": 44.971169807360305,
-      "peakRadialError": 0.02893254729175254,
-      "peakLateralAccel": 2.188169721327268,
-      "speed": 9.918704321319314
+      "meanRadius": 44.98078838454859,
+      "peakRadialError": 0.019512091772007523,
+      "peakLateralAccel": 5.014210075231153,
+      "speed": 9.892119158724373
     }
   ]
 }

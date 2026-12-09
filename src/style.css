@@ -32,6 +32,9 @@ body {
 }
 #world {
   image-rendering: pixelated;
+  /* A finger resting on the road while the other steers must not start a
+     page pinch-zoom on iOS; that gesture swallowed the stick's touch. */
+  touch-action: none;
 }
 #ui {
   pointer-events: none;
