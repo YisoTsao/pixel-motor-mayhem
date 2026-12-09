@@ -226,3 +226,52 @@
 [data-density='compact'] .club-events .course-list {
   background: var(--cream);
 }
+
+/* ---------- Fit every screen (2026-12-09, second pass) ---------- */
+/* Desktop and large tablets: the club panel is as tall as its content, so
+   the 3D garage fills the rest instead of an empty cream column. */
+:root[data-density='comfortable'] .club-panel.shell {
+  bottom: auto;
+  max-height: calc(var(--app-h) - var(--sa-top) - var(--sa-bottom) - 20px);
+}
+:root[data-density='comfortable'] .shell .sheet {
+  flex: 0 1 auto;
+}
+:root[data-density='comfortable'] .club-events .course-detail footer .primary {
+  min-width: min(100%, 280px);
+  min-height: 56px;
+  font-size: 20px;
+}
+/* Course code and length stay visible in landscape (hidden only when short). */
+:root .club-events .course-list small {
+  display: block;
+}
+[data-density='ultra'] .club-events .course-list small {
+  display: none;
+}
+/* Very short landscape (≤ 300 px): Quick race beats the stat pips. */
+@media (max-height: 300px) {
+  [data-density='ultra'] .club-home .pip-stats {
+    display: none;
+  }
+}
+/* Tall portrait phones: the selected course's picture fills the spare space
+   between the list and the facts. */
+@media (min-height: 760px) {
+  :root[data-density='compact'] .club-events .course-list {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+  :root[data-density='compact'] .course-detail {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  :root[data-density='compact'] .course-detail figure {
+    display: block;
+    flex: 1 1 0;
+    min-height: 0;
+    margin: 0 0 6px;
+  }
+}

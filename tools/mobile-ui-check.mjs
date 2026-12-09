@@ -13,7 +13,7 @@ import { spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { launchGameBrowser } from './browser.mjs'
 
-const sizes = (process.env.SIZES || '320x568,375x667,390x664,390x844,430x932,667x375,844x390,932x430,760x300,760x260,1280x720,1920x1080')
+const sizes = (process.env.SIZES || '320x568,375x667,390x664,390x844,430x932,820x1180,667x375,844x390,932x430,760x300,760x260,1180x820,1280x720,1366x768,1920x1080')
   .split(',')
   .map((s) => s.split('x').map(Number))
 const port = 5298
