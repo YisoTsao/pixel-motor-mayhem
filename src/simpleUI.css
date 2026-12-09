@@ -1,0 +1,228 @@
+/* Simple UI (2026-12-09), imported last. Same club-poster art, less on
+   screen: one gold primary per page, five-pip stats instead of raw numbers,
+   a home page without the bottom tab bar or course card, a one-row course
+   list on phones and a turntable free of view buttons.
+   See docs/SIMPLE_UI_SPEC.md. */
+
+/* ---------- One gold primary per page ---------- */
+:root .poster .primary,
+:root .shell .primary,
+:root dialog .primary {
+  background: var(--gold);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+:root .poster .primary:disabled,
+:root .shell .primary:disabled {
+  background: #e4d6b6;
+  color: #4d5563;
+}
+
+/* ---------- Five-pip stats ---------- */
+.pip-stats {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.pip-stats.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+}
+.pip-stats > div {
+  display: grid;
+  grid-template-columns: 6.6em minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pip-stats.two > div {
+  grid-template-columns: 5.6em minmax(0, 1fr);
+}
+.pip-stats dt {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pip-stats dd {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+}
+.pip-stats i {
+  display: block;
+  height: 10px;
+  border: 2px solid var(--ink);
+  background: var(--paper-light);
+}
+.pip-stats i.on {
+  background: var(--red);
+}
+/* Preview: gained pips gold, lost pips hatched. */
+.pip-stats i.up {
+  background: var(--gold);
+}
+.pip-stats i.on.down {
+  background: repeating-linear-gradient(135deg, var(--red) 0 3px, var(--paper-light) 3px 6px);
+}
+.pip-stats .gain dt::after {
+  content: ' ▲';
+  color: #326b59;
+}
+.pip-stats .loss dt::after {
+  content: ' ▼';
+  color: var(--red);
+}
+
+/* ---------- Home ---------- */
+.club-home .shell-top h1 {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  font-size: clamp(18px, 4.8vw, 34px);
+  line-height: 0.92;
+}
+.club-home .shell-top h1 br {
+  display: inline;
+}
+:root .club-home .car-card {
+  display: block;
+}
+.car-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.car-switch > div {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+.car-switch h2 {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.car-switch small {
+  display: block;
+  font-weight: 800;
+}
+.car-switch button {
+  flex: none;
+  width: var(--touch);
+  height: var(--touch);
+  margin: 0;
+  padding: 0;
+}
+:root .club-home .cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  letter-spacing: 0;
+  min-height: max(64px, var(--btn-primary-h));
+  padding: 6px 10px;
+}
+.club-home .cta::after {
+  content: none;
+}
+.club-home .cta b {
+  font-size: calc(24px * var(--ui-scale));
+  line-height: 1;
+}
+.club-home .cta b::after {
+  content: ' »';
+}
+.club-home .cta small {
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+:root .shell .home-links {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* ---------- Events: one row per course ---------- */
+:root .club-events .course-list button {
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  grid-template-areas:
+    'img name best'
+    'img meta best';
+  column-gap: 10px;
+  row-gap: 0;
+}
+.club-events .course-list img {
+  grid-area: img;
+}
+.club-events .course-list b {
+  grid-area: name;
+  font-weight: 900;
+  line-height: 1.15;
+}
+.club-events .course-list small {
+  grid-area: meta;
+  font-size: var(--fs-small);
+}
+.club-events .course-list em {
+  grid-area: best;
+  font-style: normal;
+  font-weight: 900;
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.event-modes button {
+  white-space: nowrap;
+}
+/* Portrait phones: all courses in one list; the big picture and the map go,
+   the three facts stay. */
+[data-density='compact'] .club-events .course-list {
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-snap-type: none;
+  gap: 8px;
+}
+[data-density='compact'] .club-events .course-list button {
+  display: grid;
+  flex: none;
+  width: 100%;
+  min-height: 62px;
+  padding: 5px 10px 5px 5px;
+}
+[data-density='compact'] .club-events .course-list img {
+  width: 72px;
+  height: 48px;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+[data-density='compact'] .course-detail figure,
+[data-density='compact'] .course-facts svg {
+  display: none;
+}
+:root[data-density='compact'] .course-facts {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'stats'
+    'text';
+}
+
+/* ---------- Garage: turntable free of view buttons ---------- */
+:root .viewer-controls:not(.open) {
+  justify-content: flex-end;
+}
+
+/* ---------- Selected tabs are ink, not red (red stays for warnings) ---------- */
+:root .garage-tabs [aria-selected='true'],
+:root .shop .catalogue-group[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--gold);
+}
+[data-density='compact'] .club-events .course-list {
+  background: var(--cream);
+}

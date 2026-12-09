@@ -2,6 +2,7 @@ import './style.css'
 import './clubUI.css'
 import './mobileUI.css'
 import './density.css'
+import './simpleUI.css'
 import { clubMark, confirmPurchase, courseImage, courseMap, raceTime } from './clubUI'
 import { GarageViewer } from './garageViewer'
 import partThumbnails from '../public/assets/parts/catalogue.json'
@@ -508,86 +509,61 @@ async function boot() {
     display = showroomCar(profile.vehicle, profile.paint)
     if (display.lights) display.lights.visible = true
     garageView = profile.vehicle
-    // Current car: name, class and the three headline stats.
+    // Simple UI (2026-12-09): the 3D garage is the hero; the sheet holds the
+    // current car (switchable between owned cars), three five-pip stats and
+    // one gold Quick race that names its course. Events, Garage and Club sit
+    // in one row below; the featured course card and Home tab are gone.
     const def = vehicle(profile.vehicle)
     const card = document.createElement('article')
     card.className = 'car-card'
-    const name = document.createElement('h2'),
+    const picker = document.createElement('div'),
+      name = document.createElement('h2'),
       role = document.createElement('small')
+    picker.className = 'car-switch'
     name.textContent = def.name
     role.textContent = t(def.role)
-    // One-row stat strip (Compact Mobile UI V4.0): the bottom navigation
-    // already links the garage, so the card carries no second garage button.
-    const rows = statStrip(carStats(profile.vehicle, kitFor(profile, profile.vehicle)).slice(0, 3))
-    card.append(name, role, rows)
-    const quick = button(t('Quick race'), () => {
+    const owned = playableVehicles().filter((id) => profile.cars.includes(id))
+    const heading = document.createElement('div')
+    heading.append(name, role)
+    if (owned.length > 1) {
+      const step = (d: number) => () => {
+        const id = owned[(owned.indexOf(profile.vehicle) + d + owned.length) % owned.length]
+        selectVehicle(profile, id)
+        saveProfile(profile)
+        applyPlayerCar()
+        home()
+      }
+      const prev = button('◀', step(-1)),
+        next = button('▶', step(1))
+      prev.setAttribute('aria-label', t('Previous car'))
+      next.setAttribute('aria-label', t('Next car'))
+      picker.append(prev, heading, next)
+    } else picker.append(heading)
+    card.append(picker, pipStats(carStats(profile.vehicle, kitFor(profile, profile.vehicle)).slice(0, 3)))
+    const quick = button('', () => {
       eventMode = 'GP'
       start()
     }, true)
     quick.classList.add('cta')
-    // Recommended course card.
-    const feature = document.createElement('article')
-    feature.className = 'featured'
-    const callout = document.createElement('small'),
-      course = document.createElement('b'),
-      facts = document.createElement('span'),
-      preview = coursePreview('motorville')
-    callout.textContent = t('Club circuit')
-    course.textContent = t(tracks.motorville.name)
-    facts.textContent = (preview.length / 1000).toFixed(2) + ' km · ' + t('{n} laps', { n: 3 })
-    // The whole card opens the course details (one tap target, no extra button).
-    const link = button('', () => {
-      selectedCourse = 'motorville'
-      selectedEvent = 'GP'
-      events()
-    })
-    link.className = 'featured-link'
-    link.setAttribute('aria-label', t('Course details') + ' · ' + t(tracks.motorville.name))
-    feature.append(link)
-    link.append(courseImage('motorville'), callout, course, facts)
-    sheet.append(card, quick, feature)
-    // Bottom navigation: Home, Events, Garage, Club.
-    actions.className = 'bottom-nav'
-    for (const [label, glyph, go] of [
-      ['Home', 'home', null],
+    const label = document.createElement('b'),
+      course = document.createElement('small')
+    label.textContent = t('Quick race')
+    course.textContent = t(tracks[trackId].name) + ' · ' + t('{n} laps', { n: 3 })
+    quick.append(label, course)
+    sheet.append(card, quick)
+    actions.className = 'bottom-nav home-links'
+    for (const [text, glyph, go] of [
       ['Events', 'flag', events],
       ['Garage', 'car', garage],
       ['Club', 'trophy', records],
     ] as const) {
-      const tab = button(t(label), () => go?.())
-      tab.innerHTML = icon(glyph) + '<span>' + t(label) + '</span>'
-      if (!go) tab.setAttribute('aria-current', 'page')
-      actions.append(tab)
+      const link = button(t(text), go)
+      link.innerHTML = icon(glyph) + '<span>' + t(text) + '</span>'
+      actions.append(link)
     }
     mountViewer(stage, def.name + ' / ' + profile.vehicle, false)
   }
   let garageView: VehicleId = profile.vehicle
-  /** Compact one-row stat tiles: label, value and a thin bar each. */
-  function statStrip(rows: { label: string; text: string; bar: number }[]) {
-    const strip = document.createElement('dl')
-    strip.className = 'stat-strip'
-    for (const row of rows) {
-      const tile = document.createElement('div'),
-        dt = document.createElement('dt'),
-        dd = document.createElement('dd'),
-        bar = document.createElement('i')
-      dt.textContent = t(row.label)
-      dd.textContent = row.text
-      bar.style.setProperty('--v', String(Math.max(0.03, Math.min(1, row.bar))))
-      tile.append(dt, dd, bar)
-      if (row.text.length > 9) tile.className = 'wide'
-      strip.append(tile)
-    }
-    return strip
-  }
-  function stat(label: string, value: number) {
-    const row = document.createElement('div')
-    row.className = 'stat'
-    row.innerHTML = '<span></span><i><b></b></i>'
-    row.querySelector('span')!.textContent = t(label)
-    row.querySelector<HTMLElement>('b')!.style.width = Math.round(value * 100) + '%'
-    return row
-  }
   let previewPaint: number | null = null
   let garageTab: 'stats' | 'paint' = 'stats'
   /** Top bar for garage and shop: back, page title and the token balance. */
@@ -661,40 +637,14 @@ async function boot() {
     display = showroomCar(id, current ? previewPaint ?? profile.paint : (profile.paintBy[id] ?? 0))
     mountViewer(stage, def.name + ' / ' + id, true)
     if (garageTab === 'stats') {
-      const blurb = document.createElement('p'),
-        stats = document.createElement('div'),
-        wallet = document.createElement('p')
+      // One blurb and six five-pip stats (2026-12-09); the raw numbers and
+      // the duplicate token line are gone.
+      const blurb = document.createElement('p')
       blurb.className = 'blurb'
-      stats.className = 'stats'
-      wallet.className = 'wallet'
       blurb.textContent = t(def.role) + ' · ' + t(def.blurb)
-      const kit = owned ? kitFor(profile, id) : stock()
-      stats.append(
-        ...carStats(id, kit).map((row) => {
-          const el = stat(row.label, Math.max(0.03, Math.min(1, row.bar)))
-          const value = document.createElement('em')
-          value.textContent = row.text
-          el.append(value)
-          return el
-        }),
-        (() => {
-          const weight = stat('Weight', def.chassis.mass / 1300),
-            value = document.createElement('em')
-          value.textContent = def.chassis.mass.toFixed(0) + ' kg'
-          weight.append(value)
-          return weight
-        })(),
-      )
-      wallet.textContent = t('{tokens} tokens · {races} events · {wins} wins', {
-        tokens: profile.tokens,
-        races: profile.races,
-        wins: profile.wins,
-      })
-      const strip = statStrip([
-        ...carStats(id, kit),
-        { label: 'Weight', text: def.chassis.mass.toFixed(0) + ' kg', bar: def.chassis.mass / 1300 },
-      ])
-      sheet.append(blurb, strip, stats, wallet)
+      const stats = pipStats(carStats(id, owned ? kitFor(profile, id) : stock()))
+      stats.classList.add('two')
+      sheet.append(blurb, stats)
     }
     if (!owned) {
       const buy = button(
@@ -811,8 +761,8 @@ async function boot() {
     shopSlot: Slot = 'engine',
     shopPick: Part | null = null,
     comparing = false
-  /** Garage stat bars, 0–1, from a chassis and its part factors. */
-  function carStats(id: VehicleId, kit: Kit) {
+  /** Raw garage stats from a chassis and its part factors. */
+  function rawStats(id: VehicleId, kit: Kit) {
     const c = vehicle(id).chassis,
       m = modifiers(kit),
       speed = c.target * m.speed * m.asphalt * 3.6
@@ -835,39 +785,63 @@ async function boot() {
       },
     ]
   }
-  /** Stat rows comparing the fitted kit with a preview (ghost bar and delta). */
-  function compareStats(id: VehicleId, now: Kit, next: Kit) {
-    const box = document.createElement('div')
-    box.className = 'stats compare'
-    const a = carStats(id, now),
-      b = carStats(id, next)
-    a.forEach((row, i) => {
-      const el = stat(row.label, Math.max(0.03, Math.min(1, row.bar)))
-      const after = b[i],
-        delta = after.value - row.value,
-        ghost = document.createElement('u')
-      // Gains show as a green extension behind the bar, losses as a hatched cut.
-      const from = Math.max(0.03, Math.min(1, row.bar)),
-        to = Math.max(0.03, Math.min(1, after.bar))
-      ghost.className = delta > 1e-6 ? 'up' : delta < -1e-6 ? 'down' : ''
-      ghost.style.left = Math.round(Math.min(from, to) * 100) + '%'
-      ghost.style.width = Math.round(Math.abs(to - from) * 100) + '%'
-      el.querySelector('i')!.append(ghost)
-      const value = document.createElement('em')
-      value.textContent = row.text === after.text ? row.text : row.text + ' → ' + after.text
-      if (Math.abs(delta) > 1e-6) {
-        const chip = document.createElement('s')
-        chip.className = delta > 0 ? 'up' : 'down'
-        chip.textContent = (delta > 0 ? '▲' : '▼') + ' ' + Math.abs((delta / row.value) * 100).toFixed(0) + '%'
-        value.append(' ', chip)
-      }
-      el.append(value)
-      box.append(el)
+  /**
+   * Stat bars, 0–1, relative to the stock cars (2026-12-09 simple UI): the
+   * slowest stock car sits at 0.4 (two pips), the best at 0.8 (four pips) and
+   * upgrades fill the fifth pip. Fixed ranges went stale after each retune.
+   */
+  let statRanges: { min: number; max: number }[] | null = null
+  function carStats(id: VehicleId, kit: Kit) {
+    if (!statRanges) {
+      const all = playableVehicles().map((v) => rawStats(v, stock()))
+      statRanges = all[0].map((_, i) => {
+        const values = all.map((rows) => rows[i].value)
+        return { min: Math.min(...values), max: Math.max(...values) }
+      })
+    }
+    return rawStats(id, kit).map((row, i) => {
+      const { min, max } = statRanges![i]
+      const span = max - min > 1e-6 ? max - min : Math.abs(max) * 0.25 || 1
+      const offset = max - min > 1e-6 ? 0 : 0.2
+      return { ...row, bar: 0.4 + offset + 0.4 * ((row.value - min) / span) }
     })
-    return box
   }
-  const performanceGroup: readonly Slot[] = performanceSlots,
-    styleGroup: readonly Slot[] = slots.filter((slot) => !performanceSlots.includes(slot))
+  const pipCount = (bar: number) => Math.max(1, Math.min(5, Math.round(bar * 5)))
+  /**
+   * Five-pip stat rows. With `next`, pips gained by a preview show as `up`
+   * and pips lost as `down` (parts shop comparison).
+   */
+  function pipStats(rows: { label: string; bar: number }[], next?: { bar: number }[]) {
+    const list = document.createElement('dl')
+    list.className = 'pip-stats'
+    rows.forEach((row, i) => {
+      const item = document.createElement('div'),
+        dt = document.createElement('dt'),
+        dd = document.createElement('dd'),
+        now = pipCount(row.bar),
+        after = next ? pipCount(next[i].bar) : now
+      dt.textContent = t(row.label)
+      dd.setAttribute('aria-label', t(row.label) + ' ' + after + ' / 5')
+      for (let k = 0; k < 5; k++) {
+        const pip = document.createElement('i')
+        if (k < Math.min(now, after)) pip.className = 'on'
+        else if (k < now) pip.className = 'on down'
+        else if (k < after) pip.className = 'up'
+        dd.append(pip)
+      }
+      if (after !== now) item.className = after > now ? 'gain' : 'loss'
+      item.append(dt, dd)
+      list.append(item)
+    })
+    return list
+  }
+  const styleGroup: readonly Slot[] = slots.filter((slot) => !performanceSlots.includes(slot))
+  const partGroups: readonly (readonly [string, readonly Slot[]])[] = [
+    ['Power', ['engine', 'intake', 'exhaust', 'gearbox', 'nitro']],
+    ['Grip', ['tires', 'suspension', 'brakes']],
+    ['Body', ['rear', 'weight']],
+    ['Looks', styleGroup],
+  ]
   function workbench() {
     const def = vehicle(profile.vehicle),
       fitted = practiceKit,
@@ -889,15 +863,11 @@ async function boot() {
     section.querySelector('h2')!.before(garageTabs('parts'))
     mountViewer(stage, def.name + ' / ' + def.id, true)
     section.querySelector('h2')!.textContent = def.name
-    section.querySelector('.wallet')!.textContent = t('{tokens} tokens · pick a part to preview it, then confirm to buy.', {
-      tokens: profile.tokens,
-    })
+    section.querySelector('.wallet')!.textContent = t('Pick a part to preview it, then confirm.')
     const tabs = section.querySelector('.tabs')!
-    const categories = [
-      ['Performance', performanceGroup],
-      ['Style', styleGroup],
-    ] as const
-    const activeGroup = performanceGroup.includes(shopSlot) ? 'Performance' : 'Style'
+    // Four small groups instead of one ten-slot row (2026-12-09).
+    const categories = partGroups
+    const activeGroup = categories.find(([, list]) => list.includes(shopSlot))![0]
     for (const [group, list] of categories) {
       const groupButton = button(t(group), () => {
         if (activeGroup === group) return
@@ -912,7 +882,7 @@ async function boot() {
     const slotBar = document.createElement('div')
     slotBar.className = 'slot-bar'
     tabs.append(slotBar)
-    for (const slot of (activeGroup === 'Performance' ? performanceGroup : styleGroup)) {
+    for (const slot of categories.find(([group]) => group === activeGroup)![1]) {
         const tab = button(t(slot), () => {
           if (shopSlot !== slot) {
             if (['rear', 'exhaust', 'gearbox'].includes(slot)) viewer.angle(Math.PI - .32, new T.Vector3(0, .68, -.7))
@@ -965,7 +935,12 @@ async function boot() {
       card.append(thumbnail, name, note, tag)
       items.append(card)
     }
-    section.querySelector('.compare-box')!.append(compareStats(profile.vehicle, fitted, previewKit))
+    section.querySelector('.compare-box')!.append(
+      pick === fitted[shopSlot]
+        ? pipStats(carStats(profile.vehicle, fitted))
+        : pipStats(carStats(profile.vehicle, fitted), carStats(profile.vehicle, previewKit)),
+    )
+    section.querySelector('.compare-box .pip-stats')!.classList.add('two')
     const footer = actions,
       tools = section.querySelector<HTMLElement>('.shop-tools')!
     const owned = pick.endsWith('01') || profile.parts.includes(pick),
@@ -1040,7 +1015,7 @@ async function boot() {
     header.append(leave, clubMark(), title)
     const modes = section.querySelector('.event-modes')!
     const list = section.querySelector('.course-list')!
-    for (const [id, label] of [['GP', 'Grand Prix'], ['CP', 'Checkpoint Rush'], ['CC', 'Crown Chase']] as const) {
+    for (const [id, label] of [['GP', 'Grand Prix'], ['CP', 'Checkpoints'], ['CC', 'Crown Chase']] as const) {
       const control = button(t(label), () => {
         selectedEvent = id
         if (id !== 'GP') selectedCourse = 'motorville'
@@ -1051,17 +1026,22 @@ async function boot() {
       modes.append(control)
     }
     for (const id of selectedEvent === 'GP' ? trackIds : ['motorville'] as const) {
-      const card = button(t(tracks[id].name), () => {
+      const card = button('', () => {
         selectedCourse = id
         events()
         ui.querySelector<HTMLElement>('.course-list [aria-pressed="true"]')?.focus({ preventScroll: true })
       })
       const image = courseImage(id)
       image.loading = 'lazy'
-      card.prepend(image)
-      const length = document.createElement('small')
-      length.textContent = (coursePreview(id).length / 1000).toFixed(2) + ' km'
-      card.append(length)
+      // One row per course: picture, name, code and length, personal best.
+      const name = document.createElement('b'),
+        length = document.createElement('small'),
+        bestTime = document.createElement('em'),
+        courseBest = id === 'motorville' ? profile.best : profile.bests[id]
+      name.textContent = t(tracks[id].name)
+      length.textContent = tracks[id].code + ' · ' + (coursePreview(id).length / 1000).toFixed(2) + ' km'
+      bestTime.textContent = selectedEvent !== 'GP' ? '' : courseBest ? raceTime(courseBest) : t('Not raced')
+      card.append(image, name, length, bestTime)
       card.setAttribute('aria-pressed', String(id === selectedCourse))
       list.append(card)
     }
@@ -1087,9 +1067,9 @@ async function boot() {
     const facts = section.querySelector('.course-facts')!
     const data = document.createElement('dl')
     for (const [label, value] of [
+      ...(selectedEvent === 'GP' ? [[t('Laps'), String(3)]] : []),
       [t('Length'), (map.length / 1000).toFixed(2) + ' km'],
-      [t('Elevation change'), map.relief.toFixed(0) + ' m'],
-      ...(selectedEvent === 'GP' ? [[t('Laps'), String(3)], [t('Personal best'), best ? raceTime(best) : '—']] : []),
+      ...(selectedEvent === 'GP' ? [[t('Personal best'), best ? raceTime(best) : '—']] : []),
     ]) {
       const dt = document.createElement('dt'), dd = document.createElement('dd')
       dt.textContent = label; dd.textContent = value
@@ -1305,7 +1285,9 @@ async function boot() {
     }
     const rotate = button(t('Play in landscape'), async () => {
       try {
-        if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
+        // CrazyGames provides fullscreen itself and forbids in-game requests.
+        if (!platform.crazyGames && !document.fullscreenElement)
+          await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
         await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')
         if (!matchMedia('(orientation: landscape)').matches) throw new Error('not rotated')
         close()
