@@ -128,7 +128,9 @@ export const moonlitSite: SiteDef = {
     // Crater rim round the lake and the lava dome over it.
     const lr = Math.hypot((x - lake.x) / lake.rx, (z - lake.z) / lake.rz)
     h += 60 * Math.exp(-(((lr - 1.9) / 0.8) ** 2)) * smooth(30, 160, f.d) * (0.6 + 0.6 * ridged(x / 120, z / 120, 11))
-    h = Math.max(h, lake.level + 20 + cone(x, z, dome))
+    // The rim floor holds only round the caldera; unbounded it raised the
+    // whole map to lake level + 20 m and sank the lower course in a trench.
+    h = Math.max(h, lake.level + 20 - 600 * smooth(1.9, 3.2, lr) + cone(x, z, dome))
     // The lake basin, here too so the far field (natural only) is carved
     // like the detailed corridor (shapedHeight carves lakes again, same shape).
     if (lr < 1.6) {

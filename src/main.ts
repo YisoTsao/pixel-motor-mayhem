@@ -33,7 +33,7 @@ import R from '@dimforge/rapier3d-compat'
 import { Clock, Car, createWorld, dt, idle } from './physics'
 import { chassisOf, gridVehicle, playableVehicles, vehicle, type VehicleId } from './vehicles'
 import { mountTouchPad, readKeyboard, TouchInput } from './input'
-import { combine, readGamepad, SteerFilter, steerShapeDefaults, toPhysics } from './vehicleInput'
+import { combine, readGamepad, readPadShoulders, SteerFilter, steerShapeDefaults, toPhysics } from './vehicleInput'
 import { CameraRig, cameraProfiles, View } from './camera'
 import { drawMinimap } from './hud'
 import {
@@ -2140,6 +2140,7 @@ async function boot() {
       actions.append(bonus)
     }
   }
+  let padShoulders = { prev: false, next: false }
   function refresh() {
     const h = ui.querySelector('.hud')
     if (!h) return
@@ -2201,6 +2202,13 @@ async function boot() {
     if (!pit.hidden) pit.textContent = fitted ? t('Fitted · {part}', { part: t(parts[player.pitChoice!].name) }) : ''
     pit.hidden ||= offering
     pitCards(offering)
+    // Gamepad: LB / RB step the pick through none → A → B → C (edge-triggered).
+    const shoulders = readPadShoulders()
+    if (offering && shoulders) {
+      const step = (shoulders.next && !padShoulders.next ? 1 : 0) - (shoulders.prev && !padShoulders.prev ? 1 : 0)
+      if (step) player.pitWish = ((player.pitWish + 1 + step + 4) % 4) - 1
+    }
+    padShoulders = shoulders ?? { prev: false, next: false }
     // A GP gate the player drove past without scoring holds their position
     // back: say so, instead of a silent wrong place.
     if (!testing && eventMode === 'GP' && !player.finish && player.missedGate()) {

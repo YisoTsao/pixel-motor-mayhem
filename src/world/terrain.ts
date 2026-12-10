@@ -12,7 +12,7 @@ import {
   riverAt,
   riverHit,
   rivers,
-  roadField,
+  roadDistance,
   roadSurface,
   site,
   tunnelSpan,
@@ -280,7 +280,7 @@ export function computeTerrain(): TerrainData {
       // Long courses: detail only along the road corridor (the far field
       // covers the rest), colliders only near the road.
       // (roadF only reaches 75 m; the road field's distance covers any range.)
-      if (site.corridor && roadField(x + step / 2, z + step / 2).d > site.corridor) continue
+      if (site.corridor && roadDistance(x + step / 2, z + step / 2) > site.corridor) continue
       const solid =
         x > collide.x0 && x < collide.x1 && z > collide.z0 && z < collide.z1 && near > (sprint ? 8.5 : 10.2) &&
         (!site.corridor || near < 90)
@@ -406,7 +406,7 @@ const insideGrid = (x: number, z: number, m: number) =>
   x > grid.x0 + m && x < grid.x1 - m && z > grid.z0 + m && z < grid.z1 - m
 /** Covered by the detailed terrain (inside the grid, and the corridor if any). */
 const inside = (x: number, z: number, m: number) =>
-  insideGrid(x, z, m) && (!site.corridor || roadField(x, z).d < site.corridor - m - 30)
+  insideGrid(x, z, m) && (!site.corridor || roadDistance(x, z) < site.corridor - m - 30)
 export function computeFar(): FarData {
   const R0 = site.farRadius,
     step = FAR_STEP,
