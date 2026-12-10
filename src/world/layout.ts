@@ -4,13 +4,14 @@ import type { LakeDef, RiverDef, SiteContext, SiteDef } from './site'
 import { pinewoodSite } from './sites/pinewood'
 import { harborSite } from './sites/harbor'
 import { calderaSite } from './sites/caldera'
+import { moonlitSite } from './sites/moonlit'
 // Geography of the loaded 3D course, derived from its site definition and
 // the centreline (track.ts worldGates): the eight named sections, the bridge
 // and tunnel spans, rivers, lakes and the flat building pads. Pure data,
 // shared by the terrain, road, scenery, the bake tool and the Visual Lab.
 // Flat courses import these modules in tests; their spans stay empty.
 
-export const sites = { pinewood: pinewoodSite, harbor: harborSite, caldera: calderaSite } as const
+export const sites = { pinewood: pinewoodSite, harbor: harborSite, caldera: calderaSite, moonlit: moonlitSite } as const
 export type SiteId = keyof typeof sites
 export const siteId: SiteId = trackId in sites ? (trackId as SiteId) : 'pinewood'
 export const site: SiteDef = sites[siteId]

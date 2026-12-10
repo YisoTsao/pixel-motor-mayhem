@@ -1,5 +1,5 @@
 // PixelEnvironmentLab capture (VISUAL_VALIDATION.md) for one 3D course
-// (TRACK=pinewood|harbor|caldera, default pinewood). Loads lab.html, then
+// (TRACK=pinewood|harbor|caldera|moonlit, default pinewood). Loads lab.html, then
 //  1. every camera preset in Pixel Comic 3D            -> screenshots/<track>/preset-*.png
 //  2. the same camera in all four render modes         -> screenshots/<track>/compare-<preset>-<mode>.png
 //     and one 2 x 2 sheet per preset                   -> screenshots/<track>/compare-<preset>.png
@@ -62,6 +62,7 @@ try {
     pinewood: 'Master,2 Forest,4 Waterfall,5 Summit',
     harbor: 'Master,1 Start,4 Bridge,Container',
     caldera: 'Master,2 Cliff,4 Rope,5 Crater',
+    moonlit: 'Master,3 Hairpin,Lake torii,Onsen town',
   }
   const compare = (process.env.COMPARE || defaults[track]).split(',')
   for (const name of compare) {

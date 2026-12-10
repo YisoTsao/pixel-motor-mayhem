@@ -31,10 +31,14 @@ body {
   height: 100%;
 }
 #world {
-  image-rendering: pixelated;
+  image-rendering: auto;
   /* A finger resting on the road while the other steers must not start a
      page pinch-zoom on iOS; that gesture swallowed the stick's touch. */
   touch-action: none;
+}
+/* Pixel picture setting: nearest upscale of the low-resolution frame. */
+.pixel-render #world {
+  image-rendering: pixelated;
 }
 #ui {
   pointer-events: none;

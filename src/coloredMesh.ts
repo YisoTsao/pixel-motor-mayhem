@@ -2,9 +2,11 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 // Opaque toy parts share lighting. Bake their base colors into vertices.
 const paint = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })
+// Hybrid bodies keep their authored normals: bevels and arches shade round.
+const smoothPaint = new T.MeshLambertMaterial({ vertexColors: true })
 // bakedColors: keep each vertex's own colour (voxel AO and edge light from
 // tools/voxel_hd.py) and tint it by the material colour.
-export function combinePaintedParts(root: T.Group, bakedColors = false) {
+export function combinePaintedParts(root: T.Group, bakedColors = false, smooth = false) {
   root.updateWorldMatrix(true, true)
   const inverse = root.matrixWorld.clone().invert()
   const geometries: T.BufferGeometry[] = []
@@ -28,6 +30,6 @@ export function combinePaintedParts(root: T.Group, bakedColors = false) {
   })
   const merged = mergeGeometries(geometries)
   root.clear()
-  root.add(new T.Mesh(merged, paint))
+  root.add(new T.Mesh(merged, smooth ? smoothPaint : paint))
   for (const g of geometries) g.dispose()
 }

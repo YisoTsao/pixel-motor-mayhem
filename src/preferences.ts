@@ -9,6 +9,11 @@ export interface Preferences {
   outlines: boolean
   /** Pixel Comic art style (cel shading, ink, comic cards). */
   comic: boolean
+  /**
+   * Low-resolution pixel picture (the pre-2026-12-09 look). Off by default:
+   * the hybrid style renders at device resolution with soft cel bands.
+   */
+  pixel: boolean
   autoThrottle: boolean
   /** Touch steering: analog stick or the older left/right arrow pads. */
   touchSteer: 'joystick' | 'buttons'
@@ -35,6 +40,7 @@ export const defaults: Preferences = {
   effects: true,
   outlines: true,
   comic: true,
+  pixel: false,
   // Mobile Analog Control V5.0: auto accelerate by default, manual stays a setting.
   autoThrottle: true,
   touchSteer: 'joystick',
@@ -52,7 +58,7 @@ export function readPrefs(): Preferences {
   const result = { ...defaults }
   try {
     const value = JSON.parse(platform.storage.getItem('pmm.settings') ?? '{}')
-    for (const key of ['sound', 'music', 'effects', 'outlines', 'comic', 'autoThrottle'] as const)
+    for (const key of ['sound', 'music', 'effects', 'outlines', 'comic', 'pixel', 'autoThrottle'] as const)
       if (typeof value[key] === 'boolean') result[key] = value[key]
     if (['low', 'standard', 'high'].includes(value.quality)) result.quality = value.quality
     if (['en', 'zh-TW'].includes(value.language)) result.language = value.language

@@ -43,6 +43,12 @@ export const atlasUniforms = {
    * rock top, alt, sand, gravel, as atlas cells (col, 1 - row).
    */
   pwCells: { value: Array.from({ length: 8 }, () => new T.Vector2()) },
+  /**
+   * Self-lit tiles (night courses): atlas cell (col, 1 - row) and glow
+   * strength; strength 0 is off. Kit faces with these tiles add their own
+   * colour as emission, so windows and lanterns read without point lights.
+   */
+  pwGlow: { value: Array.from({ length: 6 }, () => new T.Vector3()) },
 }
 
 let meta: AtlasMeta | undefined
@@ -88,6 +94,15 @@ export function setTerrainTiles(tiles: {
 }) {
   const names = [tiles.grass[0], tiles.grass[1], tiles.dirt, tiles.rock[0], tiles.rock[1], tiles.alt, tiles.sand, tiles.gravel]
   names.forEach((name, k) => atlasUniforms.pwCells.value[k].set(...tile(name)))
+}
+
+/** Tiles that glow on this course (night): [tile name, strength]. */
+export function setGlowTiles(list: [string, number][]) {
+  atlasUniforms.pwGlow.value.forEach((v, k) => {
+    const entry = list[k]
+    if (entry) v.set(...tile(entry[0]), entry[1])
+    else v.set(0, 0, 0)
+  })
 }
 
 /** Switches the atlas between nearest (pixel) and linear (smooth) sampling. */
@@ -178,6 +193,7 @@ varying vec2 vMat2;
 varying vec3 vPwWorld;
 varying vec3 vPwNormal;
 uniform vec2 pwCells[8];
+uniform vec3 pwGlow[6];
 ${withSizes(common)}`,
     )
     if (kind === 'mesh')
@@ -186,6 +202,16 @@ ${withSizes(common)}`,
         `diffuseColor.rgb *= pwSample(vTile, vTileUV);`,
       )
     else fragment = fragment.replace('#include <map_fragment>', terrainFragment)
+    // Night courses: faces with a self-lit tile add their colour as emission.
+    if (kind === 'mesh')
+      fragment = fragment.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+for (int i = 0; i < 6; i++) {
+  vec3 g = pwGlow[i];
+  if (g.z > 0.0 && abs(vTile.x - g.x) < 0.25 && abs(vTile.y - g.y) < 0.25) totalEmissiveRadiance += diffuseColor.rgb * g.z;
+}`,
+      )
     // Glowing surfaces (lava) light themselves from their own texels.
     if (glow > 0)
       fragment = fragment.replace(

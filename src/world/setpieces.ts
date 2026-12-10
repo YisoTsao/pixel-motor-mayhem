@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { elevation, heading, line, pitOffset, profileAt, route, trackPoint } from '../track'
+import { elevation, heading, line, pitOffset, profileAt, route, trackCoord, trackPoint } from '../track'
 import type { RailSegment } from '../guardrail'
 import { AtlasBuilder, shared, sharedVertexColour } from './atlas'
 import { instancedMaterial, kitGeometry, kitMesh } from './kit'
@@ -262,3 +262,94 @@ export function hairpinBoards(art: T.Object3D) {
   art.add(mesh)
 }
 
+
+// ---------------------------------------------------------------- night light
+let poolTexture: T.Texture | undefined
+/** Soft round light spot (white centre, transparent edge), drawn once. */
+function poolMap() {
+  if (poolTexture || typeof document === 'undefined') return poolTexture
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 64
+  const g = canvas.getContext('2d')!
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+  grad.addColorStop(0, 'rgba(255,255,255,1)')
+  grad.addColorStop(0.45, 'rgba(255,255,255,0.55)')
+  grad.addColorStop(1, 'rgba(255,255,255,0)')
+  g.fillStyle = grad
+  g.fillRect(0, 0, 64, 64)
+  poolTexture = new T.CanvasTexture(canvas)
+  poolTexture.colorSpace = T.SRGBColorSpace
+  return poolTexture
+}
+const poolColours = [new T.Color('#ffb24d'), new T.Color('#ffb24d'), new T.Color('#ff7a3a')]
+/**
+ * Pools of lamp light on the road and verge (night courses): one additive
+ * mesh of small discs that follow the road surface and the ground, so a
+ * row of street lamps costs one draw call and no real lights. `warm` picks
+ * the colour: 1 sodium lamp, 2 paper lantern.
+ */
+export function lightPools(ctx: DressContext, pools: { x: number; z: number; r: number; warm: number }[]) {
+  const map = poolMap()
+  if (!map || !pools.length) return
+  const pos: number[] = [],
+    uv: number[] = [],
+    col: number[] = [],
+    index: number[] = []
+  const rings = 4,
+    spokes = 12
+  // On the road plane, carried past the edge: a cut bank rises over the
+  // disc and hides it (no smear up the wall), a fill slope pulls it down.
+  const surface = (x: number, z: number) => {
+    const { s, offset } = trackCoord(x, z)
+    const plane = roadSurface(s, offset)
+    return Math.abs(offset) < 11.6 ? plane : Math.min(plane, ctx.ground(x, z))
+  }
+  for (const p of pools) {
+    const base = pos.length / 3,
+      c = poolColours[p.warm] ?? poolColours[1]
+    pos.push(p.x, surface(p.x, p.z) + 0.12, p.z)
+    uv.push(0.5, 0.5)
+    col.push(c.r, c.g, c.b)
+    for (let r = 1; r <= rings; r++)
+      for (let k = 0; k < spokes; k++) {
+        const a = (k / spokes) * Math.PI * 2,
+          f = r / rings,
+          x = p.x + Math.cos(a) * p.r * f,
+          z = p.z + Math.sin(a) * p.r * f
+        pos.push(x, surface(x, z) + 0.12, z)
+        uv.push(0.5 + Math.cos(a) * f * 0.5, 0.5 + Math.sin(a) * f * 0.5)
+        col.push(c.r, c.g, c.b)
+      }
+    for (let k = 0; k < spokes; k++) index.push(base, base + 1 + ((k + 1) % spokes), base + 1 + k)
+    for (let r = 1; r < rings; r++)
+      for (let k = 0; k < spokes; k++) {
+        const a = base + 1 + (r - 1) * spokes + k,
+          b = base + 1 + (r - 1) * spokes + ((k + 1) % spokes),
+          c2 = a + spokes,
+          d = b + spokes
+        index.push(a, b, d, a, d, c2)
+      }
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  g.setAttribute('color', new T.Float32BufferAttribute(col, 3))
+  g.setIndex(index)
+  g.computeBoundingSphere()
+  const mesh = new T.Mesh(
+    g,
+    new T.MeshBasicMaterial({
+      map,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.55,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      side: T.DoubleSide,
+    }),
+  )
+  mesh.name = 'WorldLightPools'
+  mesh.renderOrder = 1
+  mesh.userData.noShadow = true
+  ctx.art.add(mesh)
+}

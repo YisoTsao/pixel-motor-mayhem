@@ -109,6 +109,31 @@ const palettes: Record<TrackId, Layer[]> = {
   ],
   // M13 Emberfall Caldera: open ocean; the far islands are real terrain.
   caldera: [],
+  // M14 Moonlit Pass: night ranges in silhouette, and the lights of the
+  // towns on the plain far below the pass.
+  moonlit: [
+    {
+      radius: 3700,
+      follow: 1,
+      color: '#1b2647',
+      base: 120,
+      lift: 520,
+      step: 24,
+      shape: 'peaks',
+      seed: 151,
+    },
+    {
+      radius: 3300,
+      follow: 1,
+      color: '#0d1428',
+      base: -40,
+      lift: 30,
+      step: 4,
+      shape: 'city',
+      seed: 157,
+      cap: '#ffc46a',
+    },
+  ],
 }
 
 /** Small deterministic generator so every load draws the same skyline. */

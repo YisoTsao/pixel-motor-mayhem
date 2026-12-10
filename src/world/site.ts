@@ -100,6 +100,19 @@ export interface SiteDef {
   bridgeDeck?: string
   tiles: TerrainTiles
   look: Look
+  /**
+   * Night course: self-lit atlas tiles and their glow (windows, lamps), and
+   * the light rig main.ts uses instead of the day sun.
+   */
+  night?: {
+    glow: [string, number][]
+    /** Hemisphere sky and ground colours and intensity. */
+    hemisphere: [string, string, number]
+    /** Moonlight colour and intensity (casts the shadows). */
+    moon: [string, number]
+    /** Car headlight beam strength (0 off). */
+    headlights: number
+  }
 }
 /** Values derived from the centreline that the height functions may use. */
 export interface SiteContext {

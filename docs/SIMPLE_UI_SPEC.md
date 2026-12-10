@@ -1,5 +1,7 @@
 # Simple UI（2026-12-09）
 
+> 2026-12-09 晚：能力條與分頁規則已由 UI_ART_DIRECTION §7 American club UI 取代，其餘規則仍適用。
+
 目標：上架 CrazyGames 前把選單減到最少，美術不換（club poster、像素 3D 車庫、Georgia 斜體標題、墨藍線）。設計稿見專案 canvas 的「C 手機三頁優化」頁。樣式在 `src/simpleUI.css`（最後載入），版面邏輯在 `src/main.ts`。
 
 ## 規則

@@ -1,4 +1,4 @@
-// 3D course in-game capture (TRACK=pinewood|harbor|caldera): starts the GP
+// 3D course in-game capture (TRACK=pinewood|harbor|caldera|moonlit): starts the GP
 // with the autopilot, saves chase stills at timed points and renderer stats.
 // Output: screenshots/<track>/race-*.png and reports/<track>-race.json.
 // Needs `npm run dev` or a preview build (GAME_URL).

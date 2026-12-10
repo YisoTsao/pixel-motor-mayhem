@@ -19,59 +19,9 @@
     {
       "size": "430x932",
       "problems": []
-    },
-    {
-      "size": "820x1180",
-      "problems": []
-    },
-    {
-      "size": "667x375",
-      "problems": []
-    },
-    {
-      "size": "844x390",
-      "problems": []
-    },
-    {
-      "size": "932x430",
-      "problems": []
-    },
-    {
-      "size": "760x300",
-      "problems": []
-    },
-    {
-      "size": "760x260",
-      "problems": []
-    },
-    {
-      "size": "1180x820",
-      "problems": []
-    },
-    {
-      "size": "1280x720",
-      "problems": []
-    },
-    {
-      "size": "1366x768",
-      "problems": []
-    },
-    {
-      "size": "1920x1080",
-      "problems": []
     }
   ],
-  "rotation": {
-    "before": "餘燼火山口",
-    "after": "餘燼火山口",
-    "kept": true,
-    "canvases": 1
-  },
-  "landscapeHint": {
-    "shown": true,
-    "raceStarted": true,
-    "held": true,
-    "released": true
-  },
+  "rotation": null,
+  "landscapeHint": null,
   "errors": []
 }

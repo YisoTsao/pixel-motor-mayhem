@@ -5,7 +5,7 @@
 import { spawn, execFileSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { launchGameBrowser } from './browser.mjs'
-const ids = (process.argv[2] || 'motorville,pinewood,harbor,caldera').split(',')
+const ids = (process.argv[2] || 'motorville,pinewood,harbor,caldera,moonlit').split(',')
 const out = process.env.CARDS_OUT || 'public/assets/courses'
 mkdirSync(out, { recursive: true })
 const port = 5297
@@ -26,14 +26,19 @@ try {
     if (id === 'motorville') url.searchParams.set('menu', '1')
     else url.searchParams.set('track', id)
     await page.goto(url.href, { waitUntil: 'commit' })
-    if (id === 'motorville') await page.getByText('Quick race', { exact: true }).click()
+    if (id === 'motorville') {
+      // Click from the page: a busy software-rendered frame stalls Playwright's click.
+      await page.getByText('Quick race', { exact: true }).waitFor()
+      await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Quick race'))?.click())
+    }
     await page.waitForFunction(() => window.raceTelemetry?.mode === 'race')
     await page.waitForTimeout(Number(process.env.DRIVE_MS || 7000))
     await page.addStyleTag({ content: '#ui{visibility:hidden!important}' })
     await page.waitForTimeout(400)
     const png = out + '/' + id + '.png'
     await page.screenshot({ path: png })
-    execFileSync('python3', ['-I', '-c', 'import sys;from PIL import Image;im=Image.open(sys.argv[1]).convert("RGB").resize((864,486),Image.LANCZOS);im.save(sys.argv[2],"WEBP",quality=82)', png, png.replace(/\.png$/, '.webp')])
+    // Not isolated (-I): PIL lives in the user site-packages; the input is our own screenshot.
+    execFileSync('python3', ['-c', 'import sys;from PIL import Image;im=Image.open(sys.argv[1]).convert("RGB").resize((864,486),Image.LANCZOS);im.save(sys.argv[2],"WEBP",quality=82)', png, png.replace(/\.png$/, '.webp')])
     execFileSync('rm', [png])
     console.log('card', id)
     await page.close()

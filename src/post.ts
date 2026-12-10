@@ -31,6 +31,7 @@ uniform mat4 inverseProjection;
 uniform mat4 cameraWorld;
 uniform vec3 skyTop;
 uniform vec3 skyHorizon;
+uniform float night;
 uniform float outlineWidth;
 uniform float saturation;
 uniform float halftone;
@@ -118,6 +119,20 @@ vec3 comicSky(vec2 uv) {
   float body = smoothstep(-w, 0.0, c.x);
   float under = step(0.5, c.y);
   vec3 cloud = mix(vec3(1.0, 0.98, 0.94), vec3(0.64, 0.62, 0.88), under);
+  if (night > 0.0) {
+    // Night: stars in a pixel grid, the moon and dark clouds with moonlit
+    // tops instead of the white cumulus.
+    vec2 sp = vec2(azimuth * 900.0, h * 260.0);
+    vec2 cell = floor(sp);
+    float star = step(0.9965, fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453)) * smoothstep(0.04, 0.25, h);
+    float twinkle = 0.65 + 0.35 * sin(time * 2.0 + cell.x * 1.7);
+    sky += vec3(0.85, 0.9, 1.0) * star * twinkle;
+    vec3 moonDir = normalize(vec3(-0.45, 0.42, -0.78));
+    float m = dot(dir, moonDir);
+    sky += vec3(0.55, 0.62, 0.8) * smoothstep(0.96, 1.0, m) * 0.25;
+    sky = mix(sky, vec3(1.0, 0.97, 0.86), step(0.9988, m));
+    cloud = mix(vec3(0.16, 0.2, 0.33), vec3(0.06, 0.08, 0.15), under);
+  }
   sky = mix(sky, cloud, body);
   float rim = 1.0 - smoothstep(0.0, w * 1.5, abs(c.x));
   return mix(sky, ink, rim);
@@ -200,8 +215,12 @@ export class PixelPost {
   /** Comic sky gradient, overhead and at the horizon. */
   readonly skyTop = new T.Color('#3088dc')
   readonly skyHorizon = new T.Color('#9fd3ee')
+  /** Night sky (stars, moon, dark clouds), 0 or 1. */
+  night = 0
   /** Ink line offset in pixels (0 hides lines); Visual Lab parameter. */
   outlineWidth = 1
+  /** Multiplies outlineWidth so lines keep their size at higher resolutions. */
+  lineScale = 1
   /** Comic colour saturation (classic uses the same ratio, 1.1 at 1.18). */
   saturation = 1.18
   /** Printed halftone dots in shade, 0–1 (Pixel Comic only, off by default). */
@@ -235,6 +254,7 @@ export class PixelPost {
         cameraWorld: { value: new T.Matrix4() },
         skyTop: { value: this.skyTop },
         skyHorizon: { value: this.skyHorizon },
+        night: { value: 0 },
         outlineWidth: { value: 1 },
         saturation: { value: 1.18 },
         halftone: { value: 0 },
@@ -250,6 +270,12 @@ export class PixelPost {
     this.quad = new T.Mesh(new T.PlaneGeometry(2, 2), this.material)
     this.quad.frustumCulled = false
     this.scene.add(this.quad)
+  }
+  /** MSAA samples for the scene pass; the target is rebuilt on change. */
+  setSamples(samples: number) {
+    if (this.target.samples === samples) return
+    this.target.samples = samples
+    this.target.dispose()
   }
   /** Matches the drawing buffer size (the pixel resolution). */
   resize(width: number, height: number) {
@@ -269,9 +295,10 @@ export class PixelPost {
     u.far.value = cam.far
     u.ortho.value = (cam as T.OrthographicCamera).isOrthographicCamera === true
     u.comic.value = this.comic ? 1 : 0
+    u.night.value = this.night
     u.rush.value = this.comic ? this.rush : 0
     u.time.value = this.time
-    u.outlineWidth.value = this.outlineWidth
+    u.outlineWidth.value = this.outlineWidth * this.lineScale
     u.saturation.value = this.saturation
     u.halftone.value = this.halftone
     u.ao.value = this.ao

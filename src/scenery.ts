@@ -142,10 +142,12 @@ export function ribbon(
  * draw call per batch cell instead of one per colour.
  */
 const painted = groundGrain(new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }))
+/** Smooth-shaded variant for hybrid-style sets with rounded props (garage). */
+const paintedSmooth = groundGrain(new T.MeshLambertMaterial({ vertexColors: true }))
 function paintable(m: T.Material): m is T.MeshLambertMaterial {
   return m instanceof T.MeshLambertMaterial && !m.map && !m.transparent && !m.vertexColors && m.visible
 }
-export function batch(group: T.Group) {
+export function batch(group: T.Group, smooth = false) {
   group.updateMatrixWorld(true)
   const inv = group.matrixWorld.clone().invert(),
     bins = new Map<string, { material: T.Material; geos: T.BufferGeometry[] }>(),
@@ -161,7 +163,7 @@ export function batch(group: T.Group) {
         rgb = new Float32Array(geo.getAttribute('position').count * 3)
       for (let i = 0; i < rgb.length; i += 3) rgb.set([r, g, b], i)
       geo.setAttribute('color', new T.BufferAttribute(rgb, 3))
-      material = painted
+      material = smooth ? paintedSmooth : painted
     }
     // Voxel kit props are dense: bin them per 200 m cell so the main and
     // shadow cameras can cull the cells they cannot see.

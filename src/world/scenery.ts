@@ -1,11 +1,11 @@
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import { guardrails, type RailSegment } from '../guardrail'
-import { atlasReady, atlasUniforms, setTerrainTiles } from './atlas'
+import { atlasReady, atlasUniforms, setGlowTiles, setTerrainTiles } from './atlas'
 import { kitReady, Scatter, type Placement } from './kit'
 import { buildFarTerrain, buildTerrain, computeTerrain, grid, shapedHeight, type Terrain } from './terrain'
 import { buildRoad } from './road'
-import { buildWater } from './water'
+import { buildWater, waterMaterial } from './water'
 import { setWorldFrame } from './frame'
 import { bake } from './bake'
 import { sections, site, siteId } from './layout'
@@ -14,8 +14,9 @@ import type { Dress } from './dress/types'
 import { pinewoodDress } from './dress/pinewood'
 import { harborDress } from './dress/harbor'
 import { calderaDress } from './dress/caldera'
+import { moonlitDress } from './dress/moonlit'
 // 3D course scene (M11 Pinewood Summit, M12 Saltwater Harbor, M13 Emberfall
-// Caldera). One continuous world: terrain, road, water, the site's Blender
+// Caldera, M14 Moonlit Pass). One continuous world: terrain, road, water, the site's Blender
 // kit (vegetation, rocks, buildings, bridge, tunnel portals, massifs, rails)
 // and the start gantry. Physics colliders come from the terrain, the road
 // and the guardrails only. The terrain, far field and scatter come from the
@@ -25,6 +26,7 @@ export const dresses: Record<typeof siteId, Dress> = {
   pinewood: pinewoodDress,
   harbor: harborDress,
   caldera: calderaDress,
+  moonlit: moonlitDress,
 }
 export const dress = dresses[siteId]
 export const worldLook = site.look
@@ -85,7 +87,15 @@ export function worldScenery(scene: T.Scene, world?: R.World): WorldScene {
   scene.add(art)
   scene.background = new T.Color(worldLook.sky)
   scene.fog = new T.FogExp2(worldLook.fog, worldLook.fogDensity)
-  if (atlasReady()) setTerrainTiles(site.tiles)
+  if (atlasReady()) {
+    setTerrainTiles(site.tiles)
+    setGlowTiles(site.night?.glow ?? [])
+  }
+  // Night water: dark, only the moon on it.
+  if (site.night) {
+    waterMaterial.color.set('#4a5f8c')
+    waterMaterial.emissive.set('#050c1a')
+  }
   const stats = { trees: 0, shrubs: 0, rocks: 0, roadTris: 0, ms: {} as Record<string, number> }
   let mark = performance.now()
   const lap = (name: string) => {

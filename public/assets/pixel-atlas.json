@@ -1,11 +1,11 @@
 {
  "schemaVersion": 1,
  "image": "pixel-atlas.png",
- "size": 720,
+ "size": 800,
  "tile": 64,
  "pad": 8,
  "cell": 80,
- "cols": 9,
+ "cols": 10,
  "texelsPerMetre": 16,
  "tiles": {
   "grass": {
@@ -54,364 +54,409 @@
    "mean": "#204f31"
   },
   "foliage2": {
-   "col": 0,
-   "row": 1,
+   "col": 9,
+   "row": 0,
    "mean": "#2a6239"
   },
   "planks": {
-   "col": 1,
+   "col": 0,
    "row": 1,
    "mean": "#83512d"
   },
   "logs": {
-   "col": 2,
+   "col": 1,
    "row": 1,
    "mean": "#875530"
   },
   "roof_red": {
-   "col": 3,
+   "col": 2,
    "row": 1,
    "mean": "#97372a"
   },
   "roof_green": {
-   "col": 4,
+   "col": 3,
    "row": 1,
    "mean": "#3b614e"
   },
   "metal_roof": {
-   "col": 5,
+   "col": 4,
    "row": 1,
    "mean": "#888f97"
   },
   "concrete": {
-   "col": 6,
+   "col": 5,
    "row": 1,
    "mean": "#a5a199"
   },
   "steel": {
-   "col": 7,
+   "col": 6,
    "row": 1,
    "mean": "#949ea6"
   },
   "bridge": {
-   "col": 8,
+   "col": 7,
    "row": 1,
    "mean": "#933a29"
   },
   "kerb": {
-   "col": 0,
-   "row": 2,
+   "col": 8,
+   "row": 1,
    "mean": "#d99384"
   },
   "gravel": {
-   "col": 1,
-   "row": 2,
+   "col": 9,
+   "row": 1,
    "mean": "#8a8780"
   },
   "window": {
-   "col": 2,
+   "col": 0,
    "row": 2,
    "mean": "#788793"
   },
   "door": {
-   "col": 3,
+   "col": 1,
    "row": 2,
    "mean": "#8c5730"
   },
   "band": {
-   "col": 4,
+   "col": 2,
    "row": 2,
    "mean": "#a6858e"
   },
   "hazard": {
-   "col": 5,
+   "col": 3,
    "row": 2,
    "mean": "#816a3a"
   },
   "shrub": {
-   "col": 6,
+   "col": 4,
    "row": 2,
    "mean": "#326834"
   },
   "moss": {
-   "col": 7,
+   "col": 5,
    "row": 2,
    "mean": "#6b6b6e"
   },
   "sand": {
-   "col": 8,
+   "col": 6,
    "row": 2,
    "mean": "#bea87d"
   },
   "foam": {
-   "col": 0,
-   "row": 3,
+   "col": 7,
+   "row": 2,
    "mean": "#6cc7de"
   },
   "lining": {
-   "col": 1,
-   "row": 3,
+   "col": 8,
+   "row": 2,
    "mean": "#b8b4ab"
   },
   "stone": {
-   "col": 2,
-   "row": 3,
+   "col": 9,
+   "row": 2,
    "mean": "#7a7672"
   },
   "white_wood": {
-   "col": 3,
+   "col": 0,
    "row": 3,
    "mean": "#ded8cc"
   },
   "barn": {
-   "col": 4,
+   "col": 1,
    "row": 3,
    "mean": "#9d382b"
   },
   "lamp": {
-   "col": 5,
+   "col": 2,
    "row": 3,
    "mean": "#eec36a"
   },
   "paint": {
-   "col": 6,
+   "col": 3,
    "row": 3,
    "mean": "#efe9dc"
   },
   "cliff": {
-   "col": 7,
+   "col": 4,
    "row": 3,
    "mean": "#605c67"
   },
   "pump": {
-   "col": 8,
+   "col": 5,
    "row": 3,
    "mean": "#ba5a4b"
   },
   "cobble": {
-   "col": 0,
-   "row": 4,
+   "col": 6,
+   "row": 3,
    "mean": "#98958f"
   },
   "brick": {
-   "col": 1,
-   "row": 4,
+   "col": 7,
+   "row": 3,
    "mean": "#a96046"
   },
   "plaster": {
-   "col": 2,
-   "row": 4,
+   "col": 8,
+   "row": 3,
    "mean": "#e9ddbf"
   },
   "plaster_blue": {
-   "col": 3,
-   "row": 4,
+   "col": 9,
+   "row": 3,
    "mean": "#98bed9"
   },
   "roof_tile": {
-   "col": 4,
+   "col": 0,
    "row": 4,
    "mean": "#a85025"
   },
   "slate": {
-   "col": 5,
+   "col": 1,
    "row": 4,
    "mean": "#4a5569"
   },
   "container_red": {
-   "col": 6,
+   "col": 2,
    "row": 4,
    "mean": "#a73226"
   },
   "container_blue": {
-   "col": 7,
+   "col": 3,
    "row": 4,
    "mean": "#295f97"
   },
   "container_yellow": {
-   "col": 8,
+   "col": 4,
    "row": 4,
    "mean": "#d49b27"
   },
   "container_green": {
-   "col": 0,
-   "row": 5,
+   "col": 5,
+   "row": 4,
    "mean": "#32754f"
   },
   "hull": {
-   "col": 1,
-   "row": 5,
+   "col": 6,
+   "row": 4,
    "mean": "#4b3a50"
   },
   "lighthouse": {
-   "col": 2,
-   "row": 5,
+   "col": 7,
+   "row": 4,
    "mean": "#d89485"
   },
   "leaf": {
-   "col": 3,
-   "row": 5,
+   "col": 8,
+   "row": 4,
    "mean": "#448430"
   },
   "awning": {
-   "col": 4,
-   "row": 5,
+   "col": 9,
+   "row": 4,
    "mean": "#879db1"
   },
   "jungle": {
-   "col": 5,
+   "col": 0,
    "row": 5,
    "mean": "#2a783a"
   },
   "jungle2": {
-   "col": 6,
+   "col": 1,
    "row": 5,
    "mean": "#215f34"
   },
   "ash": {
-   "col": 7,
+   "col": 2,
    "row": 5,
    "mean": "#706866"
   },
   "basalt": {
-   "col": 8,
+   "col": 3,
    "row": 5,
    "mean": "#38343f"
   },
   "basalt_top": {
-   "col": 0,
-   "row": 6,
+   "col": 4,
+   "row": 5,
    "mean": "#413d49"
   },
   "lava": {
-   "col": 1,
-   "row": 6,
+   "col": 5,
+   "row": 5,
    "mean": "#e96312"
   },
   "lava_crust": {
-   "col": 2,
-   "row": 6,
+   "col": 6,
+   "row": 5,
    "mean": "#312c35"
   },
   "black_sand": {
-   "col": 3,
-   "row": 6,
+   "col": 7,
+   "row": 5,
    "mean": "#2e2c32"
   },
   "palm_bark": {
-   "col": 4,
-   "row": 6,
+   "col": 8,
+   "row": 5,
    "mean": "#745c3e"
   },
   "palm_leaf": {
-   "col": 5,
-   "row": 6,
+   "col": 9,
+   "row": 5,
    "mean": "#307732"
   },
   "thatch": {
-   "col": 6,
+   "col": 0,
    "row": 6,
    "mean": "#a37f3d"
   },
   "bamboo": {
-   "col": 7,
+   "col": 1,
    "row": 6,
    "mean": "#97a646"
   },
   "cinder": {
-   "col": 8,
+   "col": 2,
    "row": 6,
    "mean": "#3e3944"
   },
   "obsidian": {
-   "col": 0,
-   "row": 7,
+   "col": 3,
+   "row": 6,
    "mean": "#1c1a22"
   },
   "birch_bark": {
-   "col": 1,
-   "row": 7,
+   "col": 4,
+   "row": 6,
    "mean": "#e8e2d6"
   },
   "leaf_autumn": {
-   "col": 2,
-   "row": 7,
+   "col": 5,
+   "row": 6,
    "mean": "#b35220"
   },
   "blossom": {
-   "col": 3,
-   "row": 7,
+   "col": 6,
+   "row": 6,
    "mean": "#ca7394"
   },
   "olive": {
-   "col": 4,
-   "row": 7,
+   "col": 7,
+   "row": 6,
    "mean": "#617450"
   },
   "leaf_dark": {
-   "col": 5,
-   "row": 7,
+   "col": 8,
+   "row": 6,
    "mean": "#226335"
   },
   "flame": {
-   "col": 6,
-   "row": 7,
+   "col": 9,
+   "row": 6,
    "mean": "#c73b1d"
   },
   "needle_blue": {
-   "col": 7,
+   "col": 0,
    "row": 7,
    "mean": "#2a565c"
   },
   "truss_red": {
-   "col": 8,
+   "col": 1,
    "row": 7,
    "mean": "#c74130"
   },
   "rope": {
-   "col": 0,
-   "row": 8,
+   "col": 2,
+   "row": 7,
    "mean": "#b89550"
   },
   "temple": {
-   "col": 1,
-   "row": 8,
+   "col": 3,
+   "row": 7,
    "mean": "#89827c"
   },
   "crystal": {
-   "col": 2,
-   "row": 8,
+   "col": 4,
+   "row": 7,
    "mean": "#a91e3e"
   },
   "sign_harbor": {
-   "col": 3,
-   "row": 8,
+   "col": 5,
+   "row": 7,
    "mean": "#5a74a2"
   },
   "sign_b2": {
-   "col": 4,
-   "row": 8,
+   "col": 6,
+   "row": 7,
    "mean": "#6d727c"
   },
   "sign_fish": {
-   "col": 5,
-   "row": 8,
+   "col": 7,
+   "row": 7,
    "mean": "#7789a8"
   },
   "sail": {
-   "col": 6,
-   "row": 8,
+   "col": 8,
+   "row": 7,
    "mean": "#ebe5d8"
   },
   "checker": {
-   "col": 7,
-   "row": 8,
+   "col": 9,
+   "row": 7,
    "mean": "#848381"
   },
   "tank": {
-   "col": 8,
+   "col": 0,
    "row": 8,
    "mean": "#79a2c2"
+  },
+  "cedar": {
+   "col": 1,
+   "row": 8,
+   "mean": "#1b4135"
+  },
+  "cedar_bark": {
+   "col": 2,
+   "row": 8,
+   "mean": "#613420"
+  },
+  "window_lit": {
+   "col": 3,
+   "row": 8,
+   "mean": "#af8f59"
+  },
+  "lantern": {
+   "col": 4,
+   "row": 8,
+   "mean": "#af3e28"
+  },
+  "timber": {
+   "col": 5,
+   "row": 8,
+   "mean": "#2c241f"
+  },
+  "vending": {
+   "col": 6,
+   "row": 8,
+   "mean": "#cdc2b2"
+  },
+  "lattice": {
+   "col": 7,
+   "row": 8,
+   "mean": "#436c45"
+  },
+  "vermilion": {
+   "col": 8,
+   "row": 8,
+   "mean": "#d63b26"
+  },
+  "noren": {
+   "col": 9,
+   "row": 8,
+   "mean": "#253259"
   }
  },
  "palette": {
@@ -605,6 +650,28 @@
   "rc0": "#6a1028",
   "rc1": "#a81c3c",
   "rc2": "#e04060",
-  "rc3": "#ff9cb0"
+  "rc3": "#ff9cb0",
+  "cd0": "#0f2a24",
+  "cd1": "#183d32",
+  "cd2": "#245243",
+  "cd3": "#386c55",
+  "cb0b": "#3a1e14",
+  "cb1b": "#5a2f1d",
+  "cb2b": "#7a4429",
+  "cb3b": "#9a5c3a",
+  "tm0": "#1c1714",
+  "tm1": "#2a221d",
+  "tm2": "#3b3029",
+  "tm3": "#52443a",
+  "sj0": "#d89a3e",
+  "sj1": "#f2c068",
+  "sj2": "#ffe0a0",
+  "sj3": "#fff4d8",
+  "vm0": "#b0281e",
+  "vm1": "#d63a26",
+  "vm2": "#ef5a34",
+  "ix0": "#141c38",
+  "ix1": "#22305a",
+  "ix2": "#34467e"
  }
 }

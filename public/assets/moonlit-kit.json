@@ -1,0 +1,705 @@
+{
+ "schemaVersion": 2,
+ "glb": "moonlit-kit.glb",
+ "atlas": "pixel-atlas.json",
+ "axis": {
+  "up": "+Y",
+  "blenderToGame": "(x, y, z) -> (x, z, -y)"
+ },
+ "uv": {
+  "UVMap": "tiling coordinates, 1 tile = 4 m",
+  "Tile": "atlas (col, 1 - row)"
+ },
+ "assets": {
+  "cedar_tall": {
+   "tris": 92,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -3.48,
+    -0.3,
+    -3.61
+   ],
+   "max": [
+    3.58,
+    22.0,
+    4.16
+   ]
+  },
+  "cedar_tall_lod": {
+   "tris": 36,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -3.65,
+    -0.3,
+    -3.61
+   ],
+   "max": [
+    3.49,
+    25.09,
+    3.28
+   ]
+  },
+  "cedar_mid": {
+   "tris": 92,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -2.98,
+    -0.3,
+    -2.77
+   ],
+   "max": [
+    2.83,
+    16.0,
+    3.22
+   ]
+  },
+  "cedar_mid_lod": {
+   "tris": 36,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -2.39,
+    -0.3,
+    -2.54
+   ],
+   "max": [
+    2.7,
+    18.25,
+    2.88
+   ]
+  },
+  "cedar_young": {
+   "tris": 92,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.77,
+    -0.3,
+    -2.2
+   ],
+   "max": [
+    1.97,
+    9.0,
+    2.36
+   ]
+  },
+  "cedar_young_lod": {
+   "tris": 36,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.9,
+    -0.3,
+    -1.89
+   ],
+   "max": [
+    2.27,
+    10.26,
+    1.89
+   ]
+  },
+  "pine_red": {
+   "tris": 156,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -2.06,
+    -0.35,
+    -4.52
+   ],
+   "max": [
+    6.1,
+    10.82,
+    2.94
+   ]
+  },
+  "pine_red_lod": {
+   "tris": 84,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -2.71,
+    -0.36,
+    -3.01
+   ],
+   "max": [
+    6.1,
+    10.82,
+    1.99
+   ]
+  },
+  "tree_maple": {
+   "tris": 46,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -2.46,
+    -0.3,
+    -2.88
+   ],
+   "max": [
+    2.81,
+    9.2,
+    2.29
+   ]
+  },
+  "tree_maple_lod": {
+   "tris": 22,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -2.34,
+    -0.3,
+    -2.88
+   ],
+   "max": [
+    2.32,
+    7.48,
+    2.78
+   ]
+  },
+  "tree_bamboo": {
+   "tris": 406,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -3.45,
+    -0.32,
+    -2.88
+   ],
+   "max": [
+    2.93,
+    9.08,
+    3.26
+   ]
+  },
+  "tree_bamboo_lod": {
+   "tris": 120,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.92,
+    -0.32,
+    -2.99
+   ],
+   "max": [
+    2.59,
+    7.96,
+    3.42
+   ]
+  },
+  "shrub_azalea": {
+   "tris": 120,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.04,
+    0.21,
+    -1.21
+   ],
+   "max": [
+    0.94,
+    1.22,
+    1.24
+   ]
+  },
+  "shrub_sasa": {
+   "tris": 80,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -0.98,
+    0.12,
+    -0.95
+   ],
+   "max": [
+    0.76,
+    0.77,
+    0.95
+   ]
+  },
+  "fern_big": {
+   "tris": 112,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.75,
+    0.1,
+    -1.75
+   ],
+   "max": [
+    1.75,
+    0.63,
+    1.75
+   ]
+  },
+  "rock_moss": {
+   "tris": 20,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.26,
+    0.38,
+    -1.27
+   ],
+   "max": [
+    1.38,
+    1.66,
+    1.3
+   ]
+  },
+  "rock_boulder": {
+   "tris": 20,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -2.34,
+    0.66,
+    -3.0
+   ],
+   "max": [
+    3.05,
+    3.34,
+    3.03
+   ]
+  },
+  "rock_slab": {
+   "tris": 20,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -2.94,
+    0.36,
+    -3.03
+   ],
+   "max": [
+    3.17,
+    2.2,
+    2.98
+   ]
+  },
+  "shop_house": {
+   "tris": 256,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -5.3,
+    -0.5,
+    -4.8
+   ],
+   "max": [
+    5.3,
+    8.4,
+    5.3
+   ]
+  },
+  "shop_house_b": {
+   "tris": 256,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -5.3,
+    -0.5,
+    -4.8
+   ],
+   "max": [
+    5.3,
+    8.4,
+    5.3
+   ]
+  },
+  "ryokan": {
+   "tris": 1380,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -13.0,
+    -0.6,
+    -6.5
+   ],
+   "max": [
+    13.0,
+    14.55,
+    9.9
+   ]
+  },
+  "bathhouse": {
+   "tris": 332,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -9.1,
+    -0.5,
+    -11.0
+   ],
+   "max": [
+    9.1,
+    15.68,
+    5.78
+   ]
+  },
+  "teahouse": {
+   "tris": 582,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -11.0,
+    -0.5,
+    -6.0
+   ],
+   "max": [
+    11.0,
+    6.75,
+    9.88
+   ]
+  },
+  "boathouse": {
+   "tris": 270,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -5.0,
+    -5.0,
+    -11.5
+   ],
+   "max": [
+    5.0,
+    5.6,
+    4.0
+   ]
+  },
+  "shrine": {
+   "tris": 356,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -7.0,
+    -0.5,
+    -8.0
+   ],
+   "max": [
+    7.0,
+    9.66,
+    6.75
+   ]
+  },
+  "farmhouse": {
+   "tris": 116,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -7.4,
+    -0.5,
+    -5.4
+   ],
+   "max": [
+    8.7,
+    9.35,
+    5.4
+   ]
+  },
+  "torii_lake": {
+   "tris": 232,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -8.93,
+    -3.2,
+    -0.76
+   ],
+   "max": [
+    8.93,
+    13.5,
+    0.76
+   ]
+  },
+  "torii_road": {
+   "tris": 232,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -18.28,
+    -0.2,
+    -0.73
+   ],
+   "max": [
+    18.28,
+    12.98,
+    0.73
+   ]
+  },
+  "stone_lantern": {
+   "tris": 120,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -0.95,
+    -0.2,
+    -0.82
+   ],
+   "max": [
+    0.95,
+    3.25,
+    0.82
+   ]
+  },
+  "lamp_post": {
+   "tris": 94,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -0.3,
+    -0.4,
+    -0.25
+   ],
+   "max": [
+    0.3,
+    8.96,
+    4.05
+   ]
+  },
+  "lantern_post": {
+   "tris": 160,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.36,
+    -0.3,
+    -0.36
+   ],
+   "max": [
+    1.36,
+    4.55,
+    0.36
+   ]
+  },
+  "vending_pair": {
+   "tris": 64,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.05,
+    0.0,
+    -0.43
+   ],
+   "max": [
+    1.65,
+    1.93,
+    0.43
+   ]
+  },
+  "curve_mirror": {
+   "tris": 104,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.15,
+    -0.3,
+    -0.06
+   ],
+   "max": [
+    1.15,
+    3.68,
+    0.12
+   ]
+  },
+  "utility_pole": {
+   "tris": 176,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.2,
+    -0.5,
+    -0.18
+   ],
+   "max": [
+    1.2,
+    10.5,
+    0.77
+   ]
+  },
+  "steam": {
+   "tris": 100,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.15,
+    0.04,
+    -3.07
+   ],
+   "max": [
+    4.11,
+    8.92,
+    1.77
+   ]
+  },
+  "jizo": {
+   "tris": 124,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -0.8,
+    -0.2,
+    -0.63
+   ],
+   "max": [
+    0.8,
+    1.9,
+    0.5
+   ]
+  },
+  "mountain_peak": {
+   "tris": 1598,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -260.0,
+    -6.0,
+    -260.0
+   ],
+   "max": [
+    260.0,
+    248.11,
+    260.0
+   ]
+  },
+  "mountain_ridge": {
+   "tris": 1598,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -300.0,
+    -6.0,
+    -192.0
+   ],
+   "max": [
+    300.0,
+    186.46,
+    192.0
+   ]
+  },
+  "rail_steel_post": {
+   "tris": 12,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -0.08,
+    -0.3,
+    -0.08
+   ],
+   "max": [
+    0.08,
+    0.8,
+    0.08
+   ]
+  },
+  "rail_steel_beam": {
+   "tris": 24,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    0.0,
+    0.5,
+    -0.06
+   ],
+   "max": [
+    1.0,
+    0.87,
+    0.06
+   ]
+  },
+  "rail_wood_post": {
+   "tris": 20,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -0.13,
+    -0.3,
+    -0.11
+   ],
+   "max": [
+    0.13,
+    1.15,
+    0.11
+   ]
+  },
+  "rail_wood_beam": {
+   "tris": 24,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    0.0,
+    0.45,
+    -0.05
+   ],
+   "max": [
+    1.0,
+    1.05,
+    0.05
+   ]
+  },
+  "rail_concrete_beam": {
+   "tris": 32,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    0.0,
+    0.0,
+    -0.3
+   ],
+   "max": [
+    1.0,
+    0.81,
+    0.3
+   ]
+  },
+  "rail_concrete_post": {
+   "tris": 12,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -0.31,
+    0.0,
+    -0.31
+   ],
+   "max": [
+    0.31,
+    0.86,
+    0.31
+   ]
+  },
+  "bridge_red": {
+   "tris": 1884,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -41.0,
+    -16.0,
+    -14.8
+   ],
+   "max": [
+    41.0,
+    1.45,
+    14.8
+   ]
+  },
+  "tunnel_portal_jp": {
+   "tris": 238,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -30.0,
+    0.0,
+    -0.5
+   ],
+   "max": [
+    30.0,
+    16.4,
+    7.6
+   ]
+  }
+ }
+}
