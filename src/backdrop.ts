@@ -29,6 +29,8 @@ interface Layer {
   cap?: string
   /** Volcano azimuth, radians. */
   at?: number
+  /** City window size and spacing multiplier (far night towns read as lights). */
+  lamp?: number
 }
 
 const palettes: Record<TrackId, Layer[]> = {
@@ -126,12 +128,16 @@ const palettes: Record<TrackId, Layer[]> = {
       radius: 3300,
       follow: 1,
       color: '#0d1428',
-      base: -40,
-      lift: 30,
-      step: 4,
+      // Sits above the far terrain's rim (about 60-110 m) so the towns
+      // read over the plain from the summit.
+      base: 95,
+      lift: 50,
+      step: 8,
       shape: 'city',
       seed: 157,
       cap: '#ffc46a',
+      // Windows 8 m tall every 20 m: 1-2 px lights at 3.3 km (V7.1 city lights).
+      lamp: 5,
     },
   ],
 }
@@ -180,10 +186,38 @@ export function ridge(layer: Layer, segments: number) {
   return heights
 }
 
-function ring(layer: Layer) {
+/**
+ * Hybrid-picture ridge (Environment Art V7, M01): the same profile without
+ * the pixel steps, at twice the resolution, and tree lines drawn as rounded
+ * crowns instead of square teeth.
+ */
+function smoothRidge(layer: Layer, segments: number) {
+  const coarse = ridge({ ...layer, step: 0.01 }, segments / 2)
+  const heights: number[] = []
+  for (let i = 0; i < segments; i++) {
+    const u = i / 2,
+      k = Math.floor(u),
+      f = u - k,
+      s = f * f * (3 - 2 * f)
+    heights.push(coarse[k] * (1 - s) + coarse[(k + 1) % coarse.length] * s)
+  }
+  if (layer.shape === 'trees') {
+    const rand = random(layer.seed + 77)
+    let i = 0
+    while (i < segments) {
+      const w = 3 + Math.floor(rand() * 4),
+        lift = 1 + rand() * 2.5
+      for (let j = 0; j < w && i + j < segments; j++) heights[i + j] += lift * Math.sin(((j + 0.5) / w) * Math.PI) ** 0.6
+      i += w
+    }
+  }
+  return heights
+}
+
+function ring(layer: Layer, smooth = false) {
   const segments =
-    layer.shape === 'trees' || layer.shape === 'pines' ? 360 : layer.shape === 'city' ? 300 : 240
-  const heights = ridge(layer, segments)
+    (layer.shape === 'trees' || layer.shape === 'pines' ? 360 : layer.shape === 'city' ? 300 : 240) * (smooth && layer.shape !== 'city' ? 2 : 1)
+  const heights = smooth && layer.shape !== 'city' ? smoothRidge(layer, segments) : ridge(layer, segments)
   const positions: number[] = [],
     colors: number[] = []
   const bottom = -40,
@@ -236,7 +270,8 @@ function ring(layer: Layer) {
       h = Math.max(layer.step * 2, Math.round(tall / layer.step) * layer.step)
       quad(x0, z0, x1, z1, bottom, h, building % 2 ? rock : roof)
       // Window rows: a lit cell every 4 m on alternate floors.
-      for (let y = 3; y < h - 2; y += 4)
+      const k = layer.lamp ?? 1
+      for (let y = 3 * k; y < h - 2 * k; y += 4 * k)
         if (rand() < 0.55) {
           const t0 = 0.25,
             t1 = 0.75
@@ -246,7 +281,7 @@ function ring(layer: Layer) {
             x0 + (x1 - x0) * t1,
             z0 + (z1 - z0) * t1,
             y,
-            y + 1.6,
+            y + 1.6 * k,
             lit,
           )
         }
@@ -275,6 +310,22 @@ function ring(layer: Layer) {
       if (h > crater) quad(x0, z0, x1, z1, crater, h, snow)
       continue
     }
+    if (smooth) {
+      // Sloped tops between neighbouring heights, lighter toward the crest
+      // (sky-lit haze) so the ranges read as rounded forms.
+      const h1 = heights[(i + 1) % segments],
+        crest = rock.clone().lerp(new T.Color('#ffffff'), 0.12),
+        foot = rock.clone().multiplyScalar(0.9)
+      const top0 = Math.min(h, line),
+        top1 = Math.min(h1, line)
+      positions.push(x0, bottom, z0, x1, bottom, z1, x1, top1, z1, x0, bottom, z0, x1, top1, z1, x0, top0, z0)
+      for (const c of [foot, foot, crest, foot, crest, crest]) colors.push(c.r, c.g, c.b)
+      if (h > line || h1 > line) {
+        positions.push(x0, top0, z0, x1, top1, z1, x1, Math.max(h1, line), z1, x0, top0, z0, x1, Math.max(h1, line), z1, x0, Math.max(h, line), z0)
+        for (let k = 0; k < 6; k++) colors.push(snow.r, snow.g, snow.b)
+      }
+      continue
+    }
     quad(x0, z0, x1, z1, bottom, Math.min(h, line), rock)
     if (h > line) quad(x0, z0, x1, z1, line, h, snow)
   }
@@ -295,9 +346,10 @@ function ring(layer: Layer) {
 export class Backdrop {
   readonly group = new T.Group()
   private readonly rings: { mesh: T.Mesh; follow: number }[]
-  constructor(track: TrackId) {
+  /** `smooth`: hybrid-picture ridges without pixel steps (M01, V7). */
+  constructor(track: TrackId, smooth = false) {
     this.rings = palettes[track].map((layer) => {
-      const mesh = ring(layer)
+      const mesh = ring(layer, smooth)
       this.group.add(mesh)
       return { mesh, follow: layer.follow }
     })

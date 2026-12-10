@@ -79,7 +79,10 @@ export class Scatter {
   instances = 0
   constructor(
     placements: Placement[],
-    readonly farDistance = 150,
+    // 70 m since Environment Art V7: factory trees (300-600 tris) swap to
+    // their pixel-era low-poly far LOD sooner; a chunk is near while the
+    // camera is within farDistance + 0.7 chunk (~182 m) of its centre.
+    readonly farDistance = 70,
   ) {
     this.group.name = 'WorldScatter'
     const byChunk = new Map<string, Placement[]>()
@@ -130,6 +133,79 @@ export class Scatter {
       const isFar = Math.hypot(c.centre.x - camera.x, c.centre.z - camera.z) > this.farDistance + CHUNK * 0.7
       for (const m of c.near) m.visible = !isFar
       for (const m of c.far) m.visible = isFar
+    }
+  }
+}
+
+/** One factory prop placed with a full transform (non-uniform scale). */
+export interface ProximityItem {
+  name: string
+  matrix: T.Matrix4
+  /** Always the far mesh (distant hills). */
+  farOnly?: boolean
+}
+
+/**
+ * Per-instance LOD for courses too small for Scatter's 160 m chunks (M01,
+ * Environment Art V7): every asset is one near and one far InstancedMesh
+ * over the whole course; instances move between them by distance to the
+ * camera, re-partitioned whenever the camera has moved 3 m. Two draw calls
+ * per asset; far instances receive shadows but do not cast.
+ */
+export class ProximityScatter {
+  readonly group = new T.Group()
+  private sets: { near: T.InstancedMesh; far: T.InstancedMesh; items: ProximityItem[]; at: T.Vector3[] }[] = []
+  private last = new T.Vector3(Infinity, 0, 0)
+  instances = 0
+  constructor(
+    items: ProximityItem[],
+    geometry: (name: string, lod: 'near' | 'far') => T.BufferGeometry,
+    private nearDistance: number,
+  ) {
+    this.group.name = 'ProximityScatter'
+    const byName = new Map<string, ProximityItem[]>()
+    for (const it of items) {
+      if (!byName.has(it.name)) byName.set(it.name, [])
+      byName.get(it.name)!.push(it)
+    }
+    for (const [name, list] of byName) {
+      const make = (lod: 'near' | 'far') => {
+        const m = new T.InstancedMesh(geometry(name, lod), instancedMaterial, list.length)
+        list.forEach((it, i) => m.setMatrixAt(i, it.matrix))
+        // Bounds of the full set, kept while `count` changes.
+        m.computeBoundingSphere()
+        m.instanceMatrix.setUsage(T.DynamicDrawUsage)
+        m.name = name + '-' + lod
+        this.group.add(m)
+        return m
+      }
+      const near = make('near'),
+        far = make('far')
+      far.userData.receiveOnly = true
+      this.sets.push({ near, far, items: list, at: list.map((it) => new T.Vector3().setFromMatrixPosition(it.matrix)) })
+      this.instances += list.length
+    }
+  }
+  update(camera: T.Vector3) {
+    if (this.last.distanceToSquared(camera) < 9) return
+    this.last.copy(camera)
+    const r2 = this.nearDistance ** 2
+    for (const s of this.sets) {
+      let n = 0,
+        f = 0
+      s.items.forEach((it, i) => {
+        const p = s.at[i]
+        const dx = p.x - camera.x,
+          dz = p.z - camera.z
+        if (!it.farOnly && dx * dx + dz * dz < r2) s.near.setMatrixAt(n++, it.matrix)
+        else s.far.setMatrixAt(f++, it.matrix)
+      })
+      s.near.count = n
+      s.far.count = f
+      s.near.visible = n > 0
+      s.far.visible = f > 0
+      s.near.instanceMatrix.needsUpdate = true
+      s.far.instanceMatrix.needsUpdate = true
     }
   }
 }

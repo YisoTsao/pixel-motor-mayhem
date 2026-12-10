@@ -457,6 +457,56 @@
    "col": 9,
    "row": 8,
    "mean": "#253259"
+  },
+  "dry_grass": {
+   "col": 0,
+   "row": 9,
+   "mean": "#9e9347"
+  },
+  "granite": {
+   "col": 1,
+   "row": 9,
+   "mean": "#736e77"
+  },
+  "coastal_rock": {
+   "col": 2,
+   "row": 9,
+   "mean": "#5f5b66"
+  },
+  "leaf_litter": {
+   "col": 3,
+   "row": 9,
+   "mean": "#79593c"
+  },
+  "stone_wall": {
+   "col": 4,
+   "row": 9,
+   "mean": "#787471"
+  },
+  "asphalt_night": {
+   "col": 5,
+   "row": 9,
+   "mean": "#41444d"
+  },
+  "moss_rock": {
+   "col": 6,
+   "row": 9,
+   "mean": "#747476"
+  },
+  "painted_metal": {
+   "col": 7,
+   "row": 9,
+   "mean": "#efe9dc"
+  },
+  "wood": {
+   "col": 8,
+   "row": 9,
+   "mean": "#83512d"
+  },
+  "concrete_wall": {
+   "col": 9,
+   "row": 9,
+   "mean": "#a4a199"
   }
  },
  "palette": {

@@ -1,6 +1,35 @@
 # Pixel Motor Mayhem 專案狀態
 
-更新日期 2026-12-10。最新一輪見下方「本輪」；先前處理：美術方向改為**混合風格**（使用者 2026-12-09 核准）。第一步改渲染，第二步把 P0 基準車 Cherry Bomb 換成平滑倒角車體；第三步（使用者確認方向後）細修 Cherry、以同一腳本做 Mud Hound 與 Pocket Rocket，並把改裝件與車庫改成接近示意圖。上一輪（2026-12-07，手機操作與三車手感 v01-r2）的結果見 git `a299210` 之前的 PROJECT_STATE。
+更新日期 2026-12-10（晚）。最新一輪見下方「本輪」；先前處理：美術方向改為**混合風格**（使用者 2026-12-09 核准）。第一步改渲染，第二步把 P0 基準車 Cherry Bomb 換成平滑倒角車體；第三步（使用者確認方向後）細修 Cherry、以同一腳本做 Mud Hound 與 Pocket Rocket，並把改裝件與車庫改成接近示意圖。上一輪（2026-12-07，手機操作與三車手感 v01-r2）的結果見 git `a299210` 之前的 PROJECT_STATE。
+
+## 本輪（2026-12-10 深夜 2）：Environment Art V7.1 第三輪 — M01 收尾、M14 夜間渲染
+
+- **M01**（`src/fairgroundArt.ts`）：白色尖頭木柵欄、石砌擋土牆＋抬高草坪（3 段）、摩天輪、旋轉木馬、平滑森林丘陵環、平滑背景山稜；工廠植被改為依鏡頭距離切換 LOD 的 `ProximityScatter`（`src/world/kit.ts`）。像素畫面保留舊版。
+- **M14 Night Environment Rendering Profile**（`src/world/nightProfile.ts`）：desktop／mobile 兩檔；頭燈回歸反光（標線、路緣、箭頭、護欄反光片）、最近路燈 2 盞點光源（手機 0）、尾燈／煞車燈光暈、夜間甩尾煙、柔和頭燈光束、手機加濃霧、遠方城市燈火。
+- **固定鏡頭擷取**：`window.raceShot`（僅 `?telemetry`）＋ `tools/set-shots.mjs`＋`tools/shots/{motorville,moonlit}.json`。
+- **M14 10 張驗收截圖**：`screenshots/env-after/moonlit-acceptance/`（鳥瞰、起跑區、森林爬坡、髮夾彎、神社、山頂夜景、高速下坡、車燈與甩尾煙、手機直式、手機橫式）。起跑區實際在山頂湖畔，不在山腳（已記錄）。
+- 實測（vite preview、Chrome 無 GPU、1280×720 high）：M01 hi 349k–483k 三角形／118–204 draw calls（改前 383k–490k／92–162）；M14 732k–856k／295–379（上一輪 765k–838k／229–392）。`npm test` 67 通過／2 略過／0 失敗；`test:worlds`、`test:tracks`、`test:packs`、lint、typecheck、build 通過。
+- **未完成**：M01 建築（看台、餐館、加油站）重製；M14 竹林、石牆擺放、凸面鏡／日式標誌工廠化、道路幾何分析；M12／M13 幾何；Biome config；實機測試與美術簽核。
+
+## 本輪（2026-12-10 深夜）：Environment Art V7.1 第二輪 — M01 接材質庫
+
+- M01 地面改讀材質庫：`src/world/libraryGround.ts` 依烘焙網格頂點色分類（草地 A/B、柏油、路肩、泥土、漆面），以世界座標取樣 env 圖集＋法線＋巨觀色調；烘焙檔未重建。
+- M01 樹、灌木、岩石改用資產工廠模型（`natureKit.ts` `setFactoryKit`／`factoryProp`），亂數順序不變、碰撞體位置不變；遠 LOD 依近模型外框縮放；近 LOD 距離 hi 55 m、lo 35 m。新增 30 處花壇（無碰撞、獨立 seed）與起跑直線／看台段柵欄上的紅白藍旗飾。`test:mobile-ui` PASS；M01 課程卡 `public/assets/courses/motorville.webp` 已重拍。
+- 像素畫面與 `?envArt=legacy` 保留 voxel 與平色地面；材質庫載入失敗時自動退回。
+- 實測（vite preview、Chrome 無 GPU、1280×720 high、自動駕駛 4／25／50 秒）：hi 441k–571k 三角形、97–188 draw calls（改前 383k–490k、92–162）；lo 384k–486k。0 頁面錯誤（favicon 404 除外）。`npm test` 67 通過／2 略過／0 失敗；typecheck、lint、build 通過。
+- 截圖：`screenshots/env-after/motorville{,-lo,-legacy}/race-*.png`。細節見 [ENVIRONMENT_PROGRESS.md](docs/environment/ENVIRONMENT_PROGRESS.md)。
+- **未完成**：M01 白色木柵欄本體、石砌擋土牆、遊樂設施、遠山與建築重製；M12／M13 幾何；M14 夜間設定檔與 10 張驗收截圖；Biome config；實機測試。
+
+## 本輪（2026-12-10 晚）：Environment Art V7.1 第一輪
+
+規格：使用者提供的 Environment Art V7.0／V7.1（五張地圖、ENV_ART_001–012）。進度與逐階段狀態的權威文件：[docs/environment/ENVIRONMENT_PROGRESS.md](docs/environment/ENVIRONMENT_PROGRESS.md)。
+
+- **Phase 0 完成**：12 張母版已讀；五張地圖改前賽中截圖與 renderer 數據 `screenshots/env-before/<map>/`；資產盤點 [docs/environment/ASSET_INVENTORY.md](docs/environment/ASSET_INVENTORY.md)（M11–M14：重製 20、換材質 113、待重做 38；M01 全部待重做）。
+- **Phase 2 材質庫（v1）**：`tools/env_texlib.py`／`env_recipes.py`／`env_materials.py`（Blender 執行）＋ `art/environment/materials/materials.json`。100 種無縫材質，各有 basecolor／normal／roughness／ao／height（512 px，4 m 一格），以石塊、磚、木板、草葉、葉片、岩面等形狀繪製；招牌與條紋類 34 格為原像素圖重新取樣加倒角法線（未重畫）。遊戲用圖集 `public/assets/env-atlas-{hi,lo}` + 共用法線／高度圖（WebP），`src/world/atlas.ts` 加入法線貼圖、地形雙材質高度混合、陡坡投影漸變、草地 A/B 平滑分區、巨觀色調變化；`?envArt=legacy` 或「像素畫面」設定保留舊圖集。
+- **Phase 1 資產工廠（部分）**：`tools/env_factory.py` ＋ `art/environment/factory/assets.json`：分層針葉樹、闊葉樹、切面巨石、草叢／花叢、灌木、擋土牆共 25 件（固定 seed、近／遠 LOD、單件 GLB、Cycles 預覽、manifest、.blend），全數水密。透過 `pixel_kit.run()` 以同名覆蓋 M11（13 件）與 M14（7 件）套件資產，原低面數版本成為遠 LOD。
+- **Phase 3 品質實驗場**：`envlab.html`（`src/lab/envLab.ts`）＋ `tools/env-lab-capture.mjs` → `screenshots/env-lab/`；依實驗場檢查修正泥土、碎石、石牆、苔蘚、灌木浮空、闊葉樹面數。
+- 散佈物近 LOD 距離 150 → 70 m（`src/world/kit.ts`）以抵銷工廠樹木的三角形增加。
+- **未完成**：M01 重製（不同渲染路徑，尚未接材質庫）、M12／M13 幾何、M14 夜間渲染設定檔與 10 張驗收截圖、建築／護欄／標誌等工廠產生器、實機測試。
 
 ## 本輪（2026-12-10 下午）：車庫修正與 M14 月見峠
 

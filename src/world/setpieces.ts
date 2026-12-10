@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { lampHeads } from './nightProfile'
 import { elevation, heading, line, pitOffset, profileAt, route, trackCoord, trackPoint } from '../track'
 import type { RailSegment } from '../guardrail'
 import { AtlasBuilder, shared, sharedVertexColour } from './atlas'
@@ -307,6 +308,8 @@ export function lightPools(ctx: DressContext, pools: { x: number; z: number; r: 
   for (const p of pools) {
     const base = pos.length / 3,
       c = poolColours[p.warm] ?? poolColours[1]
+    // Street lamp heads light the cars when the night profile has lights.
+    if (p.warm === 1) lampHeads.push(new T.Vector3(p.x, surface(p.x, p.z) + 6.5, p.z))
     pos.push(p.x, surface(p.x, p.z) + 0.12, p.z)
     uv.push(0.5, 0.5)
     col.push(c.r, c.g, c.b)

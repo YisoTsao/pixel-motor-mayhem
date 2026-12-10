@@ -19,6 +19,12 @@ export function installComicShading() {
     // Hybrid style: the same three tones, blended over a short ramp so
     // rounded surfaces read as painted rather than stepped.
     float band = smoothstep(0.10, 0.34, dotNL) * 0.42 + smoothstep(0.50, 0.78, dotNL) * 0.58;
+    #ifdef PW_DETAIL
+    // Normal-mapped environment materials (Environment Art V7): half the
+    // band comes from the plain cosine, so painted relief shades softly
+    // instead of posterising into blotches.
+    band = mix(band, smoothstep(0.0, 0.9, dotNL), 0.5);
+    #endif
     vec3 tint = mix(vec3(0.80, 0.86, 1.0), vec3(1.05, 1.02, 0.93), band);
     vec3 irradiance = band * directLight.color * tint;
     #elif defined( TOON_STEPS )

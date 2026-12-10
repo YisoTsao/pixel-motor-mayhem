@@ -1,0 +1,718 @@
+{
+ "schemaVersion": 1,
+ "config": "art/environment/factory/assets.json",
+ "assets": {
+  "conifer_tall": {
+   "kind": "conifer",
+   "seed": 101,
+   "glb": "glb/conifer_tall.glb",
+   "preview": "preview/conifer_tall.png",
+   "near": {
+    "tris": 388,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     8.8,
+     16.54,
+     8.79
+    ]
+   },
+   "lod": {
+    "tris": 76,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     8.41,
+     22.64,
+     8.61
+    ]
+   },
+   "usedBy": {
+    "pinewood": "pine_tall"
+   }
+  },
+  "conifer_mid": {
+   "kind": "conifer",
+   "seed": 102,
+   "glb": "glb/conifer_mid.glb",
+   "preview": "preview/conifer_mid.png",
+   "near": {
+    "tris": 316,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     7.83,
+     11.94,
+     7.86
+    ]
+   },
+   "lod": {
+    "tris": 76,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     7.34,
+     15.69,
+     7.72
+    ]
+   },
+   "usedBy": {
+    "pinewood": "pine_mid"
+   }
+  },
+  "conifer_wide": {
+   "kind": "conifer",
+   "seed": 103,
+   "glb": "glb/conifer_wide.glb",
+   "preview": "preview/conifer_wide.png",
+   "near": {
+    "tris": 308,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     8.78,
+     11.52,
+     9.05
+    ]
+   },
+   "lod": {
+    "tris": 76,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     8.63,
+     14.61,
+     8.23
+    ]
+   },
+   "usedBy": {
+    "pinewood": "pine_wide"
+   }
+  },
+  "conifer_young": {
+   "kind": "conifer",
+   "seed": 104,
+   "glb": "glb/conifer_young.glb",
+   "preview": "preview/conifer_young.png",
+   "near": {
+    "tris": 220,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     4.78,
+     5.99,
+     4.78
+    ]
+   },
+   "lod": {
+    "tris": 76,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     4.59,
+     7.35,
+     4.44
+    ]
+   },
+   "usedBy": {
+    "pinewood": "pine_young"
+   }
+  },
+  "conifer_snow": {
+   "kind": "conifer",
+   "seed": 105,
+   "glb": "glb/conifer_snow.glb",
+   "preview": "preview/conifer_snow.png",
+   "near": {
+    "tris": 352,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     7.32,
+     13.75,
+     7.32
+    ]
+   },
+   "lod": {
+    "tris": 76,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     6.75,
+     18.47,
+     7.05
+    ]
+   },
+   "usedBy": {
+    "pinewood": "pine_snow"
+   }
+  },
+  "sugi_tall": {
+   "kind": "conifer",
+   "seed": 111,
+   "glb": "glb/sugi_tall.glb",
+   "preview": "preview/sugi_tall.png",
+   "near": {
+    "tris": 244,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     7.42,
+     22.37,
+     6.59
+    ]
+   },
+   "lod": {
+    "tris": 76,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     7.14,
+     27.69,
+     6.91
+    ]
+   },
+   "usedBy": {
+    "moonlit": "cedar_tall"
+   }
+  },
+  "sugi_mid": {
+   "kind": "conifer",
+   "seed": 112,
+   "glb": "glb/sugi_mid.glb",
+   "preview": "preview/sugi_mid.png",
+   "near": {
+    "tris": 220,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     6.74,
+     16.62,
+     6.19
+    ]
+   },
+   "lod": {
+    "tris": 76,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     6.46,
+     20.36,
+     6.5
+    ]
+   },
+   "usedBy": {
+    "moonlit": "cedar_mid"
+   }
+  },
+  "sugi_young": {
+   "kind": "conifer",
+   "seed": 113,
+   "glb": "glb/sugi_young.glb",
+   "preview": "preview/sugi_young.png",
+   "near": {
+    "tris": 172,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     4.28,
+     10.36,
+     4.47
+    ]
+   },
+   "lod": {
+    "tris": 76,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     4.13,
+     12.58,
+     4.31
+    ]
+   },
+   "usedBy": {
+    "moonlit": "cedar_young"
+   }
+  },
+  "broadleaf_oak": {
+   "kind": "broadleaf",
+   "seed": 121,
+   "glb": "glb/broadleaf_oak.glb",
+   "preview": "preview/broadleaf_oak.png",
+   "near": {
+    "tris": 628,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     8.76,
+     9.95,
+     9.81
+    ]
+   },
+   "lod": {
+    "tris": 68,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     6.11,
+     9.95,
+     5.97
+    ]
+   },
+   "usedBy": {
+    "pinewood": "tree_oak"
+   }
+  },
+  "broadleaf_maple": {
+   "kind": "broadleaf",
+   "seed": 122,
+   "glb": "glb/broadleaf_maple.glb",
+   "preview": "preview/broadleaf_maple.png",
+   "near": {
+    "tris": 532,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     7.48,
+     9.23,
+     7.72
+    ]
+   },
+   "lod": {
+    "tris": 68,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     4.95,
+     9.23,
+     5.02
+    ]
+   },
+   "usedBy": {
+    "pinewood": "tree_maple",
+    "moonlit": "tree_maple"
+   }
+  },
+  "broadleaf_round": {
+   "kind": "broadleaf",
+   "seed": 123,
+   "glb": "glb/broadleaf_round.glb",
+   "preview": "preview/broadleaf_round.png",
+   "near": {
+    "tris": 532,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     7.63,
+     8.13,
+     8.39
+    ]
+   },
+   "lod": {
+    "tris": 68,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     5.1,
+     8.13,
+     4.8
+    ]
+   },
+   "usedBy": {}
+  },
+  "boulder_granite": {
+   "kind": "boulder",
+   "seed": 131,
+   "glb": "glb/boulder_granite.glb",
+   "preview": "preview/boulder_granite.png",
+   "near": {
+    "tris": 320,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     6.16,
+     2.52,
+     5.17
+    ]
+   },
+   "lod": {
+    "tris": 80,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     5.82,
+     2.36,
+     4.89
+    ]
+   },
+   "usedBy": {
+    "pinewood": "rock_boulder"
+   }
+  },
+  "boulder_moss": {
+   "kind": "boulder",
+   "seed": 132,
+   "glb": "glb/boulder_moss.glb",
+   "preview": "preview/boulder_moss.png",
+   "near": {
+    "tris": 320,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     3.6,
+     1.51,
+     2.96
+    ]
+   },
+   "lod": {
+    "tris": 80,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     3.59,
+     1.51,
+     2.72
+    ]
+   },
+   "usedBy": {
+    "pinewood": "rock_round",
+    "moonlit": "rock_moss"
+   }
+  },
+  "boulder_small": {
+   "kind": "boulder",
+   "seed": 133,
+   "glb": "glb/boulder_small.glb",
+   "preview": "preview/boulder_small.png",
+   "near": {
+    "tris": 320,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     1.78,
+     0.77,
+     1.37
+    ]
+   },
+   "lod": {
+    "tris": 80,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     1.67,
+     0.74,
+     1.36
+    ]
+   },
+   "usedBy": {
+    "pinewood": "rock_small"
+   }
+  },
+  "boulder_mossy_dark": {
+   "kind": "boulder",
+   "seed": 134,
+   "glb": "glb/boulder_mossy_dark.glb",
+   "preview": "preview/boulder_mossy_dark.png",
+   "near": {
+    "tris": 320,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     4.33,
+     2.07,
+     3.92
+    ]
+   },
+   "lod": {
+    "tris": 80,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     4.05,
+     2.07,
+     3.86
+    ]
+   },
+   "usedBy": {
+    "pinewood": "rock_moss",
+    "moonlit": "rock_boulder"
+   }
+  },
+  "boulder_basalt": {
+   "kind": "boulder",
+   "seed": 135,
+   "glb": "glb/boulder_basalt.glb",
+   "preview": "preview/boulder_basalt.png",
+   "near": {
+    "tris": 320,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     4.83,
+     2.69,
+     4.17
+    ]
+   },
+   "lod": {
+    "tris": 80,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     4.55,
+     2.69,
+     4.12
+    ]
+   },
+   "usedBy": {}
+  },
+  "boulder_coastal": {
+   "kind": "boulder",
+   "seed": 136,
+   "glb": "glb/boulder_coastal.glb",
+   "preview": "preview/boulder_coastal.png",
+   "near": {
+    "tris": 320,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     5.27,
+     2.13,
+     4.35
+    ]
+   },
+   "lod": {
+    "tris": 80,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     5.11,
+     2.03,
+     4.24
+    ]
+   },
+   "usedBy": {}
+  },
+  "grass_clump": {
+   "kind": "clump",
+   "seed": 141,
+   "glb": "glb/grass_clump.glb",
+   "preview": "preview/grass_clump.png",
+   "near": {
+    "tris": 126,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     0.47,
+     0.38,
+     0.36
+    ]
+   },
+   "lod": {
+    "tris": 56,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     0.42,
+     0.37,
+     0.47
+    ]
+   },
+   "usedBy": {}
+  },
+  "dry_grass_clump": {
+   "kind": "clump",
+   "seed": 142,
+   "glb": "glb/dry_grass_clump.glb",
+   "preview": "preview/dry_grass_clump.png",
+   "near": {
+    "tris": 154,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     0.6,
+     0.57,
+     0.7
+    ]
+   },
+   "lod": {
+    "tris": 70,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     0.45,
+     0.57,
+     0.73
+    ]
+   },
+   "usedBy": {}
+  },
+  "flower_clump": {
+   "kind": "clump",
+   "seed": 143,
+   "glb": "glb/flower_clump.glb",
+   "preview": "preview/flower_clump.png",
+   "near": {
+    "tris": 148,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     0.52,
+     0.47,
+     0.44
+    ]
+   },
+   "lod": {
+    "tris": 42,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     0.43,
+     0.38,
+     0.33
+    ]
+   },
+   "usedBy": {}
+  },
+  "shrub_round": {
+   "kind": "shrub",
+   "seed": 151,
+   "glb": "glb/shrub_round.glb",
+   "preview": "preview/shrub_round.png",
+   "near": {
+    "tris": 320,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     1.35,
+     0.6,
+     1.75
+    ]
+   },
+   "lod": {
+    "tris": 40,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     1.29,
+     0.6,
+     0.93
+    ]
+   },
+   "usedBy": {
+    "pinewood": "shrub_round"
+   }
+  },
+  "shrub_flowering": {
+   "kind": "shrub",
+   "seed": 152,
+   "glb": "glb/shrub_flowering.glb",
+   "preview": "preview/shrub_flowering.png",
+   "near": {
+    "tris": 500,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     1.36,
+     0.6,
+     1.73
+    ]
+   },
+   "lod": {
+    "tris": 40,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     1.19,
+     0.56,
+     0.89
+    ]
+   },
+   "usedBy": {
+    "pinewood": "shrub_berry"
+   }
+  },
+  "shrub_azalea": {
+   "kind": "shrub",
+   "seed": 153,
+   "glb": "glb/shrub_azalea.glb",
+   "preview": "preview/shrub_azalea.png",
+   "near": {
+    "tris": 520,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     1.49,
+     0.73,
+     1.87
+    ]
+   },
+   "lod": {
+    "tris": 40,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     1.32,
+     0.73,
+     0.98
+    ]
+   },
+   "usedBy": {
+    "moonlit": "shrub_azalea"
+   }
+  },
+  "wall_stone": {
+   "kind": "retaining_wall",
+   "seed": 161,
+   "glb": "glb/wall_stone.glb",
+   "preview": "preview/wall_stone.png",
+   "near": {
+    "tris": 120,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     6.7,
+     2.85,
+     1.07
+    ]
+   },
+   "lod": {
+    "tris": 120,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     6.7,
+     2.85,
+     1.07
+    ]
+   },
+   "usedBy": {}
+  },
+  "wall_stone_jp": {
+   "kind": "retaining_wall",
+   "seed": 162,
+   "glb": "glb/wall_stone_jp.glb",
+   "preview": "preview/wall_stone_jp.png",
+   "near": {
+    "tris": 132,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     6.7,
+     3.45,
+     1.09
+    ]
+   },
+   "lod": {
+    "tris": 132,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     6.7,
+     3.45,
+     1.09
+    ]
+   },
+   "usedBy": {}
+  }
+ }
+}

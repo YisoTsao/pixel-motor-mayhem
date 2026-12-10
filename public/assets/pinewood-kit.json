@@ -11,21 +11,6 @@
   "Tile": "atlas (col, 1 - row)"
  },
  "assets": {
-  "pine_tall": {
-   "tris": 64,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -4.0,
-    -0.3,
-    -4.09
-   ],
-   "max": [
-    3.31,
-    15.74,
-    3.39
-   ]
-  },
   "pine_tall_lod": {
    "tris": 28,
    "openEdges": 0,
@@ -39,21 +24,6 @@
     3.31,
     20.48,
     4.04
-   ]
-  },
-  "pine_mid": {
-   "tris": 64,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -3.12,
-    -0.3,
-    -3.35
-   ],
-   "max": [
-    3.21,
-    10.82,
-    3.06
    ]
   },
   "pine_mid_lod": {
@@ -71,21 +41,6 @@
     2.87
    ]
   },
-  "pine_wide": {
-   "tris": 52,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -4.05,
-    -0.3,
-    -4.39
-   ],
-   "max": [
-    3.85,
-    10.48,
-    3.74
-   ]
-  },
   "pine_wide_lod": {
    "tris": 28,
    "openEdges": 0,
@@ -101,21 +56,6 @@
     3.71
    ]
   },
-  "pine_young": {
-   "tris": 52,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -2.5,
-    -0.3,
-    -2.19
-   ],
-   "max": [
-    2.28,
-    5.24,
-    2.31
-   ]
-  },
   "pine_young_lod": {
    "tris": 28,
    "openEdges": 0,
@@ -129,21 +69,6 @@
     2.05,
     6.4,
     2.24
-   ]
-  },
-  "pine_snow": {
-   "tris": 120,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -3.68,
-    -0.3,
-    -3.35
-   ],
-   "max": [
-    3.21,
-    12.79,
-    3.56
    ]
   },
   "pine_snow_lod": {
@@ -221,21 +146,6 @@
     2.24
    ]
   },
-  "tree_oak": {
-   "tris": 100,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -2.99,
-    -0.3,
-    -3.96
-   ],
-   "max": [
-    3.17,
-    10.43,
-    3.77
-   ]
-  },
   "tree_oak_lod": {
    "tris": 32,
    "openEdges": 0,
@@ -251,21 +161,6 @@
     2.89
    ]
   },
-  "tree_maple": {
-   "tris": 46,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -2.46,
-    -0.3,
-    -2.88
-   ],
-   "max": [
-    2.81,
-    9.2,
-    2.29
-   ]
-  },
   "tree_maple_lod": {
    "tris": 22,
    "openEdges": 0,
@@ -279,21 +174,6 @@
     2.32,
     7.48,
     2.78
-   ]
-  },
-  "shrub_round": {
-   "tris": 40,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -1.04,
-    0.19,
-    -0.76
-   ],
-   "max": [
-    0.68,
-    1.11,
-    0.86
    ]
   },
   "shrub_wide": {
@@ -326,66 +206,6 @@
     1.2
    ]
   },
-  "shrub_berry": {
-   "tris": 40,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -1.28,
-    0.26,
-    -1.0
-   ],
-   "max": [
-    1.08,
-    1.38,
-    0.96
-   ]
-  },
-  "rock_small": {
-   "tris": 20,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -0.89,
-    0.21,
-    -0.83
-   ],
-   "max": [
-    0.84,
-    1.07,
-    0.7
-   ]
-  },
-  "rock_round": {
-   "tris": 20,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -1.46,
-    0.47,
-    -1.75
-   ],
-   "max": [
-    1.78,
-    2.04,
-    1.5
-   ]
-  },
-  "rock_boulder": {
-   "tris": 20,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -2.61,
-    0.66,
-    -3.23
-   ],
-   "max": [
-    3.61,
-    3.19,
-    2.54
-   ]
-  },
   "rock_slab": {
    "tris": 20,
    "openEdges": 0,
@@ -414,21 +234,6 @@
     1.29,
     5.04,
     1.53
-   ]
-  },
-  "rock_moss": {
-   "tris": 20,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -2.21,
-    0.37,
-    -2.16
-   ],
-   "max": [
-    2.23,
-    2.03,
-    2.48
    ]
   },
   "cabin": {
@@ -669,6 +474,291 @@
     16.4,
     16.0,
     3.6
+   ]
+  },
+  "pine_tall": {
+   "tris": 388,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -4.39,
+    -0.4,
+    -4.51
+   ],
+   "max": [
+    4.41,
+    16.14,
+    4.28
+   ]
+  },
+  "pine_mid": {
+   "tris": 316,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -3.99,
+    -0.4,
+    -3.83
+   ],
+   "max": [
+    3.83,
+    11.54,
+    4.03
+   ]
+  },
+  "pine_wide": {
+   "tris": 308,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -4.42,
+    -0.73,
+    -4.5
+   ],
+   "max": [
+    4.36,
+    10.79,
+    4.55
+   ]
+  },
+  "pine_young": {
+   "tris": 220,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -2.38,
+    -0.4,
+    -2.4
+   ],
+   "max": [
+    2.4,
+    5.59,
+    2.38
+   ]
+  },
+  "pine_snow": {
+   "tris": 352,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -3.7,
+    -0.4,
+    -3.71
+   ],
+   "max": [
+    3.62,
+    13.35,
+    3.61
+   ]
+  },
+  "tree_oak": {
+   "tris": 628,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -4.55,
+    -0.41,
+    -5.25
+   ],
+   "max": [
+    4.2,
+    9.53,
+    4.56
+   ]
+  },
+  "tree_maple": {
+   "tris": 532,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -3.78,
+    -0.42,
+    -3.98
+   ],
+   "max": [
+    3.7,
+    8.81,
+    3.74
+   ]
+  },
+  "rock_boulder_lod": {
+   "tris": 20,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -2.61,
+    0.66,
+    -3.23
+   ],
+   "max": [
+    3.61,
+    3.19,
+    2.54
+   ]
+  },
+  "rock_boulder": {
+   "tris": 320,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -3.24,
+    0.0,
+    -2.52
+   ],
+   "max": [
+    2.92,
+    2.52,
+    2.64
+   ]
+  },
+  "rock_round_lod": {
+   "tris": 20,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.46,
+    0.47,
+    -1.75
+   ],
+   "max": [
+    1.78,
+    2.04,
+    1.5
+   ]
+  },
+  "rock_round": {
+   "tris": 320,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.76,
+    -0.0,
+    -1.49
+   ],
+   "max": [
+    1.84,
+    1.51,
+    1.47
+   ]
+  },
+  "rock_small_lod": {
+   "tris": 20,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -0.89,
+    0.21,
+    -0.83
+   ],
+   "max": [
+    0.84,
+    1.07,
+    0.7
+   ]
+  },
+  "rock_small": {
+   "tris": 320,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -0.87,
+    -0.0,
+    -0.59
+   ],
+   "max": [
+    0.9,
+    0.77,
+    0.78
+   ]
+  },
+  "rock_moss_lod": {
+   "tris": 20,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -2.21,
+    0.37,
+    -2.16
+   ],
+   "max": [
+    2.23,
+    2.03,
+    2.48
+   ]
+  },
+  "rock_moss": {
+   "tris": 320,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -2.02,
+    -0.0,
+    -2.0
+   ],
+   "max": [
+    2.31,
+    2.07,
+    1.92
+   ]
+  },
+  "shrub_round_lod": {
+   "tris": 40,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.04,
+    0.19,
+    -0.76
+   ],
+   "max": [
+    0.68,
+    1.11,
+    0.86
+   ]
+  },
+  "shrub_round": {
+   "tris": 320,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -0.87,
+    0.0,
+    -0.91
+   ],
+   "max": [
+    0.48,
+    0.6,
+    0.84
+   ]
+  },
+  "shrub_berry_lod": {
+   "tris": 40,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.28,
+    0.26,
+    -1.0
+   ],
+   "max": [
+    1.08,
+    1.38,
+    0.96
+   ]
+  },
+  "shrub_berry": {
+   "tris": 500,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -0.84,
+    0.0,
+    -0.83
+   ],
+   "max": [
+    0.52,
+    0.6,
+    0.91
    ]
   }
  }

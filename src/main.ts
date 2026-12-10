@@ -74,12 +74,60 @@ import { labOrigin, setupFixtures } from './fixtures'
 import { showroom } from './showroom'
 import { contactShadow, useContactShadow } from './contactShadow'
 import { loadFairgrounds } from './baked'
-import { loadNatureKit } from './natureKit'
+import { factoryNear, factoryReady, loadNatureKit, setFactoryKit } from './natureKit'
 import { loadModel, cockpit, type CarModel } from './model'
 import { worldFrame } from './world/frame'
 import { applyDensity } from './uiDensity'
 
 const ui = document.querySelector<HTMLElement>('#ui')!
+/**
+ * Loads the env atlas and factory kit for M01 and registers the factory
+ * trees with the nature kit. Failures leave the voxel kit in place.
+ */
+let motorvilleFactory:
+  | {
+      kit: typeof import('./world/kit')
+      items: { name: string; parent: T.Object3D; local: T.Matrix4; farOnly: boolean }[]
+      geometry: (name: string, lod: 'near' | 'far') => T.BufferGeometry
+    }
+  | undefined
+async function loadMotorvilleLibrary() {
+  try {
+    const [atlas, kit] = await Promise.all([import('./world/atlas'), import('./world/kit')])
+    if (atlas.atlasVariant() === 'legacy') return
+    await Promise.all([atlas.loadAtlas(), kit.loadKit('env-factory')])
+    // Far LODs are authored narrower / taller than the near mesh: fit them
+    // to the near bounds so the swap does not change the silhouette size.
+    const fitted = new Map<string, T.BufferGeometry>()
+    const fit = (name: string, lod: 'near' | 'far') => {
+      if (!kit.hasKit(name)) return undefined
+      if (lod === 'near' || !kit.hasKit(name + '_lod')) return kit.kitGeometry(name)
+      let g = fitted.get(name)
+      if (!g) {
+        const near = kit.kitGeometry(name),
+          far = kit.kitGeometry(name + '_lod').clone()
+        near.computeBoundingBox()
+        far.computeBoundingBox()
+        const a = near.boundingBox!.getSize(new T.Vector3()),
+          b = far.boundingBox!.getSize(new T.Vector3())
+        far.scale(a.x / b.x, a.y / b.y, a.z / b.z)
+        fitted.set(name, (g = far))
+      }
+      return g
+    }
+    motorvilleFactory = { kit, items: [], geometry: (name, lod) => fit(name, lod)! }
+    const items = motorvilleFactory.items
+    setFactoryKit({
+      place: (name, parent, local, farOnly) => items.push({ name, parent, local, farOnly }),
+      geometry: fit,
+      // Camera distance for the near meshes: desktop (hi atlas) 60 m,
+      // touch / low tier 36 m.
+      nearDistance: atlas.atlasKind() === 'hi' ? 60 : 36,
+    })
+  } catch (error) {
+    console.warn('Motorville material library unavailable; using the voxel kit', error)
+  }
+}
 async function boot() {
   await platform.init()
   const [, model, fairgrounds] = await Promise.all([
@@ -95,7 +143,17 @@ async function boot() {
           await Promise.all([loadAtlas(), kit.loadKit(trackId), loadBake(trackId)])
         })
       : undefined,
+    // Environment Art V7 (M01): material library atlas and factory trees,
+    // except in the pixel picture, which keeps the voxel kit and flat ground.
+    motorville ? loadMotorvilleLibrary() : undefined,
   ])
+  if (motorville) {
+    const baked = fairgrounds.getObjectByName('fairgrounds-baked')
+    if (baked instanceof T.Mesh && Array.isArray(baked.material)) {
+      const { libraryGround, libraryReady } = await import('./world/libraryGround')
+      if (libraryReady()) libraryGround(baked.material[0] as T.MeshLambertMaterial)
+    }
+  }
   const renderer = new T.WebGLRenderer({
     canvas: document.querySelector('canvas')!,
     antialias: false,
@@ -206,6 +264,11 @@ async function boot() {
   // Night courses (M14): moonlight replaces the sun, and the player's car
   // gets a headlight beam (the only real extra light; lamps and windows are
   // self-lit tiles and additive light pools).
+  let nightRig: import('./world/nightProfile').NightRig | undefined
+  let shotOverride:
+    | { eye: [number, number, number]; target: [number, number, number]; fov?: number; backdrop?: boolean; fog?: number }
+    | undefined
+  let baseFog = 0
   let headBeam: T.SpotLight | undefined,
     beamDecal: T.Mesh | undefined
   if (world3d) {
@@ -221,13 +284,20 @@ async function boot() {
       sun.intensity = moonlight
       sunOffset.set(-34, 70, -60).normalize().multiplyScalar(90)
       post.night = 1
+      // Night Environment Rendering Profile (world/nightProfile.ts):
+      // desktop or mobile budget for real lights, reflections and fog.
+      const { NightRig, nightProfile } = await import('./world/nightProfile')
+      const profile = nightProfile()
+      nightRig = new NightRig(scene, profile)
       if (headlights > 0) {
-        headBeam = new T.SpotLight('#ffe7b8', 34 * headlights, 90, 0.5, 0.55, 1)
-        headBeam.castShadow = false
-        scene.add(headBeam, headBeam.target)
+        if (profile.headlightSpot) {
+          headBeam = new T.SpotLight('#ffe7b8', 34 * headlights, 90, 0.5, 0.55, 1)
+          headBeam.castShadow = false
+          scene.add(headBeam, headBeam.target)
+        }
         // The beam on the road: the cel bands leave a grazing spot light
         // almost black on asphalt, so the road gets an additive light cone.
-        beamDecal = headlightDecal(headlights)
+        beamDecal = headlightDecal(headlights * profile.beam)
         if (beamDecal) scene.add(beamDecal)
       }
     }
@@ -242,7 +312,21 @@ async function boot() {
     const { dressTrack } = await import('./props')
     dressTrack(scene, world)
   }
-  const backdrop = new Backdrop(trackId)
+  // M01 factory props (Environment Art V7): one instanced proximity scatter.
+  let fairScatter: import('./world/kit').ProximityScatter | undefined
+  if (motorville && motorvilleFactory && factoryReady()) {
+    const { kit, items, geometry } = motorvilleFactory
+    // dressTrack's batch() refreshed every group's matrixWorld last (after the
+    // hills lifted the far props), so it holds the final transform.
+    const placed = items.map(({ name, parent, local, farOnly }) => ({
+      name,
+      farOnly,
+      matrix: new T.Matrix4().multiplyMatrices(parent.matrixWorld, local),
+    }))
+    fairScatter = new kit.ProximityScatter(placed, geometry, factoryNear())
+    scene.add(fairScatter.group)
+  }
+  const backdrop = new Backdrop(trackId, motorville && factoryReady())
   scene.add(backdrop.group)
   const profile = readProfile()
   let eventId = '',
@@ -408,6 +492,19 @@ async function boot() {
   const audio = new AudioContext(),
     feedback = new Feedback(audio),
     effects = new DrivingEffects(scene)
+  if (nightRig) {
+    for (const m of models) nightRig.attachTail(m.root, m.shell)
+    // Drift smoke stays readable at night: faint self-lit puffs.
+    // Rounded, translucent puffs instead of the day's opaque voxel cubes.
+    const puffs = effects.puffs.mesh,
+      puff = puffs.material as T.MeshLambertMaterial
+    puffs.geometry.dispose()
+    puffs.geometry = new T.IcosahedronGeometry(1.5, 1)
+    puff.emissive.set('#8a93ab').multiplyScalar(nightRig.profile.smoke)
+    puff.transparent = true
+    puff.opacity = 0.32
+    puff.depthWrite = false
+  }
   function sound() {
     void audio.resume()
   }
@@ -2269,12 +2366,24 @@ async function boot() {
       effects: prefs.effects,
       cockpit: vehicle(player.car.vehicleId).cockpit,
     })
+    if (shotOverride && used instanceof T.PerspectiveCamera) {
+      used.position.set(...shotOverride.eye)
+      used.lookAt(...shotOverride.target)
+      if (shotOverride.fov && used.fov !== shotOverride.fov) {
+        used.fov = shotOverride.fov
+        used.updateProjectionMatrix()
+      }
+    }
     backdrop.update(used)
-    if (headBeam) {
+    if (backdrop.group.userData.hidden) backdrop.group.visible = false
+    if (nightRig) nightRig.update(models[0].root, (k) => entries[k]?.car.braking ?? 0)
+    if (headBeam || beamDecal) {
       const root = models[0].root
       root.updateMatrixWorld()
-      headBeam.position.copy(root.localToWorld(beamFrom.set(0, 1.4, 1.9)))
-      headBeam.target.position.copy(root.localToWorld(beamTo.set(0, -0.8, 26)))
+      if (headBeam) {
+        headBeam.position.copy(root.localToWorld(beamFrom.set(0, 1.4, 1.9)))
+        headBeam.target.position.copy(root.localToWorld(beamTo.set(0, -0.8, 26)))
+      }
       if (beamDecal) beamDecal.matrix.copy(root.matrixWorld)
     }
     interior.cabin.visible = cam === View.Cockpit
@@ -2509,6 +2618,7 @@ async function boot() {
     wasBoosting = boosting
     wasDrifting = drifting
     if (world3d && mode !== 'home') worldFrame(camera, fxSeconds)
+    if (fairScatter && mode !== 'home') fairScatter.update(camera.position)
     renderer.info.reset()
     post.render(mode === 'home' ? garageScene : scene, camera)
     if (mode === 'home') viewer.afterRender()
@@ -2577,6 +2687,21 @@ async function boot() {
       }),
     })
   if (new URLSearchParams(location.search).has('telemetry'))
+    // Capture tooling only: hold the chase camera at a fixed eye / target
+    // (undefined releases it). Used for set-piece and acceptance stills.
+    Object.defineProperty(window, 'raceShot', {
+      value: (shot?: typeof shotOverride) => {
+        shotOverride = shot
+        // Bird's-eye stills: hide the camera-following backdrop rings and
+        // thin the fog (fog: density multiplier).
+        backdrop.group.userData.hidden = shot?.backdrop === false
+        if (scene.fog instanceof T.FogExp2) {
+          baseFog ||= scene.fog.density
+          scene.fog.density = baseFog * (shot?.fog ?? 1)
+        }
+      },
+    })
+  if (new URLSearchParams(location.search).has('telemetry'))
     // Capture tooling only: put the player car on the centreline at index i.
     Object.defineProperty(window, 'raceWarp', {
       value: (i: number) => {
@@ -2609,8 +2734,10 @@ function headlightDecal(strength: number) {
     for (let x = 0; x < 64; x++) {
       const u = (x + 0.5) / 32 - 1,
         v = (y + 0.5) / 128
-      const along = Math.min(1, v / 0.12) * Math.pow(1 - v, 1.4),
-        across = Math.max(0, 1 - u * u)
+      // Soft fan: dim at the bumper (no bright block above the car in the
+      // chase view), brightest 6-10 m ahead, feathered sides.
+      const along = Math.min(1, v / 0.3) ** 1.5 * Math.pow(1 - v, 1.3),
+        across = Math.max(0, 1 - u * u) ** 2
       const a = Math.round(255 * along * across)
       const k = (y * 64 + x) * 4
       image.data.set([255, 236, 196, a], k)
@@ -2618,11 +2745,12 @@ function headlightDecal(strength: number) {
   g.putImageData(image, 0, 0)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
-  // Trapezoid: 2.4 m wide at the bumper, 13 m wide 26 m ahead.
+  // Trapezoid: 2.4 m wide at the bumper, 9 m wide 26 m ahead (about the
+  // road width, so the cone does not spill over the verge and rails).
   const geometry = new T.BufferGeometry()
   geometry.setAttribute(
     'position',
-    new T.Float32BufferAttribute([-1.2, 0.06, 1.9, 1.2, 0.06, 1.9, 6.5, 0.06, 28, -6.5, 0.06, 28], 3),
+    new T.Float32BufferAttribute([-1.2, 0.06, 1.9, 1.2, 0.06, 1.9, 4.5, 0.06, 28, -4.5, 0.06, 28], 3),
   )
   geometry.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2))
   geometry.setIndex([0, 2, 1, 0, 3, 2])
@@ -2631,7 +2759,7 @@ function headlightDecal(strength: number) {
     new T.MeshBasicMaterial({
       map: texture,
       transparent: true,
-      opacity: 0.5 * strength,
+      opacity: strength,
       blending: T.AdditiveBlending,
       depthWrite: false,
       side: T.DoubleSide,

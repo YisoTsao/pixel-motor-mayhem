@@ -78,6 +78,8 @@ export async function loadFairgrounds() {
     else geometry.addGroup(chunk.start, chunk.count, mat)
   }
   const m = new T.Mesh(geometry, materials)
+  // main.ts swaps materials[0] to the material library (world/libraryGround.ts)
+  m.name = 'fairgrounds-baked'
   m.scale.setScalar(1 / 64)
   group.add(m)
   return group

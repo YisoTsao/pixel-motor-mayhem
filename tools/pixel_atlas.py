@@ -111,6 +111,10 @@ TILES = [
     'rope', 'temple', 'crystal', 'sign_harbor', 'sign_b2', 'sign_fish', 'sail', 'checker', 'tank',
     # M14 Moonlit Pass (2026-12-10)
     'cedar', 'cedar_bark', 'window_lit', 'lantern', 'timber', 'vending', 'lattice', 'vermilion', 'noren',
+    # Environment Art V7 (2026-12-10): stylized library tiles; the pixel
+    # versions below reuse existing drawings for the "Pixel picture" setting.
+    'dry_grass', 'granite', 'coastal_rock', 'leaf_litter', 'stone_wall', 'asphalt_night', 'moss_rock',
+    'painted_metal', 'wood', 'concrete_wall',
 ]
 
 
@@ -1147,6 +1151,9 @@ DRAW = {
     'sign_fish': sign_fish, 'sail': sail, 'checker': checker, 'tank': tank,
     'cedar': cedar, 'cedar_bark': cedar_bark, 'window_lit': window_lit, 'lantern': lantern, 'timber': timber,
     'vending': vending, 'lattice': lattice, 'vermilion': vermilion, 'noren': noren,
+    'dry_grass': lambda s: grass(s, 'th2'), 'granite': rock, 'coastal_rock': cliff, 'leaf_litter': dirt,
+    'stone_wall': stone, 'asphalt_night': asphalt, 'moss_rock': lambda s: rock(s, moss=True), 'painted_metal': paint,
+    'wood': planks, 'concrete_wall': concrete,
 }
 
 

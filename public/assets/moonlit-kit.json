@@ -11,21 +11,6 @@
   "Tile": "atlas (col, 1 - row)"
  },
  "assets": {
-  "cedar_tall": {
-   "tris": 92,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -3.48,
-    -0.3,
-    -3.61
-   ],
-   "max": [
-    3.58,
-    22.0,
-    4.16
-   ]
-  },
   "cedar_tall_lod": {
    "tris": 36,
    "openEdges": 0,
@@ -41,21 +26,6 @@
     3.28
    ]
   },
-  "cedar_mid": {
-   "tris": 92,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -2.98,
-    -0.3,
-    -2.77
-   ],
-   "max": [
-    2.83,
-    16.0,
-    3.22
-   ]
-  },
   "cedar_mid_lod": {
    "tris": 36,
    "openEdges": 0,
@@ -69,21 +39,6 @@
     2.7,
     18.25,
     2.88
-   ]
-  },
-  "cedar_young": {
-   "tris": 92,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -1.77,
-    -0.3,
-    -2.2
-   ],
-   "max": [
-    1.97,
-    9.0,
-    2.36
    ]
   },
   "cedar_young_lod": {
@@ -131,21 +86,6 @@
     1.99
    ]
   },
-  "tree_maple": {
-   "tris": 46,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -2.46,
-    -0.3,
-    -2.88
-   ],
-   "max": [
-    2.81,
-    9.2,
-    2.29
-   ]
-  },
   "tree_maple_lod": {
    "tris": 22,
    "openEdges": 0,
@@ -191,21 +131,6 @@
     3.42
    ]
   },
-  "shrub_azalea": {
-   "tris": 120,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -1.04,
-    0.21,
-    -1.21
-   ],
-   "max": [
-    0.94,
-    1.22,
-    1.24
-   ]
-  },
   "shrub_sasa": {
    "tris": 80,
    "openEdges": 0,
@@ -234,36 +159,6 @@
     1.75,
     0.63,
     1.75
-   ]
-  },
-  "rock_moss": {
-   "tris": 20,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -1.26,
-    0.38,
-    -1.27
-   ],
-   "max": [
-    1.38,
-    1.66,
-    1.3
-   ]
-  },
-  "rock_boulder": {
-   "tris": 20,
-   "openEdges": 0,
-   "flippedEdges": 0,
-   "min": [
-    -2.34,
-    0.66,
-    -3.0
-   ],
-   "max": [
-    3.05,
-    3.34,
-    3.03
    ]
   },
   "rock_slab": {
@@ -699,6 +594,156 @@
     30.0,
     16.4,
     7.6
+   ]
+  },
+  "cedar_tall": {
+   "tris": 244,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -3.77,
+    -0.4,
+    -3.14
+   ],
+   "max": [
+    3.65,
+    21.97,
+    3.45
+   ]
+  },
+  "cedar_mid": {
+   "tris": 220,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -3.41,
+    -0.4,
+    -3.2
+   ],
+   "max": [
+    3.33,
+    16.22,
+    2.98
+   ]
+  },
+  "cedar_young": {
+   "tris": 172,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -2.23,
+    -0.4,
+    -2.21
+   ],
+   "max": [
+    2.05,
+    9.96,
+    2.26
+   ]
+  },
+  "tree_maple": {
+   "tris": 532,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -3.78,
+    -0.42,
+    -3.98
+   ],
+   "max": [
+    3.7,
+    8.81,
+    3.74
+   ]
+  },
+  "rock_moss_lod": {
+   "tris": 20,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.26,
+    0.38,
+    -1.27
+   ],
+   "max": [
+    1.38,
+    1.66,
+    1.3
+   ]
+  },
+  "rock_moss": {
+   "tris": 320,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.76,
+    -0.0,
+    -1.49
+   ],
+   "max": [
+    1.84,
+    1.51,
+    1.47
+   ]
+  },
+  "rock_boulder_lod": {
+   "tris": 20,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -2.34,
+    0.66,
+    -3.0
+   ],
+   "max": [
+    3.05,
+    3.34,
+    3.03
+   ]
+  },
+  "rock_boulder": {
+   "tris": 320,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -2.02,
+    -0.0,
+    -2.0
+   ],
+   "max": [
+    2.31,
+    2.07,
+    1.92
+   ]
+  },
+  "shrub_azalea_lod": {
+   "tris": 120,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.04,
+    0.21,
+    -1.21
+   ],
+   "max": [
+    0.94,
+    1.22,
+    1.24
+   ]
+  },
+  "shrub_azalea": {
+   "tris": 520,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -0.85,
+    0.0,
+    -1.0
+   ],
+   "max": [
+    0.64,
+    0.73,
+    0.87
    ]
   }
  }

@@ -30,6 +30,16 @@ export interface AtlasMeta {
 /** Shared uniforms: the Visual Lab edits these live. */
 export const atlasUniforms = {
   pwAtlas: { value: null as T.Texture | null },
+  /**
+   * Environment Art V7 (docs/environment/ENVIRONMENT_PROGRESS.md): packed
+   * tangent normal xy + height of the stylized material library, same cell
+   * layout as pwAtlas. A flat 1 px texture with the legacy pixel atlas.
+   */
+  pwNormal: { value: null as T.Texture | null },
+  /** Normal map strength (0 = geometry normals only). */
+  pwNormalScale: { value: 0 },
+  /** Terrain macro variation amount (large-scale tone drift). */
+  pwMacro: { value: 0 },
   /** 0 flat mean colours (original render), 1 pixel textures. */
   pwTextured: { value: 1 },
   /** Texel density multiplier (1 = 16 texels per metre). */
@@ -49,6 +59,15 @@ export const atlasUniforms = {
    * colour as emission, so windows and lanterns read without point lights.
    */
   pwGlow: { value: Array.from({ length: 6 }, () => new T.Vector3()) },
+  /**
+   * Night retroreflection (world/nightProfile.ts): the player's headlight
+   * origin, its forward direction (xz) and on / off; tiles in pwReflect
+   * (cell, strength) glow inside the beam cone.
+   */
+  pwBeamPos: { value: new T.Vector3() },
+  pwBeamDir: { value: new T.Vector3(0, 0, 1) },
+  pwBeamOn: { value: 0 },
+  pwReflect: { value: Array.from({ length: 4 }, () => new T.Vector3()) },
 }
 
 let meta: AtlasMeta | undefined
@@ -64,24 +83,67 @@ export function tileMean(name: string) {
   return meta?.tiles[name]?.mean ?? '#888888'
 }
 
-export async function loadAtlas(base = import.meta.env.BASE_URL) {
-  const res = await fetch(base + 'assets/pixel-atlas.json')
-  if (!res.ok) throw new Error('Pixel atlas metadata is unavailable')
-  meta = (await res.json()) as AtlasMeta
+/**
+ * Which atlas to load: the stylized environment library (hi on desktop, lo
+ * on touch devices and low tiers), or the legacy pixel atlas for the
+ * "Pixel picture" setting and `?envArt=legacy` comparisons.
+ */
+export function atlasVariant(): 'hi' | 'lo' | 'legacy' {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('envArt') : null
+  if (q === 'legacy' || q === 'hi' || q === 'lo') return q
+  let prefs: { pixel?: boolean; quality?: string } = {}
+  try {
+    prefs = JSON.parse(localStorage.getItem('pmm.settings') ?? '{}')
+  } catch {
+    /* private mode */
+  }
+  if (prefs.pixel) return 'legacy'
+  const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
+  return touch || prefs.quality === 'low' ? 'lo' : 'hi'
+}
+let variant: 'hi' | 'lo' | 'legacy' = 'legacy'
+export const atlasKind = () => variant
+
+export async function loadAtlas(base = import.meta.env.BASE_URL, want = atlasVariant()) {
+  variant = want
+  const json = want === 'legacy' ? 'pixel-atlas.json' : `env-atlas-${want}.json`
+  const res = await fetch(base + 'assets/' + json)
+  if (!res.ok) throw new Error('Atlas metadata is unavailable: ' + json)
+  meta = (await res.json()) as AtlasMeta & { image?: string; normal?: string }
   Object.keys(meta.tiles).forEach((name, i) => tileIndex.set(name, i))
-  const texture = await new T.TextureLoader().loadAsync(base + 'assets/pixel-atlas.png')
+  const env = meta as AtlasMeta & { image?: string; normal?: string }
+  const loader = new T.TextureLoader()
+  const [texture, normal] = await Promise.all([
+    loader.loadAsync(base + 'assets/' + (want === 'legacy' ? 'pixel-atlas.png' : env.image)),
+    want === 'legacy' ? Promise.resolve(flatNormal()) : loader.loadAsync(base + 'assets/' + env.normal),
+  ])
   texture.colorSpace = T.SRGBColorSpace
   texture.flipY = false
-  texture.magFilter = T.NearestFilter
-  texture.minFilter = T.NearestMipmapLinearFilter
+  const pixel = want === 'legacy'
+  texture.magFilter = pixel ? T.NearestFilter : T.LinearFilter
+  texture.minFilter = pixel ? T.NearestMipmapLinearFilter : T.LinearMipmapLinearFilter
   texture.generateMipmaps = true
-  texture.anisotropy = 1
+  texture.anisotropy = pixel ? 1 : 4
+  normal.colorSpace = T.NoColorSpace
+  normal.flipY = false
+  normal.magFilter = T.LinearFilter
+  normal.minFilter = T.LinearMipmapLinearFilter
+  normal.generateMipmaps = true
+  normal.anisotropy = pixel ? 1 : 4
   atlasUniforms.pwAtlas.value = texture
+  atlasUniforms.pwNormal.value = normal
+  atlasUniforms.pwNormalScale.value = pixel ? 0 : 1
+  atlasUniforms.pwMacro.value = pixel ? 0 : 1
   const means = Array.from({ length: meta.cols * meta.cols }, () => new T.Color(0, 0, 0))
   for (const t of Object.values(meta.tiles)) means[t.row * meta.cols + t.col] = new T.Color(t.mean)
   atlasUniforms.pwMeans.value = means
 }
 export const atlasReady = () => meta !== undefined
+function flatNormal() {
+  const t = new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1)
+  t.needsUpdate = true
+  return t
+}
 
 /** Points the terrain shader's eight slots at the site's tiles. */
 export function setTerrainTiles(tiles: {
@@ -105,10 +167,22 @@ export function setGlowTiles(list: [string, number][]) {
   })
 }
 
+/** Tiles that retroreflect in the headlights (night): [tile name, strength]. */
+export function setReflectTiles(list: [string, number][]) {
+  atlasUniforms.pwReflect.value.forEach((v, k) => {
+    const entry = list[k]
+    if (entry && meta?.tiles[entry[0]]) v.set(...tile(entry[0]), entry[1])
+    else v.set(0, 0, 0)
+  })
+}
+
 /** Switches the atlas between nearest (pixel) and linear (smooth) sampling. */
 export function setAtlasFilter(pixel: boolean) {
   const tex = atlasUniforms.pwAtlas.value
   if (!tex) return
+  // The env library is painted at 64 texels per metre: nearest only for the
+  // pixel picture (it would alias otherwise).
+  if (variant !== 'legacy') pixel = pixel && readPixelPref()
   tex.magFilter = pixel ? T.NearestFilter : T.LinearFilter
   tex.minFilter = pixel ? T.NearestMipmapLinearFilter : T.LinearMipmapLinearFilter
   tex.needsUpdate = true
@@ -116,25 +190,56 @@ export function setAtlasFilter(pixel: boolean) {
 
 const common = /* glsl */ `
 uniform sampler2D pwAtlas;
+uniform sampler2D pwNormal;
+uniform float pwNormalScale;
+uniform float pwMacro;
 uniform float pwTextured;
 uniform float pwDensity;
 uniform float pwFade;
 uniform vec3 pwMeans[PW_COUNT];
-// Sample tile (col, row) at tiling coordinate t (in tiles).
-vec3 pwSample(vec2 cell, vec2 t) {
+// Shared by pwSample / pwSampleN: atlas texel position and filter footprint.
+float pwFar;
+vec2 pwPx(vec2 cell, vec2 t, out vec2 gx, out vec2 gy) {
   vec2 f = fract(t);
   float rowTop = 1.0 - cell.y;
-  vec2 px = vec2(cell.x * PW_CELL + PW_PAD + f.x * PW_TILE, rowTop * PW_CELL + PW_PAD + (1.0 - f.y) * PW_TILE);
-  vec2 gx = dFdx(t) * PW_TILE, gy = dFdy(t) * PW_TILE;
+  gx = dFdx(t) * PW_TILE;
+  gy = dFdy(t) * PW_TILE;
   float rho = max(length(gx), length(gy));
-  // Clamp to mip 3: 8 px padding still contains the filter footprint.
-  float k = min(1.0, 8.0 / max(rho, 1e-4));
-  vec3 c = textureGrad(pwAtlas, px / PW_SIZE, gx * k / PW_SIZE, gy * k / PW_SIZE).rgb;
-  int idx = int(rowTop + 0.5) * PW_COLS + int(cell.x + 0.5);
+  // Clamp the footprint to the padding so mips never read a neighbour.
+  float k = min(1.0, PW_PAD / max(rho, 1e-4));
+  gx *= k;
+  gy *= k;
+  // Distance fade measured against a 64 px tile, so every atlas size fades
+  // at the same world distance.
+  float lod = log2(max(rho * 64.0 / PW_TILE, 1e-4));
+  pwFar = pwFade * smoothstep(2.4, 3.6, lod);
+  return vec2(cell.x * PW_CELL + PW_PAD + f.x * PW_TILE, rowTop * PW_CELL + PW_PAD + (1.0 - f.y) * PW_TILE);
+}
+// Sample tile (col, row) at tiling coordinate t (in tiles).
+vec3 pwSample(vec2 cell, vec2 t) {
+  vec2 gx, gy;
+  vec2 px = pwPx(cell, t, gx, gy);
+  vec3 c = textureGrad(pwAtlas, px / PW_SIZE, gx / PW_SIZE, gy / PW_SIZE).rgb;
+  int idx = int(1.0 - cell.y + 0.5) * PW_COLS + int(cell.x + 0.5);
   vec3 mean = pwMeans[idx];
-  float lod = log2(max(rho, 1e-4));
-  c = mix(c, mean, pwFade * smoothstep(2.4, 3.6, lod));
+  c = mix(c, mean, pwFar);
   return mix(mean, c, pwTextured);
+}
+// Tangent normal (xy, -1..1) and height (z, 0..1); flattens with distance.
+vec3 pwSampleN(vec2 cell, vec2 t) {
+  vec2 gx, gy;
+  vec2 px = pwPx(cell, t, gx, gy);
+  vec3 n = textureGrad(pwNormal, px / PW_SIZE, gx / PW_SIZE, gy / PW_SIZE).rgb;
+  n.xy = n.xy * 2.0 - 1.0;
+  float keep = (1.0 - pwFar * 0.7) * pwTextured;
+  return vec3(n.xy * keep, mix(0.5, n.z, keep));
+}
+// Periodic-free smooth value noise for macro variation (world metres).
+float pwHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float pwNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(pwHash(i), pwHash(i + vec2(1.0, 0.0)), f.x), mix(pwHash(i + vec2(0.0, 1.0)), pwHash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 `
 function withSizes(src: string) {
@@ -146,6 +251,9 @@ function withSizes(src: string) {
     src
   )
 }
+
+/** Atlas GLSL helpers (pwSample, pwSampleN, pwNoise) with the loaded sizes. */
+export const atlasShaderCommon = () => withSizes(common)
 
 function install(material: T.MeshLambertMaterial, kind: 'mesh' | 'terrain', glow = 0) {
   material.onBeforeCompile = (shader) => {
@@ -194,14 +302,42 @@ varying vec3 vPwWorld;
 varying vec3 vPwNormal;
 uniform vec2 pwCells[8];
 uniform vec3 pwGlow[6];
+uniform vec3 pwReflect[4];
+uniform vec3 pwBeamPos;
+uniform vec3 pwBeamDir;
+uniform float pwBeamOn;
 ${withSizes(common)}`,
     )
     if (kind === 'mesh')
       fragment = fragment.replace(
         '#include <map_fragment>',
-        `diffuseColor.rgb *= pwSample(vTile, vTileUV);`,
+        `diffuseColor.rgb *= pwSample(vTile, vTileUV);
+vec3 pwN = pwSampleN(vTile, vTileUV);`,
       )
     else fragment = fragment.replace('#include <map_fragment>', terrainFragment)
+    // Normal mapping. Mesh faces: tangent frame from screen derivatives of
+    // the view position and the tiling UV (no tangent attribute needed).
+    // Terrain: the projection axes are known, so the tile normal is added in
+    // world space and taken to view space.
+    fragment = fragment.replace(
+      '#include <normal_fragment_maps>',
+      kind === 'mesh'
+        ? `#include <normal_fragment_maps>
+if (pwNormalScale > 0.0) {
+  vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition);
+  vec2 st0 = dFdx(vTileUV), st1 = dFdy(vTileUV);
+  vec3 N = normal;
+  vec3 q1perp = cross(q1, N), q0perp = cross(N, q0);
+  vec3 Tt = q1perp * st0.x + q0perp * st1.x;
+  vec3 Bt = q1perp * st0.y + q0perp * st1.y;
+  float det = max(dot(Tt, Tt), dot(Bt, Bt));
+  float sc = det == 0.0 ? 0.0 : inversesqrt(det);
+  vec2 d = pwN.xy * pwNormalScale;
+  normal = normalize(Tt * sc * d.x + Bt * sc * d.y + N * sqrt(max(0.05, 1.0 - dot(d, d))));
+}`
+        : `#include <normal_fragment_maps>
+if (pwNormalScale > 0.0) normal = normalize(mat3(viewMatrix) * pwWorldN);`,
+    )
     // Night courses: faces with a self-lit tile add their colour as emission.
     if (kind === 'mesh')
       fragment = fragment.replace(
@@ -210,6 +346,16 @@ ${withSizes(common)}`,
 for (int i = 0; i < 6; i++) {
   vec3 g = pwGlow[i];
   if (g.z > 0.0 && abs(vTile.x - g.x) < 0.25 && abs(vTile.y - g.y) < 0.25) totalEmissiveRadiance += diffuseColor.rgb * g.z;
+}
+if (pwBeamOn > 0.0) {
+  vec3 bd = vPwWorld - pwBeamPos;
+  float bdist = length(bd.xz);
+  float cone = smoothstep(0.86, 0.985, dot(bd.xz / max(bdist, 0.001), pwBeamDir.xz))
+    * (1.0 - smoothstep(30.0, 85.0, bdist)) * smoothstep(1.0, 4.0, bdist) * pwBeamOn;
+  for (int i = 0; i < 4; i++) {
+    vec3 r = pwReflect[i];
+    if (r.z > 0.0 && abs(vTile.x - r.x) < 0.25 && abs(vTile.y - r.y) < 0.25) totalEmissiveRadiance += diffuseColor.rgb * r.z * cone;
+  }
 }`,
       )
     // Glowing surfaces (lava) light themselves from their own texels.
@@ -220,55 +366,104 @@ for (int i = 0; i < 6; i++) {
       )
     shader.fragmentShader = fragment
   }
+  material.defines = { ...(material.defines ?? {}), PW_DETAIL: '' }
   material.customProgramCacheKey = () => 'world-' + kind + glow
   return material
 }
 
 // Terrain slots (pwCells): grass A / B, dirt, rock side / top, alt (snow,
 // paving, lava crust), sand, gravel. Cells are (col, 1 - row) like aTile.
+//
+// Environment Art V7: the two strongest materials are blended by their
+// painted height (stones poke through grass, grass fills between gravel)
+// instead of the dithered single winner; grass A / B split smoothly on a
+// large-scale noise; steep and flat projections cross-fade instead of
+// switching at one slope; a world-space macro tone drift breaks tiling.
+// With the legacy pixel atlas (pwNormalScale 0) the height blend collapses
+// to a hard pick, close to the original dithered look.
 const terrainFragment = /* glsl */ `
+vec3 pwWorldN = normalize(vPwNormal);
 {
-  vec3 n = normalize(vPwNormal);
+  vec3 n = pwWorldN;
   float d = 16.0 / 64.0 * pwDensity;
   vec2 top = vPwWorld.xz * d;
-  vec2 side = (abs(n.x) > abs(n.z) ? vPwWorld.zy : vPwWorld.xy) * d;
-  bool steep = n.y < 0.72;
-  vec2 t = steep ? side : top;
-  // Ordered 4x4 dither on 4-texel blocks keeps borders pixel-stepped.
-  vec2 cellPx = floor(t * 16.0);
-  int bx = int(mod(cellPx.x, 4.0)), by = int(mod(cellPx.y, 4.0));
-  float bayer[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
-  float dither = (bayer[by * 4 + bx] / 16.0 - 0.47) * 0.5;
-  float w[6] = float[6](vMat.x, vMat.y, vMat.z, vMat.w, vMat2.x, vMat2.y);
-  // Smooth low-frequency value noise picks the darker grass tile in
-  // organic patches (dithered edge), never in grid squares.
-  vec2 gp = vPwWorld.xz / 36.0, gi = floor(gp), gf = fract(gp);
-  gf = gf * gf * (3.0 - 2.0 * gf);
-  float h00 = fract(sin(dot(gi, vec2(12.9898, 78.233))) * 43758.5453);
-  float h10 = fract(sin(dot(gi + vec2(1.0, 0.0), vec2(12.9898, 78.233))) * 43758.5453);
-  float h01 = fract(sin(dot(gi + vec2(0.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453);
-  float h11 = fract(sin(dot(gi + vec2(1.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453);
-  float patchNoise = mix(mix(h00, h10, gf.x), mix(h01, h11, gf.x), gf.y) + dither * 0.5;
-  int best = 0;
-  float bestW = -1.0;
-  for (int i = 0; i < 6; i++) {
-    float v = w[i] + (i == 0 ? 0.0 : dither);
-    if (v > bestW) { bestW = v; best = i; }
+  bool xSide = abs(n.x) > abs(n.z);
+  vec2 side = (xSide ? vPwWorld.zy : vPwWorld.xy) * d;
+  // 0 = flat projection, 1 = side projection
+  float steepK = 1.0 - smoothstep(0.62, 0.8, n.y);
+  bool legacy = pwNormalScale <= 0.0;
+  if (legacy) steepK = n.y < 0.72 ? 1.0 : 0.0;
+  float w[7];
+  float patchNoise = pwNoise(vPwWorld.xz / 36.0) * 0.7 + pwNoise(vPwWorld.xz / 9.0) * 0.3;
+  float grassB = legacy ? step(0.55, patchNoise) : smoothstep(0.42, 0.62, patchNoise);
+  w[0] = vMat.x * (1.0 - grassB);
+  w[1] = vMat.y;
+  w[2] = vMat.z;
+  w[3] = vMat.w;
+  w[4] = vMat2.x;
+  w[5] = vMat2.y;
+  w[6] = vMat.x * grassB;
+  // Two strongest materials.
+  int a = 0, b = 1;
+  float wa = -1.0, wb = -1.0;
+  for (int i = 0; i < 7; i++) {
+    if (w[i] > wa) { b = a; wb = wa; a = i; wa = w[i]; }
+    else if (w[i] > wb) { b = i; wb = w[i]; }
   }
-  vec2 cell;
-  if (best == 0) cell = patchNoise > 0.55 ? pwCells[1] : pwCells[0];
-  else if (best == 1) cell = pwCells[2];
-  else if (best == 2) cell = steep ? pwCells[3] : pwCells[4];
-  else if (best == 3) cell = pwCells[5];
-  else if (best == 4) cell = pwCells[6];
-  else cell = pwCells[7];
-  diffuseColor.rgb *= pwSample(cell, t);
+  vec2 cellA, cellB, cellAs, cellBs;
+  // flat-projection cell and side-projection cell per material index
+  #define PW_CELLS(idx, flatC, sideC) \
+    if (idx == 0) { flatC = pwCells[0]; sideC = pwCells[3]; } \
+    else if (idx == 6) { flatC = pwCells[1]; sideC = pwCells[3]; } \
+    else if (idx == 1) { flatC = pwCells[2]; sideC = pwCells[2]; } \
+    else if (idx == 2) { flatC = pwCells[4]; sideC = pwCells[3]; } \
+    else if (idx == 3) { flatC = pwCells[5]; sideC = pwCells[5]; } \
+    else if (idx == 4) { flatC = pwCells[6]; sideC = pwCells[6]; } \
+    else { flatC = pwCells[7]; sideC = pwCells[7]; }
+  PW_CELLS(a, cellA, cellAs)
+  PW_CELLS(b, cellB, cellBs)
+  // Sample each material in the flat and / or side projection.
+  vec3 colA = vec3(0.0), colB = vec3(0.0), nA = vec3(0.0, 0.0, 0.5), nB = vec3(0.0, 0.0, 0.5);
+  if (steepK < 0.999) {
+    float k = 1.0 - steepK;
+    colA += pwSample(cellA, top) * k; nA += (pwSampleN(cellA, top) - vec3(0.0, 0.0, 0.5)) * k;
+    colB += pwSample(cellB, top) * k; nB += (pwSampleN(cellB, top) - vec3(0.0, 0.0, 0.5)) * k;
+  }
+  if (steepK > 0.001) {
+    colA += pwSample(cellAs, side) * steepK; nA += (pwSampleN(cellAs, side) - vec3(0.0, 0.0, 0.5)) * steepK;
+    colB += pwSample(cellBs, side) * steepK; nB += (pwSampleN(cellBs, side) - vec3(0.0, 0.0, 0.5)) * steepK;
+  }
+  // Height blend: the material whose painted relief stands higher wins
+  // near the border; a narrow band keeps the edge crisp and hand-made.
+  float depth = legacy ? 0.001 : 0.16;
+  float ha = wa + nA.z * depth * 2.0, hb = wb + nB.z * depth * 2.0;
+  float top2 = max(ha, hb) - depth;
+  float ba = max(ha - top2, 0.0), bb = max(hb - top2, 0.0);
+  float t = bb / max(ba + bb, 1e-4);
+  vec3 col = mix(colA, colB, t);
+  vec3 tn = mix(nA, nB, t);
+  // Macro variation: two scales of slow tone drift, warmer in sunny patches.
+  float macro = pwNoise(vPwWorld.xz / 70.0) * 0.65 + pwNoise(vPwWorld.xz / 17.0) * 0.35;
+  col *= mix(vec3(1.0), mix(vec3(0.84, 0.88, 0.86), vec3(1.1, 1.06, 0.94), macro), pwMacro);
+  diffuseColor.rgb *= col;
+  // Tile normal into world space along the projection axes (whiteout-style).
+  if (!legacy) {
+    vec2 tx = tn.xy * pwNormalScale;
+    vec3 wf = vec3(tx.x, 0.0, tx.y);
+    vec3 ws = xSide ? vec3(0.0, tx.y, tx.x) * sign(n.x) : vec3(tx.x, tx.y, 0.0) * sign(n.z);
+    pwWorldN = normalize(n + mix(wf, ws, steepK));
+  }
 }
 `
 
-/** Atlas material for kit meshes and runtime props (`glow` for lava). */
+/**
+ * Atlas material for kit meshes and runtime props (`glow` for lava).
+ * Shades with the geometry's own normals (Environment Art V7): the low-poly
+ * kit assets export flat normals and keep their facets, factory foliage and
+ * rocks export smooth normals; runtime builders compute per-face normals.
+ */
 export function atlasMaterial(options: T.MeshLambertMaterialParameters = {}, glow = 0) {
-  return install(new T.MeshLambertMaterial({ flatShading: true, ...options }), 'mesh', glow)
+  return install(new T.MeshLambertMaterial({ flatShading: false, ...options }), 'mesh', glow)
 }
 /** Terrain material: world-projected tiles chosen from material weights. */
 export function terrainMaterial() {
@@ -357,4 +552,11 @@ let sharedMat: T.MeshLambertMaterial | undefined
 let sharedShadedMat: T.MeshLambertMaterial | undefined
 export const shared = () => (sharedMat ??= atlasMaterial())
 export const sharedVertexColour = () => (sharedShadedMat ??= atlasMaterial({ vertexColors: true }))
+function readPixelPref() {
+  try {
+    return !!JSON.parse(localStorage.getItem('pmm.settings') ?? '{}').pixel
+  } catch {
+    return false
+  }
+}
 export { tileIndex }

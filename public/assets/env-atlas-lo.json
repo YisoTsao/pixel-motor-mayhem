@@ -1,0 +1,514 @@
+{
+ "schemaVersion": 1,
+ "image": "env-atlas-lo-color.webp",
+ "normal": "env-atlas-normal.webp",
+ "size": 1440,
+ "tile": 128,
+ "pad": 8,
+ "cell": 144,
+ "cols": 10,
+ "texelsPerMetre": 32,
+ "tiles": {
+  "grass": {
+   "col": 0,
+   "row": 0,
+   "mean": "#70a042"
+  },
+  "grass2": {
+   "col": 1,
+   "row": 0,
+   "mean": "#5d8e39"
+  },
+  "dirt": {
+   "col": 2,
+   "row": 0,
+   "mean": "#674d38"
+  },
+  "rock": {
+   "col": 3,
+   "row": 0,
+   "mean": "#938f8e"
+  },
+  "asphalt": {
+   "col": 4,
+   "row": 0,
+   "mean": "#373a41"
+  },
+  "snow": {
+   "col": 5,
+   "row": 0,
+   "mean": "#d9e1eb"
+  },
+  "water": {
+   "col": 6,
+   "row": 0,
+   "mean": "#298bb2"
+  },
+  "bark": {
+   "col": 7,
+   "row": 0,
+   "mean": "#73573f"
+  },
+  "foliage": {
+   "col": 8,
+   "row": 0,
+   "mean": "#295e31"
+  },
+  "foliage2": {
+   "col": 9,
+   "row": 0,
+   "mean": "#336a36"
+  },
+  "planks": {
+   "col": 0,
+   "row": 1,
+   "mean": "#825634"
+  },
+  "logs": {
+   "col": 1,
+   "row": 1,
+   "mean": "#764f31"
+  },
+  "roof_red": {
+   "col": 2,
+   "row": 1,
+   "mean": "#863528"
+  },
+  "roof_green": {
+   "col": 3,
+   "row": 1,
+   "mean": "#345845"
+  },
+  "metal_roof": {
+   "col": 4,
+   "row": 1,
+   "mean": "#8d959a"
+  },
+  "concrete": {
+   "col": 5,
+   "row": 1,
+   "mean": "#b0aca3"
+  },
+  "steel": {
+   "col": 6,
+   "row": 1,
+   "mean": "#87939d"
+  },
+  "bridge": {
+   "col": 7,
+   "row": 1,
+   "mean": "#746f65"
+  },
+  "kerb": {
+   "col": 8,
+   "row": 1,
+   "mean": "#d99485"
+  },
+  "gravel": {
+   "col": 9,
+   "row": 1,
+   "mean": "#6e685f"
+  },
+  "window": {
+   "col": 0,
+   "row": 2,
+   "mean": "#798995"
+  },
+  "door": {
+   "col": 1,
+   "row": 2,
+   "mean": "#8d5831"
+  },
+  "band": {
+   "col": 2,
+   "row": 2,
+   "mean": "#a7858e"
+  },
+  "hazard": {
+   "col": 3,
+   "row": 2,
+   "mean": "#866f3b"
+  },
+  "shrub": {
+   "col": 4,
+   "row": 2,
+   "mean": "#315c2b"
+  },
+  "moss": {
+   "col": 5,
+   "row": 2,
+   "mean": "#3b5b25"
+  },
+  "sand": {
+   "col": 6,
+   "row": 2,
+   "mean": "#d3be93"
+  },
+  "foam": {
+   "col": 7,
+   "row": 2,
+   "mean": "#6dc6dd"
+  },
+  "lining": {
+   "col": 8,
+   "row": 2,
+   "mean": "#b8b5ac"
+  },
+  "stone": {
+   "col": 9,
+   "row": 2,
+   "mean": "#858179"
+  },
+  "white_wood": {
+   "col": 0,
+   "row": 3,
+   "mean": "#c8c3b7"
+  },
+  "barn": {
+   "col": 1,
+   "row": 3,
+   "mean": "#8b3628"
+  },
+  "lamp": {
+   "col": 2,
+   "row": 3,
+   "mean": "#ebc36b"
+  },
+  "paint": {
+   "col": 3,
+   "row": 3,
+   "mean": "#efe9dd"
+  },
+  "cliff": {
+   "col": 4,
+   "row": 3,
+   "mean": "#8d888c"
+  },
+  "pump": {
+   "col": 5,
+   "row": 3,
+   "mean": "#ba5b4c"
+  },
+  "cobble": {
+   "col": 6,
+   "row": 3,
+   "mean": "#6e6a5d"
+  },
+  "brick": {
+   "col": 7,
+   "row": 3,
+   "mean": "#a4654b"
+  },
+  "plaster": {
+   "col": 8,
+   "row": 3,
+   "mean": "#e8dfc6"
+  },
+  "plaster_blue": {
+   "col": 9,
+   "row": 3,
+   "mean": "#c3c4bb"
+  },
+  "roof_tile": {
+   "col": 0,
+   "row": 4,
+   "mean": "#c06536"
+  },
+  "slate": {
+   "col": 1,
+   "row": 4,
+   "mean": "#384151"
+  },
+  "container_red": {
+   "col": 2,
+   "row": 4,
+   "mean": "#a83226"
+  },
+  "container_blue": {
+   "col": 3,
+   "row": 4,
+   "mean": "#2a5f98"
+  },
+  "container_yellow": {
+   "col": 4,
+   "row": 4,
+   "mean": "#d39d28"
+  },
+  "container_green": {
+   "col": 5,
+   "row": 4,
+   "mean": "#337650"
+  },
+  "hull": {
+   "col": 6,
+   "row": 4,
+   "mean": "#4b3a50"
+  },
+  "lighthouse": {
+   "col": 7,
+   "row": 4,
+   "mean": "#d89587"
+  },
+  "leaf": {
+   "col": 8,
+   "row": 4,
+   "mean": "#487b30"
+  },
+  "awning": {
+   "col": 9,
+   "row": 4,
+   "mean": "#8a9fb3"
+  },
+  "jungle": {
+   "col": 0,
+   "row": 5,
+   "mean": "#3b7f3e"
+  },
+  "jungle2": {
+   "col": 1,
+   "row": 5,
+   "mean": "#2e6e36"
+  },
+  "ash": {
+   "col": 2,
+   "row": 5,
+   "mean": "#39363b"
+  },
+  "basalt": {
+   "col": 3,
+   "row": 5,
+   "mean": "#3e3a43"
+  },
+  "basalt_top": {
+   "col": 4,
+   "row": 5,
+   "mean": "#403c45"
+  },
+  "lava": {
+   "col": 5,
+   "row": 5,
+   "mean": "#ba611f"
+  },
+  "lava_crust": {
+   "col": 6,
+   "row": 5,
+   "mean": "#493530"
+  },
+  "black_sand": {
+   "col": 7,
+   "row": 5,
+   "mean": "#33303a"
+  },
+  "palm_bark": {
+   "col": 8,
+   "row": 5,
+   "mean": "#907652"
+  },
+  "palm_leaf": {
+   "col": 9,
+   "row": 5,
+   "mean": "#396f31"
+  },
+  "thatch": {
+   "col": 0,
+   "row": 6,
+   "mean": "#8d6e36"
+  },
+  "bamboo": {
+   "col": 1,
+   "row": 6,
+   "mean": "#9bb157"
+  },
+  "cinder": {
+   "col": 2,
+   "row": 6,
+   "mean": "#412821"
+  },
+  "obsidian": {
+   "col": 3,
+   "row": 6,
+   "mean": "#343045"
+  },
+  "birch_bark": {
+   "col": 4,
+   "row": 6,
+   "mean": "#d6d2c7"
+  },
+  "leaf_autumn": {
+   "col": 5,
+   "row": 6,
+   "mean": "#954019"
+  },
+  "blossom": {
+   "col": 6,
+   "row": 6,
+   "mean": "#a0667d"
+  },
+  "olive": {
+   "col": 7,
+   "row": 6,
+   "mean": "#4d5c42"
+  },
+  "leaf_dark": {
+   "col": 8,
+   "row": 6,
+   "mean": "#215230"
+  },
+  "flame": {
+   "col": 9,
+   "row": 6,
+   "mean": "#a0431e"
+  },
+  "needle_blue": {
+   "col": 0,
+   "row": 7,
+   "mean": "#2b5054"
+  },
+  "truss_red": {
+   "col": 1,
+   "row": 7,
+   "mean": "#c84230"
+  },
+  "rope": {
+   "col": 2,
+   "row": 7,
+   "mean": "#b99751"
+  },
+  "temple": {
+   "col": 3,
+   "row": 7,
+   "mean": "#89827d"
+  },
+  "crystal": {
+   "col": 4,
+   "row": 7,
+   "mean": "#a91e3e"
+  },
+  "sign_harbor": {
+   "col": 5,
+   "row": 7,
+   "mean": "#5b75a1"
+  },
+  "sign_b2": {
+   "col": 6,
+   "row": 7,
+   "mean": "#6d737d"
+  },
+  "sign_fish": {
+   "col": 7,
+   "row": 7,
+   "mean": "#7789a8"
+  },
+  "sail": {
+   "col": 8,
+   "row": 7,
+   "mean": "#eae4d8"
+  },
+  "checker": {
+   "col": 9,
+   "row": 7,
+   "mean": "#868584"
+  },
+  "tank": {
+   "col": 0,
+   "row": 8,
+   "mean": "#79a3c2"
+  },
+  "cedar": {
+   "col": 1,
+   "row": 8,
+   "mean": "#1b4030"
+  },
+  "cedar_bark": {
+   "col": 2,
+   "row": 8,
+   "mean": "#7f4c2e"
+  },
+  "window_lit": {
+   "col": 3,
+   "row": 8,
+   "mean": "#b0915a"
+  },
+  "lantern": {
+   "col": 4,
+   "row": 8,
+   "mean": "#b04028"
+  },
+  "timber": {
+   "col": 5,
+   "row": 8,
+   "mean": "#382920"
+  },
+  "vending": {
+   "col": 6,
+   "row": 8,
+   "mean": "#ccc3b4"
+  },
+  "lattice": {
+   "col": 7,
+   "row": 8,
+   "mean": "#5c614c"
+  },
+  "vermilion": {
+   "col": 8,
+   "row": 8,
+   "mean": "#ce462c"
+  },
+  "noren": {
+   "col": 9,
+   "row": 8,
+   "mean": "#263359"
+  },
+  "dry_grass": {
+   "col": 0,
+   "row": 9,
+   "mean": "#af904d"
+  },
+  "granite": {
+   "col": 1,
+   "row": 9,
+   "mean": "#a7a599"
+  },
+  "coastal_rock": {
+   "col": 2,
+   "row": 9,
+   "mean": "#a48c70"
+  },
+  "leaf_litter": {
+   "col": 3,
+   "row": 9,
+   "mean": "#594324"
+  },
+  "stone_wall": {
+   "col": 4,
+   "row": 9,
+   "mean": "#6f6c67"
+  },
+  "asphalt_night": {
+   "col": 5,
+   "row": 9,
+   "mean": "#22242a"
+  },
+  "moss_rock": {
+   "col": 6,
+   "row": 9,
+   "mean": "#696e6d"
+  },
+  "painted_metal": {
+   "col": 7,
+   "row": 9,
+   "mean": "#c24232"
+  },
+  "wood": {
+   "col": 8,
+   "row": 9,
+   "mean": "#99673d"
+  },
+  "concrete_wall": {
+   "col": 9,
+   "row": 9,
+   "mean": "#928d84"
+  }
+ },
+ "source": "art/environment/materials/materials.json (tools/env_materials.py)"
+}

@@ -35,7 +35,10 @@
     "test:mobile-ui": "node tools/mobile-ui-check.mjs",
     "capture:course-cards": "node tools/course-cards.mjs",
     "assets:smooth-cars": "/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/blender_smooth_cars.py --",
-    "render:smooth-cars": "/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/voxel_hd_render.py -- public/assets/cherry-smooth.glb art/vehicles/cherry-smooth/render.png 1.6,2.65,0.34 beauty rear side && /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/voxel_hd_render.py -- public/assets/mudhound-smooth.glb art/vehicles/mudhound-smooth/render.png 1.68,2.35,0.43 beauty rear side && /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/voxel_hd_render.py -- public/assets/pocketrocket-smooth.glb art/vehicles/pocketrocket-smooth/render.png 1.32,1.7,0.25 beauty rear side"
+    "render:smooth-cars": "/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/voxel_hd_render.py -- public/assets/cherry-smooth.glb art/vehicles/cherry-smooth/render.png 1.6,2.65,0.34 beauty rear side && /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/voxel_hd_render.py -- public/assets/mudhound-smooth.glb art/vehicles/mudhound-smooth/render.png 1.68,2.35,0.43 beauty rear side && /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/voxel_hd_render.py -- public/assets/pocketrocket-smooth.glb art/vehicles/pocketrocket-smooth/render.png 1.32,1.7,0.25 beauty rear side",
+    "env:materials": "/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/env_materials.py -- && python3 tools/env_pack.py",
+    "env:factory": "/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/env_factory.py --",
+    "env:all": "npm run env:materials && npm run env:factory && npm run assets:worlds"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

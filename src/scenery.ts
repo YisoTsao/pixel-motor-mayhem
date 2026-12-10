@@ -2,7 +2,7 @@ import { landscape, dinerSite, grandstandSite } from './landmarks'
 import { shortcut, branchGates, nearby } from './track'
 import * as T from 'three'
 import { groundGrain } from './surface'
-import { kitMaterial, kitProp, stoneShades } from './natureKit'
+import { factoryProp, factoryReady, kitMaterial, kitProp, stoneShades } from './natureKit'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { line, heading, start, trackPoint, pitOffset, pitEntry, pitExit, pitPick } from './track'
 const cream = '#f5e6c8',
@@ -306,9 +306,16 @@ export function fairgroundNature(g: T.Object3D) {
   // maples break up the rows. Colliders match the trunks (fixtures.ts).
   for (const [k, { x, z, s }] of landscape.trees.entries()) {
     const name = k % 11 === 5 ? 'maple' + (k % 2) : k % 7 === 3 ? 'birch' + (k % 2) : 'round' + (k % 3)
-    kitProp(g, name, x, 0, z, k * 2.39, 0.75 + s * 0.32, nearby(x, z).distance < 30 ? 'near' : 'far')
+    const lod = nearby(x, z).distance < 30 ? 'near' : 'far',
+      scale = 0.75 + s * 0.32
+    const factory = name.startsWith('maple') ? 'broadleaf_maple' : name.startsWith('birch') ? 'conifer_mid' : k % 2 ? 'broadleaf_oak' : 'broadleaf_round'
+    // Factory trees pick their LOD by camera distance (ProximityScatter).
+    if (!factoryProp(g, factory, x, 0, z, k * 2.39, scale * (factory === 'conifer_mid' ? 0.62 : 0.74)))
+      kitProp(g, name, x, 0, z, k * 2.39, scale, lod)
   }
-  // Terraced voxel hills ring the fairgrounds (same footprint as before).
+  // Terraced voxel hills ring the fairgrounds (same footprint as before);
+  // the hybrid picture draws smooth forested hills instead (fairgroundArt.ts).
+  if (factoryReady()) return
   for (let i = 0; i < 40; i++) {
     const a = i * 0.16,
       h = landscape.hills[i] - 9

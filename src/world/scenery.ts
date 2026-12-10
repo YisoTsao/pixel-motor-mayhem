@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { nightProfile, railReflectors } from './nightProfile'
 import R from '@dimforge/rapier3d-compat'
 import { guardrails, type RailSegment } from '../guardrail'
 import { atlasReady, atlasUniforms, setGlowTiles, setTerrainTiles } from './atlas'
@@ -86,7 +87,7 @@ export function worldScenery(scene: T.Scene, world?: R.World): WorldScene {
   art.name = 'World-' + siteId
   scene.add(art)
   scene.background = new T.Color(worldLook.sky)
-  scene.fog = new T.FogExp2(worldLook.fog, worldLook.fogDensity)
+  scene.fog = new T.FogExp2(worldLook.fog, worldLook.fogDensity * (site.night ? nightProfile().fog : 1))
   if (atlasReady()) {
     setTerrainTiles(site.tiles)
     setGlowTiles(site.night?.glow ?? [])
@@ -122,6 +123,7 @@ export function worldScenery(scene: T.Scene, world?: R.World): WorldScene {
   let scatter: Scatter | undefined
   if (kitReady()) {
     railArt(art, rails)
+    if (site.night) railReflectors(art, rails.map((r) => r.segment), nightProfile().reflect)
     dress.landmarks({ art, ground })
     lap('landmarks')
     const placements = baked?.scatter ?? dress.scatter({ terrain, ground })
