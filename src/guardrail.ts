@@ -20,10 +20,16 @@ import {
   pitOffset,
   roadHeight,
   trackPoint,
+  hidden,
+  sprint,
+  widthScale,
 } from './track'
 
 /** Distance from the centreline to the rail, m. */
 export const railOffset = 11
+
+/** Rail distance at line index i: 11 m, or 3 m past the asphalt on M14's narrower road. */
+const railAt = (i: number) => (sprint ? 7 * widthScale(i) + 3 : railOffset)
 
 /** Rail offset at line index i on one side (-1 left, +1 right). */
 function offsetAt(i: number, side: number) {
@@ -35,7 +41,8 @@ function offsetAt(i: number, side: number) {
   const radius = Math.abs(bend) > 1e-3 ? arc / Math.abs(bend) : Infinity
   // heading grows to the right (+offset side) when bend > 0.
   const inner = (bend > 0 ? 1 : -1) === side
-  const reach = inner ? Math.min(railOffset, radius - 4) : railOffset
+  const rail = railAt(i)
+  const reach = inner ? Math.min(rail, radius - 4) : rail
   if (side < 0) return Math.min(-reach, pitOffset(i, 2) - 4.2)
   return reach
 }
@@ -54,7 +61,7 @@ function opening(x: number, z: number, i: number) {
   // Never on the drivable area: road, kerbs, run-off or the pit lanes (the
   // inside of a tight hairpin and a pit lane round a bend stay unrailed).
   const near = nearby(x, z)
-  if (near.distance < 9) return true
+  if (near.distance < (sprint ? 7 * widthScale(near.index) + 2 : 9)) return true
   if (near.index >= pitEntry - 2 && near.index <= pitExit + 2) {
     const side = sideOf(x, z, near.index)
     if (side <= 0 && side >= pitOffset(near.index, 2) - 2.8) return true
@@ -62,7 +69,7 @@ function opening(x: number, z: number, i: number) {
   // Never run across or beside another stretch of the course.
   const gap = Math.abs(near.index - i),
     apart = Math.min(gap, line.length - gap)
-  return near.distance < railOffset - 1.5 && apart > 12
+  return near.distance < railAt(near.index) - 1.5 && apart > 12
 }
 
 /** One straight rail piece between two posts, for custom rail art (M11). */
@@ -82,6 +89,7 @@ export function guardrails(art: T.Object3D, world?: R.World, draw?: (segment: Ra
   for (const side of [-1, 1])
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n
+      if (hidden(i) || hidden(j)) continue
       const p = trackPoint(i, offsetAt(i, side)),
         q = trackPoint(j, offsetAt(j, side))
       const mx = (p.x + q.x) / 2,

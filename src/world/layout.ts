@@ -1,5 +1,5 @@
 import { Vector3 } from 'three'
-import { bank, elevation, line, nearby, pitEntry, pitExit, profileAt, route, heading, trackId, world3d } from '../track'
+import { bank, elevation, hidden, line, nearby, sprint, pitEntry, pitExit, profileAt, route, heading, trackId, world3d } from '../track'
 import type { LakeDef, RiverDef, SiteContext, SiteDef } from './site'
 import { pinewoodSite } from './sites/pinewood'
 import { harborSite } from './sites/harbor'
@@ -145,8 +145,16 @@ export const pads: Pad[] = world3d
  * and fill only trims the last metres.
  */
 const FIELD = 20,
-  FIELD_HALF = 3200,
+  FIELD_HALF = sprint ? 5600 : 3200,
   FIELD_N = Math.round((2 * FIELD_HALF) / FIELD) + 1
+const BUCKET = 100
+const fieldBuckets = new Map<number, number[]>()
+line.forEach((p, m) => {
+  if (hidden(m)) return
+  const key = Math.floor(p.x / BUCKET) * 100003 + Math.floor(p.z / BUCKET)
+  if (!fieldBuckets.has(key)) fieldBuckets.set(key, [])
+  fieldBuckets.get(key)!.push(m)
+})
 const fieldY = new Float32Array(FIELD_N * FIELD_N),
   fieldD = new Float32Array(FIELD_N * FIELD_N),
   fieldDone = new Uint8Array(FIELD_N * FIELD_N)
@@ -159,7 +167,9 @@ function fieldAt(i: number, j: number) {
       sy = 0,
       best = Infinity,
       nearY = 0
-    for (let m = 0; m < line.length; m++) {
+    // Points within 400 m (σ = 80 m weights vanish past that); far from
+    // the road, the nearest of a sparse subsample.
+    const visit = (m: number) => {
       const p = line[m],
         d2 = (p.x - x) ** 2 + (p.z - z) ** 2
       if (d2 < best) {
@@ -170,6 +180,15 @@ function fieldAt(i: number, j: number) {
       sw += w
       sy += w * elevation[m]
     }
+    // Circuits keep the exact full scan (their bakes stay bit-identical);
+    // the 10 km sprint (M14) only looks at its 100 m buckets nearby.
+    if (sprint) {
+      const bx = Math.floor(x / BUCKET),
+        bz = Math.floor(z / BUCKET)
+      for (let a = bx - 4; a <= bx + 4; a++)
+        for (let b = bz - 4; b <= bz + 4; b++) for (const m of fieldBuckets.get(a * 100003 + b) ?? []) visit(m)
+      if (best === Infinity) for (let m = 0; m < line.length; m += 8) if (!hidden(m)) visit(m)
+    } else for (let m = 0; m < line.length; m++) visit(m)
     fieldY[k] = sw > 1e-6 ? (sy + nearY * 1e-6) / (sw + 1e-6) : nearY
     fieldD[k] = Math.sqrt(best)
     fieldDone[k] = 1

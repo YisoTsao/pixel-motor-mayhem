@@ -1,4 +1,5 @@
 import { CatmullRomCurve3, Vector3 } from 'three'
+import harunaRoute from './world/sites/moonlitRoute.json'
 /** Courses: M01 is the home fairgrounds, the others load by URL (?track=). */
 export type TrackId = 'motorville' | 'pinewood' | 'harbor' | 'caldera' | 'moonlit'
 export const tracks: Record<TrackId, { code: string; name: string; event: string }> = {
@@ -34,6 +35,8 @@ export const caldera = trackId === 'caldera'
  * original. Same 3D world system as M11–M13, lit by moon and lamps.
  */
 export const moonlit = trackId === 'moonlit'
+/** Laps per race: one downhill run on the sprint course, else three. */
+export const raceLaps = trackId === 'moonlit' ? 1 : 3
 /** Every course but M01 runs the touring rules (pit lane, gates, bots). */
 export const circuit = !motorville
 /** Surface beside the road on each circuit. */
@@ -202,35 +205,66 @@ export const calderaGates = [
 
 
 /**
- * M14 Moonlit Pass centreline [x, z, elevation] (+z south). Lap order:
- * 1 Summit Lake (start, west along the crater lake's south shore), 2 Shrine
- * Gate (the pass at the lake's west end), 3 Hairpin Ladder (four stacked
- * switchbacks down the west face, about 5 %), 4 Cedar Esses, 5 Gorge Bridge
- * (over the stream below the falls), 6 Onsen Town (the lantern street at the
- * foot, 22 m), 7 Skyline Climb (east side, one switchback pair and the
- * tunnel, 7.5 %), 8 Lakeside Run (back along the lake into the pit
- * straight). Elevations between anchors spread by arc length.
+ * M14 Moonlit Pass / 月見峠 (2026-12-11): a point-to-point night downhill
+ * on real data, Lake Haruna's south shore and Gunma Route 33 down the east
+ * face to Ikaho (tools/haruna_route.py -> world/sites/moonlitRoute.json:
+ * OpenStreetMap geometry, GSI DEM elevation). 10.6 km, 1096 -> 725 m.
+ *
+ * The engine runs closed loops, so the course is closed by a hidden return:
+ * a 180 m run-up before the start line and a 220 m run-off after the
+ * finish stay drivable; from the run-off the return swings well clear of
+ * the mountain and back to the run-up. Hidden points are never the
+ * nearest road point (nearby), and the road, rails, terrain and dressing
+ * skip them (`hidden(i)`).
  */
-export const moonlitGates = [
-  [0, -185, 100], [-110, -188, 100], [-200, -200, 100], [-275, -185, 98.2], [-315, -150, 97],
-  [-300, -118, 95.2], [-230, -112, 91.5], [-175, -112, 88.7], [-150, -100, 87.3], [-145, -84, 86.4],
-  [-160, -70, 85.3], [-210, -64, 82.7], [-280, -60, 79.1], [-330, -55, 76.5], [-355, -42, 75.1],
-  [-358, -24, 74.1], [-340, -12, 73], [-290, -6, 70.4], [-220, 0, 66.8], [-170, 5, 64.2],
-  [-147, 20, 62.8], [-148, 38, 61.8], [-168, 50, 60.6], [-220, 56, 57.9], [-290, 62, 54.3],
-  [-335, 70, 51.9], [-358, 86, 50.5], [-352, 104, 49.5], [-325, 114, 48],
-  [-270, 140, 45.9], [-210, 165, 43.7], [-150, 160, 41.7], [-95, 190, 39.6], [-40, 195, 37.7], [0, 225, 36],
-  [45, 238, 34.5], [95, 240, 33],
-  [150, 262, 30.5], [220, 272, 27.4], [290, 270, 24.4], [345, 258, 22],
-  [400, 230, 26.6], [455, 185, 31.9], [505, 125, 37.7], [530, 60, 42.9], [520, 0, 47.5], [480, -35, 51.4],
-  [425, -45, 55.6], [392, -65, 58.5], [395, -92, 60.5], [430, -108, 63.4], [500, -112, 68.6], [565, -125, 73.6],
-  [605, -172, 78.2], [592, -232, 82.8], [548, -262, 86.7], [482, -262, 91.7], [430, -236, 96],
-  [330, -212, 97.3], [220, -196, 98.6], [110, -186, 100],
-]
+type RoutePoint = [number, number, number, number, number, number]
+const harunaPoints = harunaRoute.points as RoutePoint[]
+export const sprint = trackId === 'moonlit'
+const runUp = 180,
+  runOff = 220
+function moonlitCourse() {
+  const p = harunaPoints
+  const dir = (a: RoutePoint, b: RoutePoint) => {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1])
+    return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+  }
+  const [sx, sz] = dir(p[0], p[3]),
+    [ex, ez] = dir(p[p.length - 4], p[p.length - 1])
+  const first = p[0],
+    last = p[p.length - 1]
+  const visible = p.map(([x, z, y]) => [x, z, y])
+  const off = [last[0] + ex * runOff, last[1] + ez * runOff, last[2]]
+  const pre = [first[0] - sx * runUp, first[1] - sz * runUp, first[2]]
+  // Return loop: out past the finish, round the south of the mountain
+  // (+z), and in along the lakeside heading behind the run-up.
+  const far = 900
+  const xs = p.map((q) => q[0]),
+    zs = p.map((q) => q[1])
+  const x0 = Math.min(...xs) - far,
+    x1 = Math.max(...xs) + far,
+    z1 = Math.max(...zs) + far
+  const mid = (first[2] + last[2]) / 2
+  const back = [
+    [off[0] + ex * 500, off[1] + ez * 500, last[2]],
+    [x1, off[1] + ez * 500, mid],
+    [x1, z1, mid],
+    [x0, z1, mid],
+    [x0, pre[1] - sz * 400, first[2]],
+    [pre[0] - sx * 500, pre[1] - sz * 500, first[2]],
+  ]
+  return { gates: [...visible, off, ...back, pre], visibleCount: visible.length + 1, pre, off }
+}
+const haruna = moonlitCourse()
+export const moonlitGates = haruna.gates
 
 circuitGates.pinewood = pinewoodGates.map(([x, z]) => [x, z])
 circuitGates.harbor = harborGates.map(([x, z]) => [x, z])
 circuitGates.caldera = calderaGates.map(([x, z]) => [x, z])
-circuitGates.moonlit = moonlitGates.map(([x, z]) => [x, z])
+// Sprint checkpoints: about every 500 m of the course, the finish last.
+circuitGates.moonlit = [
+  ...harunaPoints.filter((_, k) => k % 24 === 0).map(([x, z]) => [x, z]),
+  harunaPoints[harunaPoints.length - 1].slice(0, 2),
+]
 /** Courses with a true 3D road and terrain (src/world/), keyed by track. */
 export const worldGates: Partial<Record<TrackId, number[][]>> = {
   pinewood: pinewoodGates,
@@ -261,6 +295,13 @@ const gatesFor = (id: TrackId) =>
 export const gates = gatesFor(trackId)
 
 export function coursePreview(id: TrackId) {
+  // M14 is a point-to-point sprint: preview the drivable road only.
+  if (id === 'moonlit') {
+    const curve = new CatmullRomCurve3(harunaPoints.map(([x, z, y]) => new Vector3(x, y, z)), false)
+    const points = curve.getPoints(400),
+      heights = points.map((p) => p.y)
+    return { points, length: harunaRoute.length, relief: Math.max(...heights) - Math.min(...heights) }
+  }
   const curve = new CatmullRomCurve3(
     worldGates[id]?.map(([x, z, y]) => new Vector3(x, y, z)) ??
       gatesFor(id).map(([x, z]) => new Vector3(x, 0, z)),
@@ -269,12 +310,65 @@ export function coursePreview(id: TrackId) {
   const points = curve.getPoints(200), heights = points.map((p) => p.y)
   return { points, length: curve.getLength(), relief: Math.max(...heights) - Math.min(...heights) }
 }
+// 3D courses follow their full centreline; checkpoint gates may be sparser (M14).
 export const route = new CatmullRomCurve3(
-  gates.map(([x, z]) => new Vector3(x, 0, z)),
+  (worldGates[trackId] ?? gates).map(([x, z]) => new Vector3(x, 0, z)),
   true,
 )
-export const line = route.getSpacedPoints(300).slice(0, -1)
+/** Centreline points per lap: 300 on the circuits, about 7 m apart on M14. */
+export const linePoints = sprint ? Math.round(route.getLength() / 7) : 300
+export const line = route.getSpacedPoints(linePoints).slice(0, -1)
 export const start = line[0]
+/**
+ * Per-point road width (m) and the hidden return (M14). Circuits keep the
+ * 13.5 m road everywhere and hide nothing.
+ */
+const hiddenFlags = new Uint8Array(line.length)
+export const roadWidths = new Float32Array(line.length).fill(13.5)
+/** Line index of the finish line (sprint); 0 (start / finish) on circuits. */
+export let finishIndex = 0
+if (sprint) {
+  const pts: number[][] = [haruna.pre, ...harunaPoints, haruna.off]
+  const widthAt = (k: number) => (k <= 0 ? 13 : k > harunaPoints.length ? harunaPoints[harunaPoints.length - 1][3] : harunaPoints[k - 1][3])
+  let best = Infinity
+  line.forEach((p, i) => {
+    let d = Infinity,
+      seg = 0
+    for (let k = 0; k < pts.length - 1; k++) {
+      const a = pts[k],
+        b = pts[k + 1],
+        dx = b[0] - a[0],
+        dz = b[1] - a[1],
+        t = Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.z - a[1]) * dz) / (dx * dx + dz * dz || 1))),
+        e = (a[0] + dx * t - p.x) ** 2 + (a[1] + dz * t - p.z) ** 2
+      if (e < d) {
+        d = e
+        seg = t < 0.5 ? k : k + 1
+      }
+    }
+    if (Math.sqrt(d) > 25) hiddenFlags[i] = 1
+    roadWidths[i] = widthAt(seg)
+    const f = harunaPoints[harunaPoints.length - 1],
+      e = (p.x - f[0]) ** 2 + (p.z - f[1]) ** 2
+    if (e < best) {
+      best = e
+      finishIndex = i
+    }
+  })
+  // Ease the width between control points (no steps at the kerbs).
+  for (let pass = 0; pass < 3; pass++) {
+    const copy = roadWidths.slice()
+    for (let i = 0; i < line.length; i++) {
+      let sum = 0
+      for (let k = -4; k <= 4; k++) sum += copy[(i + k + line.length) % line.length]
+      roadWidths[i] = sum / 9
+    }
+  }
+}
+/** True on the hidden return of a sprint course. */
+export const hidden = (i: number) => hiddenFlags[((i % line.length) + line.length) % line.length] === 1
+/** Width scale against the 13.5 m circuit road at line index i. */
+export const widthScale = (i: number) => roadWidths[((Math.round(i) % line.length) + line.length) % line.length] / 13.5
 export const heading = (i: number) =>
   Math.atan2(line[(i + 1) % line.length].x - line[i].x, line[(i + 1) % line.length].z - line[i].z)
 // Cache the candidate centreline segments for each 12 m square. The nearest
@@ -288,7 +382,7 @@ export function nearby(x: number, z: number) {
   if (!candidates) {
     const cx = (ix + 0.5) * 12,
       cz = (iz + 0.5) * 12
-    const distances = line.map((p) => Math.hypot(cx - p.x, cz - p.z)),
+    const distances = line.map((p, i) => (hiddenFlags[i] ? Infinity : Math.hypot(cx - p.x, cz - p.z))),
       max = Math.min(...distances) + 12 * Math.SQRT2
     candidates = distances.flatMap((d, i) => (d <= max ? [i] : []))
     buckets.set(key, candidates)
@@ -305,9 +399,10 @@ export function nearby(x: number, z: number) {
   }
   return { index, distance: Math.sqrt(best) }
 }
-export const pitEntry = 261,
-  pitPick = 279,
-  pitExit = 297
+// No pit lane on the sprint course (M14): the indices sit out of range.
+export const pitEntry = sprint ? Infinity : 261,
+  pitPick = sprint ? Infinity : 279,
+  pitExit = sprint ? Infinity : 297
 export function pitOffset(index: number, lane: number) {
   const blend = Math.max(0, Math.min(1, (index - pitEntry) / 9, (pitExit - index) / 9))
   return -(9.1 + lane * 3.25) * blend
@@ -330,7 +425,7 @@ export function trackSurface(x: number, z: number) {
       ? ('road' as const)
       : ('grass' as const)
   const { index, distance } = nearby(x, z)
-  if (distance < 7) return 'road' as const
+  if (distance < 7 * widthScale(index)) return 'road' as const
   const side = offsetAt(x, z, index)
   if (index >= pitEntry && index <= pitExit && side <= 0 && side >= pitOffset(index, 2) - 1.65)
     return 'road' as const
@@ -501,10 +596,10 @@ export const bounds = pinewood
   : caldera
   ? { x: 580, z: 640 }
   : moonlit
-  ? { x: 700, z: 420 }
+  ? { x: 2700, z: 2600 }
   : { x: 170, z: 145 }
-/** Centreline spacing, m (300 points per lap on every course). */
-export const spacing = route.getLength() / 300
+/** Centreline spacing, m (linePoints per lap). */
+export const spacing = route.getLength() / linePoints
 
 /** Distance along a polyline and the nearest point on it. */
 export function polyProjection(points: readonly Vector3[], x: number, z: number) {

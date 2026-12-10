@@ -140,7 +140,7 @@ def trees():
     for name, (fn, kw) in TREE_SPECS.items():
         objs.append(fn(name, **kw))
         objs.append(fn(name, lod=True, **kw))
-    objs += species('tree_maple', 'tree_bamboo')
+    objs += species('tree_maple', 'tree_bamboo', 'tree_cherry')
     return objs
 
 

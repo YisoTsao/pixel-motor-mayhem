@@ -1,6 +1,6 @@
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
-import { heading, line, pitEntry, pitExit, pitOffset, pitPick, route, spacing, trackPoint, roadHeight } from '../track'
+import { finishIndex, heading, hidden, line, pitEntry, pitExit, pitOffset, pitPick, route, spacing, sprint, trackPoint, roadHeight, widthScale } from '../track'
 import { bridgeSpan, hasBridge, inSpan, leftEdge, roadSurface, site } from './layout'
 import { AtlasBuilder, shared } from './atlas'
 import { box } from '../scenery'
@@ -10,8 +10,12 @@ import { box } from '../scenery'
 // ±11.6 m and skirts that hide the terrain seam (the bridge deck fascia on
 // the bridge). The top surfaces form one trimesh collider.
 
-const RINGS_PER_POINT = 4
+// M14 has ~7 m points over 10 km: two rings per point keeps the hairpins
+// round at about a quarter of the triangles.
+const RINGS_PER_POINT = sprint ? 2 : 4
 const n = line.length
+/** Gravel run-off width beyond the kerb (narrower on the mountain road). */
+const SHOULDER = sprint ? 3.2 : 4.6
 
 interface Ring {
   s: number
@@ -19,8 +23,11 @@ interface Ring {
   right: T.Vector3
   along: number
   left: number
+  /** Asphalt half width on the right (7 m on the circuits). */
+  half: number
   bend: number
   bridge: boolean
+  hidden: boolean
 }
 function rings(): Ring[] {
   const out: Ring[] = []
@@ -33,7 +40,8 @@ function rings(): Ring[] {
     const right = new T.Vector3(t.z, 0, -t.x).normalize()
     const i = Math.floor(s),
       f = s - i
-    const left = leftEdge(i, pitOffset) * (1 - f) + leftEdge((i + 1) % n, pitOffset) * f
+    const half = 7 * (widthScale(i) * (1 - f) + widthScale((i + 1) % n) * f)
+    const left = sprint ? -half : leftEdge(i, pitOffset) * (1 - f) + leftEdge((i + 1) % n, pitOffset) * f
     let bend = heading((i + 2) % n) - heading((i - 2 + n) % n)
     bend = Math.atan2(Math.sin(bend), Math.cos(bend))
     out.push({
@@ -42,8 +50,10 @@ function rings(): Ring[] {
       right,
       along: (k / RINGS_PER_POINT) * spacing,
       left,
+      half,
       bend,
       bridge: hasBridge && inSpan(i, bridgeSpan),
+      hidden: hidden(i),
     })
   }
   return out
@@ -91,18 +101,19 @@ export function buildRoad(art: T.Object3D, world?: R.World) {
   for (let k = 0; k < list.length - 1; k++) {
     const a = list[k],
       b = list[k + 1]
+    if (a.hidden || b.hidden) continue
     const kerb = Math.abs(a.bend) > 0.16
     const deck = (a.bridge || b.bridge) && site.bridgeDeck
     // Asphalt (left edge widens over the pit lane), or the site's bridge deck.
-    strip(a, b, a.left, 7, b.left, 7, deck || 'asphalt', 0.02)
+    strip(a, b, a.left, a.half, b.left, b.half, deck || 'asphalt', 0.02)
     // Kerbs on bends, else a gravel edge; then gravel run-off.
     for (const side of [-1, 1]) {
-      const ea = side < 0 ? a.left : 7,
-        eb = side < 0 ? b.left : 7
+      const ea = side < 0 ? a.left : a.half,
+        eb = side < 0 ? b.left : b.half
       const ka = ea + side * 1.3,
         kb = eb + side * 1.3
-      const wa = ea + side * 4.6,
-        wb = eb + side * 4.6
+      const wa = ea + side * SHOULDER,
+        wb = eb + side * SHOULDER
       if (side < 0) {
         strip(a, b, ka, ea, kb, eb, kerb ? 'kerb' : deck || 'gravel', kerb ? 0.06 : 0.0, !deck)
         strip(a, b, wa, ka, wb, kb, deck || 'gravel', 0.0)
@@ -121,15 +132,15 @@ export function buildRoad(art: T.Object3D, world?: R.World) {
       else under.face([oa, da, db, ob], tile)
       if ((a.bridge || b.bridge) && side > 0) {
         // Deck underside.
-        const la = at(a, a.left - 4.6, -2.6),
-          lb = at(b, b.left - 4.6, -2.6)
+        const la = at(a, a.left - SHOULDER, -2.6),
+          lb = at(b, b.left - SHOULDER, -2.6)
         under.face([db, lb, la, da], 'concrete')
       }
     }
     // Painted edge lines and centre dashes.
     if (!deck) {
-      strip(a, b, -6.75, -6.5, -6.75, -6.5, 'paint', 0.035, false, false)
-      strip(a, b, 6.5, 6.75, 6.5, 6.75, 'paint', 0.035, false, false)
+      strip(a, b, -a.half + 0.25, -a.half + 0.5, -b.half + 0.25, -b.half + 0.5, 'paint', 0.035, false, false)
+      strip(a, b, a.half - 0.5, a.half - 0.25, b.half - 0.5, b.half - 0.25, 'paint', 0.035, false, false)
     }
     if (a.along % 9 < 3.5 && !deck)
       strip(a, b, -0.12, 0.12, -0.12, 0.12, 'paint', 0.035, false, false)
@@ -146,24 +157,28 @@ export function buildRoad(art: T.Object3D, world?: R.World) {
   art.add(road)
   const skirts = under.mesh(shared())
   art.add(skirts)
-  // Start / finish chequer and the pit lane gates (shared style with M01).
-  for (let c = 0; c < 22; c++) {
-    for (let r = 0; r < 2; r++) {
-      const p = trackPoint(0, (c - 10.5) * 0.66)
-      const q = box(
-        art,
-        (c + r) % 2 ? '#1a1d26' : '#f5f1e6',
-        p.x + Math.sin(heading(0)) * (r - 0.5) * 0.66,
-        roadHeight(p.z, p.x) + 0.05,
-        p.z + Math.cos(heading(0)) * (r - 0.5) * 0.66,
-        0.66,
-        0.03,
-        0.66,
-      )
-      q.rotation.y = heading(0)
+  // Start / finish chequer (and the sprint's finish line at the foot) and
+  // the pit lane gates (shared style with M01).
+  for (const at of sprint ? [0, finishIndex] : [0]) {
+    const cells = Math.round((14 * widthScale(at)) / 0.66)
+    for (let c = 0; c < cells; c++) {
+      for (let r = 0; r < 2; r++) {
+        const p = trackPoint(at, (c - (cells - 1) / 2) * 0.66)
+        const q = box(
+          art,
+          (c + r) % 2 ? '#1a1d26' : '#f5f1e6',
+          p.x + Math.sin(heading(at)) * (r - 0.5) * 0.66,
+          roadHeight(p.z, p.x) + 0.05,
+          p.z + Math.cos(heading(at)) * (r - 0.5) * 0.66,
+          0.66,
+          0.03,
+          0.66,
+        )
+        q.rotation.y = heading(at)
+      }
     }
   }
-  for (let lane = 0; lane < 3; lane++) {
+  for (let lane = 0; lane < (sprint ? 0 : 3); lane++) {
     const p = trackPoint(pitPick, pitOffset(pitPick, lane))
     const gate = new T.Group()
     gate.position.set(p.x, roadHeight(p.z, p.x), p.z)

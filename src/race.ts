@@ -18,6 +18,9 @@ import {
   branchProjection,
   branchPoint,
   branchGates,
+  raceLaps,
+  sprint,
+  widthScale,
 } from './track'
 import { drawParts, type Part } from './parts'
 import { Vector3, Quaternion } from 'three'
@@ -87,7 +90,7 @@ export class Entry {
       this.index < pitPick &&
       index >= pitPick &&
       index - pitPick < 2 &&
-      this.lap < 3 &&
+      this.lap < raceLaps &&
       this.pitLap !== this.lap &&
       this.next === 0
     ) {
@@ -146,16 +149,17 @@ export class Entry {
       ? this.lastAcross + (across - this.lastAcross) * (-this.lastDistance / (signed - this.lastDistance))
       : across
     // Gates span the road between the guardrails (±11 m).
-    if (!this.finish && crossed && Math.abs(atGate) < 10.5) {
+    if (!this.finish && crossed && Math.abs(atGate) < 10.5 * widthScale(gate)) {
       this.onBranch = false
       this.savedBranch = -1
       this.branchDistance = 0
       this.lastGate = gate
-      if (this.next === 0) {
+      if (this.next === 0 || (sprint && this.next === gateIndices.length - 1)) {
+        // Sprint: the last checkpoint is the finish line at the foot.
         const elapsed = time - this.lastLapStart
         this.lastLapStart = time
         if (!this.bestLap || elapsed < this.bestLap) this.bestLap = elapsed
-        if (++this.lap > 3) this.finish = time
+        if (sprint || ++this.lap > raceLaps) this.finish = time
       }
       this.next = (this.next + 1) % gateIndices.length
       this.lastDistance = 0
@@ -165,6 +169,12 @@ export class Entry {
   drive() {
     const car = this.car,
       p = car.body.translation()
+    // Past the finish of the sprint: brake to a stop on the run-off.
+    if (sprint && this.finish) {
+      const stop = idle()
+      stop.brake = 1
+      return stop
+    }
     // Running wide past the kerb teaches the bot to take bends a bit slower.
     const inPits = this.index >= pitEntry - 2 && this.index <= pitExit + 2,
       wide =

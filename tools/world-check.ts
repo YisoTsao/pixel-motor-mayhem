@@ -9,7 +9,7 @@ import R from '@dimforge/rapier3d-compat'
 import * as T from 'three'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { bank, elevation, line, roadHeight, route, spacing, trackId } from '../src/track'
+import { bank, elevation, line, roadHeight, route, spacing, trackId, hidden, widthScale } from '../src/track'
 import { bridgeSpan, inSpan, sections, spanInfo, tunnelSpan } from '../src/world/layout'
 import { worldScenery } from '../src/world/scenery'
 import { computeTerrain } from '../src/world/terrain'
@@ -38,6 +38,8 @@ const n = line.length
 let maxGrade = 0,
   maxGradeChange = 0
 for (let i = 0; i < n; i++) {
+  // A sprint's hidden return (M14) is not checked anywhere below.
+  if (hidden(i) || hidden(i - 1) || hidden(i + 1)) continue
   const g0 = (elevation[i] - elevation[(i - 1 + n) % n]) / spacing,
     g1 = (elevation[(i + 1) % n] - elevation[i]) / spacing
   maxGrade = Math.max(maxGrade, Math.abs(g1))
@@ -55,8 +57,12 @@ for (const offset of [-5, 0, 5]) {
     const u = m / length,
       p = route.getPointAt(u),
       t = route.getTangentAt(u),
-      x = p.x + t.z * offset,
-      z = p.z - t.x * offset
+      x = p.x + t.z * offset * widthScale(u * n),
+      z = p.z - t.x * offset * widthScale(u * n)
+    if (hidden(Math.floor(u * n))) {
+      prev = NaN
+      continue
+    }
     const expected = roadHeight(z, x)
     const hit = world.castRay(new R.Ray({ x, y: expected + 3, z }, { x: 0, y: -1, z: 0 }), 10, true)
     rays++
@@ -75,7 +81,7 @@ let poke = 0,
   pokeAt = -1
 line.forEach((p, i) => {
   const d = built.terrain.height(p.x, p.z) - roadHeight(p.z, p.x)
-  if (!inSpan(i, [tunnelSpan[0] - 1, tunnelSpan[1] + 1]) && d > poke) {
+  if (!hidden(i) && !inSpan(i, [tunnelSpan[0] - 1, tunnelSpan[1] + 1]) && d > poke) {
     poke = d
     pokeAt = i
   }

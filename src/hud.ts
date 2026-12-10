@@ -8,6 +8,8 @@ export interface MinimapState {
   cars: Point[]
   /** Index of a car drawn gold (crown holder), -1 for none. */
   highlight: number
+  /** Line indices to leave out (a sprint course's hidden return). */
+  skip?: (i: number) => boolean
   /** Checkpoint Rush: [upcoming gate, active gate] indices on the line. */
   gates: number[]
 }
@@ -23,7 +25,21 @@ export function drawMinimap(map: HTMLCanvasElement, line: Point[], state: Minima
     maxX = -Infinity,
     minZ = Infinity,
     maxZ = -Infinity
-  for (const p of line) {
+  // Sprint courses (M14) draw only the drivable part, from the run-up to
+  // the run-off, as an open line.
+  const skip = state.skip
+  let first = 0
+  if (skip) while (first < line.length && !(skip(first - 1 + line.length) && !skip(first))) first++
+  const order: number[] = []
+  for (let m = 0; m < line.length; m++) {
+    const i = (first + m) % line.length
+    if (skip?.(i)) {
+      if (order.length) break
+      continue
+    }
+    order.push(i)
+  }
+  for (const p of order.map((i) => line[i])) {
     minX = Math.min(minX, p.x)
     maxX = Math.max(maxX, p.x)
     minZ = Math.min(minZ, p.z)
@@ -36,11 +52,12 @@ export function drawMinimap(map: HTMLCanvasElement, line: Point[], state: Minima
   ctx.lineWidth = 6
   ctx.strokeStyle = '#ecdec4'
   ctx.beginPath()
-  line.forEach((p, i) => {
+  order.forEach((k, i) => {
+    const p = line[k]
     if (i) ctx.lineTo(p.x, p.z)
     else ctx.moveTo(p.x, p.z)
   })
-  ctx.closePath()
+  if (!skip) ctx.closePath()
   ctx.stroke()
   state.gates.forEach((index, i) => {
     const gate = line[index],

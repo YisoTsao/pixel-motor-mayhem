@@ -1,147 +1,148 @@
 import type { SiteDef } from '../site'
 import { fbm, ridged, smooth } from '../noise'
-import { facing } from './facing'
-// M14 Moonlit Pass: a volcanic mountain at night after the Japanese touge
-// roads (Gunma Route 33 up Mt. Haruna: crater lake and a lava-dome peak at
-// the top, hairpin ladders on the upper slopes, more straights lower down,
-// an onsen town at the foot). The layout is original. The crater lake and
-// the summit rest area in the north, the hairpin ladder down the west face,
-// cedar forest, a stream that falls into a gorge under the bridge, the
-// lantern street of the onsen town in the south and the skyline climb with
-// its tunnel on the east side.
+import harunaRoute from './moonlitRoute.json'
+// M14 Moonlit Pass / 月見峠 (2026-12-11): the real Mt. Haruna east road at
+// night (tools/haruna_route.py: OpenStreetMap geometry, GSI DEM elevation).
+// A point-to-point downhill: the lakeside straight on Lake Haruna's south
+// shore, the climb over the top past the shrine, cherry slopes with stone
+// walls, S-bends, the hairpin ladder and the lamp-lit foot at Ikaho.
+// The land is procedural around the spline: the road's own height field
+// (layout.roadField) plus ridges that grow away from the road, the crater
+// lake beside the start and a lava-dome peak over it.
 
-/** Crater lake beside the start straight. */
-export const crater = { x: 40, z: -350, rx: 260, rz: 100, level: 96 }
-/** Lava-dome peak over the lake (the summit's landmark), and the west peak. */
-export const dome = { x: 300, z: -520, r: 200, h: 220 }
-export const westPeak = { x: -360, z: -470, r: 270, h: 175 }
-/** Lake torii (stands in the water off the shrine) and the shrine. */
-export const torii = { x: -150, z: -300 }
-export const shrineAt = [-235, -262] as const
-/** Onsen town street (along the road between these x values). */
-export const town = { x0: 140, x1: 360, z: 266 }
+type P = [number, number, number, number, number, number]
+const pts = harunaRoute.points as P[]
+const along: number[] = [0]
+for (let k = 1; k < pts.length; k++) along.push(along[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]))
+export const routeLength = along[along.length - 1]
+/** Centreline point [x, z, y] and heading `metres` along the course. */
+export function routeAt(metres: number) {
+  let k = 1
+  while (k < pts.length - 1 && along[k] < metres) k++
+  const a = pts[k - 1],
+    b = pts[k],
+    t = Math.max(0, Math.min(1, (metres - along[k - 1]) / Math.max(1e-6, along[k] - along[k - 1])))
+  return {
+    x: a[0] + (b[0] - a[0]) * t,
+    z: a[1] + (b[1] - a[1]) * t,
+    y: a[2] + (b[2] - a[2]) * t,
+    yaw: Math.atan2(b[0] - a[0], b[1] - a[1]),
+  }
+}
+/** A spot `offset` m to the right of the course (+ = toward (cos yaw, -sin yaw)), facing the road. */
+export function beside(metres: number, offset: number): [number, number, number] {
+  const p = routeAt(metres)
+  const x = p.x + Math.cos(p.yaw) * offset,
+    z = p.z - Math.sin(p.yaw) * offset
+  return [x, z, Math.atan2(p.x - x, p.z - z)]
+}
+export const zones = harunaRoute.zones
+export const features = harunaRoute.features
+
+// Lake Haruna north of the lakeside straight (−z is north).
+const s0 = routeAt(450)
+const north = (() => {
+  const nx = Math.cos(s0.yaw),
+    nz = -Math.sin(s0.yaw)
+  return nz < 0 ? [nx, nz] : [-nx, -nz]
+})()
+export const lake = {
+  x: s0.x + north[0] * 420,
+  z: s0.z + north[1] * 420,
+  rx: 760,
+  rz: 360,
+  level: pts[0][2] - 3.5,
+}
+/** Highest point of the course: the pass where the shrine stands. */
+const topK = pts.reduce((b, q, k) => (q[2] > pts[b][2] ? k : b), 0)
+export const summitMetres = along[topK]
+/** Lava dome over the lake (the summit's landmark). */
+export const dome = { x: lake.x + 380, z: lake.z - 120, r: 320, h: 230 }
+/** Shrine beside the pass and the lake torii off the start. */
+export const shrineAt = beside(summitMetres - 60, -34)
+export const torii = { x: lake.x - north[0] * 300 + 120, z: lake.z - north[1] * 300 }
+/** Foot (Ikaho): street lamps and vending machines from here to the finish. */
+export const footFrom = zones[3].from
+
+const xs = pts.map((q) => q[0]),
+  zs = pts.map((q) => q[1])
+const margin = 320
+const grid = {
+  x0: Math.floor((Math.min(...xs) - margin) / 10) * 10,
+  x1: Math.ceil((Math.max(...xs) + margin) / 10) * 10,
+  z0: Math.floor((Math.min(...zs) - margin) / 10) * 10,
+  z1: Math.ceil((Math.max(...zs) + margin) / 10) * 10,
+  step: 10,
+}
 
 const cone = (x: number, z: number, c: { x: number; z: number; r: number; h: number }) =>
   c.h * Math.exp(-Math.pow(Math.hypot(x - c.x, z - c.z) / c.r, 1.7))
 
-// Onsen town: two rows of buildings facing the street, the inn and the bath
-// house set back on the south side above the river.
-const townBuildings: [string, number, number, number, number][] = []
-for (const [k, x] of [150, 182, 214, 246, 278, 310, 342].entries()) {
-  const north = 238 + (k % 2) * 3,
-    south = 296 - (k % 2) * 3
-  townBuildings.push([k % 3 === 1 ? 'shop_house_b' : 'shop_house', x, north, facing(x, north), 9])
-  if (x !== 214 && x !== 278) townBuildings.push([k % 3 === 2 ? 'shop_house_b' : 'shop_house', x, south, facing(x, south), 9])
+// Buildings: a tea house and a shop at the pass, Ikaho's street at the foot.
+const foot: [string, number, number, number, number][] = []
+for (let m = footFrom + 260, k = 0; m < routeLength - 120; m += 120, k++) {
+  const side = k % 2 ? 1 : -1
+  const [x, z, yaw] = beside(m, side * 22)
+  foot.push([k % 3 === 1 ? 'shop_house_b' : 'shop_house', x, z, yaw, 9])
 }
+const tea = beside(summitMetres + 140, 26),
+  shop = beside(summitMetres + 220, -24)
 
 export const moonlitSite: SiteDef = {
-  grid: { x0: -700, x1: 780, z0: -720, z1: 560, step: 5 },
-  collide: { x0: -520, x1: 700, z0: -420, z1: 440 },
-  farRadius: 2600,
+  grid,
+  collide: grid,
+  corridor: 260,
+  farRadius: Math.max(-grid.x0, grid.x1, -grid.z0, grid.z1) + 1600,
   sections: [
-    { id: 1, name: 'Summit Lake', at: [0, -185] },
-    { id: 2, name: 'Shrine Gate', at: [-200, -200] },
-    { id: 3, name: 'Hairpin Ladder', at: [-300, -118] },
-    { id: 4, name: 'Cedar Esses', at: [-270, 140] },
-    { id: 5, name: 'Gorge Bridge', at: [0, 225] },
-    { id: 6, name: 'Onsen Town', at: [150, 262] },
-    { id: 7, name: 'Skyline Climb', at: [400, 230] },
-    { id: 8, name: 'Lakeside Run', at: [430, -236] },
+    { id: 1, name: 'Lakeside Straight', at: [pts[0][0], pts[0][1]] },
+    { id: 2, name: 'Summit Climb', at: [routeAt(1100).x, routeAt(1100).z] },
+    { id: 3, name: 'Shrine Pass', at: [routeAt(summitMetres - 200).x, routeAt(summitMetres - 200).z] },
+    { id: 4, name: 'Cherry Slopes', at: [routeAt(zones[1].from).x, routeAt(zones[1].from).z] },
+    { id: 5, name: 'S-Bends', at: [routeAt(features.esses[0][0] - 100).x, routeAt(features.esses[0][0] - 100).z] },
+    { id: 6, name: 'Hairpin Ladder', at: [routeAt(zones[2].from).x, routeAt(zones[2].from).z] },
+    { id: 7, name: 'Ikaho Foot', at: [routeAt(footFrom).x, routeAt(footFrom).z] },
   ],
-  // Bridge over the gorge, and the tunnel through the spur on the climb.
-  bridge: (p) => p.x > 34 && p.x < 102 && p.z > 222 && p.z < 256,
-  tunnel: (p) => p.x > 508 && p.z > 8 && p.z < 92,
-  rivers: [
-    {
-      kind: 'water',
-      // Spring in the forest below the summit, down the gully, over the
-      // falls into the gorge, under the bridge and past the onsen town.
-      points: [
-        [18, -60, 86],
-        [30, 40, 72],
-        [44, 140, 58],
-        [52, 178, 54],
-        [58, 200, 25],
-        [66, 240, 23],
-        [92, 318, 19],
-        [200, 338, 15],
-        [330, 334, 11],
-        [470, 352, 6],
-        [640, 400, 1],
-      ],
-      lip: 3,
-      half: [4.5, 7, 10],
-      canyon: { half: [4, 7], wall: [1.2, 2.2], depth: [1.2, 1.8], reach: 120 },
-      speed: [0.5, 0.3],
-      shelf: false,
-    },
-  ],
-  lakes: [{ kind: 'water', x: crater.x, z: crater.z, rx: crater.rx, rz: crater.rz, level: crater.level, depth: 6, rim: 18 }],
+  bridge: () => false,
+  tunnel: () => false,
+  rivers: [],
+  lakes: [{ kind: 'water', x: lake.x, z: lake.z, rx: lake.rx, rz: lake.rz, level: lake.level, depth: 8, rim: 22 }],
   buildings: [
-    // Summit rest area south of the start straight: tea house, shops.
-    ['teahouse', -60, -150, facing(-60, -150), 13],
-    ['shop_house', 10, -150, facing(10, -150), 9],
-    ['shop_house_b', 60, -152, facing(60, -152), 9],
-    ['boathouse', 150, -238, facing(150, -238), 10],
-    ['shrine', shrineAt[0], shrineAt[1], 0.35, 14],
-    // Onsen town.
-    ...townBuildings,
-    ['ryokan', 214, 304, facing(214, 304), 15],
-    ['bathhouse', 278, 306, facing(278, 306), 12],
-    // A farmhouse on the esses, a hut at the hairpins.
-    ['farmhouse', -130, 222, facing(-130, 222), 11],
-    ['farmhouse', -395, 130, facing(-395, 130), 11],
+    ['shrine', shrineAt[0], shrineAt[1], shrineAt[2], 14],
+    ['teahouse', tea[0], tea[1], tea[2], 13],
+    ['shop_house', shop[0], shop[1], shop[2], 9],
+    ...foot,
   ],
-  pads: [
-    // Summit car park beside the tea house; viewpoint at the top hairpin.
-    [-10, -152, 16],
-    [-395, -30, 14],
-  ],
+  pads: [],
   natural(x, z, c) {
     const f = c.field(x, z)
-    // The mountain: a broad dome round the crater (about 130 m) falling to
-    // the foothills (20 m) in the south and east.
-    const r = Math.hypot(x - crater.x, (z - crater.z) * 0.9)
-    let land = 18 + 118 * Math.exp(-Math.pow(r / 560, 1.8))
-    land += 14 * (ridged(x / 150, z / 150, 7) - 0.45) + 4 * fbm(x / 60, z / 60, 4)
-    // Crater rim: a ring of ridges round the lake, highest in the north.
-    const lr = Math.hypot((x - crater.x) / crater.rx, (z - crater.z) / crater.rz)
-    land += 46 * Math.exp(-(((lr - 1.9) / 0.6) ** 2)) * smooth(-200, -420, z) * (0.6 + 0.6 * ridged(x / 90, z / 90, 11))
-    // Near the road the ground follows the road's own descent.
-    const k = Math.exp(-((f.d / 110) ** 2))
-    let h = land + (f.y + 2 * fbm(x / 50, z / 50, 5) - land) * k
-    // Gullies down the west face between the hairpin legs.
-    h -= 5 * smooth(0.55, 0.85, Math.abs(Math.sin(z / 28 + fbm(x / 80, z / 80, 9)))) * smooth(-260, -420, x) * smooth(120, 0, z)
-    // Lava-dome peak and the west peak over the lake.
-    h = Math.max(h, 90 + cone(x, z, dome), 70 + cone(x, z, westPeak) * (0.85 + 0.3 * ridged(x / 70, z / 70, 13)))
-    // Rock spur over the tunnel.
-    h += 30 * Math.exp(-((Math.hypot(x - c.tunnelMid.x, z - c.tunnelMid.z) / 58) ** 2))
-    // Onsen town: a flat valley floor at street level between the road and
-    // the river, rising gently to wooded slopes behind the north row.
-    const street = smooth(110, 150, x) * smooth(400, 360, x) * smooth(195, 225, z) * smooth(400, 350, z)
-    h += (f.y - 0.6 + Math.max(0, 236 - z) * 0.12 - h) * street
+    // Ground near the road follows the road; away from it, ridges and
+    // spurs rise (the road keeps to the valley sides and gullies).
+    const away = smooth(30, 420, f.d)
+    let h = f.y + away * (22 + 48 * ridged(x / 260, z / 260, 7)) + 6 * fbm(x / 70, z / 70, 3) * smooth(8, 60, f.d)
+    // Crater rim round the lake and the lava dome over it.
+    const lr = Math.hypot((x - lake.x) / lake.rx, (z - lake.z) / lake.rz)
+    h += 90 * Math.exp(-(((lr - 1.8) / 0.55) ** 2)) * smooth(30, 160, f.d) * (0.6 + 0.6 * ridged(x / 120, z / 120, 11))
+    h = Math.max(h, lake.level + 20 + cone(x, z, dome))
     return h
   },
   far(x, z, h) {
-    // Plains far below to the south and east (the city lights are the
-    // backdrop), and other ranges to the north and west.
-    h -= 60 * smooth(700, 1500, z + 0.4 * x)
-    h += 220 * smooth(-900, -1700, z) * (0.6 + 0.5 * ridged(x / 220, z / 220, 17))
-    h += 160 * smooth(-1000, -1800, x) * (0.6 + 0.5 * ridged(x / 200, z / 200, 19))
+    // The Kanto plain far below to the east and south-east; the ranges of
+    // the Haruna caldera to the west and north.
+    h -= 380 * smooth(1800, 4200, x * 0.8 + z * 0.4)
+    h += 160 * smooth(-1800, -3600, x) * (0.6 + 0.5 * ridged(x / 240, z / 240, 19))
     return h
   },
-  weights({ x, z, y, ny, road, river, lake }) {
+  weights({ x, z, y, ny, road, lake: lr }) {
     const steep = smooth(0.8, 0.66, ny)
-    // Road cuts are held by concrete crib walls (alt slot); far slopes are
-    // bare rock.
-    const crib = road < 24 && y > 30 ? 1.25 * steep : 0
+    // Road cuts are held by concrete crib walls (alt slot); far slopes bare rock.
+    const crib = road < 22 ? 1.25 * steep : 0
     const rock = 1.2 * steep * (1 - crib)
-    const shore = (lake < 1.16 ? 1 : 0) * (1 - rock) + (river.distance < (river.below ? 11 : 7) && y < river.level + 2.5 ? 0.9 : 0)
-    const gravel = road > 10.5 && road < 14.5 ? 0.9 : 0
-    // Cedar litter under the forest, meadow on the summit and in the town.
+    const shore = (lr < 1.16 ? 1 : 0) * (1 - rock)
+    const gravel = road > 8 && road < 12 ? 0.9 : 0
     const forest = fbm(x / 70, z / 70, 33)
-    const open = smooth(-150, -220, z) * smooth(150, 110, y) + smooth(210, 250, z) * smooth(120, 160, x)
-    const dirt = 0.9 * smooth(0.0, 0.25, forest) * (1 - open)
+    // Meadows on the lake shore and round the pass; cedar litter elsewhere.
+    const open = smooth(1.7, 1.2, lr) + smooth(0, 1, y - (lake.level + 40)) * 0.3
+    const dirt = 0.9 * smooth(0.0, 0.25, forest) * (1 - Math.min(1, open))
     return [0.5, dirt, rock, crib, shore, gravel]
   },
   tiles: {

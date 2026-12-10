@@ -56,6 +56,9 @@ import {
   trackSurface,
   pitEntry,
   pitExit,
+  raceLaps,
+  sprint,
+  hidden,
 } from './track'
 import { drawParts, parts, stock, modifiers, slots, partsIn, performanceSlots, type Part, type Slot } from './parts'
 import type { Kit } from './profile'
@@ -706,7 +709,7 @@ async function boot() {
     const label = document.createElement('b'),
       course = document.createElement('small')
     label.textContent = t('Quick race')
-    course.textContent = t(tracks[trackId].name) + ' · ' + t('{n} laps', { n: 3 })
+    course.textContent = t(tracks[trackId].name) + ' · ' + t('{n} laps', { n: raceLaps })
     quick.append(label, course)
     sheet.append(card, quick)
     actions.className = 'bottom-nav home-links'
@@ -1353,7 +1356,7 @@ async function boot() {
       const data = document.createElement('dl')
       data.className = 'fact-tiles'
       for (const [glyph, label, value] of [
-        ...(selectedEvent === 'GP' ? [['laps', 'Laps', String(3)] as const] : []),
+        ...(selectedEvent === 'GP' ? [['laps', 'Laps', String(raceLaps)] as const] : []),
         ['road', 'Length', (map.length / 1000).toFixed(2) + ' km'] as const,
         ...(selectedEvent === 'GP' ? [['clock', 'Personal best', best ? raceTime(best) : '—'] as const] : []),
       ]) {
@@ -2110,7 +2113,7 @@ async function boot() {
       rank = racePlace(entries, player)
     const lap = ui.querySelector<HTMLElement>('.speed .lap')!
     lap.hidden = testing || eventMode !== 'GP'
-    lap.textContent = t('LAP {lap}/3', { lap: Math.min(3, player.lap) })
+    lap.textContent = t('LAP {lap}/{n}', { lap: Math.min(raceLaps, player.lap), n: raceLaps })
     h.classList.toggle('rank', !testing && eventMode === 'GP')
     if (testing) h.textContent = t('TEST DRIVE · {car}', { car: player.car.vehicleId })
     else {
@@ -2186,6 +2189,7 @@ async function boot() {
     const map = ui.querySelector<HTMLCanvasElement>('canvas.minimap')
     if (map)
       drawMinimap(map, line, {
+        skip: sprint ? hidden : undefined,
         cars: entries.map((e) => e.car.body.translation()),
         highlight: eventMode === 'CC' ? crown.holder : -1,
         gates: eventMode === 'CP' ? [checkpoint.next, checkpoint.index] : [],

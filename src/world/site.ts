@@ -72,6 +72,11 @@ export interface SiteDef {
   grid: { x0: number; x1: number; z0: number; z1: number; step: number }
   /** Area where terrain gets a collider (the rest is scenery). */
   collide: { x0: number; x1: number; z0: number; z1: number }
+  /**
+   * Detailed terrain only within this distance of the road (m); the far
+   * field covers the rest. Long point-to-point courses (M14) set it.
+   */
+  corridor?: number
   /** Far-field terrain half size, m. */
   farRadius: number
   /** Sea level when the course is on the coast (an ocean plane is drawn). */

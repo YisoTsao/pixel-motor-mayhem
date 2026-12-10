@@ -278,7 +278,7 @@ const zh: Record<string, string> = {
   'WASD  Drive    /    SPACE  Drift    /    SHIFT  Turbo    /    R  Recover':
     'WASD 駕駛    /    空白鍵 甩尾    /    SHIFT 氮氣    /    R 重置',
   POS: '名次',
-  'LAP {lap}/3': '第 {lap}/3 圈',
+  'LAP {lap}/{n}': '第 {lap}/{n} 圈',
   'TEST DRIVE · {car}': '試駕 · {car}',
   'CROWN · {holder}   {left} s   /   Held {held} s': '王冠 · {holder}   {left} 秒   /   持有 {held} 秒',
   'Centre plaza': '中央廣場',

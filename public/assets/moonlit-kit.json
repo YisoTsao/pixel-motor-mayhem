@@ -116,6 +116,36 @@
     3.42
    ]
   },
+  "tree_cherry": {
+   "tris": 132,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -3.49,
+    -0.3,
+    -3.12
+   ],
+   "max": [
+    4.0,
+    6.47,
+    4.05
+   ]
+  },
+  "tree_cherry_lod": {
+   "tris": 56,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -3.01,
+    -0.3,
+    -3.04
+   ],
+   "max": [
+    3.43,
+    6.78,
+    3.05
+   ]
+  },
   "shrub_sasa": {
    "tris": 80,
    "openEdges": 0,

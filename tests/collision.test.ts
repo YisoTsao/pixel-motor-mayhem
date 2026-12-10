@@ -17,8 +17,7 @@ import {
   pitExit,
   pitOffset,
   shortcut,
-  world3d,
-} from '../src/track'
+  world3d, hidden, widthScale } from '../src/track'
 import { setupFixtures } from '../src/fixtures'
 import { pathLength, pointAlong } from '../src/scenery'
 import { dressTrack } from '../src/props'
@@ -41,8 +40,13 @@ world.step()
 const probe = new R.Cuboid(1, 0.3, 2)
 function blocked(x: number, z: number, yaw: number) {
   const rotation = { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }
+  // The probe stays level: on steep grades (M14 reaches 15 %) lift it by
+  // the rise over its half length so it never touches the slope itself.
+  const dx = Math.sin(yaw) * 2,
+    dz = Math.cos(yaw) * 2
+  const rise = Math.max(Math.abs(roadHeight(z + dz, x + dx) - roadHeight(z, x)), Math.abs(roadHeight(z - dz, x - dx) - roadHeight(z, x)))
   const hit = world.intersectionWithShape(
-    { x, y: roadHeight(z, x) + 0.8, z },
+    { x, y: roadHeight(z, x) + 0.8 + rise, z },
     rotation,
     probe,
     R.QueryFilterFlags.EXCLUDE_DYNAMIC | R.QueryFilterFlags.EXCLUDE_SENSORS,
@@ -53,7 +57,10 @@ function blocked(x: number, z: number, yaw: number) {
 test(`${trackId}: main road and pit lanes are free of colliders`, () => {
   const hits: string[] = []
   for (let i = 0; i < line.length; i++) {
-    const offsets = [-5.5, -2.75, 0, 2.75, 5.5]
+    // The sprint's hidden return (M14) is not road; its road is narrower.
+    if (hidden(i)) continue
+    const w = widthScale(i)
+    const offsets = [-5.5, -2.75, 0, 2.75, 5.5].map((o) => o * w)
     if (i >= pitEntry && i <= pitExit)
       for (let lane = 0; lane < 3; lane++) offsets.push(pitOffset(i, lane))
     for (const offset of offsets) {

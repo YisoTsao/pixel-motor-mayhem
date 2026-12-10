@@ -1,6 +1,6 @@
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
-import { route, line, pitOffset, world3d } from '../track'
+import { hidden, route, line, pitOffset, sprint, widthScale, world3d } from '../track'
 import {
   bridgeSpan,
   context,
@@ -12,6 +12,7 @@ import {
   riverAt,
   riverHit,
   rivers,
+  roadField,
   roadSurface,
   site,
   tunnelSpan,
@@ -44,6 +45,8 @@ interface Sample {
   bank: number
   /** Extra width on the left (pit lane), m beyond the usual 11.6 m. */
   extra: number
+  /** Flat road corridor half width: 11.6 m, or M14's road + 3.2 m shoulder. */
+  edge: number
 }
 const samples: Sample[] = []
 if (world3d) {
@@ -60,10 +63,11 @@ if (world3d) {
       bridge: inSpan(i, [bridgeSpan[0] - 1, bridgeSpan[1] + 1]) && bridgeSpan[1] > 0,
       tunnel: inSpan(i, [tunnelSpan[0], tunnelSpan[1]]) && tunnelSpan[1] > 0,
       bank: roadSurface(s, 1) - roadSurface(s, 0),
-      extra: -leftEdge(i, pitOffset) - 7,
+      extra: sprint ? 0 : -leftEdge(i, pitOffset) - 7,
+      edge: sprint ? 7 * widthScale(i) + 3.2 : 11.6,
     })
   }
-} else samples.push({ x: 0, z: 0, y: 0, s: 0, bridge: false, tunnel: false, bank: 0, extra: 0 })
+} else samples.push({ x: 0, z: 0, y: 0, s: 0, bridge: false, tunnel: false, bank: 0, extra: 0, edge: 11.6 })
 const CELL = 30
 // Dense bucket grid over the road samples (no Map lookups, no allocation in
 // the per-vertex loop).
@@ -75,7 +79,10 @@ const gx0 = Math.floor(Math.min(...sx) / CELL) - 4,
   gw = Math.floor(Math.max(...sx) / CELL) - gx0 + 5,
   gh = Math.floor(Math.max(...sz) / CELL) - gz0 + 5
 const buckets: number[][] = Array.from({ length: gw * gh }, () => [])
-samples.forEach((p, k) => buckets[(Math.floor(p.x / CELL) - gx0) * gh + Math.floor(p.z / CELL) - gz0].push(k))
+// The sprint's hidden return (M14) never shapes the land.
+samples.forEach((p, k) => {
+  if (!hidden(Math.floor(p.s))) buckets[(Math.floor(p.x / CELL) - gx0) * gh + Math.floor(p.z / CELL) - gz0].push(k)
+})
 /**
  * Visits every road segment within `reach` of (x, z) with its distance,
  * signed offset (right positive), interpolated height and sample index.
@@ -171,7 +178,7 @@ export function shapedHeight(x: number, z: number) {
     // (the pit lane widens the left side).
     const d = offset < 0 ? Math.max(0, raw - sample.extra) : raw
     const y = roadY + sample.bank * (offset < -11 ? -11 : offset > 11 ? 11 : offset) - 0.45
-    const out = d > 11.6 ? d - 11.6 : 0
+    const out = d > sample.edge ? d - sample.edge : 0
     if (d < nearest) {
       nearest = d
       nearY = y
@@ -270,7 +277,12 @@ export function computeTerrain(): TerrainData {
       const x = x0 + i * step,
         z = z0 + j * step
       // Colliders: only around the course, and never on the road corridor.
-      const solid = x > collide.x0 && x < collide.x1 && z > collide.z0 && z < collide.z1 && near > 10.2
+      // Long courses: detail only along the road corridor (the far field
+      // covers the rest), colliders only near the road.
+      if (site.corridor && near > site.corridor) continue
+      const solid =
+        x > collide.x0 && x < collide.x1 && z > collide.z0 && z < collide.z1 && near > (sprint ? 8.5 : 10.2) &&
+        (!site.corridor || near < 90)
       cells[j * (nx - 1) + i] = 1 | (solid ? 2 : 0)
     }
   return { nx, nz, heights, road, weights, cells }
@@ -389,8 +401,11 @@ export interface FarData {
   weights: Uint8Array
 }
 const FAR_STEP = 40
-const inside = (x: number, z: number, m: number) =>
+const insideGrid = (x: number, z: number, m: number) =>
   x > grid.x0 + m && x < grid.x1 - m && z > grid.z0 + m && z < grid.z1 - m
+/** Covered by the detailed terrain (inside the grid, and the corridor if any). */
+const inside = (x: number, z: number, m: number) =>
+  insideGrid(x, z, m) && (!site.corridor || roadField(x, z).d < site.corridor - m - 30)
 export function computeFar(): FarData {
   const R0 = site.farRadius,
     step = FAR_STEP,
@@ -403,7 +418,8 @@ export function computeFar(): FarData {
         z = -R0 + j * step
       let h = site.natural(x, z, context)
       if (site.far) h = site.far(x, z, h)
-      if (inside(x, z, 0)) h -= 2.5
+      // Sink under the detail (with overlap round a road corridor).
+      if (inside(x, z, site.corridor ? -40 : 0)) h -= 2.5
       heights[j * n + i] = h
     }
   for (let j = 0; j < n; j++)
