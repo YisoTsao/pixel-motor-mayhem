@@ -4,6 +4,7 @@ import { factoryProp } from './natureKit'
 import { heading, line, nearby, trackPoint } from './track'
 import { libraryGround } from './world/libraryGround'
 import type { Dresser } from './props'
+import { dinerSite, grandstandSite } from './landmarks'
 // Environment Art V7, Phase 4 (M01 Motorville, ENV_ART_001): the hybrid
 // picture's fairground set dressing. Only built when the material library
 // and the factory kit are loaded (props.ts dressTrack); the pixel picture
@@ -392,6 +393,36 @@ function rides(d: Dresser, group: T.Group) {
   place(7.5, 38, carousel)
 }
 
+/* ---------- Buildings ---------- */
+
+/**
+ * Asset-factory diner and grandstand at the baked buildings' spots (main.ts
+ * hides the baked versions, keeping the diner's sign board), with a seated
+ * crowd on the stand. Same footprints, so colliders are unchanged.
+ */
+function buildings(d: Dresser, smooth: T.Group) {
+  factoryProp(d.art, 'diner_streamline', dinerSite.x, 0, dinerSite.z, dinerSite.yaw)
+  const o = grandstandSite.origin
+  factoryProp(d.art, 'grandstand_club', o.x, 0, o.z, grandstandSite.yaw)
+  const crowd = new T.Group()
+  crowd.position.set(o.x, 0, o.z)
+  crowd.rotation.y = grandstandSite.yaw
+  smooth.add(crowd)
+  const shirts = [red, gold, teal, navy, cream, '#e8692e', '#78996b'],
+    skin = ['#deb38a', '#c58c62', '#f0c8a0', '#8d5a3b']
+  const rand = seeded(2718)
+  for (let i = 0; i < 5; i++)
+    for (let j = 0; j < 11; j++) {
+      if (rand() < 0.3) continue
+      const x = (j - 5) * 1.55 + (rand() - 0.5) * 0.4,
+        y = 0.575 + 0.98 * i + 0.42,
+        z = -i * 0.95 - 0.12
+      mesh(crowd, new T.CapsuleGeometry(0.2, 0.32, 3, 8), shirts[Math.floor(rand() * shirts.length)], x, y + 0.36, z)
+      mesh(crowd, new T.SphereGeometry(0.17, 10, 8), skin[Math.floor(rand() * skin.length)], x, y + 0.82, z)
+      if (rand() < 0.25) mesh(crowd, new T.CylinderGeometry(0.2, 0.22, 0.1, 10), shirts[Math.floor(rand() * shirts.length)], x, y + 0.98, z)
+    }
+}
+
 /* ---------- Hills ---------- */
 
 /** Smooth hill height around the fairgrounds (0 inside ~255 m). */
@@ -501,6 +532,7 @@ export function fairgroundArt(
   ridesGroup.name = 'FairgroundRides'
   d.art.parent?.add(ridesGroup)
   rides(d, ridesGroup)
+  buildings(d, ridesGroup)
   batch(ridesGroup, true)
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('telemetry'))
     console.info('fairgroundArt', JSON.stringify(stats))

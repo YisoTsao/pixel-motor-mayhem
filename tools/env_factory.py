@@ -255,8 +255,224 @@ def retaining_wall(name, p, seed, lod=False):
     return P.finish()
 
 
+# ---------------------------------------------------------------- M14 (ENV_ART_012)
+
+
+def bamboo_grove(name, p, seed, lod=False):
+    """Bamboo grove (ENV_ART_012): culms with node rings that lean out of
+    one clump, leaf sprays on short side branches over the upper half."""
+    P = Part(_n(name, lod))
+    rng = np.random.default_rng(seed)
+    count = max(3, p.get('culms', 11) // (3 if lod else 1))
+    hgt, r = p.get('height', 9.0), p.get('radius', 1.2)
+    culm, leaf = p.get('tile', 'bamboo'), p.get('leaf', 'leaf')
+    for k in range(count):
+        a = rng.uniform(0, 2 * math.pi)
+        d = r * math.sqrt(rng.uniform(0, 1))
+        h = hgt * rng.uniform(0.7, 1.05)
+        lean = Vector((math.cos(a), math.sin(a), 0)) * rng.uniform(0.04, 0.12)
+        base = Vector((math.cos(a) * d, math.sin(a) * d, -0.2))
+        top = base + lean * h + Vector((0, 0, h))
+        segs = 2 if lod else 4
+        rad = p.get('culm_r', 0.07) * rng.uniform(0.8, 1.2)
+        for i in range(segs):
+            a0 = base.lerp(top, i / segs)
+            a1 = base.lerp(top, (i + 1) / segs)
+            P.limb(a0, a1, rad, rad * 0.93, 4 if lod else 5, culm)
+            if not lod and i % 2:
+                P.limb(a0 - (top - base).normalized() * 0.04, a0 + (top - base).normalized() * 0.04, rad * 1.22,
+                       rad * 1.22, 5, culm)
+        sprays = 1 if lod else 3
+        for j in range(sprays):
+            t = 0.5 + 0.5 * (j + 0.5) / sprays
+            at = base.lerp(top, t)
+            b = rng.uniform(0, 2 * math.pi)
+            dirv = Vector((math.cos(b), math.sin(b), 0))
+            ln = rng.uniform(0.9, 1.6) * (1.0 - 0.35 * t)
+            spine = [at, at + dirv * ln * 0.5 + Vector((0, 0, 0.15)), at + dirv * ln - Vector((0, 0, 0.35))]
+            P.blade(spine, [0.03, p.get('leaf_w', 0.32), 0.0], 0.03, leaf)
+    ob = P.finish()
+    return _smooth(ob, [leaf])
+
+
+def curve_mirror(name, p, seed, lod=False):
+    """Japanese road curve mirror (ENV_ART_012): vermilion pole, round
+    mirror with a vermilion back and rim and a small hood, facing -Y."""
+    P = Part(_n(name, lod))
+    paint, glass = p.get('tile', 'vermilion'), p.get('glass', 'window')
+    H, R = p.get('height', 3.6), p.get('radius', 0.5)
+    sides = 8 if lod else 14
+    P.cylinder(0, 0, -0.3, H, 0.065, 0.06, 6 if lod else 8, paint)
+    P.cylinder(0, 0, -0.3, 0.25, 0.14, 0.12, 6 if lod else 8, 'concrete')
+    P.beam((0, 0, H - 0.25), (0, -0.16, H - 0.25), 0.1, 0.1, paint)
+    c = Vector((0, -0.2, H - 0.25))
+    P.limb(c + Vector((0, 0.09, 0)), c + Vector((0, 0.02, 0)), R + 0.05, R + 0.05, sides, paint)
+    P.limb(c + Vector((0, 0.02, 0)), c + Vector((0, -0.05, 0)), R, R * 0.96, sides, paint, cap_tile=glass)
+    if not lod:
+        # hood: a curved strip of thin panels over the top half
+        for k in range(5):
+            a0, a1 = math.pi * k / 5, math.pi * (k + 1) / 5
+            q = [c + Vector((math.cos(a) * (R + 0.06), -0.06, math.sin(a) * (R + 0.06))) for a in (a0, a1)]
+            P.sheet([q[0], q[1], q[1] + Vector((0, -0.14, 0)), q[0] + Vector((0, -0.14, 0))], paint, thick=0.02)
+    return P.finish()
+
+
+def road_sign(name, p, seed, lod=False):
+    """Japanese road sign on a grey pole (ENV_ART_012), facing -Y.
+    shape 'diamond': yellow warning diamond with a black curve arrow;
+    'chevron': rectangular chevron board."""
+    P = Part(_n(name, lod))
+    H = p.get('height', 2.6)
+    pole = p.get('pole', 'steel')
+    P.cylinder(0, 0.05, -0.3, H + 0.1, 0.04, 0.04, 6, pole)
+    shape = p.get('shape', 'diamond')
+    y0, y1 = -0.02, -0.06
+    if shape == 'diamond':
+        s = p.get('size', 0.9) / 2
+        cz = H - s
+        ring = [Vector((0, 0, cz + s)), Vector((s, 0, cz)), Vector((0, 0, cz - s)), Vector((-s, 0, cz))]
+        P.prism([q + Vector((0, y0, 0)) for q in ring], [q + Vector((0, y1, 0)) for q in ring],
+                p.get('rim', 'steel'), p.get('rim', 'steel'), p.get('rim', 'steel'))
+        inner = [Vector((0, 0, cz + s * 0.86)), Vector((s * 0.86, 0, cz)), Vector((0, 0, cz - s * 0.86)),
+                 Vector((-s * 0.86, 0, cz))]
+        P.prism([q + Vector((0, y1, 0)) for q in inner], [q + Vector((0, y1 - 0.01, 0)) for q in inner],
+                p.get('face', 'container_yellow'), p.get('face', 'container_yellow'), p.get('face', 'container_yellow'))
+        if not lod:
+            # curve arrow: an S-bend stroke and a head, black
+            sym = p.get('symbol', 'asphalt_night')
+            yy = y1 - 0.02
+            pts = [Vector((-0.12 * s * 2, yy, cz - s * 0.5)), Vector((-0.12 * s * 2, yy, cz - s * 0.05)),
+                   Vector((0.14 * s * 2, yy, cz + s * 0.2)), Vector((0.14 * s * 2, yy, cz + s * 0.42))]
+            for a, b in zip(pts, pts[1:]):
+                P.beam(a, b, 0.07, 0.02, sym)
+            tip = pts[-1] + Vector((0, 0, 0.13))
+            P.prism([pts[-1] + Vector((-0.12, 0, 0)), pts[-1] + Vector((0.12, 0, 0)), tip],
+                    [pts[-1] + Vector((-0.12, -0.02, 0)), pts[-1] + Vector((0.12, -0.02, 0)), tip + Vector((0, -0.02, 0))],
+                    sym)
+    else:
+        # Chevron board: dark board, three bright arrow chevrons pointing
+        # toward +x (dir 1) or -x (dir -1) as seen from the road.
+        w, h = p.get('width', 0.9), p.get('size', 0.6)
+        cz = H - h / 2
+        ring = [Vector((-w / 2, 0, cz - h / 2)), Vector((w / 2, 0, cz - h / 2)), Vector((w / 2, 0, cz + h / 2)),
+                Vector((-w / 2, 0, cz + h / 2))]
+        board = p.get('face', 'asphalt_night')
+        P.prism([q + Vector((0, y0, 0)) for q in ring], [q + Vector((0, y1, 0)) for q in ring],
+                p.get('rim', 'steel'), p.get('rim', 'steel'), board)
+        if not lod:
+            arrow = p.get('arrow', 'container_yellow')
+            # viewed from -Y, +x is on the viewer's left: flip so dir 1 reads right
+            d = -p.get('dir', 1)
+            yy = y1 - 0.015
+            for k in (-1, 0, 1):
+                x0 = k * w * 0.27
+                tip = Vector((x0 + d * w * 0.1, yy, cz))
+                for sgn in (-1, 1):
+                    tail = Vector((x0 - d * w * 0.06, yy, cz + sgn * h * 0.36))
+                    P.beam(tail, tip, 0.07, 0.02, arrow)
+    return P.finish()
+
+
+# ---------------------------------------------------------------- M01 (ENV_ART_001)
+
+
+def _stadium(L, R, z, n=10, dy=0.0):
+    """Ring of a stadium outline (straight length L along x, round ends of
+    radius R) at height z, counter-clockwise seen from above."""
+    pts = []
+    for k in range(n + 1):
+        a = -math.pi / 2 + math.pi * k / n
+        pts.append(Vector((L / 2 + math.cos(a) * R, dy + math.sin(a) * R, z)))
+    for k in range(n + 1):
+        a = math.pi / 2 + math.pi * k / n
+        pts.append(Vector((-L / 2 + math.cos(a) * R, dy + math.sin(a) * R, z)))
+    return pts
+
+
+def diner(name, p, seed, lod=False):
+    """Streamline roadside diner (ENV_ART_001): stadium plan with round
+    ends, brick plinth, cream body with stainless bands, ribbon windows,
+    red eave roof, door canopy and the posts that carry the roof sign.
+    Length along x, front toward -Y."""
+    P = Part(_n(name, lod))
+    L, R = p.get('length', 16.0), p.get('radius', 3.35)
+    n = 5 if lod else 10
+    body, band, roof = p.get('body', 'plaster'), p.get('band', 'steel'), p.get('roof', 'roof_red')
+
+    def ring(z0, z1, r, tile, cap=None):
+        P.prism(_stadium(L, r, z0, n), _stadium(L, r, z1, n), tile, tile, cap or tile)
+
+    ring(0.0, 0.45, R + 0.1, p.get('plinth', 'brick'))
+    ring(0.45, 3.3, R, body)
+    if not lod:
+        for z in (0.5, 0.86, 1.2):
+            ring(z, z + 0.1, R + 0.04, band)
+    ring(3.3, 3.62, R + 0.3, roof)
+    ring(3.62, 3.82, R + 0.05, band)
+    if not lod:
+        win = p.get('window', 'window')
+        for side in (-1, 1):
+            for k in range(7):
+                x = (k - 3) * L / 7.2
+                if side < 0 and k == 3:
+                    continue
+                P.decal((x, side * R, 2.3), (0, side, 0), L / 7.6, 1.15, win)
+        for sx in (-1, 1):
+            for k in (-1, 0, 1):
+                a = k * 0.45
+                c = Vector((sx * (L / 2 + math.cos(a) * R), math.sin(a) * R, 2.3))
+                P.decal(c, (sx * math.cos(a), math.sin(a), 0), 1.4, 1.1, win)
+        P.decal((0, -R, 1.55), (0, -1, 0), 1.5, 2.3, p.get('door', 'door'))
+        P.sheet([(-1.3, -R - 1.1, 2.95), (1.3, -R - 1.1, 2.95), (1.3, -R + 0.05, 3.15), (-1.3, -R + 0.05, 3.15)],
+                p.get('canopy', 'awning'), thick=0.08)
+        for x in (-1.2, 1.2):
+            P.cylinder(x, -R - 1.0, 0.0, 2.95, 0.05, 0.05, 6, band)
+        P.box(4.5, 0.8, 3.82, 1.6, 1.2, 0.7, band)
+        P.box(-5.0, 0.6, 3.82, 1.2, 1.0, 0.5, band)
+    # sign posts behind the runtime "Moonpie Diner" board (local z 4.53, y -1.2)
+    for x in (-4.6, 4.6):
+        P.cylinder(x, -1.05, 3.6, 5.5, 0.09, 0.09, 6, band)
+    P.box(0, -1.05, 3.62, 11.8, 0.16, 0.12, band)
+    return P.finish()
+
+
+def grandstand(name, p, seed, lod=False):
+    """Club grandstand (ENV_ART_001): five concrete tiers with coloured
+    bench rows, brick side and back walls, a steel roof on columns with a
+    striped fascia, and a front rail. Width along x, front toward -Y, rows
+    stepping back along +Y."""
+    P = Part(_n(name, lod))
+    W, rows, step = p.get('width', 18.0), p.get('rows', 5), 0.95
+    seats = p.get('seats', ['container_red', 'container_blue', 'container_yellow', 'container_green'])
+    for i in range(rows):
+        top = 0.575 + 0.98 * i
+        P.box(0, i * step, 0, W, step, top, 'concrete')
+        if not lod:
+            P.box(0, i * step + 0.12, top, W - 0.6, 0.38, 0.42, seats[i % len(seats)])
+    back = (rows - 1) * step + step / 2
+    tall = 0.575 + 0.98 * (rows - 1)
+    for sx in (-1, 1):
+        x = sx * (W / 2 + 0.2)
+        P.hexa([(x - 0.2, -0.5, 1.1), (x + 0.2, -0.5, 1.1), (x + 0.2, back + 0.3, tall + 1.2), (x - 0.2, back + 0.3, tall + 1.2)],
+               [(x - 0.2, -0.5, 0), (x + 0.2, -0.5, 0), (x + 0.2, back + 0.3, 0), (x - 0.2, back + 0.3, 0)], 'brick', 'brick')
+    P.box(0, back + 0.15, 0, W + 0.8, 0.3, tall + 2.4, 'brick', top='concrete')
+    cols = (-W / 2 + 0.6, 0.0, W / 2 - 0.6)
+    for x in cols:
+        P.cylinder(x, back - 0.1, tall, 7.8, 0.14, 0.14, 6 if lod else 8, p.get('steel', 'painted_metal'))
+    P.sheet([(-W / 2 - 0.6, back + 0.6, 8.0), (W / 2 + 0.6, back + 0.6, 8.0), (W / 2 + 0.6, -1.0, 7.35), (-W / 2 - 0.6, -1.0, 7.35)],
+            p.get('roof', 'metal_roof'), thick=0.18, under='steel')
+    if not lod:
+        P.panel((0, -1.05, 7.05), (0, -1, 0), W + 1.1, 0.55, p.get('fascia', 'awning'), back='steel', depth=0.1)
+        for k in range(7):
+            x = -W / 2 + 0.3 + k * (W - 0.6) / 6
+            P.cylinder(x, -0.4, 0.575, 1.55, 0.035, 0.035, 5, 'steel')
+        P.beam((-W / 2 + 0.3, -0.4, 1.5), (W / 2 - 0.3, -0.4, 1.5), 0.07, 0.07, 'steel')
+    return P.finish()
+
+
 KINDS = {'conifer': conifer, 'broadleaf': broadleaf, 'boulder': boulder, 'clump': clump, 'shrub': shrub,
-         'retaining_wall': retaining_wall}
+         'retaining_wall': retaining_wall, 'bamboo': bamboo_grove, 'curve_mirror': curve_mirror,
+         'road_sign': road_sign, 'diner': diner, 'grandstand': grandstand}
 
 
 def build(name, spec, as_name=None, lod=False):
@@ -278,7 +494,10 @@ def apply(site, objs):
         spec = c['assets'][fac_name]
         old = by_name.get(kit_name)
         if old is None:
-            print('FACTORY skip', site, kit_name, '(not in kit)')
+            # New asset for the site (signs, walls): added with its own LOD.
+            out.append(build(fac_name, spec, as_name=kit_name))
+            out.append(build(fac_name, spec, as_name=kit_name, lod=True))
+            print('FACTORY', site, kit_name, '+', fac_name)
             continue
         lod_name = kit_name + '_lod'
         out.remove(old)

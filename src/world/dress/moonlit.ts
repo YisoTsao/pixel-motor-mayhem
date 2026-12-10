@@ -1,5 +1,6 @@
+import * as T from 'three'
 import { heading, line, nearby, trackPoint } from '../../track'
-import type { Placement } from '../kit'
+import { hasKit, instancedMaterial, kitGeometry, type Placement } from '../kit'
 import { bridgeSpan, buildings, inSpan, riverAt, roadSurface, sectionAt, tunnelSpan, waterLake } from '../layout'
 import { fbm, seeded } from '../noise'
 import { crater, dome, shrineAt, torii, town, westPeak } from '../sites/moonlit'
@@ -17,6 +18,7 @@ import {
 } from '../setpieces'
 import { clearOfPads, tinter } from './pinewood'
 import type { Dress, ScatterContext } from './types'
+import type { DressContext } from '../setpieces'
 // M14 Moonlit Pass dressing: the lake torii and the shrine, the road torii
 // at the Shrine Gate, sodium street lamps along the summit, the hairpins and
 // the climb, lantern posts down the onsen street, vending machines, curve
@@ -128,7 +130,10 @@ export const moonlitDress: Dress = {
     massif(ctx, 'mountain_peak', 1250, -600, 2.2, 1.2, 20)
     gantry(ctx.art, 'vermilion')
     grandstand(ctx.art, ctx.ground, 'slate')
-    hairpinBoards(ctx.art)
+    // Japanese road furniture from the asset factory (ENV_ART_012) when the
+    // kit has it, else the runtime chevron boxes.
+    if (hasKit('sign_chevron_l')) roadFurniture(ctx)
+    else hairpinBoards(ctx.art)
   },
   scatter({ terrain, ground }: ScatterContext) {
     const rand = seeded(1401),
@@ -214,4 +219,73 @@ export const moonlitDress: Dress = {
     }
     return out
   },
+}
+
+/** Yaw that turns a kit asset's front (local +Z) toward the road at index i. */
+function toRoad(i: number, x: number, z: number) {
+  const c = trackPoint(i, 0)
+  return Math.atan2(c.x - x, c.z - z)
+}
+
+/**
+ * M14 road furniture (Environment Art V7.1): chevron boards round every
+ * bend tighter than 0.42 rad (same spots as hairpinBoards), a yellow curve
+ * warning sign on the approach to each hairpin, and dry-stone retaining
+ * walls at the foot of the cut banks on the Shrine Gate, Cedar Esses and
+ * Gorge stretches. Visual only: everything stands behind the 11 m rails.
+ */
+function roadFurniture(ctx: DressContext) {
+  const n = line.length
+  const chevrons: [string, number, number, number][] = [],
+    warnings: [string, number, number, number][] = []
+  let lastWarn = -99
+  for (let i = 0; i < n; i += 2) {
+    const bend = bendAt(i)
+    if (Math.abs(bend) >= 0.42) {
+      const side = bend > 0 ? -1 : 1,
+        p = trackPoint(i, side * 12.6)
+      // Arrows point into the turn: a positive bend turns to the driver's left.
+      chevrons.push([bend > 0 ? 'sign_chevron_l' : 'sign_chevron_r', p.x, p.z, toRoad(i, p.x, p.z)])
+      // One warning per hairpin, 5 points (about 55 m) before it, on the
+      // driver's side of the approach.
+      if (i - lastWarn > 10) {
+        const k = (i - 5 + n) % n,
+          w = trackPoint(k, -side * 12.2)
+        warnings.push(['sign_curve', w.x, w.z, toRoad(k, w.x, w.z)])
+      }
+      lastWarn = i
+    }
+  }
+  placeMany(ctx, chevrons)
+  placeMany(ctx, warnings)
+  if (!hasKit('wall_stone_jp')) return
+  // Walls: one module per line point where the bank rises 3 m above the
+  // road within 3 m of the rail, stretched to the point spacing.
+  const g = kitGeometry('wall_stone_jp')
+  g.computeBoundingBox()
+  const len = g.boundingBox!.max.x - g.boundingBox!.min.x
+  const mats: T.Matrix4[] = []
+  const q = new T.Quaternion(),
+    up = new T.Vector3(0, 1, 0)
+  for (let i = 0; i < n; i++) {
+    const id = sectionAt(i).id
+    if (id !== 2 && id !== 4 && id !== 5) continue
+    if (inSpan(i, [tunnelSpan[0] - 3, tunnelSpan[1] + 3]) || inSpan(i, [bridgeSpan[0] - 2, bridgeSpan[1] + 2])) continue
+    for (const side of [-1, 1]) {
+      const a = trackPoint(i, side * 12),
+        b = trackPoint((i + 1) % n, side * 12)
+      const road = roadSurface(i, side * 10)
+      const bank = Math.min(ctx.ground(a.x, a.z), ctx.ground(b.x, b.z), ctx.ground((a.x + b.x) / 2, (a.z + b.z) / 2))
+      if (bank - road < 3) continue
+      const mid = a.clone().add(b).multiplyScalar(0.5)
+      q.setFromAxisAngle(up, toRoad(i, mid.x, mid.z))
+      mats.push(new T.Matrix4().compose(new T.Vector3(mid.x, road - 0.3, mid.z), q, new T.Vector3((a.distanceTo(b) * 1.04) / len, 1, 1)))
+    }
+  }
+  if (!mats.length) return
+  const mesh = new T.InstancedMesh(g, instancedMaterial, mats.length)
+  mats.forEach((m, k) => mesh.setMatrixAt(k, m))
+  mesh.computeBoundingSphere()
+  mesh.name = 'wall_stone_jp-many'
+  ctx.art.add(mesh)
 }

@@ -712,7 +712,208 @@
      1.09
     ]
    },
+   "usedBy": {
+    "moonlit": "wall_stone_jp"
+   }
+  },
+  "bamboo_grove": {
+   "kind": "bamboo",
+   "seed": 171,
+   "glb": "glb/bamboo_grove.glb",
+   "preview": "preview/bamboo_grove.png",
+   "near": {
+    "tris": 1104,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     3.99,
+     9.24,
+     4.13
+    ]
+   },
+   "lod": {
+    "tris": 114,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     3.62,
+     8.52,
+     1.89
+    ]
+   },
+   "usedBy": {
+    "moonlit": "tree_bamboo"
+   }
+  },
+  "curve_mirror_jp": {
+   "kind": "curve_mirror",
+   "seed": 172,
+   "glb": "glb/curve_mirror_jp.glb",
+   "preview": "preview/curve_mirror_jp.png",
+   "near": {
+    "tris": 232,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     1.12,
+     4.19,
+     0.54
+    ]
+   },
+   "lod": {
+    "tris": 108,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     1.1,
+     4.2,
+     0.37
+    ]
+   },
+   "usedBy": {
+    "moonlit": "curve_mirror"
+   }
+  },
+  "sign_curve_jp": {
+   "kind": "road_sign",
+   "seed": 173,
+   "glb": "glb/sign_curve_jp.glb",
+   "preview": "preview/sign_curve_jp.png",
+   "near": {
+    "tris": 88,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     0.9,
+     3.0,
+     0.2
+    ]
+   },
+   "lod": {
+    "tris": 44,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     0.9,
+     3.0,
+     0.15
+    ]
+   },
+   "usedBy": {
+    "moonlit": "sign_curve"
+   }
+  },
+  "diner_streamline": {
+   "kind": "diner",
+   "seed": 181,
+   "glb": "glb/diner_streamline.glb",
+   "preview": "preview/diner_streamline.png",
+   "near": {
+    "tris": 756,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     23.3,
+     5.5,
+     8.1
+    ]
+   },
+   "lod": {
+    "tris": 228,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     22.94,
+     5.5,
+     7.3
+    ]
+   },
    "usedBy": {}
+  },
+  "grandstand_club": {
+   "kind": "grandstand",
+   "seed": 182,
+   "glb": "glb/grandstand_club.glb",
+   "preview": "preview/grandstand_club.png",
+   "near": {
+    "tris": 392,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     19.2,
+     8.18,
+     5.94
+    ]
+   },
+   "lod": {
+    "tris": 168,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     19.2,
+     8.18,
+     5.89
+    ]
+   },
+   "usedBy": {}
+  },
+  "sign_chevron_jp_l": {
+   "kind": "road_sign",
+   "seed": 174,
+   "glb": "glb/sign_chevron_jp_l.glb",
+   "preview": "preview/sign_chevron_jp_l.png",
+   "near": {
+    "tris": 104,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     0.9,
+     2.0,
+     0.19
+    ]
+   },
+   "lod": {
+    "tris": 32,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     0.9,
+     2.0,
+     0.14
+    ]
+   },
+   "usedBy": {
+    "moonlit": "sign_chevron_l"
+   }
+  },
+  "sign_chevron_jp_r": {
+   "kind": "road_sign",
+   "seed": 175,
+   "glb": "glb/sign_chevron_jp_r.glb",
+   "preview": "preview/sign_chevron_jp_r.png",
+   "near": {
+    "tris": 104,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     0.9,
+     2.0,
+     0.19
+    ]
+   },
+   "lod": {
+    "tris": 32,
+    "openEdges": 0,
+    "flippedEdges": 0,
+    "size": [
+     0.9,
+     2.0,
+     0.14
+    ]
+   },
+   "usedBy": {
+    "moonlit": "sign_chevron_r"
+   }
   }
  }
 }

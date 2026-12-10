@@ -527,8 +527,13 @@ export function scenery(scene: T.Scene) {
   for (let i = 0; i < 9; i++)
     tent(g, (-2 + (i % 4)) * 12, (-1 + Math.floor(i / 4)) * 14, i % 2 ? red : gold)
   // Roadside aluminium diner with raised chrome bands, wraparound windows and a pylon.
+  // The diner and the grandstand bake as their own replaceable chunks: the
+  // hybrid picture swaps them for asset-factory models (fairgroundArt.ts).
+  const dinerArt = new T.Group()
+  dinerArt.name = 'diner'
+  scene.add(dinerArt)
   const diner = new T.Group()
-  g.add(diner)
+  dinerArt.add(diner)
   diner.position.set(dinerSite.x, 0, dinerSite.z)
   diner.rotation.y = dinerSite.yaw
   box(diner, cream, 0, 1.72, 0, 16, 3.44, 6.7)
@@ -545,8 +550,11 @@ export function scenery(scene: T.Scene) {
       box(diner, cream, i * 2.15, 2.44, side * 3.52, 1.76, 0.07, 0.05)
     }
   sign(diner, 'Moonpie Diner', 0, 4.53, 1.2, 11.6, 1.85, red, cream)
+  const standArt = new T.Group()
+  standArt.name = 'grandstand'
+  scene.add(standArt)
   const stand = new T.Group()
-  g.add(stand)
+  standArt.add(stand)
   stand.position.copy(grandstandSite.origin)
   stand.rotation.y = grandstandSite.yaw
   for (let i = 0; i < 5; i++) {
@@ -667,4 +675,6 @@ export function scenery(scene: T.Scene) {
   }
   batch(g)
   batch(stationArt)
+  batch(dinerArt)
+  batch(standArt)
 }

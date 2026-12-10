@@ -73,7 +73,7 @@ import { Crown, crownStart, crownGrid } from './crown'
 import { labOrigin, setupFixtures } from './fixtures'
 import { showroom } from './showroom'
 import { contactShadow, useContactShadow } from './contactShadow'
-import { loadFairgrounds } from './baked'
+import { hideBakedSets, loadFairgrounds } from './baked'
 import { factoryNear, factoryReady, loadNatureKit, setFactoryKit } from './natureKit'
 import { loadModel, cockpit, type CarModel } from './model'
 import { worldFrame } from './world/frame'
@@ -325,6 +325,8 @@ async function boot() {
     }))
     fairScatter = new kit.ProximityScatter(placed, geometry, factoryNear())
     scene.add(fairScatter.group)
+    // fairgroundArt.ts placed the factory diner and grandstand.
+    hideBakedSets(fairgrounds, ['diner', 'grandstand'])
   }
   const backdrop = new Backdrop(trackId, motorville && factoryReady())
   scene.add(backdrop.group)
