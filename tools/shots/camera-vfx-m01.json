@@ -1,0 +1,5 @@
+[
+  { "name": "m01-desktop", "warp": 40, "wait": 2600 },
+  { "name": "m01-portrait", "warp": 40, "wait": 2600, "viewport": [390, 844] },
+  { "name": "m01-landscape", "warp": 40, "wait": 2600, "viewport": [844, 390] }
+]

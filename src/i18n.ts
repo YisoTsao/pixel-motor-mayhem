@@ -225,6 +225,9 @@ const zh: Record<string, string> = {
   'Pick a part to preview it, then confirm.': '點零件即可預覽，確認後再購買。',
   'Crown Chase': '王冠爭奪',
   'Motorville Fairgrounds': '摩托維爾嘉年華園區',
+  'M14 road data © OpenStreetMap contributors (ODbL). Elevation: Geospatial Information Authority of Japan (GSI).':
+    'M14 道路資料 © OpenStreetMap contributors（ODbL）。海拔：日本國土地理院。',
+  'Map data': '地圖資料',
   'Motorville Grand Prix': '摩托維爾大獎賽',
   'Pinewood Summit': '松林峰',
   'Pinewood Summit Mountain GP': '松林峰山岳大獎賽',

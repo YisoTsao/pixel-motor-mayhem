@@ -35,6 +35,48 @@ export interface RigFrame {
 const worldUp = new T.Vector3(0, 1, 0)
 
 /**
+ * Dynamic Racing Camera profiles (2026-12-11). One per screen kind; every
+ * value is tunable live from the console through `window.cameraProfiles`
+ * (?telemetry). Distances scale with the car's bounding box (carScale);
+ * the car's physical size is never touched.
+ */
+export interface CameraProfile {
+  /** Chase distance behind and height above the car, m (times car scale). */
+  distance: number
+  height: number
+  /** Aim point ahead of the car and its height, m. */
+  aimAhead: number
+  aimHeight: number
+  /** Base vertical FOV, extra FOV at top speed and with nitro, degrees. */
+  fov: number
+  fovSpeed: number
+  fovNitro: number
+  /** Drift: swing toward the slide (rad per rad of slip) and side offset (m). */
+  driftSwing: number
+  driftOffset: number
+  /** Share of the road's pitch the camera follows (0 flat, 1 fully). */
+  pitchFollow: number
+  /** Position smoothing time constant, ms (lower is stiffer). */
+  damping: number
+  /** Impact shake amplitude multiplier (0 off). */
+  shake: number
+}
+export const cameraProfiles: Record<'desktop' | 'portrait' | 'landscape', CameraProfile> = {
+  // Desktop 16:9: the original framing.
+  desktop: { distance: 6.9, height: 2.75, aimAhead: 9, aimHeight: 0.95, fov: 55, fovSpeed: 9, fovNitro: 6, driftSwing: 0.55, driftOffset: 0.6, pitchFollow: 0.6, damping: 95, shake: 1 },
+  // Phone portrait: the car was small with too much road behind it; sit
+  // closer and lower, aim further ahead so the upper half shows the road.
+  portrait: { distance: 5.3, height: 2.3, aimAhead: 13, aimHeight: 0.2, fov: 58, fovSpeed: 7, fovNitro: 5, driftSwing: 0.45, driftOffset: 0.4, pitchFollow: 0.7, damping: 85, shake: 0.7 },
+  // Phone landscape: a little closer than desktop for the small screen.
+  landscape: { distance: 6.2, height: 2.5, aimAhead: 10, aimHeight: 0.8, fov: 56, fovSpeed: 8, fovNitro: 6, driftSwing: 0.5, driftOffset: 0.5, pitchFollow: 0.6, damping: 90, shake: 0.8 },
+}
+/** Profile for a screen: portrait below 1:1, landscape on touch screens. */
+export function cameraProfile(aspect: number, touch: boolean): CameraProfile {
+  if (aspect < 1) return cameraProfiles.portrait
+  return touch ? cameraProfiles.landscape : cameraProfiles.desktop
+}
+
+/**
  * Keep the horizontal field of view on narrow screens: below a 16:9-ish
  * aspect the vertical FOV opens up (capped) so the road ahead stays in frame.
  */
@@ -50,8 +92,19 @@ export class CameraRig {
   // First-person state, eased per frame so it stays frame-rate independent.
   private readonly eye = { look: 0, pitch: 0, roll: 0 }
   // Chase state: swing toward the direction of travel and impact shake.
-  private readonly chase = { swing: 0, turn: 0, shake: 0, impact: 0 }
+  private readonly chase = { swing: 0, turn: 0, shake: 0, impact: 0, pitch: 0, offset: 0 }
+  /** Touch screen (picks the mobile profiles); set by main.ts. */
+  touch = false
   constructor(private readonly world: R.World) {}
+  get profile() {
+    return cameraProfile(this.camera.aspect, this.touch)
+  }
+
+  /** Camera Reset: drop eased state (after a car reset or a view change). */
+  reset() {
+    Object.assign(this.chase, { swing: 0, turn: 0, shake: 0, impact: 0, pitch: 0, offset: 0 })
+    Object.assign(this.eye, { look: 0, pitch: 0, roll: 0 })
+  }
 
   resize(width: number, height: number) {
     this.camera.aspect = width / height
@@ -85,16 +138,18 @@ export class CameraRig {
       this.chaseView(frame, f, pos, aim)
       this.avoidWalls(p, pos)
     }
+    const prof = this.profile
     used.position.lerp(
       pos,
-      snap || view === View.Cockpit || home ? 1 : 1 - Math.exp(-Math.min(frameMs, 100) / 95),
+      snap || view === View.Cockpit || home ? 1 : 1 - Math.exp(-Math.min(frameMs, 100) / prof.damping),
     )
     if (view !== View.Cockpit || home) camera.up.copy(worldUp)
     const boost = home || !effects ? 0 : car.boostBlend
     const pace = home ? 0 : Math.min(1.2, Math.abs(car.speed) / car.config.target)
     const base =
-      (view === View.Cockpit && !home ? 64 + 10 * pace * pace : 55 + (effects ? 9 : 3) * pace * pace) +
-      boost * 6
+      view === View.Cockpit && !home
+        ? 64 + 10 * pace * pace + boost * 6
+        : prof.fov + (effects ? prof.fovSpeed : 3) * pace * pace + boost * prof.fovNitro
     const fov = home ? base : widen(base, camera.aspect)
     if (Math.abs(camera.fov - fov) > 0.05) {
       camera.fov = fov
@@ -143,25 +198,33 @@ export class CameraRig {
   private chaseView(frame: RigFrame, f: T.Vector3, pos: T.Vector3, aim: T.Vector3) {
     const { car, frameMs, snap, effects } = frame,
       c = this.chase,
+      prof = this.profile,
       ease = snap ? 1 : 1 - Math.exp(-Math.min(frameMs, 100) / 160),
       moving = Math.min(1, Math.abs(car.speed) / 6)
-    const swing = T.MathUtils.clamp(car.slip, -0.6, 0.6) * 0.55 * moving,
+    const swing = T.MathUtils.clamp(car.slip, -0.6, 0.6) * prof.driftSwing * moving,
       turn = T.MathUtils.clamp(car.actualYaw * 0.18, -0.16, 0.16) * moving
     c.swing += (swing - c.swing) * ease
     c.turn += (turn - c.turn) * ease
     const back = f.clone().applyAxisAngle(worldUp, c.swing),
       ahead = f.clone().applyAxisAngle(worldUp, c.turn)
-    // Portrait screens show far more sky: sit higher and look further down.
-    const tall = Math.max(0, 1 - this.camera.aspect)
     // Taller bodies (roll cages, roof spares) sit further back so every car
     // fills about the same share of the frame (docs/ART_DIRECTION.md §3).
     const size = carScale(frame.root)
-    pos.addScaledVector(back, -6.9 * size)
-    pos.y += 2.75 * size + tall * 2.4
-    aim.addScaledVector(ahead, 9)
-    aim.y += 0.95 - tall * 6.5
-    if (effects && car.impactCooldown > 0.21 && c.impact <= 0.21)
-      c.shake = Math.min(0.35, 0.1 + Math.abs(car.speed) * 0.008)
+    // Road pitch: follow part of the car's climb or descent so steep grades
+    // (M14 reaches 15 %) keep the road ahead in the frame.
+    const grade = new T.Vector3(0, 0, 1).applyQuaternion(frame.root.quaternion).y
+    c.pitch += (grade * prof.pitchFollow - c.pitch) * ease
+    const distance = prof.distance * size
+    pos.addScaledVector(back, -distance)
+    pos.y += prof.height * size - c.pitch * distance
+    // Drift: slide the camera out toward the slide so the car's flank shows.
+    const side = new T.Vector3(back.z, 0, -back.x)
+    c.offset += (T.MathUtils.clamp(car.slip, -0.6, 0.6) * prof.driftOffset * moving - c.offset) * ease
+    pos.addScaledVector(side, c.offset)
+    aim.addScaledVector(ahead, prof.aimAhead)
+    aim.y += prof.aimHeight + c.pitch * prof.aimAhead
+    if (effects && prof.shake > 0 && car.impactCooldown > 0.21 && c.impact <= 0.21)
+      c.shake = Math.min(0.35, 0.1 + Math.abs(car.speed) * 0.008) * prof.shake
     c.impact = car.impactCooldown
     if (c.shake > 0.002) {
       const t = performance.now() * 0.06

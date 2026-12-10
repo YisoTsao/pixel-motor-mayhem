@@ -1,0 +1,23 @@
+Map data for M14 Moonlit Pass (月見峠)
+
+The road layout of M14 follows real roads on Mt. Haruna, Gunma, Japan
+(the south shore road of Lake Haruna and Gunma Prefectural Route 33).
+
+Road geometry
+  (c) OpenStreetMap contributors
+  Available under the Open Database License (ODbL) 1.0
+  https://www.openstreetmap.org/copyright
+  https://opendatacommons.org/licenses/odbl/1-0/
+
+  The derived route data (src/world/sites/moonlitRoute.json) is a produced
+  work from OpenStreetMap data and is made available under the ODbL.
+  It was built by tools/haruna_route.py.
+
+Elevation
+  出典：国土地理院 標高タイル（DEM10B）
+  Source: Geospatial Information Authority of Japan (GSI) elevation tiles
+  https://maps.gsi.go.jp/development/ichiran.html
+
+Game adaptation: hairpin apexes were eased to a minimum radius, the road is
+widened for racing, elevation is smoothed along the road, and the terrain,
+lake, buildings and props are procedural and original.

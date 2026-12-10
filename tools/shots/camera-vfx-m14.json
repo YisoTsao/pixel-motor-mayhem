@@ -1,0 +1,5 @@
+[
+  { "name": "m14-hairpin-drift", "warp": 522, "wait": 3200 },
+  { "name": "m14-downhill", "warp": 760, "wait": 2600 },
+  { "name": "m14-portrait", "warp": 522, "wait": 3200, "viewport": [390, 844], "query": "envArt=lo" }
+]

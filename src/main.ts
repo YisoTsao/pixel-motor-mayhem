@@ -34,7 +34,7 @@ import { Clock, Car, createWorld, dt, idle } from './physics'
 import { chassisOf, gridVehicle, playableVehicles, vehicle, type VehicleId } from './vehicles'
 import { mountTouchPad, readKeyboard, TouchInput } from './input'
 import { combine, readGamepad, SteerFilter, steerShapeDefaults, toPhysics } from './vehicleInput'
-import { CameraRig, View } from './camera'
+import { CameraRig, cameraProfiles, View } from './camera'
 import { drawMinimap } from './hud'
 import {
   motorville,
@@ -416,6 +416,9 @@ async function boot() {
     touchInput = new TouchInput(),
     steerFilter = new SteerFilter()
   document.body.classList.toggle('touch-ui', touch)
+  // Dynamic Racing Camera: mobile profiles on touch screens (camera.ts).
+  rig.touch = touch
+  if (new URLSearchParams(location.search).has('telemetry')) Object.assign(window, { cameraProfiles })
   /** Analog steering tuning from Settings (docs/STEERING_PHYSICS_SPEC.md). */
   const applyControlPrefs = () => {
     steerFilter.shape.sensitivity = prefs.steerSensitivity
@@ -499,16 +502,8 @@ async function boot() {
     effects = new DrivingEffects(scene)
   if (nightRig) {
     for (const m of models) nightRig.attachTail(m.root, m.shell)
-    // Drift smoke stays readable at night: faint self-lit puffs.
-    // Rounded, translucent puffs instead of the day's opaque voxel cubes.
-    const puffs = effects.puffs.mesh,
-      puff = puffs.material as T.MeshLambertMaterial
-    puffs.geometry.dispose()
-    puffs.geometry = new T.IcosahedronGeometry(1.5, 1)
-    puff.emissive.set('#8a93ab').multiplyScalar(nightRig.profile.smoke)
-    puff.transparent = true
-    puff.opacity = 0.32
-    puff.depthWrite = false
+    // Drift smoke stays readable at night: cooler, brighter billboard puffs.
+    effects.setNight(true)
   }
   function sound() {
     void audio.resume()
@@ -1571,7 +1566,17 @@ async function boot() {
       link.rel = 'noopener'
       nav.append(link)
     }
-    sheet.append(sectionBanner('star', 'Motor club credits'), note, sectionBanner('book', 'Libraries'), nav)
+    // M14 follows real roads: OpenStreetMap (ODbL) and GSI elevation.
+    const map = document.createElement('p')
+    map.className = 'credit-note'
+    map.textContent = t('M14 road data © OpenStreetMap contributors (ODbL). Elevation: Geospatial Information Authority of Japan (GSI).')
+    const mapLink = document.createElement('a')
+    mapLink.textContent = t('Map data')
+    mapLink.href = import.meta.env.BASE_URL + 'licenses/map-data.txt'
+    mapLink.target = '_blank'
+    mapLink.rel = 'noopener'
+    nav.append(mapLink)
+    sheet.append(sectionBanner('star', 'Motor club credits'), note, map, sectionBanner('book', 'Libraries'), nav)
   }
   function help() {
     const { sheet, actions } = clubShell('club-help', 'Controls', records)
@@ -2351,6 +2356,7 @@ async function boot() {
   const beamFrom = new T.Vector3(),
     beamTo = new T.Vector3()
   function watch(snap = false) {
+    if (snap) rig.reset()
     const homeView = mode === 'home'
     if (homeView) {
       const kit = comparing ? practiceKit : previewKit ?? profile.kits[display.id] ?? factoryKit
@@ -2618,7 +2624,10 @@ async function boot() {
     post.ao = mode === 'home' && studioLook() ? 0.9 : 0
     effects.comic = prefs.comic
     post.time = fxClock
-    post.rush += ((boosting ? 1 : 0) - post.rush) * Math.min(1, fxSeconds * 6)
+    // Speed lines: full with nitro, faint near top speed; they stay on the
+    // outer ring of the screen, never over the road ahead.
+    const flatOut = Math.max(0, Math.min(1, (Math.abs(player.car.speed) / player.car.config.target - 0.82) * 4)) * 0.45
+    post.rush += ((boosting ? 1 : prefs.effects ? flatOut : 0) - post.rush) * Math.min(1, fxSeconds * 6)
     if (running && boosting && !wasBoosting) cards.show('BOOST!!', 'boost', fxClock)
     if (running && drifting && !wasDrifting) cards.show('SKRRT!', 'drift', fxClock)
     wasBoosting = boosting

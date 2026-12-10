@@ -129,7 +129,8 @@ export function worldScenery(scene: T.Scene, world?: R.World): WorldScene {
     const placements = baked?.scatter ?? dress.scatter({ terrain, ground })
     Object.assign(stats, scatterStats(placements))
     lap('scatter')
-    scatter = new Scatter(placements)
+    // M14's 10 km road sees across the mountain: drop chunks in the fog.
+    scatter = new Scatter(placements, 70, site.corridor ? 900 : Infinity)
     art.add(scatter.group)
     lap('instancing')
   }

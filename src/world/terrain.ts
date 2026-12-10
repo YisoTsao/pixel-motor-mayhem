@@ -279,7 +279,8 @@ export function computeTerrain(): TerrainData {
       // Colliders: only around the course, and never on the road corridor.
       // Long courses: detail only along the road corridor (the far field
       // covers the rest), colliders only near the road.
-      if (site.corridor && near > site.corridor) continue
+      // (roadF only reaches 75 m; the road field's distance covers any range.)
+      if (site.corridor && roadField(x + step / 2, z + step / 2).d > site.corridor) continue
       const solid =
         x > collide.x0 && x < collide.x1 && z > collide.z0 && z < collide.z1 && near > (sprint ? 8.5 : 10.2) &&
         (!site.corridor || near < 90)

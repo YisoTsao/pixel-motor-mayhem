@@ -83,6 +83,8 @@ export class Scatter {
     // their pixel-era low-poly far LOD sooner; a chunk is near while the
     // camera is within farDistance + 0.7 chunk (~182 m) of its centre.
     readonly farDistance = 70,
+    /** Chunks past this distance are not drawn at all (long fogged courses). */
+    readonly cullDistance = Infinity,
   ) {
     this.group.name = 'WorldScatter'
     const byChunk = new Map<string, Placement[]>()
@@ -130,9 +132,11 @@ export class Scatter {
   }
   update(camera: T.Vector3) {
     for (const c of this.chunks) {
-      const isFar = Math.hypot(c.centre.x - camera.x, c.centre.z - camera.z) > this.farDistance + CHUNK * 0.7
-      for (const m of c.near) m.visible = !isFar
-      for (const m of c.far) m.visible = isFar
+      const d = Math.hypot(c.centre.x - camera.x, c.centre.z - camera.z)
+      const isFar = d > this.farDistance + CHUNK * 0.7,
+        gone = d > this.cullDistance + CHUNK * 0.7
+      for (const m of c.near) m.visible = !isFar && !gone
+      for (const m of c.far) m.visible = isFar && !gone
     }
   }
 }

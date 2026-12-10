@@ -49,7 +49,8 @@ export function drawMinimap(map: HTMLCanvasElement, line: Point[], state: Minima
   ctx.translate(77, 60)
   ctx.scale(scale, scale)
   ctx.translate(-(minX + maxX) / 2 * (scale < 0.57 ? 1 : 0), -(minZ + maxZ) / 2 * (scale < 0.57 ? 1 : 0))
-  ctx.lineWidth = 6
+  // At least 2.5 px on screen (M14's 10 km course is drawn very small).
+  ctx.lineWidth = Math.max(6, 2.5 / scale)
   ctx.strokeStyle = '#ecdec4'
   ctx.beginPath()
   order.forEach((k, i) => {

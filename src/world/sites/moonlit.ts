@@ -56,8 +56,14 @@ export const lake = {
 /** Highest point of the course: the pass where the shrine stands. */
 const topK = pts.reduce((b, q, k) => (q[2] > pts[b][2] ? k : b), 0)
 export const summitMetres = along[topK]
-/** Lava dome over the lake (the summit's landmark). */
-export const dome = { x: lake.x + 380, z: lake.z - 120, r: 320, h: 230 }
+/** Lava dome on the lake's north shore (the summit's landmark), outside the basin. */
+export const dome = { x: lake.x + lake.rx * 0.45, z: lake.z + north[1] * lake.rz * 1.55, r: 300, h: 210 }
+/** Distance to the nearest route control point (coarse, for far-field fades). */
+function routeDistance(x: number, z: number) {
+  let best = Infinity
+  for (let k = 0; k < pts.length; k += 3) best = Math.min(best, (pts[k][0] - x) ** 2 + (pts[k][1] - z) ** 2)
+  return Math.sqrt(best)
+}
 /** Shrine beside the pass and the lake torii off the start. */
 export const shrineAt = beside(summitMetres - 60, -34)
 export const torii = { x: lake.x - north[0] * 300 + 120, z: lake.z - north[1] * 300 }
@@ -121,15 +127,23 @@ export const moonlitSite: SiteDef = {
     let h = f.y + away * (22 + 48 * ridged(x / 260, z / 260, 7)) + 6 * fbm(x / 70, z / 70, 3) * smooth(8, 60, f.d)
     // Crater rim round the lake and the lava dome over it.
     const lr = Math.hypot((x - lake.x) / lake.rx, (z - lake.z) / lake.rz)
-    h += 90 * Math.exp(-(((lr - 1.8) / 0.55) ** 2)) * smooth(30, 160, f.d) * (0.6 + 0.6 * ridged(x / 120, z / 120, 11))
+    h += 60 * Math.exp(-(((lr - 1.9) / 0.8) ** 2)) * smooth(30, 160, f.d) * (0.6 + 0.6 * ridged(x / 120, z / 120, 11))
     h = Math.max(h, lake.level + 20 + cone(x, z, dome))
+    // The lake basin, here too so the far field (natural only) is carved
+    // like the detailed corridor (shapedHeight carves lakes again, same shape).
+    if (lr < 1.6) {
+      const floor = lr < 1 ? lake.level - 8 * (1 - lr * lr) - 0.2 : lake.level - 0.2 + (lr - 1) * 22
+      h = Math.min(h, Math.max(lake.level - 8, floor))
+    }
     return h
   },
   far(x, z, h) {
     // The Kanto plain far below to the east and south-east; the ranges of
-    // the Haruna caldera to the west and north.
-    h -= 380 * smooth(1800, 4200, x * 0.8 + z * 0.4)
-    h += 160 * smooth(-1800, -3600, x) * (0.6 + 0.5 * ridged(x / 240, z / 240, 19))
+    // the Haruna caldera to the west and north. Faded in only well clear
+    // of the road, so the far field meets the detailed corridor seamlessly.
+    const fade = smooth(420, 900, routeDistance(x, z))
+    h -= 380 * smooth(1800, 4200, x * 0.8 + z * 0.4) * fade
+    h += 160 * smooth(-1800, -3600, x) * (0.6 + 0.5 * ridged(x / 240, z / 240, 19)) * fade
     return h
   },
   weights({ x, z, y, ny, road, lake: lr }) {
