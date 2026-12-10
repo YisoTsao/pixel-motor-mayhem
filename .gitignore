@@ -17,3 +17,6 @@ bun.lock
 art/environment/materials/*/
 art/environment/build/*.png
 __pycache__/
+
+# M14 route source data (OSM tiles, GSI DEM): re-download with tools/haruna_route.py --fetch
+art/environment/haruna/raw/
