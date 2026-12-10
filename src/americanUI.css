@@ -1130,3 +1130,38 @@
   .pit-card { width: 104px; min-height: 120px; grid-template-rows: auto 42px auto 1fr auto; }
   .pit-card img { width: 42px; height: 42px; }
 }
+
+/* =================================================================
+   Racing HUD V9 (2026-12-11). Retro motorsport arcade kept; layout per
+   orientation so nothing overlaps (tools/hud-check.mjs measures it):
+   - every screen: rank top-left, minimap under it, view / pause
+     top-right, speed + gear + lap + nitro in one gauge
+   - phones: a minimap big enough to read the real road and the dots
+     (it was ~80 x 62 px), the gauge under the top buttons in portrait;
+     pit cards sit below the minimap in portrait
+   - lighter decoration: thin offset shadows instead of 4 px blocks;
+     touch targets keep their size (input.ts --touch-scale)
+   ================================================================= */
+.hud.rank,
+.speed,
+.minimap,
+#ui .controls .icon-button {
+  box-shadow: 2px 2px 0 rgba(15, 22, 34, 0.7) !important;
+}
+body.touch-ui .minimap {
+  width: 118px !important;
+  height: auto;
+}
+@media (orientation: portrait) {
+  body.touch-ui .minimap {
+    width: 128px !important;
+  }
+  .pit-cards {
+    top: calc(var(--top, 12px) + 200px);
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  body.touch-ui .minimap {
+    width: 112px !important;
+  }
+}
