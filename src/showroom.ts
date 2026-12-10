@@ -1,5 +1,15 @@
 import * as T from 'three'
-import { box, batch, mesh } from './scenery'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { batch, mesh } from './scenery'
+
+/**
+ * Garage props are rounded blocks (hybrid style, ART_DIRECTION §0): small
+ * bevels catch the key light, and the set is batched with smooth shading.
+ */
+function box(p: T.Object3D, c: string, x: number, y: number, z: number, w: number, h: number, d: number) {
+  const r = Math.min(0.06, Math.min(w, h, d) * 0.25)
+  return mesh(p, new RoundedBoxGeometry(w, h, d, 2, r), c, x, y, z)
+}
 
 export function showroom(scene: T.Scene) {
   const stage = new T.Group()
@@ -62,37 +72,39 @@ export function showroom(scene: T.Scene) {
   for (let i = 0; i < 3; i++)
     mesh(
       stage,
-      new T.TorusGeometry(0.53, 0.19, 8, 18),
+      new T.TorusGeometry(0.53, 0.19, 10, 28),
       '#37414b',
       6.4,
       0.24 + i * 0.34,
       back + 1.4,
     ).rotation.x = Math.PI / 2
-  const disc = mesh(stage, new T.CylinderGeometry(3.36, 3.45, 0.2, 64), '#3a5260', 0, 0.1, 0.35)
+  // Turntable (garage mock-up 2026-12-09): dark plinth, a lit amber ring of
+  // lamps round the rim, cream lip and a grey deck.
+  const disc = mesh(stage, new T.CylinderGeometry(3.36, 3.45, 0.2, 64), '#2c3138', 0, 0.1, 0.35)
   mesh(stage, new T.CylinderGeometry(3.27, 3.34, 0.11, 64), '#e8c388', 0, 0.25, 0.35)
-  mesh(stage, new T.CylinderGeometry(3.16, 3.23, 0.08, 64), '#638985', 0, 0.335, 0.35)
+  mesh(stage, new T.CylinderGeometry(3.16, 3.23, 0.08, 64), '#6c747c', 0, 0.335, 0.35)
+  const ring = new T.Mesh(new T.TorusGeometry(3.41, 0.035, 8, 96), new T.MeshBasicMaterial({ color: '#ffb84a' }))
+  ring.rotation.x = Math.PI / 2
+  ring.position.set(0, 0.13, 0.35)
+  stage.add(ring)
   for (let i = 0; i < 24; i++) {
     const a = (i * Math.PI) / 12
-    box(
-      stage,
-      i % 3 ? '#d0c298' : '#b65343',
-      3.16 * Math.sin(a),
-      0.382,
-      0.35 + 3.16 * Math.cos(a),
-      0.18,
-      0.025,
-      0.22,
-    ).rotation.y = a
+    const lamp = i % 3 === 0
+      ? glow(stage, '#ffcf6a', 3.16 * Math.sin(a), 0.382, 0.35 + 3.16 * Math.cos(a), 0.2, 0.03, 0.24)
+      : box(stage, i % 3 === 1 ? '#d0c298' : '#b65343', 3.16 * Math.sin(a), 0.382, 0.35 + 3.16 * Math.cos(a), 0.18, 0.025, 0.22)
+    lamp.rotation.y = a
   }
   disc.name = 'Turntable'
   workshop(stage, back)
-  batch(stage)
+  batch(stage, true)
   return stage
 }
 
 /** Unlit panel (neon tubes, light boxes, screens). */
+const glows = new Map<string, T.MeshBasicMaterial>()
 function glow(parent: T.Object3D, color: string, x: number, y: number, z: number, w: number, h: number, d: number) {
-  const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color }))
+  if (!glows.has(color)) glows.set(color, new T.MeshBasicMaterial({ color }))
+  const m = new T.Mesh(new T.BoxGeometry(w, h, d), glows.get(color)!)
   m.position.set(x, y, z)
   parent.add(m)
   return m
@@ -122,10 +134,10 @@ function neonSign(parent: T.Object3D, text: string, x: number, y: number, z: num
   return m
 }
 function tyre(parent: T.Object3D, x: number, y: number, z: number, upright = false, r = 0.42) {
-  const t = mesh(parent, new T.TorusGeometry(r, r * 0.42, 6, 16), '#2f343b', x, y, z)
+  const t = mesh(parent, new T.TorusGeometry(r, r * 0.42, 10, 28), '#2f343b', x, y, z)
   if (!upright) t.rotation.x = Math.PI / 2
   else t.rotation.y = Math.PI / 2
-  const hub = mesh(parent, new T.CylinderGeometry(r * 0.55, r * 0.55, r * 0.5, 10), '#9aa3a8', x, y, z)
+  const hub = mesh(parent, new T.CylinderGeometry(r * 0.55, r * 0.55, r * 0.5, 20), '#9aa3a8', x, y, z)
   if (upright) hub.rotation.z = Math.PI / 2
   return t
 }
@@ -147,7 +159,7 @@ function workshop(stage: T.Group, back: number) {
     [7.2, 3.6, 0.6],
     [-3.6, 5.2, 0.4],
   ])
-    mesh(stage, new T.CylinderGeometry(r, r, 0.02, 10), '#5d6a66', x, 0.0, z)
+    mesh(stage, new T.CylinderGeometry(r, r, 0.02, 20), '#5d6a66', x, 0.0, z)
   box(stage, '#3a4248', 0, 0.0, 5.2, 1.6, 0.02, 0.5)
   for (let i = 0; i < 6; i++) box(stage, '#20262b', -0.65 + i * 0.26, 0.01, 5.2, 0.08, 0.02, 0.42)
 
@@ -163,7 +175,7 @@ function workshop(stage: T.Group, back: number) {
 
   // Neon shop sign over the roll-up door and a wall clock.
   neonSign(stage, 'MOTORVILLE GARAGE', -5.4, 4.75, back + 0.2, 5.4, 0.9)
-  mesh(stage, new T.CylinderGeometry(0.42, 0.42, 0.08, 18), '#f5f1e6', 0.3, 4.1, back + 0.2).rotation.x = Math.PI / 2
+  mesh(stage, new T.CylinderGeometry(0.42, 0.42, 0.08, 24), '#f5f1e6', 0.3, 4.1, back + 0.2).rotation.x = Math.PI / 2
   box(stage, ink, 0.3, 4.22, back + 0.26, 0.05, 0.28, 0.02)
   box(stage, ink, 0.4, 4.1, back + 0.26, 0.22, 0.05, 0.02)
   // Race posters: a car silhouette, a checkered flag and a trophy.
@@ -176,7 +188,7 @@ function workshop(stage: T.Group, back: number) {
     box(stage, bg, x, 3.75, back + 0.21, 1.1, 1.45, 0.03)
     box(stage, fg, x, 3.55, back + 0.24, 0.8, 0.22, 0.02)
     box(stage, fg, x + 0.1, 3.72, back + 0.24, 0.42, 0.18, 0.02)
-    for (const dx of [-0.25, 0.25]) mesh(stage, new T.CylinderGeometry(0.1, 0.1, 0.03, 10), ink, x + dx, 3.43, back + 0.26).rotation.x = Math.PI / 2
+    for (const dx of [-0.25, 0.25]) mesh(stage, new T.CylinderGeometry(0.1, 0.1, 0.03, 20), ink, x + dx, 3.43, back + 0.26).rotation.x = Math.PI / 2
   }
 
   // Workbench dressing: vise, toolbox, desk lamp, a spare carburettor.
@@ -185,10 +197,10 @@ function workshop(stage: T.Group, back: number) {
   box(stage, red, 2.4, 2.02, back + 0.7, 0.9, 0.34, 0.4)
   box(stage, '#9b2c28', 2.4, 2.22, back + 0.7, 0.92, 0.06, 0.42)
   box(stage, chrome, 2.4, 2.28, back + 0.7, 0.4, 0.05, 0.05)
-  mesh(stage, new T.CylinderGeometry(0.12, 0.16, 0.06, 8), '#2f343b', 4.6, 1.9, back + 0.65)
+  mesh(stage, new T.CylinderGeometry(0.12, 0.16, 0.06, 20), '#2f343b', 4.6, 1.9, back + 0.65)
   box(stage, '#2f343b', 4.6, 2.2, back + 0.65, 0.04, 0.6, 0.04).rotation.z = 0.3
-  mesh(stage, new T.ConeGeometry(0.18, 0.22, 8), yellow, 4.75, 2.45, back + 0.65).rotation.z = 2.3
-  mesh(stage, new T.CylinderGeometry(0.16, 0.16, 0.22, 10), chrome, 3.6, 1.98, back + 0.85)
+  mesh(stage, new T.ConeGeometry(0.18, 0.22, 20), yellow, 4.75, 2.45, back + 0.65).rotation.z = 2.3
+  mesh(stage, new T.CylinderGeometry(0.16, 0.16, 0.22, 20), chrome, 3.6, 1.98, back + 0.85)
   box(stage, steel, 3.6, 2.13, back + 0.85, 0.36, 0.08, 0.36)
 
   // Rolling tool chest with a top box.
@@ -203,7 +215,7 @@ function workshop(stage: T.Group, back: number) {
     box(chest, chrome, 0, 0.52 + i * 0.25, 0.43, 1.2, 0.04, 0.04)
   }
   for (let i = 0; i < 3; i++) box(chest, chrome, 0, 1.92 + i * 0.22, 0.29, 1.1, 0.04, 0.04)
-  for (const x of [-0.7, 0.7]) mesh(chest, new T.CylinderGeometry(0.09, 0.09, 0.08, 8), '#2f343b', x, 0.1, 0.25).rotation.z = Math.PI / 2
+  for (const x of [-0.7, 0.7]) mesh(chest, new T.CylinderGeometry(0.09, 0.09, 0.08, 20), '#2f343b', x, 0.1, 0.25).rotation.z = Math.PI / 2
 
   // Tyre rack on the right wall: two shelves of race tyres.
   const rack = new T.Group()
@@ -218,12 +230,12 @@ function workshop(stage: T.Group, back: number) {
   const compressor = new T.Group()
   compressor.position.set(9.9, 0, 1.6)
   stage.add(compressor)
-  mesh(compressor, new T.CylinderGeometry(0.45, 0.45, 1.5, 12), red, 0, 0.6, 0).rotation.x = Math.PI / 2
+  mesh(compressor, new T.CylinderGeometry(0.45, 0.45, 1.5, 24), red, 0, 0.6, 0).rotation.x = Math.PI / 2
   box(compressor, '#2f343b', 0, 1.2, 0, 0.6, 0.4, 0.7)
-  mesh(compressor, new T.CylinderGeometry(0.2, 0.2, 0.1, 12), chrome, 0, 1.2, 0.4).rotation.x = Math.PI / 2
-  for (const z of [-0.6, 0.6]) mesh(compressor, new T.CylinderGeometry(0.14, 0.14, 0.1, 8), '#2f343b', 0.3, 0.14, z).rotation.z = Math.PI / 2
-  mesh(stage, new T.TorusGeometry(0.35, 0.09, 6, 14), yellow, 10.85, 2.4, 3.2).rotation.y = Math.PI / 2
-  mesh(stage, new T.CylinderGeometry(0.13, 0.13, 0.6, 10), red, 10.75, 1.2, 4.6)
+  mesh(compressor, new T.CylinderGeometry(0.2, 0.2, 0.1, 24), chrome, 0, 1.2, 0.4).rotation.x = Math.PI / 2
+  for (const z of [-0.6, 0.6]) mesh(compressor, new T.CylinderGeometry(0.14, 0.14, 0.1, 20), '#2f343b', 0.3, 0.14, z).rotation.z = Math.PI / 2
+  mesh(stage, new T.TorusGeometry(0.35, 0.09, 10, 28), yellow, 10.85, 2.4, 3.2).rotation.y = Math.PI / 2
+  mesh(stage, new T.CylinderGeometry(0.13, 0.13, 0.6, 20), red, 10.75, 1.2, 4.6)
   box(stage, '#2f343b', 10.75, 1.58, 4.6, 0.1, 0.16, 0.1)
   // Drinks fridge with a lit front.
   box(stage, '#e7ddbe', 10.2, 1.0, 5.6, 0.9, 2.0, 0.9)
@@ -236,11 +248,11 @@ function workshop(stage: T.Group, back: number) {
   lift.position.set(-8.2, 0, -1.4)
   stage.add(lift)
   for (const x of [-1.7, 1.7]) {
-    box(lift, '#3f7f9a', x, 2.0, 0, 0.42, 4.0, 0.42)
+    box(lift, '#e8b84d', x, 2.0, 0, 0.42, 4.0, 0.42)
     box(lift, '#2f343b', x, 0.04, 0, 0.9, 0.08, 0.9)
-    for (const z of [-1, 1]) box(lift, '#2f5f74', x * 0.6, 1.45, z * 0.5, 1.5, 0.12, 0.16).rotation.y = z * 0.25
+    for (const z of [-1, 1]) box(lift, '#c99a35', x * 0.6, 1.45, z * 0.5, 1.5, 0.12, 0.16).rotation.y = z * 0.25
   }
-  box(lift, '#3f7f9a', 0, 4.05, 0, 3.8, 0.2, 0.3)
+  box(lift, '#e8b84d', 0, 4.05, 0, 3.8, 0.2, 0.3)
   box(lift, yellow, 0, 0.02, 1.4, 3.4, 0.02, 0.12)
   // Engine on a stand next to the lift, plus a hoist.
   const engine = new T.Group()
@@ -251,7 +263,7 @@ function workshop(stage: T.Group, back: number) {
   box(engine, steel, 0, 0.05, 0, 0.12, 0.1, 1.0)
   box(engine, '#4f5c63', 0, 1.15, 0, 0.9, 0.7, 1.1)
   box(engine, red, 0, 1.6, 0, 0.7, 0.2, 0.9)
-  for (let i = 0; i < 4; i++) mesh(engine, new T.CylinderGeometry(0.06, 0.06, 0.4, 6), chrome, 0.5, 1.2, -0.4 + i * 0.27).rotation.z = Math.PI / 2
+  for (let i = 0; i < 4; i++) mesh(engine, new T.CylinderGeometry(0.06, 0.06, 0.4, 20), chrome, 0.5, 1.2, -0.4 + i * 0.27).rotation.z = Math.PI / 2
   const hoist = new T.Group()
   hoist.position.set(-9.6, 0, 3.6)
   stage.add(hoist)
@@ -269,7 +281,7 @@ function workshop(stage: T.Group, back: number) {
     box(shelf, '#8a7860', 0, y, 0, 1.7, 0.06, 0.7)
     for (let i = 0; i < 4; i++) {
       if ((i + k) % 3 === 0) box(shelf, '#c2957b', -0.55 + i * 0.37, y + 0.2, 0, 0.32, 0.34, 0.45)
-      else mesh(shelf, new T.CylinderGeometry(0.11, 0.11, 0.3, 8), [red, '#419e9b', yellow][(i + k) % 3], -0.55 + i * 0.37, y + 0.18, 0.05)
+      else mesh(shelf, new T.CylinderGeometry(0.11, 0.11, 0.3, 20), [red, '#419e9b', yellow][(i + k) % 3], -0.55 + i * 0.37, y + 0.18, 0.05)
     }
   }
   // Oil drums, cones, a floor jack, jack stands and a creeper.
@@ -278,18 +290,18 @@ function workshop(stage: T.Group, back: number) {
     [-9.3, 5.6, red],
     [-10.0, 4.5, '#354661'],
   ] as const) {
-    mesh(stage, new T.CylinderGeometry(0.42, 0.42, 1.25, 12), c, x, 0.62, z)
-    mesh(stage, new T.TorusGeometry(0.42, 0.03, 4, 14), '#2f343b', x, 0.4, z).rotation.x = Math.PI / 2
-    mesh(stage, new T.TorusGeometry(0.42, 0.03, 4, 14), '#2f343b', x, 0.85, z).rotation.x = Math.PI / 2
+    mesh(stage, new T.CylinderGeometry(0.42, 0.42, 1.25, 24), c, x, 0.62, z)
+    mesh(stage, new T.TorusGeometry(0.42, 0.03, 10, 28), '#2f343b', x, 0.4, z).rotation.x = Math.PI / 2
+    mesh(stage, new T.TorusGeometry(0.42, 0.03, 10, 28), '#2f343b', x, 0.85, z).rotation.x = Math.PI / 2
   }
   for (const [x, z] of [
     [5.2, 4.6],
     [6.0, 5.2],
     [-4.8, 4.4],
   ]) {
-    mesh(stage, new T.ConeGeometry(0.22, 0.6, 8), '#e8692e', x, 0.32, z)
+    mesh(stage, new T.ConeGeometry(0.22, 0.6, 20), '#e8692e', x, 0.32, z)
     box(stage, '#e8692e', x, 0.02, z, 0.46, 0.04, 0.46)
-    mesh(stage, new T.CylinderGeometry(0.15, 0.17, 0.08, 8), '#f5f1e6', x, 0.38, z)
+    mesh(stage, new T.CylinderGeometry(0.15, 0.17, 0.08, 20), '#f5f1e6', x, 0.38, z)
   }
   const jack = new T.Group()
   jack.position.set(5.6, 0, -1.6)
@@ -313,6 +325,6 @@ function workshop(stage: T.Group, back: number) {
     const x = 1.3 + i * 0.85,
       h = 0.3 + (i % 3) * 0.12
     box(stage, '#5d4a3a', x, 4.5, back + 0.35, 0.3, 0.12, 0.25)
-    mesh(stage, new T.CylinderGeometry(0.14, 0.06, h, 8), i % 2 ? '#c0c6cc' : yellow, x, 4.56 + h / 2, back + 0.35)
+    mesh(stage, new T.CylinderGeometry(0.14, 0.06, h, 20), i % 2 ? '#c0c6cc' : yellow, x, 4.56 + h / 2, back + 0.35)
   }
 }

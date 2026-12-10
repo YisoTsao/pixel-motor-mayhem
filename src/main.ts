@@ -3,13 +3,14 @@ import './clubUI.css'
 import './mobileUI.css'
 import './density.css'
 import './simpleUI.css'
+import './americanUI.css'
 import { clubMark, confirmPurchase, courseImage, courseMap, raceTime } from './clubUI'
 import { GarageViewer } from './garageViewer'
 import partThumbnails from '../public/assets/parts/catalogue.json'
 import { settingsPanel } from './settings'
 import { icon, type IconName } from './icons'
 import { Backdrop } from './backdrop'
-import { t, setLang, detectLang } from './i18n'
+import { t, setLang, detectLang, lang } from './i18n'
 import { LabRecording } from './telemetry'
 import {
   readProfile,
@@ -72,13 +73,61 @@ import { Crown, crownStart, crownGrid } from './crown'
 import { labOrigin, setupFixtures } from './fixtures'
 import { showroom } from './showroom'
 import { contactShadow, useContactShadow } from './contactShadow'
-import { loadFairgrounds } from './baked'
-import { loadNatureKit } from './natureKit'
+import { hideBakedSets, loadFairgrounds } from './baked'
+import { factoryNear, factoryReady, loadNatureKit, setFactoryKit } from './natureKit'
 import { loadModel, cockpit, type CarModel } from './model'
 import { worldFrame } from './world/frame'
 import { applyDensity } from './uiDensity'
 
 const ui = document.querySelector<HTMLElement>('#ui')!
+/**
+ * Loads the env atlas and factory kit for M01 and registers the factory
+ * trees with the nature kit. Failures leave the voxel kit in place.
+ */
+let motorvilleFactory:
+  | {
+      kit: typeof import('./world/kit')
+      items: { name: string; parent: T.Object3D; local: T.Matrix4; farOnly: boolean }[]
+      geometry: (name: string, lod: 'near' | 'far') => T.BufferGeometry
+    }
+  | undefined
+async function loadMotorvilleLibrary() {
+  try {
+    const [atlas, kit] = await Promise.all([import('./world/atlas'), import('./world/kit')])
+    if (atlas.atlasVariant() === 'legacy') return
+    await Promise.all([atlas.loadAtlas(), kit.loadKit('env-factory')])
+    // Far LODs are authored narrower / taller than the near mesh: fit them
+    // to the near bounds so the swap does not change the silhouette size.
+    const fitted = new Map<string, T.BufferGeometry>()
+    const fit = (name: string, lod: 'near' | 'far') => {
+      if (!kit.hasKit(name)) return undefined
+      if (lod === 'near' || !kit.hasKit(name + '_lod')) return kit.kitGeometry(name)
+      let g = fitted.get(name)
+      if (!g) {
+        const near = kit.kitGeometry(name),
+          far = kit.kitGeometry(name + '_lod').clone()
+        near.computeBoundingBox()
+        far.computeBoundingBox()
+        const a = near.boundingBox!.getSize(new T.Vector3()),
+          b = far.boundingBox!.getSize(new T.Vector3())
+        far.scale(a.x / b.x, a.y / b.y, a.z / b.z)
+        fitted.set(name, (g = far))
+      }
+      return g
+    }
+    motorvilleFactory = { kit, items: [], geometry: (name, lod) => fit(name, lod)! }
+    const items = motorvilleFactory.items
+    setFactoryKit({
+      place: (name, parent, local, farOnly) => items.push({ name, parent, local, farOnly }),
+      geometry: fit,
+      // Camera distance for the near meshes: desktop (hi atlas) 60 m,
+      // touch / low tier 36 m.
+      nearDistance: atlas.atlasKind() === 'hi' ? 60 : 36,
+    })
+  } catch (error) {
+    console.warn('Motorville material library unavailable; using the voxel kit', error)
+  }
+}
 async function boot() {
   await platform.init()
   const [, model, fairgrounds] = await Promise.all([
@@ -94,7 +143,17 @@ async function boot() {
           await Promise.all([loadAtlas(), kit.loadKit(trackId), loadBake(trackId)])
         })
       : undefined,
+    // Environment Art V7 (M01): material library atlas and factory trees,
+    // except in the pixel picture, which keeps the voxel kit and flat ground.
+    motorville ? loadMotorvilleLibrary() : undefined,
   ])
+  if (motorville) {
+    const baked = fairgrounds.getObjectByName('fairgrounds-baked')
+    if (baked instanceof T.Mesh && Array.isArray(baked.material)) {
+      const { libraryGround, libraryReady } = await import('./world/libraryGround')
+      if (libraryReady()) libraryGround(baked.material[0] as T.MeshLambertMaterial)
+    }
+  }
   const renderer = new T.WebGLRenderer({
     canvas: document.querySelector('canvas')!,
     antialias: false,
@@ -116,13 +175,15 @@ async function boot() {
   const scene = new T.Scene()
   scene.background = new T.Color('#a8d7dd')
   scene.fog = new T.FogExp2('#c0d6c5', 0.0037)
-  scene.add(new T.HemisphereLight('#fff2d7', '#a9aa93', 2.05))
+  const hemisphere = new T.HemisphereLight('#fff2d7', '#a9aa93', 2.05)
+  scene.add(hemisphere)
   const sun = new T.DirectionalLight('#ffe5bd', 2.05)
   const sunOffset = new T.Vector3(-40, 72, 36).normalize().multiplyScalar(90)
   sun.position.copy(sunOffset)
   scene.add(sun, sun.target)
-  // Crisp pixel shadows around the camera focus; see quality.ts for sizes.
-  renderer.shadowMap.type = T.BasicShadowMap
+  // Shadows around the camera focus: crisp in the pixel picture, soft in the
+  // hybrid one (applyShadows picks the type); see quality.ts for sizes.
+  renderer.shadowMap.type = T.PCFShadowMap
   const span = 34
   Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 1, far: 200 })
   sun.shadow.camera.updateProjectionMatrix()
@@ -200,9 +261,46 @@ async function boot() {
   }
   const world = createWorld()
   const rig = new CameraRig(world)
+  // Night courses (M14): moonlight replaces the sun, and the player's car
+  // gets a headlight beam (the only real extra light; lamps and windows are
+  // self-lit tiles and additive light pools).
+  let nightRig: import('./world/nightProfile').NightRig | undefined
+  let shotOverride:
+    | { eye: [number, number, number]; target: [number, number, number]; fov?: number; backdrop?: boolean; fog?: number }
+    | undefined
+  let baseFog = 0
+  let headBeam: T.SpotLight | undefined,
+    beamDecal: T.Mesh | undefined
   if (world3d) {
     const { worldScenery } = await import('./world/scenery')
+    const { site } = await import('./world/layout')
     worldScenery(scene, world)
+    if (site.night) {
+      const { hemisphere: [skyColour, groundColour, ambient], moon: [moonColour, moonlight], headlights } = site.night
+      hemisphere.color.set(skyColour)
+      hemisphere.groundColor.set(groundColour)
+      hemisphere.intensity = ambient
+      sun.color.set(moonColour)
+      sun.intensity = moonlight
+      sunOffset.set(-34, 70, -60).normalize().multiplyScalar(90)
+      post.night = 1
+      // Night Environment Rendering Profile (world/nightProfile.ts):
+      // desktop or mobile budget for real lights, reflections and fog.
+      const { NightRig, nightProfile } = await import('./world/nightProfile')
+      const profile = nightProfile()
+      nightRig = new NightRig(scene, profile)
+      if (headlights > 0) {
+        if (profile.headlightSpot) {
+          headBeam = new T.SpotLight('#ffe7b8', 34 * headlights, 90, 0.5, 0.55, 1)
+          headBeam.castShadow = false
+          scene.add(headBeam, headBeam.target)
+        }
+        // The beam on the road: the cel bands leave a grazing spot light
+        // almost black on asphalt, so the road gets an additive light cone.
+        beamDecal = headlightDecal(headlights * profile.beam)
+        if (beamDecal) scene.add(beamDecal)
+      }
+    }
     // Summits and cliffs look across the whole map: see further, and keep depth
     // precision for the road over the terrain at that range.
     rig.camera.far = 4200
@@ -214,7 +312,23 @@ async function boot() {
     const { dressTrack } = await import('./props')
     dressTrack(scene, world)
   }
-  const backdrop = new Backdrop(trackId)
+  // M01 factory props (Environment Art V7): one instanced proximity scatter.
+  let fairScatter: import('./world/kit').ProximityScatter | undefined
+  if (motorville && motorvilleFactory && factoryReady()) {
+    const { kit, items, geometry } = motorvilleFactory
+    // dressTrack's batch() refreshed every group's matrixWorld last (after the
+    // hills lifted the far props), so it holds the final transform.
+    const placed = items.map(({ name, parent, local, farOnly }) => ({
+      name,
+      farOnly,
+      matrix: new T.Matrix4().multiplyMatrices(parent.matrixWorld, local),
+    }))
+    fairScatter = new kit.ProximityScatter(placed, geometry, factoryNear())
+    scene.add(fairScatter.group)
+    // fairgroundArt.ts placed the factory diner and grandstand.
+    hideBakedSets(fairgrounds, ['diner', 'grandstand'])
+  }
+  const backdrop = new Backdrop(trackId, motorville && factoryReady())
   scene.add(backdrop.group)
   const profile = readProfile()
   let eventId = '',
@@ -285,8 +399,9 @@ async function boot() {
   }
   const fogDensity = (scene.fog as T.FogExp2).density
   const applyArtStyle = () => {
-    setComicShading(scene, prefs.comic)
-    setComicShading(garageScene, prefs.comic)
+    setComicShading(scene, prefs.comic, !prefs.pixel)
+    setComicShading(garageScene, prefs.comic, !prefs.pixel)
+    document.body.classList.toggle('pixel-render', prefs.pixel)
     ;(scene.fog as T.FogExp2).density = fogDensity * (prefs.comic ? 0.55 : 1)
     document.body.classList.toggle('comic-art', prefs.comic)
   }
@@ -379,6 +494,19 @@ async function boot() {
   const audio = new AudioContext(),
     feedback = new Feedback(audio),
     effects = new DrivingEffects(scene)
+  if (nightRig) {
+    for (const m of models) nightRig.attachTail(m.root, m.shell)
+    // Drift smoke stays readable at night: faint self-lit puffs.
+    // Rounded, translucent puffs instead of the day's opaque voxel cubes.
+    const puffs = effects.puffs.mesh,
+      puff = puffs.material as T.MeshLambertMaterial
+    puffs.geometry.dispose()
+    puffs.geometry = new T.IcosahedronGeometry(1.5, 1)
+    puff.emissive.set('#8a93ab').multiplyScalar(nightRig.profile.smoke)
+    puff.transparent = true
+    puff.opacity = 0.32
+    puff.depthWrite = false
+  }
   function sound() {
     void audio.resume()
   }
@@ -569,7 +697,7 @@ async function boot() {
       next.setAttribute('aria-label', t('Next car'))
       picker.append(prev, heading, next)
     } else picker.append(heading)
-    card.append(picker, pipStats(carStats(profile.vehicle, kitFor(profile, profile.vehicle)).slice(0, 3)))
+    card.append(picker, segStats(carStats(profile.vehicle, kitFor(profile, profile.vehicle)).slice(0, 3)))
     const quick = button('', () => {
       eventMode = 'GP'
       start()
@@ -582,30 +710,70 @@ async function boot() {
     quick.append(label, course)
     sheet.append(card, quick)
     actions.className = 'bottom-nav home-links'
-    for (const [text, glyph, go] of [
-      ['Events', 'flag', events],
-      ['Garage', 'car', garage],
-      ['Club', 'trophy', records],
-    ] as const) {
-      const link = button(t(text), go)
-      link.innerHTML = icon(glyph) + '<span>' + t(text) + '</span>'
-      actions.append(link)
-    }
+    navLinks(actions, null)
     mountViewer(stage, def.name + ' / ' + profile.vehicle, false)
   }
   let garageView: VehicleId = profile.vehicle
   let previewPaint: number | null = null
   let garageTab: 'stats' | 'paint' = 'stats'
-  /** Top bar for garage and shop: back, page title and the token balance. */
+  /**
+   * A label in the player's language with a small English caption under it
+   * (garage mock-up, 2026-12-09); English players see the label once.
+   */
+  function bilingual<E extends HTMLElement>(el: E, key: string): E {
+    el.textContent = ''
+    const main = document.createElement('span')
+    main.textContent = t(key)
+    el.append(main)
+    if (lang() !== 'en') {
+      const en = document.createElement('small')
+      en.className = 'en'
+      en.textContent = key.toUpperCase()
+      en.setAttribute('aria-hidden', 'true')
+      el.append(en)
+    }
+    return el
+  }
+  /** Top bar for club pages: back, title with its English caption, tokens, settings. */
   function garageTop(top: HTMLElement, title: string, back: () => void) {
     const leave = button('◀ ' + t('Back'), back)
     leave.className = 'back'
-    const heading = document.createElement('h1')
-    heading.textContent = title
-    top.append(leave, heading, walletChip())
+    const heading = bilingual(document.createElement('h1'), title)
+    const gear = iconButton(t('Settings'), 'gear', () => settings(back))
+    gear.classList.add('top-icon')
+    top.append(leave, heading, walletChip(), gear)
   }
-  /** Garage tabs: performance, paint, parts (parts opens the shop page). */
-  function garageTabs(active: 'stats' | 'paint' | 'parts') {
+  /** Opens the parts shop on the player's car, on a performance or a looks slot. */
+  function openShop(looks = false) {
+    previewPaint = null
+    shopPick = null
+    if (looks !== styleGroup.includes(shopSlot)) shopSlot = looks ? 'rims' : 'engine'
+    garageView = profile.vehicle
+    display.root.visible = false
+    display = showroomCar(profile.vehicle, profile.paint)
+    workbench()
+  }
+  /** Main navigation along the bottom: events, garage, club and shop. */
+  function navLinks(host: HTMLElement, current: 'garage' | 'club' | 'shop' | null) {
+    host.className = 'bottom-nav home-links main-nav'
+    for (const [id, text, glyph, go] of [
+      ['events', 'Events', 'flag', events],
+      ['garage', 'Garage', 'car', () => {
+        garageTab = 'stats'
+        garageView = profile.vehicle
+        garage()
+      }],
+      ['club', 'Club', 'trophy', records],
+      ['shop', 'Shop', 'wrench', () => openShop()],
+    ] as const) {
+      const link = bilingual(button(t(text), go), text)
+      link.insertAdjacentHTML('afterbegin', icon(glyph))
+      if (id === current) link.setAttribute('aria-current', 'page')
+      host.append(link)
+    }
+  }
+  /** Garage tabs: performance, paint, then parts and looks (both open the shop page). */
+  function garageTabs(active: 'stats' | 'paint' | 'parts' | 'looks') {
     const nav = document.createElement('nav')
     nav.className = 'garage-tabs'
     nav.setAttribute('role', 'tablist')
@@ -613,24 +781,22 @@ async function boot() {
       ['stats', 'Stats'],
       ['paint', 'Paint'],
       ['parts', 'Parts'],
+      ['looks', 'Looks'],
     ] as const) {
-      const tab = button(t(label), () => {
+      const tab = bilingual(button(t(label), () => {
         if (id === active) return
-        if (id === 'parts') {
-          previewPaint = null
-          display.root.visible = false
-          display = showroomCar(profile.vehicle, profile.paint)
-          workbench()
+        if (id === 'parts' || id === 'looks') {
+          openShop(id === 'looks')
           return
         }
-        if (active === 'parts') {
+        if (active === 'parts' || active === 'looks') {
           previewKit = null
           shopPick = null
         }
         if (id === 'stats') previewPaint = null
         garageTab = id
         garage()
-      })
+      }), label)
       tab.setAttribute('role', 'tab')
       tab.setAttribute('aria-selected', String(id === active))
       nav.append(tab)
@@ -644,9 +810,10 @@ async function boot() {
       current = profile.vehicle === id
     if (!current) garageTab = 'stats'
     if (previewPaint !== null) garageTab = 'paint'
-    const scroll = ui.querySelector('.sheet')?.scrollTop ?? 0
-    const { top, stage, sheet, actions } = shell('garage')
-    garageTop(top, t('Garage'), home)
+    // Keep the scroll only when the garage redraws itself (tab, car, paint).
+    const scroll = ui.querySelector('.garage .sheet')?.scrollTop ?? 0
+    const { section, top, stage, sheet, actions } = shell('garage')
+    garageTop(top, 'Garage', home)
     sheet.innerHTML = '<nav class="picker"></nav>'
     const order = playableVehicles(),
       step = (d: number) => () => {
@@ -661,20 +828,27 @@ async function boot() {
     prev.setAttribute('aria-label', t('Previous car'))
     next.setAttribute('aria-label', t('Next car'))
     sheet.querySelector('.picker')!.append(prev, title, next)
+    // Class badge and a one-line description under the name (garage mock-up).
+    const meta = document.createElement('div')
+    meta.className = 'car-meta'
+    const badge = document.createElement('span')
+    badge.className = 'class-badge'
+    badge.textContent = lang() === 'en' ? def.role.toUpperCase() : t(def.role) + ' / ' + def.role.toUpperCase()
+    const line = document.createElement('p')
+    line.className = 'car-line'
+    line.textContent = t(def.blurb)
+    meta.append(badge, line)
+    sheet.append(meta)
     if (current) sheet.append(garageTabs(garageTab))
     // Showroom follows the car being browsed.
     display.root.visible = false
     display = showroomCar(id, current ? previewPaint ?? profile.paint : (profile.paintBy[id] ?? 0))
     mountViewer(stage, def.name + ' / ' + id, true)
     if (garageTab === 'stats') {
-      // One blurb and six five-pip stats (2026-12-09); the raw numbers and
-      // the duplicate token line are gone.
-      const blurb = document.createElement('p')
-      blurb.className = 'blurb'
-      blurb.textContent = t(def.role) + ' · ' + t(def.blurb)
-      const stats = pipStats(carStats(id, owned ? kitFor(profile, id) : stock()))
+      // Six rated stats, 0–100 on continuous bars.
+      const stats = segStats(carStats(id, owned ? kitFor(profile, id) : stock()))
       stats.classList.add('two')
-      sheet.append(blurb, stats)
+      sheet.append(stats)
     }
     if (!owned) {
       const buy = button(
@@ -713,6 +887,8 @@ async function boot() {
       return
     }
     if (garageTab === 'paint') {
+      // Finish 0 is the car's own factory colour (no paint override).
+      const swatch = (i: number) => paints[i] ?? def.paintMaterials[1]
       const grid = document.createElement('div')
       grid.className = 'finishes'
       finishes.forEach((name, i) => {
@@ -729,7 +905,7 @@ async function boot() {
         control.setAttribute('aria-label', t(name) + ' · ' + state.textContent)
         control.title = t(name) + ' · ' + state.textContent
         control.setAttribute('aria-pressed', String(i === (previewPaint ?? profile.paint)))
-        control.style.setProperty('--swatch', paints[i] ?? '')
+        control.style.setProperty('--swatch', swatch(i))
         if (i === profile.paint) control.classList.add('current')
         else if (!unlocked) control.classList.add('locked')
         grid.append(control)
@@ -742,7 +918,7 @@ async function boot() {
         caption = document.createElement('p')
       caption.className = 'swatch-caption'
       caption.innerHTML = '<i></i><b></b><small></small>'
-      caption.querySelector('i')!.style.setProperty('--swatch', paints[shown] ?? '')
+      caption.querySelector('i')!.style.setProperty('--swatch', swatch(shown))
       caption.querySelector('b')!.textContent = t(finishes[shown])
       caption.querySelector('small')!.textContent =
         shown === profile.paint ? t('Fitted') : profile.unlocked.includes(shown) ? t('Owned') : t('{price} tokens', { price: 30 })
@@ -763,12 +939,15 @@ async function boot() {
         actions.append(buy, button(t('Cancel preview'), () => { previewPaint = null; garage() }))
       }
     }
-    if (!actions.querySelector('.primary'))
-      actions.append(button(t('Quick race'), () => {
-        eventMode = 'GP'
-        start()
-      }, true))
-    actions.append(button(t('Test drive'), testDrive))
+    // No quick race here (2026-12-10): racing starts from Events or the home
+    // card; the garage keeps the test drive for the car being tuned.
+    const drive = bilingual(button(t('Test drive'), testDrive), 'Test drive')
+    drive.classList.add('drive')
+    drive.insertAdjacentHTML('afterbegin', icon('wheel'))
+    actions.append(drive)
+    const nav = document.createElement('nav')
+    navLinks(nav, 'garage')
+    section.append(nav)
     sheet.scrollTop = scroll
   }
   function storePurchase(update: (draft: typeof profile) => boolean) {
@@ -836,30 +1015,51 @@ async function boot() {
       return { ...row, bar: 0.4 + offset + 0.4 * ((row.value - min) / span) }
     })
   }
-  const pipCount = (bar: number) => Math.max(1, Math.min(5, Math.round(bar * 5)))
+  const statIcons: Record<string, IconName> = {
+    'Top speed': 'gauge',
+    Acceleration: 'accel',
+    Handling: 'wheel',
+    Braking: 'disc',
+    'Off-road': 'mountain',
+    Turbo: 'turbo',
+  }
   /**
-   * Five-pip stat rows. With `next`, pips gained by a preview show as `up`
-   * and pips lost as `down` (parts shop comparison).
+   * Rated stat rows: icon, label with its English caption, one continuous
+   * bar and a 0–100 score (2026-12-10, replaces the ten-segment bars). Scores
+   * come from the 0–1 bars, so stock cars sit between 40 and 80. With `next`
+   * (parts shop preview) the bar shows the change: gold for a gain, hatched
+   * red for a loss, and the score shown is the previewed one.
    */
-  function pipStats(rows: { label: string; bar: number }[], next?: { bar: number }[]) {
+  function segStats(rows: { label: string; bar: number }[], next?: { bar: number }[]) {
     const list = document.createElement('dl')
-    list.className = 'pip-stats'
+    list.className = 'seg-stats'
+    const score = (bar: number) => Math.max(1, Math.min(99, Math.round(bar * 100)))
     rows.forEach((row, i) => {
+      const now = score(row.bar),
+        after = next ? score(next[i].bar) : now
       const item = document.createElement('div'),
-        dt = document.createElement('dt'),
+        dt = bilingual(document.createElement('dt'), row.label),
         dd = document.createElement('dd'),
-        now = pipCount(row.bar),
-        after = next ? pipCount(next[i].bar) : now
-      dt.textContent = t(row.label)
-      dd.setAttribute('aria-label', t(row.label) + ' ' + after + ' / 5')
-      for (let k = 0; k < 5; k++) {
-        const pip = document.createElement('i')
-        if (k < Math.min(now, after)) pip.className = 'on'
-        else if (k < now) pip.className = 'on down'
-        else if (k < after) pip.className = 'up'
-        dd.append(pip)
+        bar = document.createElement('span'),
+        fill = document.createElement('i'),
+        value = document.createElement('b')
+      dt.insertAdjacentHTML('afterbegin', icon(statIcons[row.label] ?? 'star'))
+      bar.className = 'meter'
+      bar.setAttribute('aria-hidden', 'true')
+      fill.className = 'fill'
+      fill.style.width = Math.min(now, after) + '%'
+      bar.append(fill)
+      if (after !== now) {
+        const delta = document.createElement('i')
+        delta.className = after > now ? 'delta up' : 'delta down'
+        delta.style.left = Math.min(now, after) + '%'
+        delta.style.width = Math.abs(after - now) + '%'
+        bar.append(delta)
+        item.className = after > now ? 'gain' : 'loss'
       }
-      if (after !== now) item.className = after > now ? 'gain' : 'loss'
+      value.textContent = String(after)
+      dd.setAttribute('aria-label', t(row.label) + ' ' + after + ' / 100')
+      dd.append(bar, value)
       item.append(dt, dd)
       list.append(item)
     })
@@ -879,10 +1079,11 @@ async function boot() {
       pick = shopPick && parts[shopPick].slot === shopSlot ? shopPick : fitted[shopSlot]
     previewKit = { ...fitted, [shopSlot]: pick }
     comparing = false
-    const scroll = ui.querySelector('.sheet')?.scrollTop ?? 0
+    // Keep the scroll only when the shop redraws itself, not from the garage.
+    const scroll = ui.querySelector('.shop .sheet')?.scrollTop ?? 0
     const active = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.shopFocus : undefined
     const { top, stage, sheet, actions } = shell('shop')
-    garageTop(top, t('Parts shop'), () => {
+    garageTop(top, 'Parts shop', () => {
       previewKit = null
       shopPick = null
       garageTab = 'stats'
@@ -891,7 +1092,7 @@ async function boot() {
     sheet.innerHTML =
       '<h2></h2><p class="wallet"></p><nav class="tabs"></nav><div class="items"></div><div class="compare-box"></div><div class="shop-tools"></div>'
     const section = sheet
-    section.querySelector('h2')!.before(garageTabs('parts'))
+    section.querySelector('h2')!.before(garageTabs(styleGroup.includes(shopSlot) ? 'looks' : 'parts'))
     mountViewer(stage, def.name + ' / ' + def.id, true)
     section.querySelector('h2')!.textContent = def.name
     section.querySelector('.wallet')!.textContent = t('Pick a part to preview it, then confirm.')
@@ -979,10 +1180,10 @@ async function boot() {
     }
     section.querySelector('.compare-box')!.append(
       pick === fitted[shopSlot]
-        ? pipStats(carStats(profile.vehicle, fitted))
-        : pipStats(carStats(profile.vehicle, fitted), carStats(profile.vehicle, previewKit)),
+        ? segStats(carStats(profile.vehicle, fitted))
+        : segStats(carStats(profile.vehicle, fitted), carStats(profile.vehicle, previewKit)),
     )
-    section.querySelector('.compare-box .pip-stats')!.classList.add('two')
+    section.querySelector('.compare-box .seg-stats')!.classList.add('two')
     const footer = actions,
       tools = section.querySelector<HTMLElement>('.shop-tools')!
     const owned = pick.endsWith('01') || profile.parts.includes(pick),
@@ -1059,13 +1260,15 @@ async function boot() {
     const modes = section.querySelector('.event-modes')!
     const list = section.querySelector('.course-list')!
     const modeButtons: [typeof selectedEvent, HTMLButtonElement][] = []
+    const modeIcons = { GP: 'trophy', CP: 'flag', CC: 'crown' } as const
     for (const [id, label] of [['GP', 'Grand Prix'], ['CP', 'Checkpoints'], ['CC', 'Crown Chase']] as const) {
-      const control = button(t(label), () => {
+      const control = bilingual(button(t(label), () => {
         if (selectedEvent === id) return
         selectedEvent = id
         if (id !== 'GP') selectedCourse = 'motorville'
         refresh()
-      })
+      }), label)
+      control.insertAdjacentHTML('afterbegin', icon(modeIcons[id]))
       modeButtons.push([id, control])
       modes.append(control)
     }
@@ -1112,8 +1315,7 @@ async function boot() {
     }
     const facts = section.querySelector('.course-facts')!
     const footer = section.querySelector('footer')!
-    footer.append(
-      button(t('Start race'), () => {
+    const go = button(t('Start race'), () => {
         if (selectedCourse === trackId) {
           eventMode = selectedEvent
           start()
@@ -1123,8 +1325,9 @@ async function boot() {
           url.searchParams.delete('menu')
           location.assign(url)
         }
-      }, true),
-    )
+      }, true)
+    go.insertAdjacentHTML('afterbegin', icon('play'))
+    footer.append(go)
     function refresh() {
       for (const [id, control] of modeButtons) control.setAttribute('aria-pressed', String(id === selectedEvent))
       for (const { id, card, best } of cards) {
@@ -1132,6 +1335,7 @@ async function boot() {
         card.setAttribute('aria-pressed', String(id === selectedCourse))
         const courseBest = id === 'motorville' ? profile.best : profile.bests[id]
         best.textContent = selectedEvent !== 'GP' ? '' : courseBest ? raceTime(courseBest) : t('Not raced')
+        best.className = selectedEvent === 'GP' && !courseBest ? 'none' : ''
       }
       const track = tracks[selectedCourse], map = coursePreview(selectedCourse)
       const best = selectedCourse === 'motorville' ? profile.best : profile.bests[selectedCourse]
@@ -1139,19 +1343,26 @@ async function boot() {
       section.querySelector('.course-detail h2')!.textContent = t(track.event)
       const image = detailImage(selectedCourse)
       if (figure.firstElementChild !== image) figure.replaceChildren(image)
+      // Mode ribbon across the picture corner.
+      figure.dataset.mode = t(selectedEvent === 'CP' ? 'Checkpoints' : selectedEvent === 'CC' ? 'Crown Chase' : 'Grand Prix')
       for (const index of [-1, 1]) {
         const adjacent = trackIds[trackIds.indexOf(selectedCourse) + index]
         if (adjacent) detailImage(adjacent)
       }
+      // Fact tiles: icon, value and label (American club UI, 2026-12-09).
       const data = document.createElement('dl')
-      for (const [label, value] of [
-        ...(selectedEvent === 'GP' ? [[t('Laps'), String(3)]] : []),
-        [t('Length'), (map.length / 1000).toFixed(2) + ' km'],
-        ...(selectedEvent === 'GP' ? [[t('Personal best'), best ? raceTime(best) : '—']] : []),
+      data.className = 'fact-tiles'
+      for (const [glyph, label, value] of [
+        ...(selectedEvent === 'GP' ? [['laps', 'Laps', String(3)] as const] : []),
+        ['road', 'Length', (map.length / 1000).toFixed(2) + ' km'] as const,
+        ...(selectedEvent === 'GP' ? [['clock', 'Personal best', best ? raceTime(best) : '—'] as const] : []),
       ]) {
-        const dt = document.createElement('dt'), dd = document.createElement('dd')
-        dt.textContent = label; dd.textContent = value
-        data.append(dt, dd)
+        const tile = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd')
+        dt.innerHTML = icon(glyph) + '<span></span>'
+        dt.querySelector('span')!.textContent = t(label)
+        dd.textContent = value
+        tile.append(dt, dd)
+        data.append(tile)
       }
       const description = document.createElement('p')
       description.textContent = t(selectedEvent === 'CP'
@@ -1163,43 +1374,111 @@ async function boot() {
     refresh()
     list.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
   }
+  /**
+   * Club pages share one shell (American club UI, 2026-12-09): the player's
+   * car stays on the turntable, the sheet holds enamel-sign sections.
+   */
+  function clubShell(kind: string, title: string, back: () => void) {
+    display.root.visible = false
+    display = showroomCar(profile.vehicle, profile.paint)
+    const parts = shell('club-sub ' + kind)
+    garageTop(parts.top, title, back)
+    mountViewer(parts.stage, vehicle(profile.vehicle).name + ' / ' + profile.vehicle, false)
+    return parts
+  }
+  /** Section heading as a small banner with an icon. */
+  function sectionBanner(name: IconName, key: string) {
+    const h = bilingual(document.createElement('h3'), key)
+    h.className = 'club-banner'
+    h.insertAdjacentHTML('afterbegin', icon(name))
+    return h
+  }
   function records() {
-    ui.innerHTML =
-      '<section class="poster"><small>' +
-      t('LOCAL MOTOR CLUB') +
-      '</small><h2>' +
-      t('Club log') +
-      '</h2><p>' +
-      t('{races} events · {wins} wins', { races: profile.races, wins: profile.wins }) +
-      '</p><p>' +
-      t('Grand Prix best · {time}', {
-        time: profile.best ? t('{n} s', { n: raceTime(profile.best) }) : t('No finish yet'),
-      }) +
-      '</p><p>' +
-      t('{n} / {total} paints collected', { n: profile.unlocked.length, total: finishes.length }) +
-      '</p></section>'
-    const details = document.createElement('p')
+    const { section, sheet, actions } = clubShell('club-records', 'Club', home)
     const secs = (n: number) => (n ? t('{n} s', { n: n.toFixed(2) }) : '—')
-    details.textContent = t(
-      'Fastest lap · {lap} / Crown hold · {crown} s',
-      {
-        lap: secs(profile.lapBest),
-        crown: profile.crownBest.toFixed(1),
-      },
-    )
-    const circuits = document.createElement('p')
-    circuits.textContent = (['pinewood', 'harbor', 'caldera'] as const)
-      .map((id) => t(tracks[id].name) + ' · ' + secs(profile.bests[id] ?? 0))
-      .join(' / ')
+    // Member card: club plate, the player's car and a race tally.
+    const card = document.createElement('article')
+    card.className = 'member-card'
+    card.innerHTML = '<span class="plate" aria-hidden="true">PMM</span><div><small></small><b></b><em></em></div><strong></strong>'
+    card.querySelector('small')!.textContent = t('MOTORVILLE MOTOR CLUB')
+    card.querySelector('b')!.textContent = t('Member card') + ' · ' + vehicle(profile.vehicle).name
+    card.querySelector('em')!.textContent = t('Club member since day one')
+    card.querySelector('strong')!.textContent = '#' + String(profile.races).padStart(3, '0')
+    // Stat plaques.
+    const plaques = document.createElement('div')
+    plaques.className = 'plaques'
+    const rate = profile.races ? Math.round((profile.wins / profile.races) * 100) + '%' : '—'
+    for (const [glyph, key, value] of [
+      ['flag', 'Races', String(profile.races)],
+      ['trophy', 'Wins', String(profile.wins)],
+      ['medal', 'Win rate', rate],
+      ['clock', 'GP best', profile.best ? raceTime(profile.best) : '—'],
+      ['laps', 'Fastest lap', secs(profile.lapBest)],
+      ['crown', 'Crown hold', profile.crownBest ? t('{n} s', { n: profile.crownBest.toFixed(1) }) : '—'],
+    ] as const) {
+      const plaque = document.createElement('div')
+      plaque.className = 'plaque'
+      plaque.innerHTML = icon(glyph) + '<b></b>'
+      plaque.querySelector('b')!.textContent = value
+      plaque.append(bilingual(document.createElement('span'), key))
+      plaques.append(plaque)
+    }
+    // Collection meters: paints and cars.
+    const collection = document.createElement('div')
+    collection.className = 'meters'
+    const owned = playableVehicles().filter((id) => profile.cars.includes(id)).length
+    for (const [key, n, total] of [
+      ['Paints', profile.unlocked.length, finishes.length],
+      ['Cars', owned, playableVehicles().length],
+    ] as const) {
+      const row = document.createElement('div')
+      row.className = 'meter'
+      row.innerHTML = '<span></span><i><u></u></i><b></b>'
+      row.querySelector('span')!.textContent = t(key)
+      ;(row.querySelector('u') as HTMLElement).style.width = Math.round((n / total) * 100) + '%'
+      row.querySelector('b')!.textContent = n + ' / ' + total
+      collection.append(row)
+    }
+    // Course records board.
+    const board = document.createElement('ol')
+    board.className = 'record-board'
+    for (const id of trackIds) {
+      const best = id === 'motorville' ? profile.best : profile.bests[id]
+      const row = document.createElement('li')
+      row.innerHTML = '<span class="code"></span><b></b><em></em>'
+      row.querySelector('.code')!.textContent = tracks[id].code
+      row.querySelector('b')!.textContent = t(tracks[id].name)
+      const time = row.querySelector('em')!
+      time.textContent = best ? raceTime(best) : t('Not raced')
+      if (!best) time.className = 'none'
+      board.append(row)
+    }
+    // Link cards.
     const links = document.createElement('nav')
-    links.className = 'club-links'
-    links.append(
-      button(t('Challenges'), challengeList),
-      button(t('Controls'), help),
-      button(t('Credits'), credits),
-    )
-    ui.querySelector('section')!.classList.add('club-page')
-    ui.querySelector('section')!.append(details, circuits, links, button(t('Back'), home))
+    links.className = 'club-links link-cards'
+    const claimable = challenges.filter((c) => profile.completed.includes(c.id) && !profile.claimed.includes(c.id)).length
+    for (const [glyph, key, go] of [
+      ['medal', 'Challenges', challengeList],
+      ['book', 'Controls', help],
+      ['star', 'Credits', credits],
+    ] as const) {
+      const link = bilingual(button(t(key), go), key)
+      link.insertAdjacentHTML('afterbegin', icon(glyph))
+      if (key === 'Challenges' && claimable) {
+        const dot = document.createElement('em')
+        dot.className = 'badge-count'
+        dot.textContent = String(claimable)
+        dot.title = claimable + ' ' + t('awards to claim')
+        link.append(dot)
+      }
+      links.append(link)
+    }
+    sheet.append(card, sectionBanner('trophy', 'Club log'), plaques, sectionBanner('star', 'Collection'), collection,
+      sectionBanner('flag', 'Course records'), board, links)
+    actions.remove()
+    const nav = document.createElement('nav')
+    navLinks(nav, 'club')
+    section.append(nav)
   }
   let closeSettings: (() => void) | undefined
   function settings(back: () => void) {
@@ -1228,48 +1507,54 @@ async function boot() {
     }
   }
   function challengeList() {
-    ui.innerHTML =
-      '<section class="poster ledger"><small>' +
-      t('DRIVER CHALLENGES') +
-      '</small><h2>' +
-      t('Club awards') +
-      '</h2><div></div></section>'
-    const panel = ui.querySelector('section')!
+    const { sheet, actions } = clubShell('club-awards', 'Club awards', records)
+    actions.remove()
+    const list = document.createElement('div')
+    list.className = 'award-list'
     for (const ch of challenges) {
       const row = document.createElement('article'),
         name = document.createElement('b'),
-        text = document.createElement('p')
+        text = document.createElement('p'),
+        state = document.createElement('div')
+      row.className = 'award'
+      row.insertAdjacentHTML('afterbegin', icon('medal'))
       name.textContent = t(ch.title)
       text.textContent = t(ch.text)
-      row.append(name, text)
-      if (profile.claimed.includes(ch.id)) row.append(t('Collected'))
-      else if (profile.completed.includes(ch.id))
-        row.append(
+      state.className = 'award-state'
+      if (profile.claimed.includes(ch.id)) {
+        row.classList.add('done')
+        state.innerHTML = '<span class="stamp"></span>'
+        state.querySelector('span')!.textContent = t('Collected')
+      } else if (profile.completed.includes(ch.id)) {
+        row.classList.add('ready')
+        state.append(
           button(t('Claim {n} tokens', { n: ch.tokens }), () => {
             if (claim(profile, ch.id)) {
               const ok = saveProfile(profile)
               challengeList()
-              if (!ok) ui.querySelector('section')!.append(t('Storage unavailable'))
+              if (!ok) ui.querySelector('.sheet')!.append(t('Storage unavailable'))
             }
-          }),
+          }, true),
         )
-      else row.append(t('{n} tokens', { n: ch.tokens }))
-      panel.querySelector('div')!.append(row)
+      } else {
+        state.innerHTML = '<span class="token-chip"></span>'
+        state.querySelector('span')!.textContent = t('{n} tokens', { n: ch.tokens })
+      }
+      const body = document.createElement('div')
+      body.append(name, text)
+      row.append(body, state)
+      list.append(row)
     }
-    panel.append(button(t('Back'), records))
+    sheet.append(sectionBanner('medal', 'Club awards'), list)
   }
   function credits() {
-    ui.innerHTML =
-      '<section class="poster"><small>' +
-      t('MOTORVILLE MOTOR CLUB') +
-      '</small><h2>' +
-      t('Motor club credits') +
-      '</h2><p>' +
-      t('Original vehicle, fairgrounds, music and sound design produced for Pixel Motor Mayhem.') +
-      '</p><p>' +
-      t('Open source libraries') +
-      '</p><nav></nav></section>'
-    const nav = ui.querySelector('nav')!
+    const { sheet, actions } = clubShell('club-credits', 'Credits', records)
+    actions.remove()
+    const note = document.createElement('p')
+    note.className = 'credit-note'
+    note.textContent = t('Original vehicle, fairgrounds, music and sound design produced for Pixel Motor Mayhem.')
+    const nav = document.createElement('nav')
+    nav.className = 'license-chips'
     for (const [id, label] of [
       ['three', 'Three.js'],
       ['rapier', 'Rapier'],
@@ -1281,26 +1566,40 @@ async function boot() {
       link.href = import.meta.env.BASE_URL + 'licenses/' + id + '.txt'
       link.target = '_blank'
       link.rel = 'noopener'
-      nav.append(link, ' ')
+      nav.append(link)
     }
-    ui.querySelector('section')!.append(button(t('Back'), records))
+    sheet.append(sectionBanner('star', 'Motor club credits'), note, sectionBanner('book', 'Libraries'), nav)
   }
   function help() {
-    ui.innerHTML =
-      '<section class="poster"><small>' +
-      t('DRIVER BRIEFING') +
-      '</small><h2>' +
-      t('Driving controls') +
-      '</h2><p>' +
-      t('W / ↑ to accelerate. S / ↓ to brake or reverse.') +
-      '<br>' +
-      t('A and D to steer. Space to drift. Shift for turbo.') +
-      '</p><p>' +
-      t('C changes view. R returns to your last gate.') +
-      '<br>' +
-      t('Esc pauses. F3 shows wheel telemetry.') +
-      '</p></section>'
-    ui.querySelector('section')!.append(button(t('Back'), records))
+    const { sheet, actions } = clubShell('club-help', 'Controls', records)
+    actions.remove()
+    const keys = document.createElement('dl')
+    keys.className = 'keycaps'
+    for (const [caps, key] of [
+      [['W', '↑'], 'Accelerate'],
+      [['S', '↓'], 'Brake / reverse'],
+      [['A', 'D'], 'Steer'],
+      [['Space'], 'Drift'],
+      [['Shift'], 'Turbo'],
+      [['C'], 'Change view'],
+      [['R'], 'Back to last gate'],
+      [['Esc'], 'Pause'],
+      [['F3'], 'Wheel telemetry'],
+    ] as const) {
+      const dt = document.createElement('dt'),
+        dd = document.createElement('dd')
+      for (const cap of caps) {
+        const k = document.createElement('kbd')
+        k.textContent = cap
+        dt.append(k)
+      }
+      dd.textContent = t(key)
+      keys.append(dt, dd)
+    }
+    const touchNote = document.createElement('p')
+    touchNote.className = 'credit-note'
+    touchNote.textContent = t('Touch: the left stick steers; pedals and turbo sit on the right.')
+    sheet.append(sectionBanner('book', 'Keyboard'), keys, touchNote)
   }
   const recording = new LabRecording()
   let returnFromDrive = garage
@@ -2045,6 +2344,8 @@ async function boot() {
       finish()
   }
   const factoryKit = stock()
+  const beamFrom = new T.Vector3(),
+    beamTo = new T.Vector3()
   function watch(snap = false) {
     const homeView = mode === 'home'
     if (homeView) {
@@ -2067,7 +2368,26 @@ async function boot() {
       effects: prefs.effects,
       cockpit: vehicle(player.car.vehicleId).cockpit,
     })
+    if (shotOverride && used instanceof T.PerspectiveCamera) {
+      used.position.set(...shotOverride.eye)
+      used.lookAt(...shotOverride.target)
+      if (shotOverride.fov && used.fov !== shotOverride.fov) {
+        used.fov = shotOverride.fov
+        used.updateProjectionMatrix()
+      }
+    }
     backdrop.update(used)
+    if (backdrop.group.userData.hidden) backdrop.group.visible = false
+    if (nightRig) nightRig.update(models[0].root, (k) => entries[k]?.car.braking ?? 0)
+    if (headBeam || beamDecal) {
+      const root = models[0].root
+      root.updateMatrixWorld()
+      if (headBeam) {
+        headBeam.position.copy(root.localToWorld(beamFrom.set(0, 1.4, 1.9)))
+        headBeam.target.position.copy(root.localToWorld(beamTo.set(0, -0.8, 26)))
+      }
+      if (beamDecal) beamDecal.matrix.copy(root.matrixWorld)
+    }
     interior.cabin.visible = cam === View.Cockpit
     interior.steering.rotation.z = player.car.angle * 2.5
     models[0].shell.visible = cam !== View.Cockpit
@@ -2123,9 +2443,11 @@ async function boot() {
   }
   function applyShadows() {
     const size = currentTier().shadow,
-      on = size > 0
-    if (renderer.shadowMap.enabled !== on) {
+      on = size > 0,
+      type = prefs.pixel ? T.BasicShadowMap : T.PCFShadowMap
+    if (renderer.shadowMap.enabled !== on || renderer.shadowMap.type !== type) {
       renderer.shadowMap.enabled = on
+      renderer.shadowMap.type = type
       for (const root of [scene, garageScene])
         root.traverse((o) => {
           if (o instanceof T.Mesh)
@@ -2151,12 +2473,17 @@ async function boot() {
     sun.position.copy(sun.target.position).add(sunOffset)
   }
   function resize() {
-    const w = innerWidth,
+    // Pixel picture: a low-resolution frame upscaled by CSS. Hybrid: up to the
+    // device resolution, capped per tier, with MSAA on the tiers that afford it.
+    const tier = currentTier(),
+      w = innerWidth,
       h = innerHeight,
-      height = currentTier().height,
-      s = Math.min(1, (height * 16) / 9 / w, height / h)
+      height = prefs.pixel ? tier.height : tier.smoothHeight,
+      s = Math.min(prefs.pixel ? 1 : Math.max(1, devicePixelRatio), (height * 16) / 9 / w, height / h)
     renderer.setSize(Math.round(w * s), Math.round(h * s), false)
+    post.setSamples(prefs.pixel ? 0 : tier.samples)
     post.resize(Math.round(w * s), Math.round(h * s))
+    post.lineScale = prefs.pixel ? 1 : Math.max(1, (h * s) / 540)
     applyShadows()
     rig.resize(w, h)
   }
@@ -2293,6 +2620,7 @@ async function boot() {
     wasBoosting = boosting
     wasDrifting = drifting
     if (world3d && mode !== 'home') worldFrame(camera, fxSeconds)
+    if (fairScatter && mode !== 'home') fairScatter.update(camera.position)
     renderer.info.reset()
     post.render(mode === 'home' ? garageScene : scene, camera)
     if (mode === 'home') viewer.afterRender()
@@ -2349,6 +2677,8 @@ async function boot() {
         shadows: renderer.shadowMap.enabled,
         triangles: renderer.info.render.triangles,
         comic: prefs.comic,
+        pixel: prefs.pixel,
+        render: [renderer.domElement.width, renderer.domElement.height],
         position: player.car.body.translation(),
         speed: player.car.speed,
         gear: player.car.gear,
@@ -2357,6 +2687,21 @@ async function boot() {
         energy: player.car.energy,
         contacts: player.car.contacts,
       }),
+    })
+  if (new URLSearchParams(location.search).has('telemetry'))
+    // Capture tooling only: hold the chase camera at a fixed eye / target
+    // (undefined releases it). Used for set-piece and acceptance stills.
+    Object.defineProperty(window, 'raceShot', {
+      value: (shot?: typeof shotOverride) => {
+        shotOverride = shot
+        // Bird's-eye stills: hide the camera-following backdrop rings and
+        // thin the fog (fog: density multiplier).
+        backdrop.group.userData.hidden = shot?.backdrop === false
+        if (scene.fog instanceof T.FogExp2) {
+          baseFog ||= scene.fog.density
+          scene.fog.density = baseFog * (shot?.fog ?? 1)
+        }
+      },
     })
   if (new URLSearchParams(location.search).has('telemetry'))
     // Capture tooling only: put the player car on the centreline at index i.
@@ -2375,3 +2720,58 @@ boot().catch((error) => {
   ui.querySelector('p')!.textContent = String(error)
   ui.querySelector('button')!.onclick = () => location.reload()
 })
+
+/**
+ * Headlight beam on the road (night courses): a flat additive cone in the
+ * car's frame, bright near the bumper and fading out about 26 m ahead.
+ */
+function headlightDecal(strength: number) {
+  if (typeof document === 'undefined') return undefined
+  const canvas = document.createElement('canvas')
+  canvas.width = 64
+  canvas.height = 128
+  const g = canvas.getContext('2d')!
+  const image = g.createImageData(64, 128)
+  for (let y = 0; y < 128; y++)
+    for (let x = 0; x < 64; x++) {
+      const u = (x + 0.5) / 32 - 1,
+        v = (y + 0.5) / 128
+      // Soft fan: dim at the bumper (no bright block above the car in the
+      // chase view), brightest 6-10 m ahead, feathered sides.
+      const along = Math.min(1, v / 0.3) ** 1.5 * Math.pow(1 - v, 1.3),
+        across = Math.max(0, 1 - u * u) ** 2
+      const a = Math.round(255 * along * across)
+      const k = (y * 64 + x) * 4
+      image.data.set([255, 236, 196, a], k)
+    }
+  g.putImageData(image, 0, 0)
+  const texture = new T.CanvasTexture(canvas)
+  texture.colorSpace = T.SRGBColorSpace
+  // Trapezoid: 2.4 m wide at the bumper, 9 m wide 26 m ahead (about the
+  // road width, so the cone does not spill over the verge and rails).
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute(
+    'position',
+    new T.Float32BufferAttribute([-1.2, 0.06, 1.9, 1.2, 0.06, 1.9, 4.5, 0.06, 28, -4.5, 0.06, 28], 3),
+  )
+  geometry.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2))
+  geometry.setIndex([0, 2, 1, 0, 3, 2])
+  const mesh = new T.Mesh(
+    geometry,
+    new T.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      opacity: strength,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      side: T.DoubleSide,
+    }),
+  )
+  mesh.name = 'HeadlightBeam'
+  mesh.matrixAutoUpdate = false
+  mesh.frustumCulled = false
+  mesh.renderOrder = 1
+  mesh.userData.noShadow = true
+  return mesh
+}
+

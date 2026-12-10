@@ -15,6 +15,18 @@ export function installComicShading() {
     'vec3 irradiance = dotNL * directLight.color;',
     `#ifdef CLASSIC_SHADING
     vec3 irradiance = dotNL * directLight.color;
+    #elif defined( SOFT_BANDS )
+    // Hybrid style: the same three tones, blended over a short ramp so
+    // rounded surfaces read as painted rather than stepped.
+    float band = smoothstep(0.10, 0.34, dotNL) * 0.42 + smoothstep(0.50, 0.78, dotNL) * 0.58;
+    #ifdef PW_DETAIL
+    // Normal-mapped environment materials (Environment Art V7): half the
+    // band comes from the plain cosine, so painted relief shades softly
+    // instead of posterising into blotches.
+    band = mix(band, smoothstep(0.0, 0.9, dotNL), 0.5);
+    #endif
+    vec3 tint = mix(vec3(0.80, 0.86, 1.0), vec3(1.05, 1.02, 0.93), band);
+    vec3 irradiance = band * directLight.color * tint;
     #elif defined( TOON_STEPS )
     float band = clamp(floor(dotNL * float(TOON_STEPS) + 0.3) / float(TOON_STEPS - 1), 0.0, 1.0);
     vec3 tint = mix(vec3(0.80, 0.86, 1.0), vec3(1.05, 1.02, 0.93), band);
@@ -31,8 +43,11 @@ export function installComicShading() {
     #endif`)
 }
 
-/** Switches every Lambert material under `root` between comic and classic. */
-export function setComicShading(root: Object3D, comic: boolean) {
+/**
+ * Switches every Lambert material under `root` between comic and classic;
+ * `soft` blends the comic bands (hybrid style) instead of stepping them.
+ */
+export function setComicShading(root: Object3D, comic: boolean, soft = false) {
   const seen = new Set<Material>()
   root.traverse((object) => {
     if (!(object instanceof Mesh)) return
@@ -41,9 +56,11 @@ export function setComicShading(root: Object3D, comic: boolean) {
       if (seen.has(material) || material.type !== 'MeshLambertMaterial') continue
       seen.add(material)
       const defines = (material.defines ??= {})
-      if (comic === !('CLASSIC_SHADING' in defines)) continue
+      if (comic === !('CLASSIC_SHADING' in defines) && soft === 'SOFT_BANDS' in defines) continue
       if (comic) delete defines.CLASSIC_SHADING
       else defines.CLASSIC_SHADING = ''
+      if (soft) defines.SOFT_BANDS = ''
+      else delete defines.SOFT_BANDS
       material.needsUpdate = true
     }
   })

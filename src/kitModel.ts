@@ -1,7 +1,8 @@
 import { heroExhaust, heroRim, heroWheel, heroWing } from './vehicleFactory'
 import * as T from 'three'
 import { slots, stock, type Part, type Slot } from './parts'
-import { box, mesh } from './scenery'
+import { mesh } from './scenery'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { combinePaintedParts } from './coloredMesh'
 import { vehicle, type VehicleId } from './vehicles'
 // Part meshes for the garage preview and races. The first parts were authored
@@ -100,6 +101,14 @@ function fitFor(id: VehicleId): Fit {
     springZ: chassis.base / 2.65,
   }
 }
+/**
+ * Part block with rounded edges (hybrid style, ART_DIRECTION §0): parts are
+ * merged by combinePaintedParts(…, smooth) so the bevels shade round.
+ */
+function box(g: T.Object3D, color: string, x: number, y: number, z: number, w: number, h: number, d: number) {
+  const r = Math.min(0.025, Math.min(w, h, d) * 0.3)
+  return mesh(g, new RoundedBoxGeometry(w, h, d, 2, r), color, x, y, z)
+}
 const chrome = '#d8dde0',
   carbon = '#2a2d33',
   steel = '#8d989c'
@@ -114,7 +123,7 @@ function tube(
   len: number,
   axis: 'x' | 'z' = 'z',
 ) {
-  const m = mesh(g, new T.CylinderGeometry(r, r, len, 10), color, x, y, z)
+  const m = mesh(g, new T.CylinderGeometry(r, r, len, 18), color, x, y, z)
   if (axis === 'z') m.rotation.x = Math.PI / 2
   else m.rotation.z = Math.PI / 2
   return m
@@ -129,8 +138,8 @@ function legacy(g: T.Group, part: Part, fit: Fit) {
       return true
     case 'E03':
       for (const x of [-0.18, 0.18]) {
-        mesh(g, new T.CylinderGeometry(0.14, 0.1, 0.19, 12), '#a1aca8', x, 1.04, 1.08)
-        mesh(g, new T.CylinderGeometry(0.115, 0.115, 0.02, 12), '#31404a', x, 1.145, 1.08)
+        mesh(g, new T.CylinderGeometry(0.14, 0.1, 0.19, 20), '#a1aca8', x, 1.04, 1.08)
+        mesh(g, new T.CylinderGeometry(0.115, 0.115, 0.02, 20), '#31404a', x, 1.145, 1.08)
       }
       return true
     case 'T02':
@@ -139,7 +148,7 @@ function legacy(g: T.Group, part: Part, fit: Fit) {
         for (const z of [-fit.wheelZ, fit.wheelZ]) {
           const ring = mesh(
             g,
-            new T.TorusGeometry(0.24 * k, part === 'T02' ? 0.02 : 0.033, 5, 20),
+            new T.TorusGeometry(0.24 * k, part === 'T02' ? 0.02 : 0.033, 8, 32),
             part === 'T02' ? '#e8b84d' : '#765f47',
             side * fit.wheelX,
             fit.radius,
@@ -220,7 +229,7 @@ function extended(g: T.Group, part: Part, fit: Fit) {
       for (const x of [-0.42, 0.42]) {
         const bulge = mesh(
           g,
-          new T.SphereGeometry(0.16, 10, 6),
+          new T.SphereGeometry(0.16, 18, 10),
           '#9aa8a5',
           x * b.half,
           b.hood + 0.02,
@@ -280,7 +289,7 @@ function extended(g: T.Group, part: Part, fit: Fit) {
         for (const z of [-fit.wheelZ, fit.wheelZ]) {
           const ring = mesh(
             g,
-            new T.TorusGeometry(0.31 * k, 0.012, 4, 24),
+            new T.TorusGeometry(0.31 * k, 0.012, 6, 32),
             '#f2c94c',
             side * fit.wheelX,
             fit.radius,
@@ -294,7 +303,7 @@ function extended(g: T.Group, part: Part, fit: Fit) {
         for (const z of [-fit.wheelZ, fit.wheelZ])
           mesh(
             g,
-            new T.CylinderGeometry(0.06, 0.06, 0.34 * k, 8),
+            new T.CylinderGeometry(0.06, 0.06, 0.34 * k, 14),
             '#d94b8a',
             side * (fit.springX - 0.12),
             fit.radius + 0.1 * k,
@@ -304,20 +313,24 @@ function extended(g: T.Group, part: Part, fit: Fit) {
     case 'B02':
     case 'B03':
     case 'B04': {
+      // Caliper tucked inside the rim, high and to the rear of the hub, so it
+      // reads through the spokes instead of covering the wheel face.
       const color = part === 'B02' ? '#d94b3d' : part === 'B03' ? '#f2c94c' : '#e7e3d8'
-      const size = part === 'B02' ? 0.16 : 0.22
+      const size = part === 'B02' ? 0.1 : 0.13
       for (const side of [-1, 1])
-        for (const z of [-fit.wheelZ, fit.wheelZ])
-          box(
+        for (const z of [-fit.wheelZ, fit.wheelZ]) {
+          const caliper = box(
             g,
             color,
-            side * (fit.wheelX + 0.004),
-            fit.radius + 0.12 * k,
-            z - 0.1 * k,
-            0.04,
+            side * (fit.wheelX - 0.035),
+            fit.radius + 0.13 * k,
+            z - 0.09 * k,
+            0.035,
             size * k,
-            size * 1.3 * k,
+            size * 1.6 * k,
           )
+          caliper.rotation.x = 0.6
+        }
       break
     }
     case 'R04':
@@ -390,7 +403,7 @@ function extended(g: T.Group, part: Part, fit: Fit) {
       break
     case 'D04': {
       // A big roundel with a "7" on the hood.
-      const disc = mesh(g, new T.CylinderGeometry(0.3, 0.3, 0.02, 18), '#f5f1e6', 0, b.hood + 0.03, hoodMid)
+      const disc = mesh(g, new T.CylinderGeometry(0.3, 0.3, 0.02, 32), '#f5f1e6', 0, b.hood + 0.03, hoodMid)
       disc.scale.z = 0.9
       box(g, '#263447', 0, b.hood + 0.045, hoodMid + 0.12, 0.26, 0.02, 0.06)
       box(g, '#263447', 0.02, b.hood + 0.045, hoodMid - 0.03, 0.06, 0.02, 0.28).rotation.y = -0.45
@@ -413,7 +426,7 @@ function attachment(part: Part, id: VehicleId) {
   // Engine and rear parts were authored on the V01 hood and tail.
   if (part === 'E02' || part === 'E03') cached.position.set(0, fit.engine[0], fit.engine[1])
   if (part === 'R02' || part === 'R03') cached.position.set(0, fit.rear[0], fit.rear[1])
-  if (cached.children.length) combinePaintedParts(cached)
+  if (cached.children.length) combinePaintedParts(cached, false, true)
   const neon = glow[part]
   if (neon) {
     // Unlit strip under the sills plus a soft pool of light on the ground.
@@ -452,7 +465,7 @@ function rim(part: Part, id: VehicleId) {
     g = new T.Group()
   const face = mesh(
     g,
-    new T.CylinderGeometry(0.2 * k, 0.2 * k, 0.03, 18),
+    new T.CylinderGeometry(0.2 * k, 0.2 * k, 0.03, 28),
     color,
     tireWidth / 2 + 0.05,
     0,
@@ -474,14 +487,14 @@ function rim(part: Part, id: VehicleId) {
   }
   const cap = mesh(
     g,
-    new T.CylinderGeometry(0.05 * k, 0.05 * k, 0.03, 10),
+    new T.CylinderGeometry(0.05 * k, 0.05 * k, 0.03, 16),
     part === 'M03' ? '#c63832' : '#f5f1e6',
     tireWidth / 2 + 0.08,
     0,
     0,
   )
   cap.rotation.z = Math.PI / 2
-  combinePaintedParts(g)
+  combinePaintedParts(g, false, true)
   return g
 }
 const modular = new Map<string, T.Group>()
@@ -492,7 +505,7 @@ function moduleFor(part: Part, paint: string, lod = 0) {
     group = part.startsWith('M') ? heroRim(part, lod ? 14 : 20)
       : part.startsWith('T') ? heroWheel(lod, part)
         : part.startsWith('X') ? heroExhaust(part) : heroWing(part, paint)
-    if (group.children.length) combinePaintedParts(group)
+    if (group.children.length) combinePaintedParts(group, false, true)
     modular.set(key, group)
   }
   return group.clone()

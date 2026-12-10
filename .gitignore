@@ -12,3 +12,8 @@ art/environments/
 art/vehicles/*-hd/
 art/vehicles/cherry-v3/
 bun.lock
+# Environment Art V7: per-material maps and atlas PNGs are reproducible
+# from seeds (npm run env:materials); configs, board and reports stay.
+art/environment/materials/*/
+art/environment/build/*.png
+__pycache__/

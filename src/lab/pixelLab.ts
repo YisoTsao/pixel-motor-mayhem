@@ -1,4 +1,4 @@
-// PixelEnvironmentLab (lab.html?track=pinewood|harbor|caldera): a 3D course
+// PixelEnvironmentLab (lab.html?track=pinewood|harbor|caldera|moonlit): a 3D course
 // world (M11–M13), the real V01
 // car and the shared pixel pipeline on one page, for art review. Four render
 // modes from the same camera:
@@ -22,7 +22,7 @@ import { atlasUniforms, loadAtlas, setAtlasFilter } from '../world/atlas'
 import { loadKit } from '../world/kit'
 import { loadBake } from '../world/bake'
 import { worldLook, worldScenery } from '../world/scenery'
-import { sections, siteId } from '../world/layout'
+import { sections, site, siteId } from '../world/layout'
 import { pixelModes, type PixelModeName } from '../pixelPipeline'
 
 type RenderMode = 'original' | 'texture' | 'pixelated' | 'comic'
@@ -62,6 +62,16 @@ async function boot() {
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.bias = -0.0006
   sun.shadow.normalBias = 0.04
+  // Night courses (M14): the same moonlight rig as the game.
+  if (site.night) {
+    hemi.color.set(site.night.hemisphere[0])
+    hemi.groundColor.set(site.night.hemisphere[1])
+    hemi.intensity = site.night.hemisphere[2]
+    sun.color.set(site.night.moon[0])
+    sun.intensity = site.night.moon[1]
+    sunOffset.set(-34, 70, -60).normalize().multiplyScalar(90)
+    post.night = 1
+  }
   const world = createWorld()
   const t0 = performance.now()
   const pine = worldScenery(scene, world)
@@ -136,6 +146,14 @@ async function boot() {
       fixed('Temple ruins', at(5, 6), [330, 75, -250], [392, 22, -392]),
       fixed('Waterfall', at(1, 22), [-720, 34, 70], [-596, 14, 44]),
       fixed('Overview', 0, [0, 950, 980], [0, 0, -260]),
+    ],
+    moonlit: [
+      fixed('Master: hairpin ladder', at(2, 30), [-60, 150, -40], [-260, 60, 10]),
+      { name: 'Hairpin ladder', index: at(2, 14), back: 12, up: 5, side: 3, ahead: 10 },
+      fixed('Lake torii', 0, [-120, 104, -230], [-150, 100, -300]),
+      fixed('Onsen town', at(5, 6), [250, 40, 210], [250, 24, 290]),
+      fixed('Gorge bridge from below', at(4, 4), [100, 30, 200], [66, 28, 240]),
+      fixed('Overview', 0, [100, 900, 900], [60, 0, -40]),
     ],
   }
   const presets: Preset[] = [

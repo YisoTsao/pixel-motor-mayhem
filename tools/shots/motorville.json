@@ -1,0 +1,113 @@
+[
+  {
+    "name": "m01-diner",
+    "eye": [
+      -113,
+      4,
+      13
+    ],
+    "target": [
+      -134,
+      2.5,
+      5
+    ],
+    "fov": 55
+  },
+  {
+    "name": "m01-grandstand",
+    "eye": [
+      -135,
+      4.5,
+      74
+    ],
+    "target": [
+      -119,
+      4,
+      58
+    ],
+    "fov": 55
+  },
+  {
+    "name": "m01-rides",
+    "eye": [
+      -66,
+      7,
+      86
+    ],
+    "target": [
+      -14,
+      11,
+      128
+    ],
+    "fov": 55
+  },
+  {
+    "name": "m01-terrace-west",
+    "eye": [
+      -114,
+      3.2,
+      -6
+    ],
+    "target": [
+      -128.6,
+      1.2,
+      -30.5
+    ],
+    "fov": 55
+  },
+  {
+    "name": "m01-terrace-south",
+    "eye": [
+      -36,
+      3.2,
+      -92
+    ],
+    "target": [
+      -21,
+      1.2,
+      -108
+    ],
+    "fov": 55
+  },
+  {
+    "name": "m01-start-fence",
+    "eye": [
+      -62,
+      2.6,
+      80
+    ],
+    "target": [
+      -100,
+      1.4,
+      52
+    ],
+    "fov": 55
+  },
+  {
+    "name": "m01-hills",
+    "eye": [
+      60,
+      14,
+      -40
+    ],
+    "target": [
+      220,
+      25,
+      -200
+    ],
+    "fov": 55
+  },
+  {
+    "name": "m01-chase-start",
+    "warp": 285
+  },
+  {
+    "name": "m01-phone-portrait",
+    "warp": 285,
+    "viewport": [
+      390,
+      844
+    ],
+    "query": "envArt=lo"
+  }
+]

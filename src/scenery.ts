@@ -2,7 +2,7 @@ import { landscape, dinerSite, grandstandSite } from './landmarks'
 import { shortcut, branchGates, nearby } from './track'
 import * as T from 'three'
 import { groundGrain } from './surface'
-import { kitMaterial, kitProp, stoneShades } from './natureKit'
+import { factoryProp, factoryReady, kitMaterial, kitProp, stoneShades } from './natureKit'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { line, heading, start, trackPoint, pitOffset, pitEntry, pitExit, pitPick } from './track'
 const cream = '#f5e6c8',
@@ -142,10 +142,12 @@ export function ribbon(
  * draw call per batch cell instead of one per colour.
  */
 const painted = groundGrain(new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }))
+/** Smooth-shaded variant for hybrid-style sets with rounded props (garage). */
+const paintedSmooth = groundGrain(new T.MeshLambertMaterial({ vertexColors: true }))
 function paintable(m: T.Material): m is T.MeshLambertMaterial {
   return m instanceof T.MeshLambertMaterial && !m.map && !m.transparent && !m.vertexColors && m.visible
 }
-export function batch(group: T.Group) {
+export function batch(group: T.Group, smooth = false) {
   group.updateMatrixWorld(true)
   const inv = group.matrixWorld.clone().invert(),
     bins = new Map<string, { material: T.Material; geos: T.BufferGeometry[] }>(),
@@ -161,7 +163,7 @@ export function batch(group: T.Group) {
         rgb = new Float32Array(geo.getAttribute('position').count * 3)
       for (let i = 0; i < rgb.length; i += 3) rgb.set([r, g, b], i)
       geo.setAttribute('color', new T.BufferAttribute(rgb, 3))
-      material = painted
+      material = smooth ? paintedSmooth : painted
     }
     // Voxel kit props are dense: bin them per 200 m cell so the main and
     // shadow cameras can cull the cells they cannot see.
@@ -304,9 +306,16 @@ export function fairgroundNature(g: T.Object3D) {
   // maples break up the rows. Colliders match the trunks (fixtures.ts).
   for (const [k, { x, z, s }] of landscape.trees.entries()) {
     const name = k % 11 === 5 ? 'maple' + (k % 2) : k % 7 === 3 ? 'birch' + (k % 2) : 'round' + (k % 3)
-    kitProp(g, name, x, 0, z, k * 2.39, 0.75 + s * 0.32, nearby(x, z).distance < 30 ? 'near' : 'far')
+    const lod = nearby(x, z).distance < 30 ? 'near' : 'far',
+      scale = 0.75 + s * 0.32
+    const factory = name.startsWith('maple') ? 'broadleaf_maple' : name.startsWith('birch') ? 'conifer_mid' : k % 2 ? 'broadleaf_oak' : 'broadleaf_round'
+    // Factory trees pick their LOD by camera distance (ProximityScatter).
+    if (!factoryProp(g, factory, x, 0, z, k * 2.39, scale * (factory === 'conifer_mid' ? 0.62 : 0.74)))
+      kitProp(g, name, x, 0, z, k * 2.39, scale, lod)
   }
-  // Terraced voxel hills ring the fairgrounds (same footprint as before).
+  // Terraced voxel hills ring the fairgrounds (same footprint as before);
+  // the hybrid picture draws smooth forested hills instead (fairgroundArt.ts).
+  if (factoryReady()) return
   for (let i = 0; i < 40; i++) {
     const a = i * 0.16,
       h = landscape.hills[i] - 9
@@ -518,8 +527,13 @@ export function scenery(scene: T.Scene) {
   for (let i = 0; i < 9; i++)
     tent(g, (-2 + (i % 4)) * 12, (-1 + Math.floor(i / 4)) * 14, i % 2 ? red : gold)
   // Roadside aluminium diner with raised chrome bands, wraparound windows and a pylon.
+  // The diner and the grandstand bake as their own replaceable chunks: the
+  // hybrid picture swaps them for asset-factory models (fairgroundArt.ts).
+  const dinerArt = new T.Group()
+  dinerArt.name = 'diner'
+  scene.add(dinerArt)
   const diner = new T.Group()
-  g.add(diner)
+  dinerArt.add(diner)
   diner.position.set(dinerSite.x, 0, dinerSite.z)
   diner.rotation.y = dinerSite.yaw
   box(diner, cream, 0, 1.72, 0, 16, 3.44, 6.7)
@@ -536,8 +550,11 @@ export function scenery(scene: T.Scene) {
       box(diner, cream, i * 2.15, 2.44, side * 3.52, 1.76, 0.07, 0.05)
     }
   sign(diner, 'Moonpie Diner', 0, 4.53, 1.2, 11.6, 1.85, red, cream)
+  const standArt = new T.Group()
+  standArt.name = 'grandstand'
+  scene.add(standArt)
   const stand = new T.Group()
-  g.add(stand)
+  standArt.add(stand)
   stand.position.copy(grandstandSite.origin)
   stand.rotation.y = grandstandSite.yaw
   for (let i = 0; i < 5; i++) {
@@ -658,4 +675,6 @@ export function scenery(scene: T.Scene) {
   }
   batch(g)
   batch(stationArt)
+  batch(dinerArt)
+  batch(standArt)
 }

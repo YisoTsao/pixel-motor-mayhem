@@ -1,4 +1,4 @@
-"""Pixel texture atlas for the 3D courses M11–M13 (PIXEL_TEXTURE_SPEC.md).
+"""Pixel texture atlas for the 3D courses M11–M14 (PIXEL_TEXTURE_SPEC.md).
 
 Hand-placed pixel patterns drawn from one shared palette: no photo
 textures, no blur, no per-pixel noise. Every tile is 64 x 64 px drawn to
@@ -12,13 +12,14 @@ metadata with tile positions and mean colours (used for the far-distance
 fade that keeps minified textures from shimmering).
 """
 import json
+import math as _m
 import numpy as np
 
 TILE = 64
 PAD = 8
 CELL = TILE + 2 * PAD  # 80
-COLS = 9
-SIZE = 720
+COLS = 10
+SIZE = 800  # 10 x 10 cells since M14 (2026-12-10); was 9 x 9
 TEXELS_PER_METRE = 16
 
 PALETTE = {
@@ -82,6 +83,13 @@ PALETTE = {
     'fl0': '#8a1c10', 'fl1': '#c0301a', 'fl2': '#e85a22', 'fl3': '#f8a040',
     'nb0': '#1a3a3e', 'nb1': '#28545a', 'nb2': '#3a7076', 'nb3': '#5a9496',
     'rc0': '#6a1028', 'rc1': '#a81c3c', 'rc2': '#e04060', 'rc3': '#ff9cb0',
+    # M14 Moonlit Pass: cedar, dark timber, shoji light, vermilion, indigo
+    'cd0': '#0f2a24', 'cd1': '#183d32', 'cd2': '#245243', 'cd3': '#386c55',
+    'cb0b': '#3a1e14', 'cb1b': '#5a2f1d', 'cb2b': '#7a4429', 'cb3b': '#9a5c3a',
+    'tm0': '#1c1714', 'tm1': '#2a221d', 'tm2': '#3b3029', 'tm3': '#52443a',
+    'sj0': '#d89a3e', 'sj1': '#f2c068', 'sj2': '#ffe0a0', 'sj3': '#fff4d8',
+    'vm0': '#b0281e', 'vm1': '#d63a26', 'vm2': '#ef5a34',
+    'ix0': '#141c38', 'ix1': '#22305a', 'ix2': '#34467e',
 }
 RGB = {k: np.array([int(v[i:i + 2], 16) for i in (1, 3, 5)], dtype=np.uint8) for k, v in PALETTE.items()}
 
@@ -101,6 +109,12 @@ TILES = [
     # Third version (2026-12-06): tree species, M12 / M13 landmarks, signs
     'birch_bark', 'leaf_autumn', 'blossom', 'olive', 'leaf_dark', 'flame', 'needle_blue', 'truss_red',
     'rope', 'temple', 'crystal', 'sign_harbor', 'sign_b2', 'sign_fish', 'sail', 'checker', 'tank',
+    # M14 Moonlit Pass (2026-12-10)
+    'cedar', 'cedar_bark', 'window_lit', 'lantern', 'timber', 'vending', 'lattice', 'vermilion', 'noren',
+    # Environment Art V7 (2026-12-10): stylized library tiles; the pixel
+    # versions below reuse existing drawings for the "Pixel picture" setting.
+    'dry_grass', 'granite', 'coastal_rock', 'leaf_litter', 'stone_wall', 'asphalt_night', 'moss_rock',
+    'painted_metal', 'wood', 'concrete_wall',
 ]
 
 
@@ -967,6 +981,139 @@ def tank(seed):
     return c
 
 
+# ---------------------------------------------------------------- M14 Moonlit Pass
+def cedar(seed):
+    """Sugi cedar foliage: layered drooping sprays, dark blue-green with
+    moonlit tips (reads as dense conifer at night)."""
+    c = Canvas('cd1', seed)
+    for row, y in enumerate(range(0, TILE, 6)):
+        for x in range((row % 2) * 5, TILE, 10):
+            for i in range(5):
+                c.set(x + i, y + i // 2, 'cd2')
+                c.set(x - i, y + i // 2, 'cd2')
+            c.set(x, y - 1, 'cd3')
+            c.set(x + 1, y - 1, 'cd3')
+            c.set(x, y + 3, 'cd0')
+            c.set(x + 3, y + 3, 'cd0')
+    return c
+
+
+def cedar_bark(seed):
+    """Fibrous red-brown cedar bark: long vertical strips."""
+    c = Canvas('cb1b', seed)
+    for x in range(0, TILE, 4):
+        off = int(c.rng.integers(0, TILE))
+        c.vline(x, off, 40, 'cb2b')
+        c.vline(x + 1, off + 10, 22, 'cb3b')
+        c.vline(x + 3, off + 20, 30, 'cb0b')
+    return c
+
+
+def window_lit(seed):
+    """Shoji screen glowing from inside: warm paper in a dark timber grid."""
+    c = Canvas('sj1', seed)
+    c.rect(0, 0, 64, 64, 'tm1')
+    c.rect(4, 4, 56, 52, 'sj1')
+    for x in range(4, 60, 14):
+        c.vline(x, 4, 52, 'tm2')
+    for y in range(4, 56, 13):
+        c.hline(4, y, 56, 'tm2')
+    for x, y in poisson(c, 6, 18):
+        c.blob(x, y, 4, 'sj2', 0.8)
+    c.rect(20, 18, 20, 20, 'sj2')
+    c.rect(26, 24, 8, 8, 'sj3')
+    c.rect(0, 58, 64, 6, 'tm2')
+    return c
+
+
+def lantern(seed):
+    """Red paper chochin lantern: ribs, gold bands and a glowing body."""
+    c = Canvas('vm1', seed)
+    for y in range(0, TILE, 6):
+        c.hline(0, y, TILE, 'vm0')
+        c.hline(0, y + 1, TILE, 'vm2')
+    c.rect(0, 0, 64, 5, 'tm1')
+    c.rect(0, 59, 64, 5, 'tm1')
+    c.rect(0, 5, 64, 2, 'yellow')
+    c.rect(0, 57, 64, 2, 'yellow')
+    for x in range(10, 64, 32):
+        c.rect(x, 22, 12, 4, 'ink')
+        c.rect(x + 4, 18, 4, 18, 'ink')
+        c.rect(x, 32, 12, 3, 'ink')
+    return c
+
+
+def timber(seed):
+    """Charred-cedar (yakisugi) wall boards with pale battens."""
+    c = Canvas('tm1', seed)
+    for x in range(0, TILE, 16):
+        c.vline(x, 0, TILE, 'tm0')
+        c.vline(x + 1, 0, TILE, 'tm3')
+    for x, y in poisson(c, 16, 10):
+        c.vline(x, y, int(c.rng.integers(4, 12)), 'tm2')
+    return c
+
+
+def vending(seed):
+    """Vending machine front: lit display rows of cans, coin panel."""
+    c = Canvas('white', seed)
+    c.rect(4, 4, 56, 34, 'sj3')
+    colours = ['red', 'blue', 'yellow', 'cg2', 'vm2', 'cb2', 'cy2', 'red']
+    for row in range(3):
+        for k in range(8):
+            c.rect(6 + k * 7, 7 + row * 10, 4, 7, colours[(k + row * 3) % len(colours)])
+            c.set(6 + k * 7, 7 + row * 10, 'white')
+    c.rect(4, 40, 40, 4, 'ink')
+    c.rect(48, 40, 10, 16, 'm1')
+    c.rect(51, 44, 4, 2, 'ink')
+    c.rect(4, 50, 40, 10, 'm2')
+    c.rect(8, 53, 32, 4, 'ink')
+    return c
+
+
+def lattice(seed):
+    """Concrete crib retaining wall: a square lattice of beams filled with
+    grass and stones, as on Japanese mountain road cuts."""
+    c = Canvas('c1', seed)
+    c.rect(0, 0, 64, 64, 'h1')
+    for x, y in poisson(c, 18, 9):
+        c.blob(x, y, 2, 'h2', 0.8)
+    # Frames every 2 m (32 px), 25 cm beams.
+    for v in range(0, TILE, 32):
+        c.rect(0, v, TILE, 4, 'c1')
+        c.rect(v, 0, 4, TILE, 'c1')
+        c.hline(0, v, TILE, 'c2')
+        c.vline(v, 0, TILE, 'c2')
+        c.hline(0, v + 3, TILE, 'c0')
+    return c
+
+
+def vermilion(seed):
+    """Lacquered vermilion (shrine gates, bridge rails): flat with grain."""
+    c = Canvas('vm1', seed)
+    for x, y in poisson(c, 14, 12):
+        c.hline(x, y, int(c.rng.integers(6, 14)), 'vm2')
+    for x, y in poisson(c, 8, 16):
+        c.hline(x, y, 5, 'vm0')
+    return c
+
+
+def noren(seed):
+    """Indigo shop curtain with a white wave crest, split into panels."""
+    c = Canvas('ix1', seed)
+    for x in range(0, TILE, 16):
+        c.vline(x, 8, 56, 'ix0')
+    c.rect(0, 0, 64, 6, 'ix0')
+    for k in range(4):
+        cx = 8 + k * 16
+        for a in range(0, 360, 20):
+            c.set(int(cx + 5 * _m.cos(_m.radians(a))), int(30 + 5 * _m.sin(_m.radians(a))), 'white')
+        c.rect(cx - 1, 29, 3, 3, 'white')
+    for x in range(0, TILE, 2):
+        c.set(x, 63, 'ix2')
+    return c
+
+
 DRAW = {
     'grass': lambda s: grass(s), 'grass2': lambda s: grass(s, 'g1'), 'dirt': dirt, 'rock': rock,
     'asphalt': asphalt, 'snow': snow, 'water': water, 'bark': bark, 'foliage': foliage,
@@ -1002,6 +1149,11 @@ DRAW = {
     'sign_harbor': lambda s: sign(s, 'HARBOR', 'blue', 'white', 2),
     'sign_b2': lambda s: sign(s, 'B-2', 'l1', 'white', 4),
     'sign_fish': sign_fish, 'sail': sail, 'checker': checker, 'tank': tank,
+    'cedar': cedar, 'cedar_bark': cedar_bark, 'window_lit': window_lit, 'lantern': lantern, 'timber': timber,
+    'vending': vending, 'lattice': lattice, 'vermilion': vermilion, 'noren': noren,
+    'dry_grass': lambda s: grass(s, 'th2'), 'granite': rock, 'coastal_rock': cliff, 'leaf_litter': dirt,
+    'stone_wall': stone, 'asphalt_night': asphalt, 'moss_rock': lambda s: rock(s, moss=True), 'painted_metal': paint,
+    'wood': planks, 'concrete_wall': concrete,
 }
 
 

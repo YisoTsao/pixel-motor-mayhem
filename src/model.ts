@@ -5,6 +5,8 @@ import { combinePaintedParts } from './coloredMesh'
 import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { mesh, box } from './scenery'
+/** Pre-hybrid voxel bodies, kept for ?vehicleArt=voxel comparisons. */
+const voxelAssets: Record<VehicleId, string> = { V01: 'cherry-hd.glb', V02: 'mudhound.glb', V03: 'pocketrocket.glb' }
 export type CarModel = ReturnType<Awaited<ReturnType<typeof loadModel>>>
 /**
  * Loads every race car body once and returns a factory for painted instances.
@@ -13,10 +15,12 @@ export type CarModel = ReturnType<Awaited<ReturnType<typeof loadModel>>>
  */
 export async function loadModel() {
   // ?vehicleArt=factory keeps the V3 Cherry Bomb factory body, =legacy the
-  // first 1/16 m Cherry Bomb; by default V01 is the 1/32 m voxel body.
+  // first 1/16 m Cherry Bomb, =voxel the voxel bodies of every car; by
+  // default the cars use their hybrid smooth bodies.
   const art = new URLSearchParams(location.search).get('vehicleArt')
   const legacy = art === 'legacy',
-    factory = art === 'factory'
+    factory = art === 'factory',
+    voxelArt = art === 'voxel'
   const loader = new GLTFLoader()
   const bodies = new Map(
     await Promise.all(
@@ -25,7 +29,9 @@ export async function loadModel() {
           [
             id,
             await loader.loadAsync(
-              import.meta.env.BASE_URL + 'assets/' + (legacy && id === 'V01' ? 'cherry.glb' : vehicle(id).asset),
+              import.meta.env.BASE_URL +
+                'assets/' +
+                (legacy && id === 'V01' ? 'cherry.glb' : voxelArt ? voxelAssets[id] : vehicle(id).asset),
             ),
           ] as const,
       ),
@@ -44,10 +50,13 @@ export async function loadModel() {
     const root = new T.Group(),
       shell = pool.get(key)?.clone() ?? (factoryBody ? batchCherryBody(buildCherryBody(paint, lod)) : bodies.get(id)!.scene.clone(true))
     // tools/voxel_hd.py bodies: 'Body' plus a 1/16 m 'BodyLod1', unlit lamps,
-    // glazing and (unless the wheels are shop parts) a voxel wheel.
+    // glazing and (unless the wheels are shop parts) a voxel wheel. Hybrid
+    // bodies (tools/blender_smooth_cars.py) share that layout and mark
+    // their nodes smooth, so they keep their own normals.
     const suffix = lod ? 'Lod1' : ''
     const source = factoryBody ? undefined : bodies.get(id)!.scene
     const voxel = !!source?.getObjectByName('Body')
+    const smooth = !!source?.getObjectByName('Body')?.userData.smooth
     const voxelWheel = hero ? undefined : source?.getObjectByName('Wheel' + suffix)
     if (!pool.has(key) && !factoryBody) {
       if (voxel)
@@ -65,9 +74,10 @@ export async function loadModel() {
       if (voxel) {
         const glow = takePart(shell, 'glow'),
           glass = takePart(shell, 'glass')
-        combinePaintedParts(shell, true)
+        combinePaintedParts(shell, true, smooth)
         if (glass) {
-          glass.material = new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.78, depthWrite: false })
+          // Lighter tint (2026-12-09) so the driver reads through the glass.
+          glass.material = new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.38, depthWrite: false })
           glass.name = 'Glass'
           shell.add(glass)
         }
@@ -104,7 +114,7 @@ export async function loadModel() {
         }
         if (voxelWheel) {
           wheel.add(voxelWheel.clone())
-          combinePaintedParts(wheel, true)
+          combinePaintedParts(wheel, true, smooth)
           wheelTemplates.set(wheelKey, wheel.clone())
           wheel.scale.x = s
           continue
@@ -181,7 +191,9 @@ function takePart(shell: T.Object3D, material: string) {
  * x > 0 is the US driver's seat). hip and head are [y, z]; hands [y, z].
  */
 const seats: Record<VehicleId, { x: number; hip: [number, number]; head: [number, number]; hands: [number, number] }> = {
-  V01: { x: 0.38, hip: [0.62, -0.3], head: [1.13, -0.36], hands: [0.92, 0.3] },
+  // V01 sits higher in the hybrid body (solid below the 0.975 m belt), so the
+  // shoulders and chest show through the side glass; the helmet clears the roof.
+  V01: { x: 0.38, hip: [0.74, -0.32], head: [1.19, -0.36], hands: [1.0, 0.28] },
   V02: { x: 0.27, hip: [0.9, -0.48], head: [1.33, -0.5], hands: [1.06, 0.22] },
   V03: { x: 0, hip: [0.34, -0.45], head: [0.9, -0.5], hands: [0.62, 0.08] },
 }
@@ -201,35 +213,57 @@ function driver(id: VehicleId, paint: string) {
   let hash = 0
   for (const ch of paint) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
   const shell = helmets[hash % helmets.length] === paint.toLowerCase() ? '#f5e6c8' : helmets[hash % helmets.length]
-  const suit = '#263447',
-    glove = '#f5e6c8'
+  // Light race suit so the figure reads through tinted glass and inside the
+  // dark cabin; dark gloves and the car colour on the shoulders.
+  const suit = '#eee7d6',
+    glove = '#263447',
+    belt = '#e8b84d'
   const x = seat.x
-  // Torso leaning back from the hips to the shoulders.
-  const shoulderY = headY - 0.24,
-    shoulderZ = headZ + 0.02
-  const torso = box(g, suit, x, (hipY + shoulderY) / 2, (hipZ + shoulderZ) / 2, 0.42, shoulderY - hipY + 0.08, 0.26)
-  torso.rotation.x = Math.atan2(shoulderZ - hipZ, shoulderY - hipY)
-  box(g, paint, x, shoulderY - 0.02, shoulderZ, 0.46, 0.08, 0.28)
-  // Helmet: stacked blocks for a stepped round silhouette, visor, stripe.
-  box(g, shell, x, headY, headZ, 0.32, 0.3, 0.34)
-  box(g, shell, x, headY + 0.02, headZ, 0.36, 0.22, 0.3)
-  box(g, shell, x, headY + 0.17, headZ, 0.24, 0.06, 0.26)
-  box(g, '#151a24', x, headY + 0.01, headZ + 0.16, 0.28, 0.1, 0.04)
-  box(g, '#7fb6c4', x - 0.07, headY + 0.03, headZ + 0.181, 0.06, 0.03, 0.01)
-  box(g, paint, x, headY + 0.205, headZ, 0.06, 0.02, 0.27)
-  box(g, paint, x, headY + 0.14, headZ - 0.172, 0.06, 0.18, 0.02)
-  // Arms from the shoulders to gloves on the wheel rim.
+  // A seated racer (hybrid style, 2026-12-09): rounded torso leaning back
+  // from the hips, neck, helmet, harness, and arms that bend at the elbow to
+  // reach the wheel. Open cars also show thighs running toward the pedals.
+  const hip = new T.Vector3(x, hipY, hipZ),
+    shoulder = new T.Vector3(x, headY - 0.25, headZ + 0.03),
+    chest = hip.clone().lerp(shoulder, 0.55)
+  limb(g, suit, hip, shoulder, 0.17).scale.set(1.25, 1, 0.8)
+  limb(g, suit, chest, shoulder.clone().add(new T.Vector3(0, 0.02, 0.02)), 0.19).scale.set(1.3, 1, 0.85)
+  limb(g, paint, shoulder.clone().add(new T.Vector3(-0.17, 0.01, 0)), shoulder.clone().add(new T.Vector3(0.17, 0.01, 0)), 0.075)
+  limb(g, '#d8c3a5', shoulder, new T.Vector3(x, headY - 0.1, headZ), 0.06)
+  // Harness straps over both shoulders down to the lap belt.
+  for (const side of [-1, 1])
+    limb(g, belt, shoulder.clone().add(new T.Vector3(side * 0.09, 0.03, 0.13)), hip.clone().add(new T.Vector3(side * 0.05, 0.06, 0.16)), 0.022)
+  limb(g, belt, hip.clone().add(new T.Vector3(-0.16, 0.08, 0.14)), hip.clone().add(new T.Vector3(0.16, 0.08, 0.14)), 0.025)
+  // Helmet: a round shell, a wrapped visor and a paint stripe over the crown.
+  mesh(g, new T.SphereGeometry(0.18, 20, 14), shell, x, headY + 0.04, headZ).scale.set(1, 0.95, 1.02)
+  // Visor wraps the front (+Z): three.js measures phi from -X, so centre it on pi/2.
+  mesh(g, new T.SphereGeometry(0.182, 20, 8, Math.PI / 2 - 0.75, 1.5, 1.3, 0.45), '#151a24', x, headY + 0.04, headZ)
+  mesh(g, new T.TorusGeometry(0.183, 0.02, 6, 24, Math.PI), paint, x, headY + 0.04, headZ).rotation.set(0, Math.PI / 2, 0)
   for (const side of [-1, 1]) {
-    const sx = x + side * 0.2,
-      hx = x + side * 0.15
-    const from = new T.Vector3(sx, shoulderY - 0.05, shoulderZ),
-      to = new T.Vector3(hx, handY, handZ)
-    const arm = box(g, suit, (from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2, 0.1, 0.1, from.distanceTo(to))
-    arm.lookAt(g.localToWorld(to.clone()))
-    box(g, glove, hx, handY, handZ, 0.12, 0.12, 0.1)
+    // Arms: shoulder to elbow (dropped and pushed out) to the glove on the rim.
+    const from = shoulder.clone().add(new T.Vector3(side * 0.2, -0.03, 0)),
+      hand = new T.Vector3(x + side * 0.15, handY, handZ),
+      elbow = from.clone().lerp(hand, 0.5).add(new T.Vector3(side * 0.07, -0.09, -0.02))
+    limb(g, suit, from, elbow, 0.055)
+    limb(g, suit, elbow, hand, 0.048)
+    mesh(g, new T.SphereGeometry(0.06, 12, 8), glove, hand.x, hand.y, hand.z).scale.set(1, 0.9, 1.15)
+    if (id !== 'V01') {
+      // Thighs toward the pedals, seen in the open buggy and kart.
+      const knee = hip.clone().add(new T.Vector3(side * 0.12, 0.12, 0.42))
+      limb(g, suit, hip.clone().add(new T.Vector3(side * 0.1, 0, 0)), knee, 0.075)
+      limb(g, suit, knee, knee.clone().add(new T.Vector3(0, -0.18, 0.3)), 0.06)
+    }
   }
-  combinePaintedParts(g)
+  combinePaintedParts(g, false, true)
   return g
+}
+
+/** Rounded limb (capsule) from a to b, radius r, for the driver figure. */
+function limb(g: T.Object3D, c: string, a: T.Vector3, b: T.Vector3, r: number) {
+  const dir = b.clone().sub(a),
+    length = Math.max(0.001, dir.length())
+  const m = mesh(g, new T.CapsuleGeometry(r, length, 4, 12), c, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
+  m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.normalize())
+  return m
 }
 
 /** Unit disc with stair-stepped edges: a hard pixel contact shadow. */

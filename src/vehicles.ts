@@ -98,7 +98,9 @@ export const vehicles = {
       grip: 1,
       offroad: 0.9,
     },
-    asset: 'cherry-hd.glb',
+    // Hybrid smooth bodies come from tools/blender_smooth_cars.py; src/model.ts
+    // keeps the voxel assets behind ?vehicleArt=voxel.
+    asset: 'cherry-smooth.glb',
     paintMaterials: ['#AC3335', '#C63832', '#E14E3E'],
     tireWidth: 0.31,
     blurb: 'Long-nose muscle car. Top speed and slipstream, weak in mud.',
@@ -125,7 +127,7 @@ export const vehicles = {
       travel: 0.28,
       frequency: 2.8,
     },
-    asset: 'mudhound.glb',
+    asset: 'mudhound-smooth.glb',
     paintMaterials: ['#B07E2A', '#D19D38', '#E8B84D'],
     tireWidth: 0.42,
     blurb: 'Open off-road buggy with a roll cage. Shrugs off dirt and jumps.',
@@ -160,7 +162,7 @@ export const vehicles = {
       travel: 0.12,
       frequency: 3.8,
     },
-    asset: 'pocketrocket.glb',
+    asset: 'pocketrocket-smooth.glb',
     paintMaterials: ['#2F7F7C', '#419E9B', '#5CB8B2'],
     tireWidth: 0.26,
     blurb: 'Tiny open kart with a rear air-cooled engine. Quick off the line, fragile in a crash.',

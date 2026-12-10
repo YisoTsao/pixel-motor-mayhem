@@ -13,7 +13,7 @@ interface Chunk {
   start: number
   count: number
   texture?: string
-  replaceable?: 'soda-station'
+  replaceable?: 'soda-station' | 'diner' | 'grandstand'
 }
 const groups: Chunk[] = []
 const records: Buffer[] = [],
@@ -29,7 +29,8 @@ scene.traverse((object) => {
     tints = geo.getAttribute('color')
   const color: Color = object.material.color,
     group: Chunk = { start: total, count: pos.count }
-  if (object.parent?.name === 'soda-station') group.replaceable = 'soda-station'
+  const owner = object.parent?.name
+  if (owner === 'soda-station' || owner === 'diner' || owner === 'grandstand') group.replaceable = owner
   total += pos.count
   if (object.material.map) {
     group.texture = 'motorville-sign-' + labels++ + '.png'

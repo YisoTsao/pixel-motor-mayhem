@@ -1,11 +1,12 @@
 import { CatmullRomCurve3, Vector3 } from 'three'
 /** Courses: M01 is the home fairgrounds, the others load by URL (?track=). */
-export type TrackId = 'motorville' | 'pinewood' | 'harbor' | 'caldera'
+export type TrackId = 'motorville' | 'pinewood' | 'harbor' | 'caldera' | 'moonlit'
 export const tracks: Record<TrackId, { code: string; name: string; event: string }> = {
   motorville: { code: 'M01', name: 'Motorville Fairgrounds', event: 'Motorville Grand Prix' },
   pinewood: { code: 'M11', name: 'Pinewood Summit', event: 'Pinewood Summit Mountain GP' },
   harbor: { code: 'M12', name: 'Saltwater Harbor', event: 'Saltwater Harbor Coastal GP' },
   caldera: { code: 'M13', name: 'Emberfall Caldera', event: 'Emberfall Caldera Volcano GP' },
+  moonlit: { code: 'M14', name: 'Moonlit Pass', event: 'Moonlit Pass Night Downhill' },
 }
 export const trackIds = Object.keys(tracks) as TrackId[]
 const requested =
@@ -26,6 +27,13 @@ export const pinewood = trackId === 'pinewood'
  */
 export const harbor = trackId === 'harbor'
 export const caldera = trackId === 'caldera'
+/**
+ * M14 Moonlit Pass (2026-12-10): a mountain pass at night, after Japanese
+ * touge roads such as Gunma Route 33 up Mt. Haruna (crater lake at the top,
+ * hairpin ladders, cedar forest, an onsen town at the foot). The layout is
+ * original. Same 3D world system as M11–M13, lit by moon and lamps.
+ */
+export const moonlit = trackId === 'moonlit'
 /** Every course but M01 runs the touring rules (pit lane, gates, bots). */
 export const circuit = !motorville
 /** Surface beside the road on each circuit. */
@@ -33,6 +41,7 @@ const circuitVerge: Partial<Record<TrackId, 'grass' | 'dirt'>> = {
   pinewood: 'grass',
   harbor: 'grass',
   caldera: 'dirt',
+  moonlit: 'grass',
 }
 export const circuitGates: Partial<Record<TrackId, number[][]>> = {}
 /** Comic sky colours (overhead, horizon) per circuit. */
@@ -40,6 +49,7 @@ export const circuitSky: Partial<Record<TrackId, [string, string]>> = {
   pinewood: ['#2f86d6', '#cfe8f2'],
   harbor: ['#2c7fd0', '#d6ecf5'],
   caldera: ['#5d7fc4', '#f4c69a'],
+  moonlit: ['#060b1f', '#1d3460'],
 }
 /**
  * M11 centreline gates [x, z, elevation]; +z is south (toward the reference
@@ -191,16 +201,42 @@ export const calderaGates = [
 ]
 
 
-
+/**
+ * M14 Moonlit Pass centreline [x, z, elevation] (+z south). Lap order:
+ * 1 Summit Lake (start, west along the crater lake's south shore), 2 Shrine
+ * Gate (the pass at the lake's west end), 3 Hairpin Ladder (four stacked
+ * switchbacks down the west face, about 5 %), 4 Cedar Esses, 5 Gorge Bridge
+ * (over the stream below the falls), 6 Onsen Town (the lantern street at the
+ * foot, 22 m), 7 Skyline Climb (east side, one switchback pair and the
+ * tunnel, 7.5 %), 8 Lakeside Run (back along the lake into the pit
+ * straight). Elevations between anchors spread by arc length.
+ */
+export const moonlitGates = [
+  [0, -185, 100], [-110, -188, 100], [-200, -200, 100], [-275, -185, 98.2], [-315, -150, 97],
+  [-300, -118, 95.2], [-230, -112, 91.5], [-175, -112, 88.7], [-150, -100, 87.3], [-145, -84, 86.4],
+  [-160, -70, 85.3], [-210, -64, 82.7], [-280, -60, 79.1], [-330, -55, 76.5], [-355, -42, 75.1],
+  [-358, -24, 74.1], [-340, -12, 73], [-290, -6, 70.4], [-220, 0, 66.8], [-170, 5, 64.2],
+  [-147, 20, 62.8], [-148, 38, 61.8], [-168, 50, 60.6], [-220, 56, 57.9], [-290, 62, 54.3],
+  [-335, 70, 51.9], [-358, 86, 50.5], [-352, 104, 49.5], [-325, 114, 48],
+  [-270, 140, 45.9], [-210, 165, 43.7], [-150, 160, 41.7], [-95, 190, 39.6], [-40, 195, 37.7], [0, 225, 36],
+  [45, 238, 34.5], [95, 240, 33],
+  [150, 262, 30.5], [220, 272, 27.4], [290, 270, 24.4], [345, 258, 22],
+  [400, 230, 26.6], [455, 185, 31.9], [505, 125, 37.7], [530, 60, 42.9], [520, 0, 47.5], [480, -35, 51.4],
+  [425, -45, 55.6], [392, -65, 58.5], [395, -92, 60.5], [430, -108, 63.4], [500, -112, 68.6], [565, -125, 73.6],
+  [605, -172, 78.2], [592, -232, 82.8], [548, -262, 86.7], [482, -262, 91.7], [430, -236, 96],
+  [330, -212, 97.3], [220, -196, 98.6], [110, -186, 100],
+]
 
 circuitGates.pinewood = pinewoodGates.map(([x, z]) => [x, z])
 circuitGates.harbor = harborGates.map(([x, z]) => [x, z])
 circuitGates.caldera = calderaGates.map(([x, z]) => [x, z])
+circuitGates.moonlit = moonlitGates.map(([x, z]) => [x, z])
 /** Courses with a true 3D road and terrain (src/world/), keyed by track. */
 export const worldGates: Partial<Record<TrackId, number[][]>> = {
   pinewood: pinewoodGates,
   harbor: harborGates,
   caldera: calderaGates,
+  moonlit: moonlitGates,
 }
 export const world3d = trackId in worldGates
 /** Grand Prix-only courses that are left by reloading back to M01. */
@@ -464,6 +500,8 @@ export const bounds = pinewood
   ? { x: 600, z: 480 }
   : caldera
   ? { x: 580, z: 640 }
+  : moonlit
+  ? { x: 700, z: 420 }
   : { x: 170, z: 145 }
 /** Centreline spacing, m (300 points per lap on every course). */
 export const spacing = route.getLength() / 300

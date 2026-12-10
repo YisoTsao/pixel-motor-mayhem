@@ -1231,6 +1231,10 @@ def run(site, build_all):
     bpy.context.scene.collection.children.link(COL)
     img, meta = write_atlas()
     objs = build_all()
+    # Environment Art V7: factory assets replace the mapped kit assets
+    # (art/environment/factory/assets.json "sites"); old ones become _lod.
+    import env_factory
+    objs = env_factory.apply(site, objs)
     mat = atlas_material(img)
     report = {}
     for ob in objs:

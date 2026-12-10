@@ -1,0 +1,53 @@
+{
+ "schemaVersion": 2,
+ "assetId": "vehicle_pocket_rocket_body",
+ "style": "hybrid-smooth",
+ "unit": "m",
+ "axis": {
+  "up": "+Y",
+  "forward": "+Z"
+ },
+ "mesh": "pocketrocket-smooth.glb",
+ "source": "art/vehicles/pocketrocket-smooth/pocketrocket-smooth.blend",
+ "paintMaterial": "#419E9B",
+ "triangles": {
+  "body": 2880,
+  "bodyLod1": 2044,
+  "wheel": 548,
+  "wheelLod1": 268
+ },
+ "bounds": {
+  "min": [
+   -0.564,
+   0.1,
+   -1.575
+  ],
+  "max": [
+   0.564,
+   0.988,
+   1.47
+  ]
+ },
+ "sockets": {
+  "wheel_FL": [
+   0.66,
+   0.25,
+   0.85
+  ],
+  "wheel_FR": [
+   -0.66,
+   0.25,
+   0.85
+  ],
+  "wheel_RL": [
+   0.66,
+   0.25,
+   -0.85
+  ],
+  "wheel_RR": [
+   -0.66,
+   0.25,
+   -0.85
+  ]
+ }
+}

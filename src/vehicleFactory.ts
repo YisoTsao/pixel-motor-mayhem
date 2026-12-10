@@ -41,7 +41,7 @@ function extrude(points: Point[], depth: number, bevel: number) {
     bevelEnabled: bevel > 0,
     bevelThickness: bevel,
     bevelSize: bevel,
-    bevelSegments: 1,
+    bevelSegments: 3,
     steps: 1,
   })
 }
@@ -239,9 +239,9 @@ export function heroWing(part = 'R01', color = '#bd392a') {
   return g
 }
 // Wheels match the hard-surface voxel body: 12-sided tyres and rims, flat
-// shaded, spokes over a dark dish. `segments` is kept for callers but capped.
-export function heroRim(part = 'M01', segments = 12) {
-  segments = Math.min(segments, 12)
+// shaded, spokes over a dark dish. Hybrid style (ART_DIRECTION §0): round
+// lips and tyres, smooth shaded by kitModel.
+export function heroRim(part = 'M01', segments = 20) {
   const g = new T.Group()
   g.name = 'Rim'
   const color = { M01: '#c3b6a2', M02: '#dbe2e2', M03: '#e1a845', M04: '#515059' }[part] ?? steel
@@ -279,7 +279,7 @@ export function heroWheel(lod = 0, part = 'T01') {
   const g = new T.Group()
   const { radius } = vehicle('V01').chassis,
     w = vehicle('V01').tireWidth / 2,
-    segments = 12
+    segments = lod ? 14 : 28
   const tire = [
     [0.225, -w],
     [0.26, -w],
@@ -293,12 +293,12 @@ export function heroWheel(lod = 0, part = 'T01') {
   ].map(([r, x]) => new T.Vector2(r, x))
   add(g, 'Tire', new T.LatheGeometry(tire, segments).rotateZ(-Math.PI / 2), rubber)
   cylinder(g, 'BrakeDisc', '#747982', 0.203, 0.021, w - 0.025, 0, 0, 'x', segments)
-  const rings = new T.TorusGeometry(0.305, 0.006, 4, segments).rotateY(Math.PI / 2)
+  const rings = new T.TorusGeometry(0.305, 0.006, 6, segments).rotateY(Math.PI / 2)
   const sidewall = part === 'T02' ? '#c3b498' : part === 'T04' ? '#d8a356' : '#3c3940'
   add(g, 'Molded sidewall', rings, sidewall, w - 0.009)
   if (part === 'T03')
-    for (let i = 0; i < segments; i++) {
-      const a = (i / segments) * Math.PI * 2
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2
       plate(
         g,
         'Tread shoulder',

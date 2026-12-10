@@ -1,0 +1,53 @@
+{
+ "schemaVersion": 2,
+ "assetId": "vehicle_mud_hound_body",
+ "style": "hybrid-smooth",
+ "unit": "m",
+ "axis": {
+  "up": "+Y",
+  "forward": "+Z"
+ },
+ "mesh": "mudhound-smooth.glb",
+ "source": "art/vehicles/mudhound-smooth/mudhound-smooth.blend",
+ "paintMaterial": "#D19D38",
+ "triangles": {
+  "body": 12776,
+  "bodyLod1": 5152,
+  "wheel": 1492,
+  "wheelLod1": 420
+ },
+ "bounds": {
+  "min": [
+   -1.08,
+   0.16,
+   -1.845
+  ],
+  "max": [
+   1.08,
+   1.93,
+   1.892
+  ]
+ },
+ "sockets": {
+  "wheel_FL": [
+   0.84,
+   0.43,
+   1.175
+  ],
+  "wheel_FR": [
+   -0.84,
+   0.43,
+   1.175
+  ],
+  "wheel_RL": [
+   0.84,
+   0.43,
+   -1.175
+  ],
+  "wheel_RR": [
+   -0.84,
+   0.43,
+   -1.175
+  ]
+ }
+}

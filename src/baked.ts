@@ -5,7 +5,7 @@ interface Chunk {
   start: number
   count: number
   texture?: string
-  replaceable?: 'soda-station'
+  replaceable?: 'soda-station' | 'diner' | 'grandstand'
 }
 export async function loadFairgrounds() {
   const base = import.meta.env.BASE_URL + 'assets/'
@@ -35,7 +35,7 @@ export async function loadFairgrounds() {
     throw new Error('Motorville track asset is incomplete')
   const group = new T.Group()
   const replacement = station && meta.groups.some((chunk) => chunk.replaceable === 'soda-station')
-  const chunks = replacement ? meta.groups.filter((chunk) => !chunk.replaceable) : meta.groups
+  const chunks = replacement ? meta.groups.filter((chunk) => chunk.replaceable !== 'soda-station') : meta.groups
   if (replacement && station) {
     station.position.set(-89, 0, 25)
     station.rotation.y = -0.92
@@ -71,14 +71,42 @@ export async function loadFairgrounds() {
       return materials.push(new T.MeshBasicMaterial({ map, side: T.DoubleSide })) - 1
     }),
   )
+  // Draw groups merge across neighbouring chunks of one material, but not
+  // across replaceable sets, so hideBakedSets() can drop a whole building.
+  const tags: (string | undefined)[] = []
   for (const [index, chunk] of chunks.entries()) {
     const mat = signs[index]
     const last = geometry.groups.at(-1)
-    if (last && last.materialIndex === mat && last.start + last.count === chunk.start) last.count += chunk.count
-    else geometry.addGroup(chunk.start, chunk.count, mat)
+    if (last && last.materialIndex === mat && last.start + last.count === chunk.start && tags.at(-1) === chunk.replaceable)
+      last.count += chunk.count
+    else {
+      geometry.addGroup(chunk.start, chunk.count, mat)
+      tags.push(chunk.replaceable)
+    }
   }
   const m = new T.Mesh(geometry, materials)
+  // main.ts swaps materials[0] to the material library (world/libraryGround.ts)
+  m.name = 'fairgrounds-baked'
+  m.userData.groupTags = tags
   m.scale.setScalar(1 / 64)
   group.add(m)
   return group
+}
+
+/**
+ * Drops the untextured draw groups of baked replaceable sets (`diner`,
+ * `grandstand`) once their factory models are placed; textured sign
+ * boards stay (the new models carry their posts).
+ */
+export function hideBakedSets(fairgrounds: T.Object3D, sets: string[]) {
+  const m = fairgrounds.getObjectByName('fairgrounds-baked')
+  if (!(m instanceof T.Mesh)) return
+  const tags: (string | undefined)[] = m.userData.groupTags ?? []
+  const g = m.geometry as T.BufferGeometry
+  const kept = g.groups
+    .map((grp, k) => ({ grp: { ...grp }, tag: tags[k] }))
+    .filter(({ grp, tag }) => !(tag && sets.includes(tag) && grp.materialIndex === 0))
+  g.clearGroups()
+  for (const { grp } of kept) g.addGroup(grp.start, grp.count, grp.materialIndex)
+  m.userData.groupTags = kept.map(({ tag }) => tag)
 }

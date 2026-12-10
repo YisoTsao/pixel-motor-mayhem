@@ -7,8 +7,9 @@
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import { batch, box, fairgroundNature, mesh } from './scenery'
-import { kitProp, stoneShades, type KitLod } from './natureKit'
+import { factoryProp, factoryReady, kitProp, stoneShades, type KitLod } from './natureKit'
 import { guardrails } from './guardrail'
+import { fairgroundArt } from './fairgroundArt'
 import {
   bounds,
   branchProjection,
@@ -148,27 +149,46 @@ function lodOf(p: T.Object3D): KitLod {
   return nearby(p.position.x, p.position.z).distance < 32 ? 'near' : 'far'
 }
 const treeDraws: Record<TreeKind, number> = { round: 2, birch: 1 }
+const factoryRound = ['broadleaf_round', 'broadleaf_oak', 'broadleaf_round']
+const factoryBirch = ['conifer_mid', 'conifer_young']
+const factoryBush = ['shrub_round', 'shrub_flowering', 'shrub_round']
+const factoryRock = ['boulder_granite', 'boulder_mossy_dark', 'boulder_moss', 'boulder_granite']
+/** Factory boulder widths differ: scale each to the 4 m voxel rock. */
+const factoryRockScale = [0.65, 0.92, 1.1, 0.65]
 export function tree(p: T.Object3D, kind: TreeKind, rand: () => number, lod: KitLod = lodOf(p)) {
   const draws = Array.from({ length: treeDraws[kind] }, rand)
   const s = 0.8 + draws[0] * 0.6
   const variants = treeVariants[kind]
   const pick = variants[Math.floor((draws[1] ?? draws[0] * 7.31) * variants.length) % variants.length]
   // Voxel cells stay near their authored size: scale 0.85-1.25.
-  kitProp(p, pick, 0, 0, 0, draws[0] * 40, 0.85 + (s - 0.8) * 0.66, lod)
+  const scale = 0.85 + (s - 0.8) * 0.66
+  // Environment Art V7: factory broadleaves (8-10 m) and conifers replace
+  // the voxel trees at the same spots, scaled to the voxel crown size.
+  const factory = kind === 'round' ? factoryRound[variants.indexOf(pick)] : factoryBirch[variants.indexOf(pick)]
+  if (!factoryProp(p, factory, 0, 0, 0, draws[0] * 40, scale * (kind === 'round' ? 0.74 : 0.62)))
+    kitProp(p, pick, 0, 0, 0, draws[0] * 40, scale, lod)
   return s
 }
 const bushKinds = ['bush0', 'bush1', 'bush2']
 /** Low fairground bush. */
 export function bush(p: T.Object3D, rand: () => number, lod: KitLod = lodOf(p)) {
   const kinds = bushKinds
-  kitProp(p, kinds[Math.floor(rand() * kinds.length)], 0, 0, 0, rand() * 6.3, 0.8 + rand() * 0.5, lod)
+  const k = Math.floor(rand() * kinds.length),
+    yaw = rand() * 6.3,
+    s = 0.8 + rand() * 0.5
+  // Voxel bushes are 3.5 x 2.5 m; the factory shrubs 1.4 x 0.6 m.
+  if (!factoryProp(p, factoryBush[k], 0, 0, 0, yaw, [s * 2.2, s * 2.5, s * 2.2])) kitProp(p, kinds[k], 0, 0, 0, yaw, s, lod)
 }
 export function rock(p: T.Object3D, color: string, rand: () => number, size = 1, lod: KitLod = lodOf(p)) {
   const r = size * (0.8 + rand() * 0.7)
   const squash = 0.7 + rand() * 0.5
   const yaw = rand() * 6
   // Spires read as hoodoos and sea stacks; keep them to the larger rocks.
-  const shape = ['rock0', 'rock1', 'rock2', 'rock3'][Math.floor(yaw * 7.7) % (r > 1.6 ? 4 : 3)]
+  const slot = Math.floor(yaw * 7.7) % (r > 1.6 ? 4 : 3)
+  const shape = ['rock0', 'rock1', 'rock2', 'rock3'][slot]
+  // Voxel rocks are 4 x 2.25 m; the factory boulders 3.6-6.2 m wide.
+  const f = factoryRockScale[slot]
+  if (factoryProp(p, factoryRock[slot], 0, 0, 0, yaw, [r * f, r * squash * f * 1.1, r * f])) return
   kitProp(p, shape, 0, 0, 0, yaw, [r * 0.85, r * squash * 0.9, r * 0.85], lod, stoneShades(color))
 }
 export function house(p: T.Object3D, wall: string, roof: string, w = 7, d = 6, h = 3.4) {
@@ -501,6 +521,8 @@ export function dressTrack(scene: T.Scene, world: R.World | undefined, seed = 12
   // Ground cover last, so the placement of everything solid stays as before.
   scatter(d, 70, 1.3, () => besideRoad(Math.floor(d.rand() * line.length), (d.rand() < 0.5 ? 1 : -1) * (12 + d.rand() * 30)), (g) => bush(g, d.rand), undefined, 1.5)
   scatter(d, 50, 1.3, () => ringSpot(d.rand, 50, Math.max(extent.x, extent.z)), (g) => bush(g, d.rand, 'far'), undefined, 8)
+  // Environment Art V7 set dressing for the hybrid picture (fairgroundArt.ts).
+  if (motorville && factoryReady()) fairgroundArt(d, landscape.hills, besideRoad)
   batch(d.art)
   return d.art
 }

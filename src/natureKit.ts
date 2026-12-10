@@ -124,3 +124,51 @@ export function kitProp(
   parent.add(m)
   return m
 }
+
+/**
+ * Environment Art V7 factory assets (public/assets/env-factory-kit.glb) for
+ * M01. main.ts registers them once the env atlas and kit are loaded (not in
+ * the pixel picture); without them the voxel kit above dresses the course.
+ * Placements are collected and drawn as one proximity scatter (main.ts).
+ */
+export interface FactoryKit {
+  geometry(name: string, lod: KitLod): T.BufferGeometry | undefined
+  /**
+   * Collects a placement for the proximity scatter: the parent and local
+   * transform; the world matrix is taken when the scatter is built, after
+   * the dressing has moved its groups (hills lift far props).
+   */
+  place(name: string, parent: T.Object3D, local: T.Matrix4, farOnly: boolean): void
+  /** Camera distance (m) inside which factory props use their near mesh. */
+  nearDistance: number
+}
+let factory: FactoryKit | undefined
+export function setFactoryKit(kit: FactoryKit | undefined) {
+  factory = kit
+}
+export const factoryReady = () => factory !== undefined
+export const factoryNear = () => factory?.nearDistance ?? 32
+const turn = new T.Quaternion(),
+  upAxis = new T.Vector3(0, 1, 0)
+/**
+ * Places a factory asset like kitProp: the world transform goes to the
+ * factory's proximity scatter (instanced, LOD by camera distance, see
+ * world/kit.ts ProximityScatter) instead of a mesh in `parent`. `lod`
+ * 'far' pins it to the far mesh. False when the asset is not available.
+ */
+export function factoryProp(
+  parent: T.Object3D,
+  name: string,
+  x: number,
+  y: number,
+  z: number,
+  yaw = 0,
+  scale: number | [number, number, number] = 1,
+  lod: KitLod = 'near',
+) {
+  if (!factory || !factory.geometry(name, 'near')) return false
+  const s = typeof scale === 'number' ? new T.Vector3(scale, scale, scale) : new T.Vector3(...scale)
+  const local = new T.Matrix4().compose(new T.Vector3(x, y - 0.05, z), turn.setFromAxisAngle(upAxis, yaw), s)
+  factory.place(name, parent, local, lod === 'far')
+  return true
+}

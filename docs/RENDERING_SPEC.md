@@ -30,7 +30,7 @@ Three.js Y 向上、世界公尺制、車頭 local +Z，local +X 為車輛左側
 1. Blender 基礎模型、固定色盤、部件分離，將實心體積依指定網格取樣。需採可靠 inside/outside 或體積化方式，薄片／空腔保留專用 mesh。不要將頂視照片每層複製成相同 sprite。
 2. 存出 occupancy + color grid、逐層 PNG atlas，對 occupancy 生成外露面（相鄰空格才出面），同材質同平面 greedy merge；邊界色保留，避免合併後像素糊掉。輪胎、內裝、車窗等保留 mesh 或獨立可動件。
 3. 靜態資產區塊化合併或 InstancedMesh；每車不同掛點採少量 mesh。輪胎旋轉、車身 roll、pitch 由動畫變換；Collider 為獨立 Rapier 物件。
-4. 預設 WebGL 3D scene → 640×360 WebGLRenderTarget（nearest magnification，視素材測試 minification mipmap）→ 全屏等比放大 → DOM React UI。像素解析度不能取代實際資產的像素尺度。減少 MSAA/後處理，透明 cutout 以 alphaTest（初值 0.5）與 depthWrite；真正半透明特效排序單獨處理。遠距離以 mipmap/LOD 減少 shimmering，整體比較後才定稿。
+4. （2026-12-09 混合風格）預設 WebGL 3D scene → 裝置解析度 render target（高／標準／低／最低檔高度上限 1080／720／540／432，高與標準 4× MSAA）→ 同一後處理（墨線寬度依解析度放大）→ 平滑顯示；陰影 PCFSoft。以下為「像素畫面」設定的管線：WebGL 3D scene → 640×360 WebGLRenderTarget（nearest magnification，視素材測試 minification mipmap）→ 全屏等比放大 → DOM React UI。像素解析度不能取代實際資產的像素尺度。減少 MSAA/後處理，透明 cutout 以 alphaTest（初值 0.5）與 depthWrite；真正半透明特效排序單獨處理。遠距離以 mipmap/LOD 減少 shimmering，整體比較後才定稿。
 5. 高低畫質只改 render target、陰影距離、粒子密度、遠景 LOD，不能改競賽視野規則與 collider。UI 總保持清晰。只渲染當前相機，不同時 render 三個世界；mini map 為 2D graph。MVP 後視鏡只做靠近對手提示，不使用第二個即時 render pass。
 
 ## 4. 三種視角（同一場賽事）

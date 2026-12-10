@@ -1,0 +1,427 @@
+{
+  "schemaVersion": 1,
+  "about": "Environment Asset Factory config (tools/env_factory.py). assets: kind + fixed seed + params; every asset also builds a far LOD. sites: kit asset name -> factory asset; the kit's own low-poly version becomes <name>_lod.",
+  "assets": {
+    "conifer_tall": {
+      "kind": "conifer",
+      "seed": 101,
+      "params": {
+        "height": 16,
+        "width": 4.0,
+        "layers": 10,
+        "sides": 9,
+        "trunk": 0.42
+      }
+    },
+    "conifer_mid": {
+      "kind": "conifer",
+      "seed": 102,
+      "params": {
+        "height": 11,
+        "width": 3.5,
+        "layers": 8,
+        "sides": 9,
+        "trunk": 0.36
+      }
+    },
+    "conifer_wide": {
+      "kind": "conifer",
+      "seed": 103,
+      "params": {
+        "height": 10,
+        "width": 4.5,
+        "layers": 7,
+        "sides": 10,
+        "trunk": 0.45,
+        "droop": 0.45
+      }
+    },
+    "conifer_young": {
+      "kind": "conifer",
+      "seed": 104,
+      "params": {
+        "height": 5,
+        "width": 2.2,
+        "layers": 6,
+        "sides": 8,
+        "trunk": 0.2,
+        "light": true
+      }
+    },
+    "conifer_snow": {
+      "kind": "conifer",
+      "seed": 105,
+      "params": {
+        "height": 13,
+        "width": 3.7,
+        "layers": 9,
+        "sides": 9,
+        "trunk": 0.4,
+        "snow": true
+      }
+    },
+    "sugi_tall": {
+      "kind": "conifer",
+      "seed": 111,
+      "params": {
+        "height": 22,
+        "width": 3.4,
+        "layers": 9,
+        "sides": 6,
+        "trunk": 0.5,
+        "clear": 0.32,
+        "taper": 0.75,
+        "droop": 0.3,
+        "layer_h": 1.6,
+        "bark": "cedar_bark",
+        "tile": "cedar",
+        "tile_light": "cedar",
+        "lean": 0.012
+      }
+    },
+    "sugi_mid": {
+      "kind": "conifer",
+      "seed": 112,
+      "params": {
+        "height": 16,
+        "width": 2.9,
+        "layers": 8,
+        "sides": 6,
+        "trunk": 0.42,
+        "clear": 0.3,
+        "taper": 0.75,
+        "droop": 0.3,
+        "layer_h": 1.6,
+        "bark": "cedar_bark",
+        "tile": "cedar",
+        "tile_light": "cedar",
+        "lean": 0.015
+      }
+    },
+    "sugi_young": {
+      "kind": "conifer",
+      "seed": 113,
+      "params": {
+        "height": 9,
+        "width": 2.1,
+        "layers": 6,
+        "sides": 6,
+        "trunk": 0.26,
+        "clear": 0.22,
+        "taper": 0.8,
+        "droop": 0.3,
+        "bark": "cedar_bark",
+        "tile": "cedar",
+        "tile_light": "cedar"
+      }
+    },
+    "broadleaf_oak": {
+      "kind": "broadleaf",
+      "seed": 121,
+      "params": {
+        "height": 9.5,
+        "crown": 3.4,
+        "trunk": 0.5,
+        "clusters": 6,
+        "limbs": 4,
+        "tile": "leaf"
+      }
+    },
+    "broadleaf_maple": {
+      "kind": "broadleaf",
+      "seed": 122,
+      "params": {
+        "height": 9,
+        "crown": 2.9,
+        "trunk": 0.4,
+        "clusters": 5,
+        "limbs": 3,
+        "tile": "leaf_autumn"
+      }
+    },
+    "broadleaf_round": {
+      "kind": "broadleaf",
+      "seed": 123,
+      "params": {
+        "height": 7.5,
+        "crown": 3.0,
+        "trunk": 0.38,
+        "clusters": 5,
+        "limbs": 3,
+        "tile": "leaf",
+        "squash": 0.85
+      }
+    },
+    "boulder_granite": {
+      "kind": "boulder",
+      "seed": 131,
+      "params": {
+        "size": 3.2,
+        "tile": "granite",
+        "top": "granite",
+        "cuts": 8
+      }
+    },
+    "boulder_moss": {
+      "kind": "boulder",
+      "seed": 132,
+      "params": {
+        "size": 1.8,
+        "tile": "rock",
+        "top": "moss",
+        "cuts": 7,
+        "top_above": 0.55
+      }
+    },
+    "boulder_small": {
+      "kind": "boulder",
+      "seed": 133,
+      "params": {
+        "size": 0.9,
+        "tile": "rock",
+        "top": "rock",
+        "cuts": 6
+      }
+    },
+    "boulder_mossy_dark": {
+      "kind": "boulder",
+      "seed": 134,
+      "params": {
+        "size": 2.4,
+        "tile": "moss_rock",
+        "top": "moss",
+        "cuts": 8,
+        "top_above": 0.5
+      }
+    },
+    "boulder_basalt": {
+      "kind": "boulder",
+      "seed": 135,
+      "params": {
+        "size": 2.6,
+        "tile": "basalt",
+        "top": "basalt_top",
+        "cuts": 10,
+        "scale": [
+          1.0,
+          0.8,
+          0.9
+        ]
+      }
+    },
+    "boulder_coastal": {
+      "kind": "boulder",
+      "seed": 136,
+      "params": {
+        "size": 2.8,
+        "tile": "coastal_rock",
+        "top": "coastal_rock",
+        "cuts": 9,
+        "scale": [
+          1.1,
+          0.8,
+          0.6
+        ]
+      }
+    },
+    "grass_clump": {
+      "kind": "clump",
+      "seed": 141,
+      "params": {
+        "blades": 9,
+        "height": 0.45,
+        "tile": "grass"
+      }
+    },
+    "dry_grass_clump": {
+      "kind": "clump",
+      "seed": 142,
+      "params": {
+        "blades": 11,
+        "height": 0.6,
+        "tile": "dry_grass",
+        "width": 0.045
+      }
+    },
+    "flower_clump": {
+      "kind": "clump",
+      "seed": 143,
+      "params": {
+        "blades": 7,
+        "height": 0.4,
+        "tile": "grass2",
+        "flowers": 5,
+        "flower_tile": "blossom"
+      }
+    },
+    "shrub_round": {
+      "kind": "shrub",
+      "seed": 151,
+      "params": {
+        "size": 1.0,
+        "lumps": 4,
+        "tile": "shrub"
+      }
+    },
+    "shrub_flowering": {
+      "kind": "shrub",
+      "seed": 152,
+      "params": {
+        "size": 0.9,
+        "lumps": 4,
+        "tile": "shrub",
+        "flower_tile": "blossom",
+        "flowers": 9
+      }
+    },
+    "shrub_azalea": {
+      "kind": "shrub",
+      "seed": 153,
+      "params": {
+        "size": 1.0,
+        "lumps": 4,
+        "tile": "shrub",
+        "flower_tile": "vermilion",
+        "flowers": 10
+      }
+    },
+    "wall_stone": {
+      "kind": "retaining_wall",
+      "seed": 161,
+      "params": {
+        "length": 6,
+        "height": 2.4,
+        "tile": "stone_wall",
+        "cap": "concrete"
+      }
+    },
+    "wall_stone_jp": {
+      "kind": "retaining_wall",
+      "seed": 162,
+      "params": {
+        "length": 6,
+        "height": 3.0,
+        "tile": "stone_wall",
+        "cap": "concrete_wall",
+        "batter": 0.45
+      }
+    },
+    "bamboo_grove": {
+      "kind": "bamboo",
+      "seed": 171,
+      "params": {
+        "culms": 8,
+        "height": 9.0,
+        "radius": 1.2,
+        "tile": "bamboo",
+        "leaf": "leaf",
+        "leaf_w": 0.32
+      }
+    },
+    "curve_mirror_jp": {
+      "kind": "curve_mirror",
+      "seed": 172,
+      "params": {
+        "height": 3.6,
+        "radius": 0.5,
+        "tile": "vermilion",
+        "glass": "window"
+      }
+    },
+    "sign_curve_jp": {
+      "kind": "road_sign",
+      "seed": 173,
+      "params": {
+        "shape": "diamond",
+        "size": 0.9,
+        "height": 2.6,
+        "face": "container_yellow",
+        "symbol": "asphalt_night"
+      }
+    },
+    "diner_streamline": {
+      "kind": "diner",
+      "seed": 181,
+      "params": {
+        "length": 16.0,
+        "radius": 3.35,
+        "body": "plaster",
+        "band": "steel",
+        "roof": "roof_red",
+        "plinth": "brick",
+        "window": "window",
+        "door": "door",
+        "canopy": "awning"
+      }
+    },
+    "grandstand_club": {
+      "kind": "grandstand",
+      "seed": 182,
+      "params": {
+        "width": 18.0,
+        "rows": 5,
+        "roof": "metal_roof",
+        "fascia": "awning",
+        "steel": "painted_metal"
+      }
+    },
+    "sign_chevron_jp_l": {
+      "kind": "road_sign",
+      "seed": 174,
+      "params": {
+        "shape": "chevron",
+        "dir": -1,
+        "width": 0.9,
+        "size": 0.6,
+        "height": 1.6,
+        "face": "asphalt_night",
+        "arrow": "container_yellow"
+      }
+    },
+    "sign_chevron_jp_r": {
+      "kind": "road_sign",
+      "seed": 175,
+      "params": {
+        "shape": "chevron",
+        "dir": 1,
+        "width": 0.9,
+        "size": 0.6,
+        "height": 1.6,
+        "face": "asphalt_night",
+        "arrow": "container_yellow"
+      }
+    }
+  },
+  "sites": {
+    "pinewood": {
+      "pine_tall": "conifer_tall",
+      "pine_mid": "conifer_mid",
+      "pine_wide": "conifer_wide",
+      "pine_young": "conifer_young",
+      "pine_snow": "conifer_snow",
+      "tree_oak": "broadleaf_oak",
+      "tree_maple": "broadleaf_maple",
+      "rock_boulder": "boulder_granite",
+      "rock_round": "boulder_moss",
+      "rock_small": "boulder_small",
+      "rock_moss": "boulder_mossy_dark",
+      "shrub_round": "shrub_round",
+      "shrub_berry": "shrub_flowering"
+    },
+    "moonlit": {
+      "cedar_tall": "sugi_tall",
+      "cedar_mid": "sugi_mid",
+      "cedar_young": "sugi_young",
+      "tree_maple": "broadleaf_maple",
+      "rock_moss": "boulder_moss",
+      "rock_boulder": "boulder_mossy_dark",
+      "shrub_azalea": "shrub_azalea",
+      "tree_bamboo": "bamboo_grove",
+      "curve_mirror": "curve_mirror_jp",
+      "sign_curve": "sign_curve_jp",
+      "wall_stone_jp": "wall_stone_jp",
+      "sign_chevron_l": "sign_chevron_jp_l",
+      "sign_chevron_r": "sign_chevron_jp_r"
+    }
+  }
+}

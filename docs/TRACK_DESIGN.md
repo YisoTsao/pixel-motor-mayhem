@@ -81,6 +81,15 @@ CP00 起終點；CP01 A；CP02 B；CP03 C 或同進度分支門；CP04 D 或分�
 ### M08 Rocket Pier｜火箭遊樂碼頭
 美術：1950 年代太空夢主題遊樂園，湖綠與莓紅旋轉木馬、火箭摩天輪、奶油色售票亭、棋盤地板。地標火箭摩天輪，記憶點為爆米花亭、旋轉平台、彈跳橋。外環繞園區，支線穿過可旋轉橋；LS 專用中心平台有獨立分段地磚崩塌（graph 管理，不做物理碎裂全場）。旋轉平台可見未來方向，崩塌前 3 秒警示。資產：摩天輪、火箭裝飾 3、攤亭 4、平台 3、木板 3、燈串、票亭、充氣氣球。移動裝飾不干擾競賽判定。
 
+### M14 Moonlit Pass｜月見峠（夜間山路，2026-12-10 使用者要求新增）
+
+日本山路（峠）夜景。參考公開資料中群馬縣道 33 號（榛名山）的特徵：山頂火口湖、上段連續髮夾彎、下段直線較多、山腳溫泉街；路線與建物為原創，不描摹真實道路或任何作品的賽道。一圈 3.43 km、落差 76.5 m、最大坡度 7.6%。
+
+- 區段：1 山頂湖畔（起點與維修區沿湖南岸）→ 2 神社鳥居（跨路大鳥居）→ 3 髮夾彎階梯（西坡四個連續髮夾彎，約 5% 下坡）→ 4 杉林 S 彎 → 5 峽谷紅橋（瀑布下游）→ 6 溫泉街（燈籠街、旅館、錢湯）→ 7 天際線爬坡（東側一組折返與隧道，7.5%）→ 8 湖畔回程。
+- 因比賽規則為封閉賽道（圈數、維修道），下坡為主、以東側爬坡接回山頂；若要純單向下坡需另做點對點規則。
+- 夜間：月光取代日光、天空有星與月、燈具與紙窗為自發光圖塊，路燈與燈籠下有加色光暈，玩家車有頭燈光束。
+- 資料：`src/track.ts` moonlitGates、`src/world/sites/moonlit.ts`、`src/world/dress/moonlit.ts`、`tools/blender_moonlit.py`。
+
 ## 4. 地圖資料與組裝流程
 
 TrackDefinition 必含 trackId、version、bounds、surfaceRegions、splineGraph、nodes/edges、checkpointGroups、startGrid、respawnPoints、modeConfigs、interactables、assetManifest、environmentTheme、cameraOcclusionZones、minimapPaths。編輯器輸出 JSON 與靜態 GLB；道路 mesh 與碰撞代理由同一中心線及寬度產出。路網圖是唯一競賽邏輯依據，不以圖片判定。美術模型不得自行改變 checkpoint 與道路尺寸。每次路網改動先跑連通性、逆向防刷、合法分支、Bot 可達及重置點檢查。

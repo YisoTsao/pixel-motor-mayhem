@@ -1,0 +1,51 @@
+{
+ "schemaVersion": 2,
+ "assetId": "vehicle_cherry_bomb_body",
+ "style": "hybrid-smooth",
+ "unit": "m",
+ "axis": {
+  "up": "+Y",
+  "forward": "+Z"
+ },
+ "mesh": "cherry-smooth.glb",
+ "source": "art/vehicles/cherry-smooth/cherry-smooth.blend",
+ "paintMaterial": "#C63832",
+ "triangles": {
+  "body": 12564,
+  "bodyLod1": 4988
+ },
+ "bounds": {
+  "min": [
+   -0.99,
+   0.24,
+   -2.2
+  ],
+  "max": [
+   0.99,
+   1.481,
+   2.25
+  ]
+ },
+ "sockets": {
+  "wheel_FL": [
+   0.8,
+   0.34,
+   1.325
+  ],
+  "wheel_FR": [
+   -0.8,
+   0.34,
+   1.325
+  ],
+  "wheel_RL": [
+   0.8,
+   0.34,
+   -1.325
+  ],
+  "wheel_RR": [
+   -0.8,
+   0.34,
+   -1.325
+  ]
+ }
+}

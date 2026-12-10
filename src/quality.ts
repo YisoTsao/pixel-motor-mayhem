@@ -5,8 +5,12 @@
 export type TierName = 'high' | 'standard' | 'low' | 'minimal'
 export interface Tier {
   name: TierName
-  /** Render height in pixels at 16:9. */
+  /** Render height in pixels at 16:9 for the pixel picture. */
   height: number
+  /** Render height cap for the hybrid (smooth) picture. */
+  smoothHeight: number
+  /** MSAA samples for the hybrid picture; 0 skips anti-aliasing. */
+  samples: number
   /** Shadow map size; 0 turns real shadows off (blob shadows stay). */
   shadow: number
   outlines: boolean
@@ -14,10 +18,10 @@ export interface Tier {
   density: number
 }
 export const tiers: Tier[] = [
-  { name: 'high', height: 540, shadow: 2048, outlines: true, density: 1 },
-  { name: 'standard', height: 360, shadow: 1024, outlines: true, density: 1 },
-  { name: 'low', height: 270, shadow: 0, outlines: true, density: 0.5 },
-  { name: 'minimal', height: 216, shadow: 0, outlines: false, density: 0.3 },
+  { name: 'high', height: 540, smoothHeight: 1080, samples: 4, shadow: 2048, outlines: true, density: 1 },
+  { name: 'standard', height: 360, smoothHeight: 720, samples: 4, shadow: 1024, outlines: true, density: 1 },
+  { name: 'low', height: 270, smoothHeight: 540, samples: 0, shadow: 0, outlines: true, density: 0.5 },
+  { name: 'minimal', height: 216, smoothHeight: 432, samples: 0, shadow: 0, outlines: false, density: 0.3 },
 ]
 export const tier = (name: TierName) => tiers.find((t) => t.name === name)!
 

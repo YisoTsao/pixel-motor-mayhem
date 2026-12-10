@@ -61,6 +61,14 @@ export function settingsPanel(
             />{' '}
             {t('Comic art style')}
           </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={state.pixel}
+              onChange={(e) => apply({ ...state, pixel: e.target.checked })}
+            />{' '}
+            {t('Pixel picture')}
+          </label>
         </fieldset>
         <fieldset>
           <legend>{t('Interface')}</legend>

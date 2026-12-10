@@ -4,6 +4,45 @@
   "approvedReferences": [],
   "assets": [
     {
+      "id": "vehicle_cherry_bomb_smooth",
+      "source": "tools/blender_smooth_cars.py",
+      "generator": "npm run assets:smooth-cars -- cherry-smooth (Blender 5.2, background)",
+      "runtime": "public/assets/cherry-smooth.glb",
+      "metadata": "public/assets/cherry-smooth.json",
+      "authoring": "art/vehicles/cherry-smooth/cherry-smooth.blend",
+      "preview": "art/vehicles/cherry-smooth/render-beauty.png",
+      "units": "m",
+      "lod": "Body near/player, BodyLod1 AI",
+      "origin": "original procedural Blender geometry; hybrid style (ART_DIRECTION §0)",
+      "visualSignOff": "approved 2026-12-09 (agent, delegated by user); first-person view check pending"
+    },
+    {
+      "id": "vehicle_mud_hound_smooth",
+      "source": "tools/blender_smooth_cars.py",
+      "generator": "npm run assets:smooth-cars -- mudhound-smooth (Blender 5.2, background)",
+      "runtime": "public/assets/mudhound-smooth.glb",
+      "metadata": "public/assets/mudhound-smooth.json",
+      "authoring": "art/vehicles/mudhound-smooth/mudhound-smooth.blend",
+      "preview": "art/vehicles/mudhound-smooth/render-beauty.png",
+      "units": "m",
+      "lod": "Body/Wheel near/player, BodyLod1/WheelLod1 AI",
+      "origin": "original procedural Blender geometry; hybrid style (ART_DIRECTION §0)",
+      "visualSignOff": "approved 2026-12-09 (agent, delegated by user); first-person view check pending"
+    },
+    {
+      "id": "vehicle_pocket_rocket_smooth",
+      "source": "tools/blender_smooth_cars.py",
+      "generator": "npm run assets:smooth-cars -- pocketrocket-smooth (Blender 5.2, background)",
+      "runtime": "public/assets/pocketrocket-smooth.glb",
+      "metadata": "public/assets/pocketrocket-smooth.json",
+      "authoring": "art/vehicles/pocketrocket-smooth/pocketrocket-smooth.blend",
+      "preview": "art/vehicles/pocketrocket-smooth/render-beauty.png",
+      "units": "m",
+      "lod": "Body/Wheel near/player, BodyLod1/WheelLod1 AI",
+      "origin": "original procedural Blender geometry; hybrid style (ART_DIRECTION §0)",
+      "visualSignOff": "approved 2026-12-09 (agent, delegated by user); first-person view check pending"
+    },
+    {
       "id": "vehicle_cherry_bomb_v3",
       "source": "src/vehicleFactory.ts",
       "generator": "tools/vehicle-factory.mjs",
@@ -134,6 +173,19 @@
       "origin": "original project geometry and palette",
       "visualSignOff": "pending",
       "authoring": "art/environments/nature-kit.blend"
+    },
+    {
+      "id": "env_moonlit_kit",
+      "source": "tools/blender_moonlit.py on tools/pixel_kit.py",
+      "generator": "Blender 5.2 background (npm run assets:moonlit); atlas tiles tools/pixel_atlas.py (M14 row: cedar, cedar_bark, window_lit, lantern, timber, vending, lattice, vermilion, noren)",
+      "runtime": "public/assets/moonlit-kit.glb, public/assets/moonlit-world.bin",
+      "inspection": "public/assets/moonlit-kit.json (per-asset triangles and watertight counts)",
+      "preview": "screenshots/moonlit/kit-sheet.png, screenshots/moonlit/preset-*.png, screenshots/moonlit/race-*.png",
+      "units": "m",
+      "lod": "cedars, red pine, maple and bamboo have far LODs (<name>_lod)",
+      "origin": "original project geometry and pixel tiles; course layout original, informed by public descriptions of Gunma Route 33 (Mt. Haruna): summit crater lake, hairpin ladders, onsen town at the foot",
+      "visualSignOff": "pending",
+      "authoring": "art/environments/moonlit-kit.blend"
     }
   ],
   "distribution": "Development candidate. Review bundled dependency notices and baked sign lettering before external distribution."

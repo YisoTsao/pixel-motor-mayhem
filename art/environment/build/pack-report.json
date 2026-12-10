@@ -1,0 +1,14 @@
+{
+ "env-atlas-hi-color.webp": {
+  "px": 2880,
+  "bytes": 1752752
+ },
+ "env-atlas-lo-color.webp": {
+  "px": 1440,
+  "bytes": 527310
+ },
+ "env-atlas-normal.webp": {
+  "px": 1440,
+  "bytes": 1829832
+ }
+}

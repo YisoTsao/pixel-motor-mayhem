@@ -109,7 +109,7 @@ export interface Profile {
   /** Grand Prix bests on the touring courses (M11–M13), s. */
   bests: Record<string, number>
 }
-const circuitIds = ['pinewood', 'harbor', 'caldera']
+const circuitIds = ['pinewood', 'harbor', 'caldera', 'moonlit']
 export const newProfile = (): Profile => ({
   version: 1,
   completed: [],

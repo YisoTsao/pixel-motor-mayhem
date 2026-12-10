@@ -96,7 +96,7 @@
     <aside id="panel"></aside>
     <script>
       // The lab shows a 3D course (M11 by default); track.ts reads it from the URL.
-      if (!['pinewood', 'harbor', 'caldera'].includes(new URLSearchParams(location.search).get('track'))) {
+      if (!['pinewood', 'harbor', 'caldera', 'moonlit'].includes(new URLSearchParams(location.search).get('track'))) {
         const url = new URL(location.href)
         url.searchParams.set('track', 'pinewood')
         location.replace(url)
