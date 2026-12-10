@@ -1174,14 +1174,42 @@ async function boot() {
         }
         thumbnail = image
       }
-      card.append(thumbnail, name, note, tag)
+      // Compatibility: every catalogue part fits every car (parts.ts has no
+      // per-car limits); say so, and whether the 3D model shows it.
+      const fits = document.createElement('small')
+      fits.className = 'fits'
+      fits.textContent = t('Fits {car}', { car: def.name })
+      card.append(thumbnail, name, note, fits, tag)
       items.append(card)
     }
-    section.querySelector('.compare-box')!.append(
-      pick === fitted[shopSlot]
-        ? segStats(carStats(profile.vehicle, fitted))
-        : segStats(carStats(profile.vehicle, fitted), carStats(profile.vehicle, previewKit)),
-    )
+    // Garage UI (2026-12-11): the changes the picked part makes, always in
+    // view; the full six-row panel folds away so it never fills a phone.
+    const before = carStats(profile.vehicle, fitted),
+      after = carStats(profile.vehicle, previewKit)
+    const changes = document.createElement('ul')
+    changes.className = 'stat-changes'
+    const score = (bar: number) => Math.round(bar * 100)
+    before.forEach((row, k) => {
+      const a = score(row.bar),
+        b = score(after[k].bar),
+        d = b - a
+      if (pick === fitted[shopSlot] || !d) return
+      const li = document.createElement('li')
+      li.className = d > 0 ? 'up' : 'down'
+      li.textContent = t(row.label) + '  ' + a + ' → ' + b + '  (' + (d > 0 ? '+' : '') + d + ')'
+      changes.append(li)
+    })
+    if (!changes.childElementCount) {
+      const li = document.createElement('li')
+      li.textContent = pick === fitted[shopSlot] ? t('Fitted setup') : t('No stat change')
+      changes.append(li)
+    }
+    const full = document.createElement('details')
+    full.className = 'all-stats'
+    const summary = document.createElement('summary')
+    summary.textContent = t('All stats')
+    full.append(summary, pick === fitted[shopSlot] ? segStats(before) : segStats(before, after))
+    section.querySelector('.compare-box')!.append(changes, full)
     section.querySelector('.compare-box .seg-stats')!.classList.add('two')
     const footer = actions,
       tools = section.querySelector<HTMLElement>('.shop-tools')!

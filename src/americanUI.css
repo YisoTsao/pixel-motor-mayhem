@@ -1165,3 +1165,24 @@ body.touch-ui .minimap {
     width: 112px !important;
   }
 }
+
+/* Garage customization (2026-12-11): change summary first, full stats folded. */
+.compare-box .stat-changes {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+  font-weight: 700;
+  font-size: 13px;
+}
+.compare-box .stat-changes li.up { color: #2f8a3c; }
+.compare-box .stat-changes li.down { color: #c0392b; }
+.compare-box .all-stats summary {
+  cursor: pointer;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+}
+.part-card .fits { font-size: 10px; opacity: 0.75; }
