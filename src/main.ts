@@ -60,7 +60,7 @@ import {
   sprint,
   hidden,
 } from './track'
-import { drawParts, parts, stock, modifiers, slots, partsIn, performanceSlots, type Part, type Slot } from './parts'
+import { drawParts, effectLines, parts, stock, modifiers, slots, partsIn, performanceSlots, type Part, type Slot } from './parts'
 import type { Kit } from './profile'
 import { compareRaceOrder, Entry, racePlace } from './race'
 import { updateDraft } from './drafting'
@@ -540,6 +540,7 @@ async function boot() {
       e.lastLapStart = e.bestLap = e.resets = e.car.scoredDrift = 0
       e.pitLap = 0
       e.pitChoice = null
+      e.pitWish = -1
       // Garage setups race (Yiso, 2026-12-04): the player brings their kit and
       // each bot rolls a setup from the same part pool. Pit lanes still swap parts.
       e.car.kit = e === player ? kitFor(profile, profile.vehicle) : botKit()
@@ -1729,7 +1730,7 @@ async function boot() {
   function hud() {
     document.body.classList.remove('showcase')
     ui.innerHTML =
-      '<div class="hud"></div><div class="controls"></div><div class="pit"></div><div class="count"></div><div class="dash" hidden><span id="dial"></span><span id="rpm"></span></div><div class="speed"><small class="lap"></small><span><b>0</b> km/h <small class="drive-gear"></small></span><i class="turbo"><s></s></i><small class="turbo-n"></small><small class="note" hidden></small></div><div class="diag" hidden></div>'
+      '<div class="hud"></div><div class="controls"></div><div class="pit"></div><div class="pit-cards" hidden></div><div class="count"></div><div class="dash" hidden><span id="dial"></span><span id="rpm"></span></div><div class="speed"><small class="lap"></small><span><b>0</b> km/h <small class="drive-gear"></small></span><i class="turbo"><s></s></i><small class="turbo-n"></small><small class="note" hidden></small></div><div class="diag" hidden></div>'
     ui.querySelector('.controls')!.append(
       iconButton(t('View · C'), 'camera', cycle),
       iconButton(t('Pause'), 'pause', pause),
@@ -2164,13 +2165,14 @@ async function boot() {
       player.index < pitEntry - 15 ||
       player.index > pitExit ||
       player.lap > 2
-    if (!pit.hidden)
-      pit.textContent =
-        player.pitChoice && player.pitLap === player.lap
-          ? t('Fitted · {part}', { part: t(parts[player.pitChoice].name) })
-          : drawParts(player.seed, player.lap)
-              .map((id, i) => ['A', 'B', 'C'][i] + ' · ' + t(parts[id].name))
-              .join('   /   ')
+    // Pit Stop Upgrade cards (2026-12-11): the three offers as touch /
+    // click / 1-2-3 cards with the part picture, its real effects and the
+    // pick; the race never pauses. After the stop, the line names the part.
+    const fitted = !!player.pitChoice && player.pitLap === player.lap
+    const offering = !pit.hidden && !fitted
+    if (!pit.hidden) pit.textContent = fitted ? t('Fitted · {part}', { part: t(parts[player.pitChoice!].name) }) : ''
+    pit.hidden ||= offering
+    pitCards(offering)
     // A GP gate the player drove past without scoring holds their position
     // back: say so, instead of a silent wrong place.
     if (!testing && eventMode === 'GP' && !player.finish && player.missedGate()) {
@@ -2355,6 +2357,52 @@ async function boot() {
   const factoryKit = stock()
   const beamFrom = new T.Vector3(),
     beamTo = new T.Vector3()
+  let pitKey = ''
+  /** Renders the pit upgrade cards; DOM is rebuilt only when the offer or pick changes. */
+  function pitCards(show: boolean) {
+    const box = ui.querySelector<HTMLElement>('.pit-cards')
+    if (!box) return
+    box.hidden = !show
+    if (!show) {
+      pitKey = ''
+      return
+    }
+    const offer = drawParts(player.seed, player.lap)
+    const key = player.lap + ':' + player.pitWish + ':' + offer.join()
+    if (key === pitKey) return
+    pitKey = key
+    box.replaceChildren(
+      ...offer.map((id, k) => {
+        const card = document.createElement('button')
+        card.type = 'button'
+        card.className = 'pit-card' + (player.pitWish === k ? ' picked' : '')
+        card.setAttribute('aria-pressed', String(player.pitWish === k))
+        const lane = document.createElement('i')
+        lane.textContent = ['A', 'B', 'C'][k] + (touch ? '' : ' · ' + (k + 1))
+        const pic = document.createElement('img')
+        pic.alt = ''
+        pic.src = import.meta.env.BASE_URL + 'assets/parts/' + profile.vehicle + '-' + id + '.webp'
+        pic.onerror = () => pic.remove()
+        const name = document.createElement('b')
+        name.textContent = t(parts[id].name)
+        const list = document.createElement('ul')
+        for (const line of effectLines(id)) {
+          const li = document.createElement('li')
+          li.className = line.good ? 'up' : 'down'
+          li.textContent = t(line.label) + ' ' + (line.percent > 0 ? '+' : '') + line.percent + '%'
+          list.append(li)
+        }
+        const span = document.createElement('small')
+        span.textContent = t('This race')
+        card.append(lane, pic, name, list, span)
+        card.addEventListener('pointerdown', (e) => {
+          e.stopPropagation()
+          player.pitWish = player.pitWish === k ? -1 : k
+        })
+        return card
+      }),
+    )
+  }
   function watch(snap = false) {
     if (snap) rig.reset()
     const homeView = mode === 'home'
@@ -2407,6 +2455,12 @@ async function boot() {
     return used
   }
   document.addEventListener('keydown', (e) => {
+    // Pit cards: 1 / 2 / 3 pick (again to clear) while the offer is shown.
+    const cardsShown = !ui.querySelector<HTMLElement>('.pit-cards')?.hidden
+    if (cardsShown && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) {
+      const k = Number(e.code.slice(5)) - 1
+      player.pitWish = player.pitWish === k ? -1 : k
+    }
     if (
       ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) &&
       mode === 'race'

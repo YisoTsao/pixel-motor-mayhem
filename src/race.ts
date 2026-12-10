@@ -58,6 +58,8 @@ export class Entry {
   private backing = 0
   pitLap = 0
   pitChoice: Part | null = null
+  /** Upgrade card the player picked (0-2) for the next stop; any pit lane fits it. */
+  pitWish = -1
   next = 1
   lap = 1
   finish = 0
@@ -96,8 +98,12 @@ export class Entry {
     ) {
       const offset = offsetAt(p.x, p.z, index),
         lane = Math.round((-offset - 9.1) / 3.25)
-      if (lane >= 0 && lane < 3 && Math.abs(offset - pitOffset(index, lane)) <= 1.62) {
-        this.pitChoice = drawParts(this.seed, this.lap)[lane]
+      const inLane = lane >= 0 && lane < 3 && Math.abs(offset - pitOffset(index, lane)) <= 1.62
+      // A picked card wins over the lane, as long as the car is in the pit lanes.
+      const inPits = offset < -6 && offset > pitOffset(index, 2) - 2
+      if (inLane || (this.pitWish >= 0 && inPits)) {
+        this.pitChoice = drawParts(this.seed, this.lap)[this.pitWish >= 0 ? this.pitWish : lane]
+        this.pitWish = -1
         this.car.install(this.pitChoice)
         this.pitLap = this.lap
       }

@@ -228,6 +228,12 @@ const zh: Record<string, string> = {
   'M14 road data © OpenStreetMap contributors (ODbL). Elevation: Geospatial Information Authority of Japan (GSI).':
     'M14 道路資料 © OpenStreetMap contributors（ODbL）。海拔：日本國土地理院。',
   'Map data': '地圖資料',
+  'Tarmac speed': '柏油極速',
+  'Turbo charge': '渦輪充能',
+  'Turbo power': '渦輪推力',
+  'Turbo drain': '渦輪消耗',
+  'Turn-in': '入彎反應',
+  'This race': '本場有效',
   'Motorville Grand Prix': '摩托維爾大獎賽',
   'Pinewood Summit': '松林峰',
   'Pinewood Summit Mountain GP': '松林峰山岳大獎賽',

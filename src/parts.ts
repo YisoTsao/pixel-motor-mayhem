@@ -210,3 +210,30 @@ export function drawParts(seed: number, lap: number) {
   }
   return cards.slice(0, 3)
 }
+
+/** Readable effect lines of a part from its real modifiers (pit cards, shop). */
+const effectNames: Partial<Record<keyof Modifiers, string>> = {
+  speed: 'Top speed',
+  accel: 'Acceleration',
+  asphalt: 'Tarmac speed',
+  offroad: 'Off-road',
+  grip: 'Grip',
+  energy: 'Turbo charge',
+  boost: 'Turbo power',
+  drain: 'Turbo drain',
+  yaw: 'Turn-in',
+  brake: 'Braking',
+}
+export function effectLines(id: Part) {
+  const effect = parts[id].effect as Partial<Record<keyof Modifiers, number>>
+  const out: { label: string; percent: number; good: boolean }[] = []
+  for (const [key, value] of Object.entries(effect) as [keyof Modifiers, number][]) {
+    const label = effectNames[key]
+    if (!label || value === undefined) continue
+    // Boost adds to the base 0.22; the rest multiply.
+    const percent = Math.round((key === 'boost' ? value / base.boost : value - 1) * 100)
+    if (!percent) continue
+    out.push({ label, percent, good: key === 'drain' ? percent < 0 : percent > 0 })
+  }
+  return out
+}

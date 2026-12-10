@@ -1071,3 +1071,62 @@
 :root[data-density='ultra'] .shell .sheet > .garage-tabs {
   padding-block: 4px;
 }
+
+/* Pit Stop Upgrade cards (2026-12-11): three touch / click / 1-2-3 cards
+   above the road while approaching the pits; never covers the car. */
+.pit-cards {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--top, 12px) + 92px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 6;
+  pointer-events: auto;
+}
+.pit-cards[hidden] { display: none; }
+.pit-card {
+  width: 118px;
+  min-height: 132px;
+  padding: 6px 7px 7px;
+  display: grid;
+  grid-template-rows: auto 52px auto 1fr auto;
+  justify-items: center;
+  gap: 2px;
+  background: #1f3150;
+  color: #f5e6c8;
+  border: 3px solid #f5e6c8;
+  border-radius: 8px;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pit-card i {
+  font-style: normal;
+  font-weight: 900;
+  font-size: 12px;
+  background: #d94b3d;
+  color: #fff4dc;
+  padding: 0 8px;
+  border-radius: 4px;
+}
+.pit-card img { width: 52px; height: 52px; object-fit: contain; }
+.pit-card b { font-size: 13px; line-height: 1.1; }
+.pit-card ul { list-style: none; margin: 0; padding: 0; font-size: 11px; line-height: 1.25; }
+.pit-card li.up { color: #8fdc7a; }
+.pit-card li.down { color: #ff8f7a; }
+.pit-card small { font-size: 10px; opacity: 0.8; }
+.pit-card.picked {
+  background: #e8b84d;
+  color: #263447;
+  border-color: #fff4dc;
+  box-shadow: 0 0 0 3px #d94b3d;
+}
+.pit-card.picked li.up { color: #1f6b2a; }
+.pit-card.picked li.down { color: #9b2a1c; }
+@media (orientation: portrait) {
+  .pit-cards { top: calc(var(--top, 12px) + 150px); gap: 5px; }
+  .pit-card { width: 104px; min-height: 120px; grid-template-rows: auto 42px auto 1fr auto; }
+  .pit-card img { width: 42px; height: 42px; }
+}
