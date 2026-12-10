@@ -66,9 +66,9 @@ export const cameraProfiles: Record<'desktop' | 'portrait' | 'landscape', Camera
   desktop: { distance: 6.9, height: 2.75, aimAhead: 9, aimHeight: 0.95, fov: 55, fovSpeed: 9, fovNitro: 6, driftSwing: 0.55, driftOffset: 0.6, pitchFollow: 0.6, damping: 95, shake: 1 },
   // Phone portrait: the car was small with too much road behind it; sit
   // closer and lower, aim further ahead so the upper half shows the road.
-  portrait: { distance: 5.3, height: 2.3, aimAhead: 13, aimHeight: 0.2, fov: 58, fovSpeed: 7, fovNitro: 5, driftSwing: 0.45, driftOffset: 0.4, pitchFollow: 0.7, damping: 85, shake: 0.7 },
+  portrait: { distance: 5.3, height: 2.3, aimAhead: 13, aimHeight: 0.2, fov: 58, fovSpeed: 7, fovNitro: 8, driftSwing: 0.45, driftOffset: 0.4, pitchFollow: 0.7, damping: 85, shake: 0.7 },
   // Phone landscape: a little closer than desktop for the small screen.
-  landscape: { distance: 6.2, height: 2.5, aimAhead: 10, aimHeight: 0.8, fov: 56, fovSpeed: 8, fovNitro: 6, driftSwing: 0.5, driftOffset: 0.5, pitchFollow: 0.6, damping: 90, shake: 0.8 },
+  landscape: { distance: 6.2, height: 2.5, aimAhead: 10, aimHeight: 0.8, fov: 56, fovSpeed: 8, fovNitro: 8, driftSwing: 0.5, driftOffset: 0.5, pitchFollow: 0.6, damping: 90, shake: 0.8 },
 }
 /** Profile for a screen: portrait below 1:1, landscape on touch screens. */
 export function cameraProfile(aspect: number, touch: boolean): CameraProfile {
@@ -144,7 +144,7 @@ export class CameraRig {
       snap || view === View.Cockpit || home ? 1 : 1 - Math.exp(-Math.min(frameMs, 100) / prof.damping),
     )
     if (view !== View.Cockpit || home) camera.up.copy(worldUp)
-    const boost = home || !effects ? 0 : car.boostBlend
+    const boost = home || !effects ? 0 : car.nitroBlend
     const pace = home ? 0 : Math.min(1.2, Math.abs(car.speed) / car.config.target)
     const base =
       view === View.Cockpit && !home

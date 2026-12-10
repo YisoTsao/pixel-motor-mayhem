@@ -1,0 +1,12 @@
+[
+  { "name": "01-overview", "eye": [-150, 520, 380], "target": [150, 60, -520], "fov": 55, "backdrop": false, "fog": 0.5, "wait": 3000 },
+  { "name": "02-start", "wait": 1800 },
+  { "name": "03-lava-field", "warp": 74, "wait": 2200 },
+  { "name": "04-climb", "warp": 128, "wait": 2400 },
+  { "name": "05-rim", "warp": 154, "wait": 2400 },
+  { "name": "06-crater-view", "eye": [190, 122, -580], "target": [168, 64, -455], "fov": 55, "wait": 3000 },
+  { "name": "07-summit-eruption", "eye": [60, 150, -420], "target": [150, 330, -830], "fov": 55, "wait": 3500 },
+  { "name": "08-cone-side", "eye": [-120, 160, -150], "target": [170, 90, -480], "fov": 50, "wait": 3000 },
+  { "name": "09-down", "warp": 180, "wait": 2400 },
+  { "name": "10-phone-portrait", "warp": 140, "wait": 2400, "viewport": [390, 844] }
+]

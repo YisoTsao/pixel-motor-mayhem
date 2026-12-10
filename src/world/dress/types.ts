@@ -12,6 +12,7 @@ export interface ScatterContext {
 }
 export interface Dress {
   railKind(i: number): 'steel' | 'wood' | 'concrete'
-  landmarks(ctx: DressContext): void
+  /** Places the landmarks; may return a per-frame animator (seconds). */
+  landmarks(ctx: DressContext): void | ((seconds: number) => void)
   scatter(ctx: ScatterContext): Placement[]
 }

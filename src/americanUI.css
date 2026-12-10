@@ -255,19 +255,29 @@
 }
 .seg-stats .meter .fill {
   border-radius: 6px;
-  background: linear-gradient(90deg, #b22e24, #e65a45 70%, var(--gold-hi));
-  box-shadow: inset 0 2px 0 rgb(255 255 255 / 28%);
+  background: #e0583f;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 26%);
 }
-/* Parts preview: gained length gold, lost length hatched. */
+/* Parts preview (2026-12-11): one continuous bar in two flat colours, the
+   current value and the gain; no rounding or gap at the seam, the same top
+   highlight on both, so it reads as a single bar. A loss is hatched on the
+   same bar. */
+.seg-stats .gain .meter .fill,
+.seg-stats .loss .meter .fill {
+  border-radius: 6px 0 0 6px;
+}
+.seg-stats .meter .delta {
+  border-radius: 0 6px 6px 0;
+}
 .seg-stats .meter .delta.up {
-  background: linear-gradient(180deg, var(--gold-hi), #e09a2a);
-  box-shadow: inset 0 2px 0 rgb(255 255 255 / 40%);
+  background: #5fd37a;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 26%);
 }
 .seg-stats .meter .delta.down {
-  background: repeating-linear-gradient(135deg, #e65a45 0 3px, #0e1722 3px 6px);
+  background: repeating-linear-gradient(135deg, rgb(224 88 63 / 55%) 0 3px, transparent 3px 6px);
 }
 .seg-stats .gain dd b {
-  color: #8fe0a8;
+  color: #5fd37a;
 }
 .seg-stats .loss dd b {
   color: #ff8a7a;
@@ -1178,11 +1188,7 @@ body.touch-ui .minimap {
 }
 .compare-box .stat-changes li.up { color: #2f8a3c; }
 .compare-box .stat-changes li.down { color: #c0392b; }
-.compare-box .all-stats summary {
-  cursor: pointer;
-  min-height: 36px;
-  display: flex;
-  align-items: center;
-  font-weight: 700;
+.compare-box .all-stats {
+  margin-top: 8px;
 }
 .part-card .fits { font-size: 10px; opacity: 0.75; }

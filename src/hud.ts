@@ -12,6 +12,8 @@ export interface MinimapState {
   skip?: (i: number) => boolean
   /** Checkpoint Rush: [upcoming gate, active gate] indices on the line. */
   gates: number[]
+  /** Player heading (rad, atan2(x, z) of the nose) for the arrow marker. */
+  heading?: number
 }
 
 /** Track outline, optional gate boxes and car dots on the corner minimap. */
@@ -60,19 +62,48 @@ export function drawMinimap(map: HTMLCanvasElement, line: Point[], state: Minima
   })
   if (!skip) ctx.closePath()
   ctx.stroke()
+  // Markers are sized in screen pixels (÷ scale): on the long courses the
+  // map scale is ~0.02, and world-sized dots vanished.
+  const px = 1 / scale
   state.gates.forEach((index, i) => {
     const gate = line[index],
-      size = i ? 6 : 4
+      size = (i ? 4 : 3) * px
     ctx.strokeStyle = i ? '#e8b84d' : '#f5e6c8'
-    ctx.lineWidth = 3
+    ctx.lineWidth = 1.6 * px
     ctx.strokeRect(gate.x - size, gate.z - size, size * 2, size * 2)
   })
-  for (let i = state.cars.length - 1; i >= 0; i--) {
+  // Rivals: small dots with a dark rim, drawn under the player.
+  ctx.lineWidth = 1 * px
+  ctx.strokeStyle = '#131e2b'
+  for (let i = state.cars.length - 1; i >= 1; i--) {
     const p = state.cars[i]
-    ctx.fillStyle = i === 0 ? '#eb5846' : i === state.highlight ? '#ffc94e' : '#99cac1'
+    ctx.fillStyle = i === state.highlight ? '#ffc94e' : '#7fd0ff'
     ctx.beginPath()
-    ctx.arc(p.x, p.z, i === 0 ? 6 : 3, 0, Math.PI * 2)
+    ctx.arc(p.x, p.z, 3.4 * px, 0, Math.PI * 2)
     ctx.fill()
+    ctx.stroke()
+  }
+  // Player: a red arrow pointing along the car's heading, cream rim.
+  const me = state.cars[0]
+  if (me) {
+    const a = state.heading ?? 0,
+      fx = Math.sin(a),
+      fz = Math.cos(a)
+    ctx.save()
+    ctx.translate(me.x, me.z)
+    ctx.beginPath()
+    ctx.moveTo(fx * 7.5 * px, fz * 7.5 * px)
+    ctx.lineTo((-fx * 5 + fz * 5) * px, (-fz * 5 - fx * 5) * px)
+    ctx.lineTo(-fx * 1.8 * px, -fz * 1.8 * px)
+    ctx.lineTo((-fx * 5 - fz * 5) * px, (-fz * 5 + fx * 5) * px)
+    ctx.closePath()
+    ctx.fillStyle = state.highlight === 0 ? '#ffc94e' : '#eb5846'
+    ctx.strokeStyle = '#fff4dc'
+    ctx.lineWidth = 1.4 * px
+    ctx.lineJoin = 'round'
+    ctx.fill()
+    ctx.stroke()
+    ctx.restore()
   }
   ctx.restore()
 }

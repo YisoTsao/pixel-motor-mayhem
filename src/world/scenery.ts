@@ -121,10 +121,11 @@ export function worldScenery(scene: T.Scene, world?: R.World): WorldScene {
   guardrails(art, world, (segment) => rails.push({ kind: dress.railKind(segment.i), segment }))
   lap('rails')
   let scatter: Scatter | undefined
+  let animate: ((seconds: number) => void) | undefined
   if (kitReady()) {
     railArt(art, rails)
     if (site.night) railReflectors(art, rails.map((r) => r.segment), nightProfile().reflect)
-    dress.landmarks({ art, ground })
+    animate = dress.landmarks({ art, ground }) || undefined
     lap('landmarks')
     const placements = baked?.scatter ?? dress.scatter({ terrain, ground })
     Object.assign(stats, scatterStats(placements))
@@ -142,6 +143,7 @@ export function worldScenery(scene: T.Scene, world?: R.World): WorldScene {
     stats,
     update(camera, seconds) {
       atlasUniforms.pwTime.value += seconds
+      animate?.(seconds)
       scatter?.update(camera.position)
     },
   }

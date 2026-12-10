@@ -68,7 +68,8 @@ import { platform } from './platform'
 import { Feedback } from './feedback'
 import { DrivingEffects } from './effects'
 import { PixelPost } from './post'
-import { ComicCards, installComicShading, setComicShading } from './comic'
+import { bootDone, bootFailed, bootStage, reserve, track } from './bootProgress'
+import { DashFx, installComicShading, setComicShading } from './comic'
 import { AutoQuality, tier as tierNamed, type Tier } from './quality'
 import { readPrefs, storePrefs } from './preferences'
 import { CheckpointRush } from './checkpoints'
@@ -131,25 +132,47 @@ async function loadMotorvilleLibrary() {
     console.warn('Motorville material library unavailable; using the voxel kit', error)
   }
 }
+/**
+ * Lets the browser paint the loader before a long synchronous step. A timer
+ * backs up the frame: background tabs get no animation frames, and boot
+ * must not stall there.
+ */
+const yieldFrame = () =>
+  new Promise<void>((resolve) => {
+    requestAnimationFrame(() => resolve())
+    setTimeout(resolve, 50)
+  })
 async function boot() {
-  await platform.init()
+  // First-load progress bar (bootProgress.ts): the downloads below carry
+  // weights by size; scenery building and the first frames are reserved.
+  const sceneryDone = reserve(3),
+    gridDone = reserve(2)
+  bootStage('engine')
+  await track(platform.init(), 1)
+  bootStage('cars')
   const [, model, fairgrounds] = await Promise.all([
-    R.init(),
-    loadModel(),
-    motorville ? loadFairgrounds() : Promise.resolve(new T.Group()),
-    loadNatureKit(),
+    track(R.init(), 2),
+    track(loadModel(), 3),
+    track(motorville ? loadFairgrounds() : Promise.resolve(new T.Group()), motorville ? 4 : 0),
+    track(loadNatureKit(), 1),
     // M11–M13 build their world from the pixel atlas, the site's Blender
     // kit and its baked terrain and scatter.
-    world3d
-      ? import('./world/kit').then(async (kit) => {
-          const [{ loadAtlas }, { loadBake }] = await Promise.all([import('./world/atlas'), import('./world/bake')])
-          await Promise.all([loadAtlas(), kit.loadKit(trackId), loadBake(trackId)])
-        })
-      : undefined,
+    track(
+      world3d
+        ? import('./world/kit').then(async (kit) => {
+            bootStage('track')
+            const [{ loadAtlas }, { loadBake }] = await Promise.all([import('./world/atlas'), import('./world/bake')])
+            await Promise.all([track(loadAtlas(), 2), track(kit.loadKit(trackId), 2), track(loadBake(trackId), 3)])
+          })
+        : undefined,
+      world3d ? 1 : 0,
+    ),
     // Environment Art V7 (M01): material library atlas and factory trees,
     // except in the pixel picture, which keeps the voxel kit and flat ground.
-    motorville ? loadMotorvilleLibrary() : undefined,
+    track(motorville ? loadMotorvilleLibrary() : undefined, motorville ? 3 : 0),
   ])
+  bootStage('scenery')
+  await yieldFrame()
   if (motorville) {
     const baked = fairgrounds.getObjectByName('fairgrounds-baked')
     if (baked instanceof T.Mesh && Array.isArray(baked.material)) {
@@ -172,9 +195,7 @@ async function boot() {
   const comicLab = new URLSearchParams(location.search).has('comicLab')
   const autopilot = new URLSearchParams(location.search).has('autopilot')
   const calmMotion = matchMedia('(prefers-reduced-motion: reduce)')
-  const cards = new ComicCards(ui)
-  let wasBoosting = false,
-    wasDrifting = false
+  const dash = new DashFx(document.querySelector('canvas')!)
   const scene = new T.Scene()
   scene.background = new T.Color('#a8d7dd')
   scene.fog = new T.FogExp2('#c0d6c5', 0.0037)
@@ -315,6 +336,9 @@ async function boot() {
     const { dressTrack } = await import('./props')
     dressTrack(scene, world)
   }
+  sceneryDone()
+  bootStage('grid')
+  await yieldFrame()
   // M01 factory props (Environment Art V7): one instanced proximity scatter.
   let fairScatter: import('./world/kit').ProximityScatter | undefined
   if (motorville && motorvilleFactory && factoryReady()) {
@@ -1114,12 +1138,10 @@ async function boot() {
     slotBar.className = 'slot-bar'
     tabs.append(slotBar)
     for (const slot of categories.find(([group]) => group === activeGroup)![1]) {
+        // The view stays where the player left it: picking a slot or a part
+        // only swaps the part (2026-12-11; the old per-slot camera jumps
+        // read as the view running away).
         const tab = button(t(slot), () => {
-          if (shopSlot !== slot) {
-            if (['rear', 'exhaust', 'gearbox'].includes(slot)) viewer.angle(Math.PI - .32, new T.Vector3(0, .68, -.7))
-            if (['rims', 'tires', 'brakes', 'suspension'].includes(slot)) viewer.angle(Math.PI / 2, new T.Vector3(0, .52, .45))
-            if (['engine', 'intake', 'decal'].includes(slot)) viewer.angle(.41, new T.Vector3(0, .75, .55))
-          }
           shopSlot = slot
           shopPick = null
           workbench()
@@ -1182,13 +1204,14 @@ async function boot() {
       card.append(thumbnail, name, note, fits, tag)
       items.append(card)
     }
-    // Garage UI (2026-12-11): the changes the picked part makes, always in
-    // view; the full six-row panel folds away so it never fills a phone.
+    // Garage UI (2026-12-11): the changes the picked part makes and the full
+    // six-row panel, both always in view (the fold hid the stats).
     const before = carStats(profile.vehicle, fitted),
       after = carStats(profile.vehicle, previewKit)
     const changes = document.createElement('ul')
     changes.className = 'stat-changes'
-    const score = (bar: number) => Math.round(bar * 100)
+    // Same 1–99 score as the bars (segStats), so the line and the bar agree.
+    const score = (bar: number) => Math.max(1, Math.min(99, Math.round(bar * 100)))
     before.forEach((row, k) => {
       const a = score(row.bar),
         b = score(after[k].bar),
@@ -1204,11 +1227,9 @@ async function boot() {
       li.textContent = pick === fitted[shopSlot] ? t('Fitted setup') : t('No stat change')
       changes.append(li)
     }
-    const full = document.createElement('details')
+    const full = document.createElement('div')
     full.className = 'all-stats'
-    const summary = document.createElement('summary')
-    summary.textContent = t('All stats')
-    full.append(summary, pick === fitted[shopSlot] ? segStats(before) : segStats(before, after))
+    full.append(pick === fitted[shopSlot] ? segStats(before) : segStats(before, after))
     section.querySelector('.compare-box')!.append(changes, full)
     section.querySelector('.compare-box .seg-stats')!.classList.add('two')
     const footer = actions,
@@ -2236,6 +2257,10 @@ async function boot() {
         cars: entries.map((e) => e.car.body.translation()),
         highlight: eventMode === 'CC' ? crown.holder : -1,
         gates: eventMode === 'CP' ? [checkpoint.next, checkpoint.index] : [],
+        heading: (() => {
+          const q = player.car.body.rotation()
+          return Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y))
+        })(),
       })
     const diag = ui.querySelector<HTMLElement>('.diag')!
     diag.hidden = !debug
@@ -2611,6 +2636,8 @@ async function boot() {
   document.addEventListener('fullscreenchange', onViewport)
   place()
   home()
+  gridDone()
+  bootDone()
   const requestedMenu = new URLSearchParams(location.search).get('menu')
   if (!touring && requestedMenu === 'garage') garage()
   if (!touring && requestedMenu === 'parts') workbench()
@@ -2704,24 +2731,23 @@ async function boot() {
       prefs.effects && mode !== 'home',
     )
     post.enabled = prefs.outlines && currentTier().outlines
-    // Comic feedback: speed lines and sound-effect cards follow the player's
-    // boost and drift; reduced motion or Driving effects off skips both.
+    // Comic feedback: speed lines and the dash overlay follow the player's
+    // nitro; reduced motion or Driving effects off skips both.
     const lively = prefs.comic && prefs.effects && !calmMotion.matches && mode === 'race'
-    const boosting = lively && player.car.boosting,
-      drifting = lively && player.car.drift > 0.4 && player.car.speed > 12
+    const boosting = lively && player.car.boosting
     post.comic = prefs.comic
     // Garage studio look: ambient occlusion in creases, never in a race.
     post.ao = mode === 'home' && studioLook() ? 0.9 : 0
     effects.comic = prefs.comic
     post.time = fxClock
-    // Speed lines: full with nitro, faint near top speed; they stay on the
-    // outer ring of the screen, never over the road ahead.
-    const flatOut = Math.max(0, Math.min(1, (Math.abs(player.car.speed) / player.car.config.target - 0.82) * 4)) * 0.45
-    post.rush += ((boosting ? 1 : prefs.effects ? flatOut : 0) - post.rush) * Math.min(1, fxSeconds * 6)
-    if (running && boosting && !wasBoosting) cards.show('BOOST!!', 'boost', fxClock)
-    if (running && drifting && !wasDrifting) cards.show('SKRRT!', 'drift', fxClock)
-    wasBoosting = boosting
-    wasDrifting = drifting
+    // Speed lines only while the nitro burns (near-top-speed lines read as
+    // nitro without it); they stay on the outer ring, never over the road.
+    // Touch screens draw the streaks as the crisp CSS layer instead (the
+    // post pass runs at a few hundred pixels there and blurs them away).
+    post.rush += ((boosting && !touch ? 1 : 0) - post.rush) * Math.min(1, fxSeconds * 6)
+    // Nitro dash: edge glow and punch on every device; CSS streaks on touch
+    // screens and where the post pass draws none (minimal tier, classic). No text.
+    dash.update(running && prefs.effects && !calmMotion.matches && player.car.boosting, touch || !(post.enabled && prefs.comic), fxSeconds)
     if (world3d && mode !== 'home') worldFrame(camera, fxSeconds)
     if (fairScatter && mode !== 'home') fairScatter.update(camera.position)
     renderer.info.reset()
@@ -2818,6 +2844,7 @@ async function boot() {
 }
 boot().catch((error) => {
   console.error(error)
+  bootFailed()
   ui.innerHTML =
     '<section class="poster"><h2>The fairgrounds could not open</h2><p></p><button>Retry</button></section>'
   ui.querySelector('p')!.textContent = String(error)

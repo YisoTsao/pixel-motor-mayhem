@@ -6,6 +6,7 @@ import { coast, crater, summit, templeAt } from '../sites/caldera'
 import { gantry, grandstand, hairpinBoards, massif, place, placeBridge, placeMany, tunnel } from '../setpieces'
 import { clearOfPads, tinter } from './pinewood'
 import type { Dress, ScatterContext } from './types'
+import { Eruption } from '../eruption'
 // M13 Emberfall Caldera dressing (reference poster): the beach village with
 // its pier and umbrellas, cliff watchtowers, the rope bridge over the lava
 // canyon, steam vents in the crater, the smoke plume on the summit, the
@@ -60,6 +61,15 @@ export const calderaDress: Dress = {
     gantry(ctx.art, 'checker')
     grandstand(ctx.art, ctx.ground, 'thatch')
     hairpinBoards(ctx.art)
+    // Eruptions (2026-12-11): the summit throws lava bombs and an ash column
+    // over the island; the crater the road climbs to boils with a smaller
+    // fountain out of its lava lake.
+    const eruption = new Eruption([
+      { x: summit.x, y: ctx.ground(summit.x, summit.z) + 4, z: summit.z, power: 46, spread: 11, bomb: 4.5, puff: 22, every: 7 },
+      { x: crater.x, y: crater.lake + 0.5, z: crater.z, power: 22, spread: 5, bomb: 2.2, puff: 5, every: 5 },
+    ])
+    ctx.art.add(eruption.group)
+    return (seconds: number) => eruption.update(seconds)
   },
   scatter({ terrain, ground }: ScatterContext) {
     const rand = seeded(1301),
@@ -80,7 +90,9 @@ export const calderaDress: Dress = {
         if (Math.hypot(px - crater.x, pz - crater.z) < crater.r + 18) continue
         const toSummit = Math.hypot(px - summit.x, pz - summit.z)
         const grove = fbm(px / 70, pz / 70, 59)
-        let density = 0.22 + Math.max(0, grove + 0.1) * 1.4
+        // 2026-12-11: a stony volcanic island, not a rainforest; trees are
+        // sparse groves, palms keep the coast.
+        let density = (0.22 + Math.max(0, grove + 0.1) * 1.4) * (shore > -70 ? 0.8 : 0.22)
         // Rainforest thins out up the volcano; only charred trees on the ash.
         const high = y > 78 || toSummit < 300
         if (high) density *= 0.18
@@ -114,13 +126,13 @@ export const calderaDress: Dress = {
       const y = ground(p.x, p.z)
       if (terrain.roadDistance(p.x, p.z) < 13.5 || terrain.slope(p.x, p.z) > 0.25 || y < 3.2) continue
       if (!clearOfPads(p.x, p.z, 2) || riverAt(p.x, p.z).distance < 24 || waterLake(p.x, p.z) < 1.4) continue
-      const names = y > 60 ? ['rock_ash', 'rock_lava', 'fern_small', 'crystal_red'] : ['fern_big', 'fern_small', 'shrub_tropical', 'shrub_flower']
+      const names = y > 60 ? ['rock_ash', 'rock_lava', 'rock_lava', 'crystal_red'] : ['rock_slab', 'rock_lava', 'basalt_cluster', 'fern_small', 'shrub_tropical']
       out.push({ name: pick(names), x: p.x, y: y - 0.1, z: p.z, yaw: rand() * 6.28, scale: 0.8 + rand() * 0.6, tint: tint() })
     }
     // Rocks: basalt and obsidian by the lava, crystals, boulders on the cone
     // and the shore.
     let rocks = 0
-    for (let k = 0; k < 7000 && rocks < 700; k++) {
+    for (let k = 0; k < 16000 && rocks < 1300; k++) {
       const x = -700 + rand() * 1380,
         z = -880 + rand() * 1400
       const d = terrain.roadDistance(x, z),
@@ -131,13 +143,16 @@ export const calderaDress: Dress = {
       if (lava.distance < 10) continue
       const lavaSide = lava.distance < 45 || waterLake(x, z, 'lava') < 1.7
       const cone = y > 70
-      if (!(s > 0.3 || lavaSide || (cone && rand() < 0.5) || (y < 3 && rand() < 0.3))) continue
+      // Open stony ground carries rocks too, more of them near the road
+      // where they are seen.
+      const open = rand() < (d < 80 ? 0.55 : 0.22)
+      if (!(s > 0.3 || lavaSide || (cone && rand() < 0.5) || (y < 3 && rand() < 0.3) || open)) continue
       const names = lavaSide
         ? ['rock_obsidian', 'rock_lava', 'basalt_cluster', 'crystal_red']
         : cone
           ? ['rock_lava', 'rock_lava_big', 'rock_ash', 'basalt_cluster', 'rock_slab', 'crystal_red']
           : ['rock_lava', 'rock_lava_big', 'rock_slab', 'basalt_cluster']
-      out.push({ name: pick(names), x, y: y - 0.4, z, yaw: rand() * 6.28, scale: 0.7 + rand() * 1.1 })
+      out.push({ name: pick(names), x, y: y - 0.25, z, yaw: rand() * 6.28, scale: 1 + rand() * 1.4 })
       rocks++
     }
     return out
