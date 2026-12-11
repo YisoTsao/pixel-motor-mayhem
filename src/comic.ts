@@ -88,7 +88,7 @@ export function setToonSteps(root: Object3D, steps: number | null) {
 
 /**
  * Nitro dash overlay (2026-12-11, replaces the BOOST!! / SKRRT! text cards):
- * a hot edge glow with a punch when the nitro fires, plus the desktop speed
+ * a punch when the nitro fires, plus the desktop speed
  * lines wherever the post pass does not draw them (touch screens, where it
  * runs at a few hundred pixels; minimal tier; classic look).
  *
@@ -100,6 +100,10 @@ export function setToonSteps(root: Object3D, steps: number | null) {
  * rays from the centre, which read as a star burst; random flicker and the
  * wide clear centre are what make these read as speed. Drawn on a 2D canvas
  * at device resolution only while the nitro burns.
+ * Third pass (2026-12-11, user: remove the yellow frame, stronger dash): the
+ * orange edge glow is gone; the lines are denser (40 % lit), wider, start
+ * nearer the centre (28–34 % of the short side, staggered), fade in up to
+ * 68 % and flicker 20 times a second. The punch now scales the lines.
  */
 export class DashFx {
   private readonly root = document.createElement('div')
@@ -113,7 +117,6 @@ export class DashFx {
   constructor(host: HTMLElement) {
     this.root.className = 'dash-fx'
     this.root.setAttribute('aria-hidden', 'true')
-    this.root.innerHTML = '<i class="glow"></i>'
     this.canvas.className = 'streaks'
     this.root.append(this.canvas)
     host.after(this.root)
@@ -149,14 +152,14 @@ export class DashFx {
       this.size = key
       this.canvas.width = w
       this.canvas.height = h
-      const g = ctx.createRadialGradient(cx, cy, short * 0.42, cx, cy, short * 0.78)
-      g.addColorStop(0, 'rgba(255, 250, 230, 0)')
-      g.addColorStop(1, 'rgba(255, 250, 230, 0.75)')
+      const g = ctx.createRadialGradient(cx, cy, short * 0.3, cx, cy, short * 0.68)
+      g.addColorStop(0, 'rgba(255, 252, 240, 0)')
+      g.addColorStop(1, 'rgba(255, 252, 240, 0.95)')
       this.fill = g
       this.tick = -1
     }
-    // Same flicker rate as the shader (floor(time * 14)).
-    const tick = Math.floor(performance.now() / (1000 / 14))
+    // Same flicker rate as the shader (floor(time * 20)).
+    const tick = Math.floor(performance.now() / (1000 / 20))
     if (tick === this.tick) return
     this.tick = tick
     ctx.clearRect(0, 0, w, h)
@@ -164,14 +167,14 @@ export class DashFx {
     ctx.beginPath()
     const bins = Math.round(Math.PI * 2 * 38),
       far = Math.hypot(w, h),
-      half = 0.12 / 38
+      half = 0.16 / 38
     for (let id = 0; id < bins; id++) {
       const lit = Math.abs(Math.sin(id * 91.7 + tick * 13.1) * 4375.5) % 1
-      if (lit < 0.72) continue
+      if (lit < 0.6) continue
       const a = (id + 0.5) / 38
       const a0 = a - half,
         a1 = a + half,
-        r0 = short * 0.4
+        r0 = short * (0.28 + (lit - 0.6) * 0.3)
       ctx.moveTo(cx + Math.cos(a0) * r0, cy + Math.sin(a0) * r0)
       ctx.lineTo(cx + Math.cos(a0) * far, cy + Math.sin(a0) * far)
       ctx.lineTo(cx + Math.cos(a1) * far, cy + Math.sin(a1) * far)

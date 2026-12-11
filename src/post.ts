@@ -187,10 +187,10 @@ void main() {
       vec2 q = (vUv - vec2(0.5, 0.56)) * vec2(size.x / size.y, 1.0) / min(1.0, size.x / size.y);
       float a = atan(q.y, q.x) * 38.0;
       float id = floor(a);
-      float h = fract(sin(id * 91.7 + floor(time * 14.0) * 13.1) * 4375.5);
-      float line = step(0.72, h) * step(abs(fract(a) - 0.5), 0.12);
-      float r = smoothstep(0.42, 0.78, length(q));
-      c = mix(c, vec3(1.0, 0.98, 0.9), line * r * rush * 0.75);
+      float h = fract(sin(id * 91.7 + floor(time * 20.0) * 13.1) * 4375.5);
+      float line = step(0.6, h) * step(abs(fract(a) - 0.5), 0.16);
+      float r = smoothstep(0.3, 0.68, length(q));
+      c = mix(c, vec3(1.0, 0.99, 0.94), line * r * rush * 0.95);
     }
   } else {
     // Grade in linear light: gentle saturation and warm highlights.
