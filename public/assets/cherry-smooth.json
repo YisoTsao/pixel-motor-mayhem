@@ -11,8 +11,8 @@
  "source": "art/vehicles/cherry-smooth/cherry-smooth.blend",
  "paintMaterial": "#C63832",
  "triangles": {
-  "body": 12564,
-  "bodyLod1": 4988
+  "body": 13496,
+  "bodyLod1": 5568
  },
  "bounds": {
   "min": [

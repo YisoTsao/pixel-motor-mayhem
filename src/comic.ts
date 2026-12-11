@@ -88,9 +88,9 @@ export function setToonSteps(root: Object3D, steps: number | null) {
 
 /**
  * Nitro dash overlay (2026-12-11, replaces the BOOST!! / SKRRT! text cards):
- * a hot edge glow with a punch when the nitro fires, and edge speed streaks
- * whenever the post pass is not drawing its own (minimal tier, classic look).
- * Plain DOM layers over the canvas, so it costs no extra render pass.
+ * a hot edge glow with a punch when the nitro fires. The radial CSS streaks
+ * read as a star burst in the middle of phone screens and were removed.
+ * Plain DOM layer over the canvas, so it costs no extra render pass.
  */
 export class DashFx {
   private readonly root = document.createElement('div')
@@ -99,16 +99,15 @@ export class DashFx {
   constructor(host: HTMLElement) {
     this.root.className = 'dash-fx'
     this.root.setAttribute('aria-hidden', 'true')
-    this.root.innerHTML = '<i class="glow"></i><i class="streaks"></i>'
+    this.root.innerHTML = '<i class="glow"></i>'
     host.after(this.root)
   }
-  /** boosting: nitro on now; streaks: draw the CSS streaks; seconds: frame time. */
-  update(boosting: boolean, streaks: boolean, seconds: number) {
+  /** boosting: nitro on now; seconds: frame time. */
+  update(boosting: boolean, seconds: number) {
     this.level += ((boosting ? 1 : 0) - this.level) * Math.min(1, seconds * (boosting ? 10 : 5))
     if (this.level < 0.01) this.level = 0
     this.root.style.setProperty('--dash', this.level.toFixed(3))
     this.root.classList.toggle('on', this.level > 0)
-    this.root.classList.toggle('with-streaks', streaks)
     if (boosting && !this.was) {
       // Restart the punch animation on every new nitro burst.
       this.root.classList.remove('kick')

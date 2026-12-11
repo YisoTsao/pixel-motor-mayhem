@@ -1,0 +1,113 @@
+[
+ {
+  "name": "00-overview-south",
+  "eye": [
+   0,
+   420,
+   600
+  ],
+  "target": [
+   0,
+   40,
+   -250
+  ],
+  "fov": 55,
+  "backdrop": false,
+  "fog": 0.5,
+  "wait": 3000
+ },
+ {
+  "name": "00-overview-west",
+  "eye": [
+   -650,
+   300,
+   0
+  ],
+  "target": [
+   100,
+   40,
+   -100
+  ],
+  "fov": 55,
+  "backdrop": false,
+  "fog": 0.5,
+  "wait": 3000
+ },
+ {
+  "name": "00-overview-east",
+  "eye": [
+   650,
+   300,
+   -50
+  ],
+  "target": [
+   -100,
+   40,
+   -100
+  ],
+  "fov": 55,
+  "backdrop": false,
+  "fog": 0.5,
+  "wait": 3000
+ },
+ {
+  "name": "w000",
+  "warp": 0,
+  "wait": 2200
+ },
+ {
+  "name": "w025",
+  "warp": 25,
+  "wait": 2200
+ },
+ {
+  "name": "w050",
+  "warp": 50,
+  "wait": 2200
+ },
+ {
+  "name": "w075",
+  "warp": 75,
+  "wait": 2200
+ },
+ {
+  "name": "w100",
+  "warp": 100,
+  "wait": 2200
+ },
+ {
+  "name": "w125",
+  "warp": 125,
+  "wait": 2200
+ },
+ {
+  "name": "w150",
+  "warp": 150,
+  "wait": 2200
+ },
+ {
+  "name": "w175",
+  "warp": 175,
+  "wait": 2200
+ },
+ {
+  "name": "w200",
+  "warp": 200,
+  "wait": 2200
+ },
+ {
+  "name": "w225",
+  "warp": 225,
+  "wait": 2200
+ },
+ {
+  "name": "w250",
+  "warp": 250,
+  "wait": 2200
+ },
+ {
+  "name": "w275",
+  "warp": 275,
+  "wait": 2200
+ }
+]

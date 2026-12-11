@@ -123,7 +123,13 @@ export function forRoadNear(
 // ---------------------------------------------------------------- final height
 const FILL = 0.85,
   CUT = 1.35
-export function shapedHeight(x: number, z: number) {
+/**
+ * Natural shape with the rivers, canyons and lake basins carved in. The far
+ * field uses it too: a canyon reaching past the detailed grid left the
+ * uncarved far ring standing up to 140 m over it (M11's north valley read
+ * as a floating green slab, 2026-12-11).
+ */
+export function carvedHeight(x: number, z: number) {
   let h = site.natural(x, z, context)
   for (const river of rivers) {
     const rv = riverHit(river, x, z)
@@ -159,6 +165,10 @@ export function shapedHeight(x: number, z: number) {
       h = Math.min(h, Math.max(lake.level - lake.depth, floor))
     }
   }
+  return h
+}
+export function shapedHeight(x: number, z: number) {
+  let h = carvedHeight(x, z)
   if (site.shape) h = site.shape(x, z, h)
   // Building pads.
   for (const p of pads) {
@@ -417,7 +427,7 @@ export function computeFar(): FarData {
     for (let i = 0; i < n; i++) {
       const x = -R0 + i * step,
         z = -R0 + j * step
-      let h = site.natural(x, z, context)
+      let h = carvedHeight(x, z)
       if (site.far) h = site.far(x, z, h)
       // Sink under the detail (with overlap round a road corridor).
       if (inside(x, z, site.corridor ? -40 : 0)) h -= 2.5

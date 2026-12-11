@@ -1,6 +1,6 @@
 // Garage stat bar + phone nitro check (2026-12-11): the parts panel with a
 // part preview (gain in a second flat colour on one continuous bar), and a
-// portrait-phone race with nitro held (CSS streaks + glow, no text).
+// portrait-phone race with nitro held (edge glow, no streaks, no text).
 // Usage: GAME_URL=http://127.0.0.1:5191 node tools/garage-bar-nitro-check.mjs
 import { launchGameBrowser } from './browser.mjs'
 import { mkdirSync } from 'node:fs'

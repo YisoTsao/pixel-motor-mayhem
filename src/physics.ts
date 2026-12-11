@@ -50,6 +50,15 @@ export const arcade = {
   /** Drift keeps its steering response and extra lock for corrections. */
   driftSteerTau: 0.045,
   driftExtraLockDeg: 2,
+  /**
+   * Drift carry (2026-12-11, user: drifts slid out sideways instead of on
+   * through the bend). While drifting, sideways speed beyond driftSlipDeg of
+   * slip bends toward the nose at driftCarve per second and is handed back
+   * as forward speed (driftKeep of it), so the car flows along its nose.
+   */
+  driftCarve: 3.2,
+  driftSlipDeg: 19,
+  driftKeep: 0.85,
 }
 export type ChassisId = VehicleId
 /** Ground under a wheel. Ice: low grip, nearly full speed. */
@@ -513,6 +522,14 @@ export class Car {
           removed = sideways * (1 - keep)
         const along = Math.sign(v) * Math.sqrt(Math.max(0, v * v + sideways * sideways - (sideways - removed) ** 2)) - v
         b.applyImpulse(left.clone().multiplyScalar(-removed * t.mass).addScaledVector(forward, along * t.mass * 0.5), true)
+      }
+      if (this.drift >= 0.1 && this.impactCooldown === 0 && Math.abs(v) > 3 && wheels.length >= 3) {
+        const sideways = vel.dot(left),
+          hold = Math.abs(v) * Math.tan((arcade.driftSlipDeg * Math.PI) / 180),
+          excess = Math.sign(sideways) * Math.max(0, Math.abs(sideways) - hold),
+          removed = excess * (1 - Math.exp(-arcade.driftCarve * this.drift * dt))
+        const along = Math.sign(v) * Math.sqrt(Math.max(0, v * v + sideways * sideways - (sideways - removed) ** 2)) - v
+        b.applyImpulse(left.clone().multiplyScalar(-removed * t.mass).addScaledVector(forward, along * t.mass * arcade.driftKeep), true)
       }
     } else if (!wheels.length && Math.abs(omega.y) < (25 * Math.PI) / 180) {
       b.applyTorqueImpulse({ x: 0, y: this.steer * 90 * dt, z: 0 }, true)

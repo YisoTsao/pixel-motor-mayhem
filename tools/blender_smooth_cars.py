@@ -204,6 +204,8 @@ def ytop(z):
 
 
 CZ, CR, ARCH = 1.325, 0.34, 0.46
+# Open cabin tub: front and rear z (windscreen and rear glass feet) and floor.
+TUB, FLOOR = (0.6, -0.98), 0.62
 HALF = 0.885
 FONT = {'0': ['111', '101', '101', '101', '111'], '2': ['111', '001', '111', '100', '111'],
         '3': ['111', '001', '111', '001', '111'], '7': ['111', '001', '010', '010', '010']}
@@ -224,10 +226,30 @@ def cherry_bomb(lod):
     profile += [(-CZ + ARCH * math.cos(a), CR + ARCH * math.sin(a)) for a in (math.pi * i / n for i in range(n + 1))]
     profile += [(-CZ - ARCH, 0.30), (-2.08, 0.30), (-2.14, 0.42)]
     # Up the tail, then along the top line (TOP runs nose to tail) and down the nose.
-    profile += TOP[::-1] + [(2.16, 0.45)]
+    # Open cabin tub (2026-12-11, user: the cabin read as filled in, only the
+    # seats and the driver should be inside): the deck drops to FLOOR between
+    # the windscreen foot and the rear glass foot; door walls close the sides.
+    tub = [(z, y) for z, y in TOP if z > TUB[0]] + [(TUB[0], ytop(TUB[0])), (TUB[0] - 0.02, FLOOR),
+                                                  (TUB[1] + 0.02, FLOOR), (TUB[1], ytop(TUB[1]))]
+    tub += [(z, y) for z, y in TOP if z < TUB[1]]
+    profile += tub[::-1] + [(2.16, 0.45)]
     add(prism('p', profile, -HALF, HALF, 0.07, seg))
-    # Wheel wells: a dark inner tub so the arches never show daylight.
-    add(box('black', (-0.6, 0.6), (0.29, 0.9), (-1.9, 1.9)))
+    door = [(TUB[0] + 0.02, 0.5)] + [(z, ytop(z)) for z in sorted({TUB[0] + 0.02, TUB[1] - 0.02, *[z for z, _ in TOP if TUB[1] < z < TUB[0]]}, reverse=True)]
+    door += [(TUB[1] - 0.02, 0.5)]
+    for s in (1, -1):
+        add(prism('p', door, *sorted((s * (HALF - 0.09), s * HALF)), 0.02, seg))
+    # Floor carpet, and a dash under the windscreen with the wheel the
+    # driver's gloves hold.
+    add(box('graphite', (-HALF + 0.08, HALF - 0.08), (FLOOR, FLOOR + 0.015), (TUB[1] + 0.03, TUB[0] - 0.03)))
+    add(box('dash', (-HALF + 0.09, HALF - 0.09), (0.8, 0.97), (0.44, TUB[0] - 0.01), 0.02, seg))
+    add(disc_z('graphite', 0.38, 1.0, 0.31, 0.44, 0.03, 8))
+    add(disc_z('black', 0.38, 1.0, 0.29, 0.31, 0.16, n))
+    add(disc_z('dash', 0.38, 1.0, 0.285, 0.315, 0.12, n))
+    # Wheel wells: a dark inner tub so the arches never show daylight (kept
+    # under the floor along the cabin).
+    add(box('black', (-0.6, 0.6), (0.29, 0.9), (TUB[0] - 0.02, 1.9)))
+    add(box('black', (-0.6, 0.6), (0.29, 0.9), (-1.9, TUB[1] + 0.02)))
+    add(box('black', (-0.6, 0.6), (0.29, FLOOR - 0.01), (TUB[1], TUB[0])))
 
     # --- flares and arch liners, both sides of both axles
     for z in (CZ, -CZ):
@@ -259,18 +281,13 @@ def cherry_bomb(lod):
             a0, a1 = edge(za0, za1, s)
             b0, b1 = edge(zb0, zb1, s)
             add(pane('glass', [a0, b0, b1, a1], gl))
-    if not lod:
-        hz = -0.6
-        cage = [((0.62, 0.9, hz), (0.54, 1.36, hz)), ((0.54, 1.36, hz), (0.54, 1.36, 0.1)),
-                ((0.54, 1.36, 0.1), (0.66, 0.97, 0.5))]
-        for a, b in cage:
-            add(tube('lime', a, b, 0.038, 10))
-            add(tube('lime', (-a[0], a[1], a[2]), (-b[0], b[1], b[2]), 0.038, 10))
-        add(tube('lime', (-0.54, 1.36, hz), (0.54, 1.36, hz), 0.038, 10))
-        add(tube('lime', (-0.54, 1.33, hz), (0.62, 0.92, hz), 0.038, 10))
-        for sx in (0.38, -0.38):
-            add(box('red', (sx - 0.18, sx + 0.18), (0.9, 1.14), (-0.54, -0.40), 0.03, 2))
-            add(box('red_dk', (sx - 0.12, sx + 0.12), (1.14, 1.24), (-0.52, -0.42), 0.025, 2))
+    # Bucket seats only (the lime roll cage filled the glasshouse): cushion
+    # on the floor, back and headrest, harness straps.
+    for sx in (0.38, -0.38):
+        add(box('red', (sx - 0.18, sx + 0.18), (FLOOR, 0.74), (-0.52, -0.06), 0.03, 2 if not lod else 1))
+        add(box('red', (sx - 0.18, sx + 0.18), (FLOOR, 1.14), (-0.56, -0.40), 0.03, 2 if not lod else 1))
+        add(box('red_dk', (sx - 0.12, sx + 0.12), (1.14, 1.24), (-0.54, -0.42), 0.025, 2 if not lod else 1))
+        if not lod:
             add(box('yellow', (sx - 0.09, sx - 0.05), (0.95, 1.12), (-0.40, -0.385)))
             add(box('yellow', (sx + 0.05, sx + 0.09), (0.95, 1.12), (-0.40, -0.385)))
 

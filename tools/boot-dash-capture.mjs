@@ -4,7 +4,7 @@
 //    checks the percentage never goes backwards.
 // 2. Nitro: quick race on desktop, phone portrait and phone landscape, holds
 //    throttle and Shift (nitro), stills with the post-pass streaks and with
-//    outlines off (post pass off: CSS streaks); checks no .pow text card.
+//    outlines off (post pass off); checks no .pow text card.
 // Usage: GAME_URL=http://127.0.0.1:5191 node tools/boot-dash-capture.mjs
 // Output: screenshots/boot-dash/*.png, reports/boot-dash.json
 import { launchGameBrowser } from './browser.mjs'

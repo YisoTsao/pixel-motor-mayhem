@@ -427,7 +427,9 @@ export function trackSurface(x: number, z: number) {
       ? ('road' as const)
       : ('grass' as const)
   const { index, distance } = nearby(x, z)
-  if (distance < 7 * widthScale(index)) return 'road' as const
+  // Asphalt plus the 1.3 m kerb / edge strip: driving over the red-white
+  // kerb is still paved (no grass grip, no grass flying off the tyres).
+  if (distance < 7 * widthScale(index) + 1.3) return 'road' as const
   const side = offsetAt(x, z, index)
   if (index >= pitEntry && index <= pitExit && side <= 0 && side >= pitOffset(index, 2) - 1.65)
     return 'road' as const

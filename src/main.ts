@@ -2508,7 +2508,8 @@ async function boot() {
       if (beamDecal) beamDecal.matrix.copy(root.matrixWorld)
     }
     interior.cabin.visible = cam === View.Cockpit
-    interior.steering.rotation.z = player.car.angle * 2.5
+    // Front wheels left (positive angle) turn the rim counter-clockwise.
+    interior.steering.rotation.z = -player.car.angle * 2.5
     models[0].shell.visible = cam !== View.Cockpit
     models[0].trim.visible = cam !== View.Cockpit
     const seated = models[0].root.getObjectByName('driver')
@@ -2742,12 +2743,12 @@ async function boot() {
     post.time = fxClock
     // Speed lines only while the nitro burns (near-top-speed lines read as
     // nitro without it); they stay on the outer ring, never over the road.
-    // Touch screens draw the streaks as the crisp CSS layer instead (the
-    // post pass runs at a few hundred pixels there and blurs them away).
+    // None on touch screens: the post pass runs at a few hundred pixels
+    // there and the lines blur into a burst; the edge glow carries the dash.
     post.rush += ((boosting && !touch ? 1 : 0) - post.rush) * Math.min(1, fxSeconds * 6)
-    // Nitro dash: edge glow and punch on every device; CSS streaks on touch
-    // screens and where the post pass draws none (minimal tier, classic). No text.
-    dash.update(running && prefs.effects && !calmMotion.matches && player.car.boosting, touch || !(post.enabled && prefs.comic), fxSeconds)
+    // Nitro dash: edge glow and punch on every device. No text, no streaks
+    // over the middle of the screen (they read as a star burst).
+    dash.update(running && prefs.effects && !calmMotion.matches && player.car.boosting, fxSeconds)
     if (world3d && mode !== 'home') worldFrame(camera, fxSeconds)
     if (fairScatter && mode !== 'home') fairScatter.update(camera.position)
     renderer.info.reset()
@@ -2832,6 +2833,9 @@ async function boot() {
         }
       },
     })
+  if (new URLSearchParams(location.search).has('telemetry'))
+    // Capture tooling only: the scene, for probes that list what sits where.
+    Object.defineProperty(window, 'raceScene', { value: scene })
   if (new URLSearchParams(location.search).has('telemetry'))
     // Capture tooling only: put the player car on the centreline at index i.
     Object.defineProperty(window, 'raceWarp', {

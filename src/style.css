@@ -997,15 +997,14 @@ h1 {
 }
 /* Nitro dash overlay (DashFx in comic.ts; replaces the BOOST!! / SKRRT!
    text cards): a hot orange-to-blue edge glow with a punch as the nitro
-   fires, plus edge speed streaks when the post pass draws none. The centre
-   (car and road ahead) always stays clear. */
+   fires. The centre (car and road ahead) always stays clear. */
 .dash-fx {
   position: fixed;
   inset: 0;
   pointer-events: none;
   opacity: var(--dash, 0);
   /* display, not visibility: an idle layer must cost nothing (its blend
-     mode and streak animation slowed every frame on software rendering). */
+     mode slowed every frame on software rendering). */
   display: none;
 }
 .dash-fx.on {
@@ -1021,25 +1020,8 @@ h1 {
     radial-gradient(ellipse 95% 90% at 50% 58%, transparent 70%, rgba(80, 170, 255, 0.35) 100%);
   mix-blend-mode: screen;
 }
-.dash-fx .streaks {
-  display: none;
-  inset: -20%;
-  background: repeating-conic-gradient(from 0deg at 50% 56%, rgba(255, 250, 230, 0.85) 0deg 0.7deg, transparent 0.7deg 6.3deg);
-  -webkit-mask: radial-gradient(closest-side at 50% 56%, transparent 58%, #000 92%);
-  mask: radial-gradient(closest-side at 50% 56%, transparent 58%, #000 92%);
-  animation: dash-flicker 0.24s steps(3) infinite;
-}
-.dash-fx.with-streaks .streaks {
-  display: block;
-}
 .dash-fx.kick .glow {
   animation: dash-kick 0.45s ease-out;
-}
-@keyframes dash-flicker {
-  0% { transform: rotate(0deg) scale(1); }
-  33% { transform: rotate(2.1deg) scale(1.03); }
-  66% { transform: rotate(-1.4deg) scale(0.98); }
-  100% { transform: rotate(0.7deg) scale(1.01); }
 }
 @keyframes dash-kick {
   0% { transform: scale(0.82); filter: brightness(2.2); }
