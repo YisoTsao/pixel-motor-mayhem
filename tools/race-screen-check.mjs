@@ -2,6 +2,7 @@
 // view, dark shadow on the car nose, phone nitro without a dash feel).
 // Phone portrait and landscape with touch: cockpit and chase stills, nitro,
 // pit offer near the pit lane, pause and discard modals; desktop for nitro.
+// Also the countdown plate (2026-12-11).
 // Usage: GAME_URL=http://127.0.0.1:5191 TRACK=pinewood OUT=screenshots/race-screen node tools/race-screen-check.mjs
 import { launchGameBrowser } from './browser.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -31,8 +32,9 @@ try {
     url.searchParams.set('track', track)
     await page.goto(url.href, { waitUntil: 'commit' })
     const hint = page.locator('dialog.landscape-hint .choices button:nth-child(2)')
+    const countdown = () => page.waitForSelector('#ui .count b', { timeout: 400000 })
     await Promise.race([
-      page.waitForFunction(() => window.raceTelemetry?.mode === 'race'),
+      countdown(),
       hint
         .waitFor({ timeout: 400000 })
         .then(async () => {
@@ -42,8 +44,15 @@ try {
         })
         .catch(() => {}),
     ])
-    await page.waitForFunction(() => window.raceTelemetry?.mode === 'race')
     const tag = `${w}x${h}`
+    // Countdown plate (2026-12-11 HUD unify): shot just after the punch-in.
+    await countdown()
+      .then(async () => {
+        await page.waitForTimeout(500)
+        await page.screenshot({ path: `${out}/${tag}-countdown.png` })
+      })
+      .catch(() => {})
+    await page.waitForFunction(() => window.raceTelemetry?.mode === 'race')
     await page.keyboard.down('w')
     await page.waitForTimeout(3000)
     await page.screenshot({ path: `${out}/${tag}-chase.png` })

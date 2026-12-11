@@ -996,8 +996,8 @@ h1 {
   box-shadow: 4px 4px 0 #000;
 }
 /* Nitro dash overlay (DashFx in comic.ts; replaces the BOOST!! / SKRRT!
-   text cards): a hot orange-to-blue edge glow with a punch as the nitro
-   fires. The centre (car and road ahead) always stays clear. */
+   text cards): canvas speed lines with a punch as the nitro fires. The
+   orange edge glow was removed (2026-12-11, user: no yellow frame). */
 .dash-fx {
   position: fixed;
   inset: 0;
@@ -1010,16 +1010,6 @@ h1 {
 .dash-fx.on {
   display: block;
 }
-.dash-fx i {
-  position: absolute;
-  inset: 0;
-}
-.dash-fx .glow {
-  background:
-    radial-gradient(ellipse 78% 72% at 50% 58%, transparent 52%, rgba(255, 150, 40, 0.28) 74%, rgba(255, 92, 30, 0.55) 100%),
-    radial-gradient(ellipse 95% 90% at 50% 58%, transparent 70%, rgba(80, 170, 255, 0.35) 100%);
-  mix-blend-mode: screen;
-}
 .dash-fx .streaks {
   position: absolute;
   inset: 0;
@@ -1029,11 +1019,11 @@ h1 {
 .dash-fx .streaks[hidden] {
   display: none;
 }
-.dash-fx.kick .glow {
+.dash-fx.kick .streaks {
   animation: dash-kick 0.45s ease-out;
 }
 @keyframes dash-kick {
-  0% { transform: scale(0.82); filter: brightness(2.2); }
+  0% { transform: scale(1.18); filter: brightness(1.6); }
   100% { transform: scale(1); filter: brightness(1); }
 }
 @media (prefers-reduced-motion: reduce) {

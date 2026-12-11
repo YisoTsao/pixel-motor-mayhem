@@ -1782,7 +1782,7 @@ async function boot() {
       '<div class="hud"></div><div class="controls"></div><div class="pit"></div><div class="pit-cards" hidden></div><div class="count"></div><div class="dash" hidden><span id="dial"></span><span id="rpm"></span></div><div class="speed"><small class="lap"></small><span><b>0</b> km/h <small class="drive-gear"></small></span><i class="turbo"><s></s></i><small class="turbo-n"></small><small class="note" hidden></small></div><div class="diag" hidden></div>'
     ui.querySelector('.controls')!.append(
       iconButton(t('View · C'), 'camera', cycle),
-      iconButton(t('Pause'), 'pause', pause),
+      Object.assign(iconButton(t('Pause'), 'pause', pause), { className: 'icon-button pause-button' }),
     )
     applyArtStyle()
     if (comicLab) {
@@ -2243,8 +2243,7 @@ async function boot() {
       pit.textContent = t(touch ? 'Missed checkpoint · tap Reset to return' : 'Missed checkpoint · press R to return')
     }
     const countEl = ui.querySelector<HTMLElement>('.count')!
-    countEl.classList.toggle('long', mode !== 'grid' && perfectStart && time < 1.4)
-    countEl.textContent =
+    const countText =
       mode === 'grid'
         ? String(Math.ceil(count))
         : !testing && perfectStart && time < 1.4
@@ -2252,6 +2251,24 @@ async function boot() {
           : !testing && time < 0.7
             ? t('GO!')
             : ''
+    // Countdown plate in the HUD style (gold tag over a big italic numeral);
+    // rebuilt and re-punched only when the value changes.
+    if (countEl.dataset.v !== countText) {
+      countEl.dataset.v = countText
+      countEl.classList.toggle('long', mode !== 'grid' && countText !== '' && perfectStart && time < 1.4)
+      countEl.classList.toggle('go', mode !== 'grid' && countText !== '')
+      countEl.replaceChildren()
+      if (countText) {
+        const tag = document.createElement('small')
+        tag.textContent = mode === 'grid' ? t('READY') : t('START')
+        const big = document.createElement('b')
+        big.textContent = countText
+        countEl.append(tag, big)
+        countEl.classList.remove('pop')
+        void countEl.offsetWidth
+        countEl.classList.add('pop')
+      }
+    }
     // The 3D cabin already carries the dashboard; the speed box covers readouts.
     ui.querySelector<HTMLElement>('.dash')!.hidden = true
     ui.querySelector('#dial')!.textContent = speed + ' kph'
@@ -2752,8 +2769,8 @@ async function boot() {
     // Touch screens draw the same lines on the crisp dash canvas instead
     // (the post pass runs at a few hundred pixels there and blurs them).
     post.rush += ((boosting && !touch ? 1 : 0) - post.rush) * Math.min(1, fxSeconds * 6)
-    // Nitro dash: edge glow and punch on every device, plus the canvas
-    // speed lines where the post pass draws none. No text.
+    // Nitro dash: the canvas speed lines (with their punch) where the post
+    // pass draws none. No text, no edge glow.
     dash.update(
       running && prefs.effects && !calmMotion.matches && player.car.boosting,
       touch || !(post.enabled && prefs.comic),
