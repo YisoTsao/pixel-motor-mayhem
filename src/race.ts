@@ -203,8 +203,8 @@ export class Entry {
       pitting || (this.lap <= 2 && this.lane > 0 && i >= pitEntry - 4 && i <= pitExit + 3)
         ? 15
         : Infinity
-    const chooseDirt =
-      this.lane < -1.8 && (this.car.kit.tires === 'T03' || (this.seed % 3 === 1 && this.lap === 2))
+    // The M01 shortcut is closed (2026-12-11, one road): bots stay on it.
+    const chooseDirt = false
     if (
       motorville &&
       chooseDirt &&

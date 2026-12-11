@@ -88,22 +88,38 @@ export function setToonSteps(root: Object3D, steps: number | null) {
 
 /**
  * Nitro dash overlay (2026-12-11, replaces the BOOST!! / SKRRT! text cards):
- * a hot edge glow with a punch when the nitro fires. The radial CSS streaks
- * read as a star burst in the middle of phone screens and were removed.
- * Plain DOM layer over the canvas, so it costs no extra render pass.
+ * a hot edge glow with a punch when the nitro fires, plus the desktop speed
+ * lines wherever the post pass does not draw them (touch screens, where it
+ * runs at a few hundred pixels; minimal tier; classic look).
+ *
+ * The streaks (second pass, user: phone nitro should feel like the desktop
+ * dash) copy the post shader's rush lines: about 240 angular bins around a
+ * point at 44 % of the height, a random 28 % lit and re-rolled 14 times a
+ * second, faded in from 42 % to 78 % of the short side so the car and the
+ * road ahead stay clear. The first CSS version used evenly spaced conic
+ * rays from the centre, which read as a star burst; random flicker and the
+ * wide clear centre are what make these read as speed. Drawn on a 2D canvas
+ * at device resolution only while the nitro burns.
  */
 export class DashFx {
   private readonly root = document.createElement('div')
+  private readonly canvas = document.createElement('canvas')
+  private readonly ctx = this.canvas.getContext('2d')
   private level = 0
   private was = false
+  private tick = -1
+  private size = ''
+  private fill: CanvasGradient | null = null
   constructor(host: HTMLElement) {
     this.root.className = 'dash-fx'
     this.root.setAttribute('aria-hidden', 'true')
     this.root.innerHTML = '<i class="glow"></i>'
+    this.canvas.className = 'streaks'
+    this.root.append(this.canvas)
     host.after(this.root)
   }
-  /** boosting: nitro on now; seconds: frame time. */
-  update(boosting: boolean, seconds: number) {
+  /** boosting: nitro on now; streaks: draw the speed lines here; seconds: frame time. */
+  update(boosting: boolean, streaks: boolean, seconds: number) {
     this.level += ((boosting ? 1 : 0) - this.level) * Math.min(1, seconds * (boosting ? 10 : 5))
     if (this.level < 0.01) this.level = 0
     this.root.style.setProperty('--dash', this.level.toFixed(3))
@@ -115,5 +131,53 @@ export class DashFx {
       this.root.classList.add('kick')
     }
     this.was = boosting
+    const draw = streaks && this.level > 0
+    this.canvas.hidden = !draw
+    if (draw) this.streaks()
+  }
+  private streaks() {
+    const ctx = this.ctx
+    if (!ctx) return
+    const ratio = Math.min(2, devicePixelRatio || 1),
+      w = Math.round(innerWidth * ratio),
+      h = Math.round(innerHeight * ratio),
+      cx = w * 0.5,
+      cy = h * 0.44,
+      short = Math.min(w, h)
+    const key = w + 'x' + h
+    if (key !== this.size) {
+      this.size = key
+      this.canvas.width = w
+      this.canvas.height = h
+      const g = ctx.createRadialGradient(cx, cy, short * 0.42, cx, cy, short * 0.78)
+      g.addColorStop(0, 'rgba(255, 250, 230, 0)')
+      g.addColorStop(1, 'rgba(255, 250, 230, 0.75)')
+      this.fill = g
+      this.tick = -1
+    }
+    // Same flicker rate as the shader (floor(time * 14)).
+    const tick = Math.floor(performance.now() / (1000 / 14))
+    if (tick === this.tick) return
+    this.tick = tick
+    ctx.clearRect(0, 0, w, h)
+    ctx.fillStyle = this.fill!
+    ctx.beginPath()
+    const bins = Math.round(Math.PI * 2 * 38),
+      far = Math.hypot(w, h),
+      half = 0.12 / 38
+    for (let id = 0; id < bins; id++) {
+      const lit = Math.abs(Math.sin(id * 91.7 + tick * 13.1) * 4375.5) % 1
+      if (lit < 0.72) continue
+      const a = (id + 0.5) / 38
+      const a0 = a - half,
+        a1 = a + half,
+        r0 = short * 0.4
+      ctx.moveTo(cx + Math.cos(a0) * r0, cy + Math.sin(a0) * r0)
+      ctx.lineTo(cx + Math.cos(a0) * far, cy + Math.sin(a0) * far)
+      ctx.lineTo(cx + Math.cos(a1) * far, cy + Math.sin(a1) * far)
+      ctx.lineTo(cx + Math.cos(a1) * r0, cy + Math.sin(a1) * r0)
+      ctx.closePath()
+    }
+    ctx.fill()
   }
 }

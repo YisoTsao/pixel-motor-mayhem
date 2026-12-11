@@ -1,14 +1,14 @@
 // Collision audit: no fixed collider may sit on the driving surface of the
-// loaded track (main road, pit lanes, M01 shortcut). Runs on M01 by default;
+// loaded track (main road, pit lanes), and the road sides stay clear and
+// closed. Runs on M01 by default;
 // `npm run test:tracks` repeats it for M11–M13.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import R from '@dimforge/rapier3d-compat'
-import { Scene, Vector3 } from 'three'
+import { Scene } from 'three'
 import { createWorld } from '../src/physics'
 import {
   trackId,
-  motorville,
   line,
   heading,
   roadHeight,
@@ -16,11 +16,10 @@ import {
   pitEntry,
   pitExit,
   pitOffset,
-  shortcut,
   world3d, hidden, widthScale } from '../src/track'
 import { setupFixtures } from '../src/fixtures'
-import { pathLength, pointAlong } from '../src/scenery'
 import { dressTrack } from '../src/props'
+import { railOffsetAt } from '../src/guardrail'
 import { worldScenery } from '../src/world/scenery'
 await R.init()
 
@@ -71,21 +70,47 @@ test(`${trackId}: main road and pit lanes are free of colliders`, () => {
   assert.deepEqual(hits, [])
 })
 
-test(`${trackId}: the shortcut is free of colliders`, () => {
-  const routes: Vector3[][] = []
-  if (motorville) routes.push(shortcut)
-  const hits: string[] = []
-  for (const route of routes)
-    for (let m = 0; m < pathLength(route); m += 2) {
-      const p = pointAlong(route, m),
-        q = pointAlong(route, m + 1)
-      const yaw = Math.atan2(q.x - p.x, q.z - p.z)
-      for (const side of [-1.5, 0, 1.5]) {
-        const x = p.x + Math.cos(yaw) * side,
-          z = p.z - Math.sin(yaw) * side
-        if (blocked(x, z, yaw)) hits.push(`${m} m side ${side}`)
+// One road (2026-12-11, user: nothing beside the road and no gap to drive
+// off it). For every centreline point and side: no fixed collider between
+// the kerb edge and 1.7 m short of the rail (M01 tyre walls sit flush with
+// the rail as part of the barrier), and a ray across the kerb edge at bumper
+// height meets a barrier within rail + 8 m (inside a hairpin the rail runs a
+// straight chord past the dropped posts).
+test(`${trackId}: road sides are clear and closed`, () => {
+  const flags = R.QueryFilterFlags.EXCLUDE_DYNAMIC | R.QueryFilterFlags.EXCLUDE_SENSORS
+  const small = new R.Cuboid(0.4, 0.3, 0.4)
+  const obstacles: string[] = [],
+    gaps: string[] = []
+  for (let i = 0; i < line.length; i++) {
+    if (hidden(i)) continue
+    const edge = 7 * widthScale(i) + 1.3,
+      yaw = heading(i)
+    for (const side of [-1, 1]) {
+      const rail = Math.abs(railOffsetAt(i, side))
+      for (let o = edge + 0.5; o <= rail - 1.7; o += 0.5) {
+        if (side < 0 && i >= pitEntry && i <= pitExit && -o >= pitOffset(i, 2) - 2) continue
+        const p = trackPoint(i, side * o)
+        const hit = world.intersectionWithShape(
+          { x: p.x, y: roadHeight(p.z, p.x) + 0.8, z: p.z },
+          { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) },
+          small,
+          flags,
+        )
+        if (hit) {
+          obstacles.push(`${i}:${side * o}`)
+          break
+        }
       }
+      const a = trackPoint(i, side * edge),
+        b = trackPoint(i, side * (rail + 8))
+      const dx = b.x - a.x,
+        dz = b.z - a.z,
+        len = Math.hypot(dx, dz)
+      const closed = [0.35, 0.7].some((h) =>
+        world.castRay(new R.Ray({ x: a.x, y: roadHeight(a.z, a.x) + h, z: a.z }, { x: dx / len, y: 0, z: dz / len }), len, true, flags),
+      )
+      if (!closed) gaps.push(`${i}:${side}`)
     }
-  assert.deepEqual(hits, [])
+  }
+  assert.deepEqual({ obstacles, gaps }, { obstacles: [], gaps: [] })
 })
-

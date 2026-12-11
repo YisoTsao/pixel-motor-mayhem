@@ -1843,28 +1843,34 @@ async function boot() {
     resetInput()
     clock.remainder = 0
     ui.innerHTML =
-      '<section class="poster center"><small>' +
+      '<section class="poster center modal" role="dialog" aria-modal="true"><small>' +
       t('MOTORVILLE MOTOR CLUB') +
       '</small><h2>' +
       t('Race paused') +
-      '</h2></section>'
-    const panel = ui.querySelector('section')!
-    panel.append(
-      button(t('Resume'), resume, true),
+      '</h2><div class="modal-actions"></div></section>'
+    // One column of equal buttons (2026-12-11, user: the pause card had
+    // buttons of every width); paired actions share a row.
+    const actions = ui.querySelector('.modal-actions')!
+    const wide = (b: HTMLButtonElement) => (b.classList.add('wide'), b)
+    actions.append(
+      wide(button(t('Resume'), resume, true)),
       ...(previous === 'race'
         ? [
-            button(t('Back to last checkpoint'), () => {
-              resume()
-              resetPlayer()
-            }),
+            wide(
+              button(t('Back to last checkpoint'), () => {
+                resume()
+                resetPlayer()
+              }),
+            ),
           ]
         : []),
       button(t('Restart'), () => confirmExit(testing ? testDrive : start)),
       button(t('Home'), () => confirmExit(home)),
     )
-    panel.append(button(t('Settings'), () => settings(resume)))
+    const settingsButton = button(t('Settings'), () => settings(resume))
+    actions.append(touch ? settingsButton : wide(settingsButton))
     if (touch)
-      panel.append(
+      actions.append(
         button(t(autoGas ? 'Auto throttle · On' : 'Auto throttle · Off'), () => {
           autoGas = !autoGas
           resume()
@@ -1874,7 +1880,7 @@ async function boot() {
   function tune() {
     pause()
     ui.innerHTML =
-      '<section class="poster center"><small>' +
+      '<section class="poster center modal"><small>' +
       player.car.vehicleId +
       ' · ' +
       t('TEST DRIVE') +
@@ -1925,14 +1931,14 @@ async function boot() {
   }
   function confirmExit(action: () => void) {
     ui.innerHTML =
-      '<section class="poster center"><small>' +
+      '<section class="poster center modal" role="dialog" aria-modal="true"><small>' +
       t('RACE CONTROL') +
       '</small><h2>' +
       t('Discard this race?') +
       '</h2><p>' +
       t('Your current lap and race time will be lost.') +
-      '</p></section>'
-    ui.querySelector('section')!.append(button(t('Keep racing'), resume), button(t('Discard'), action))
+      '</p><div class="modal-actions"></div></section>'
+    ui.querySelector('.modal-actions')!.append(button(t('Keep racing'), resume, true), button(t('Discard'), action))
   }
   function resume() {
     mode = previous
@@ -2438,12 +2444,12 @@ async function boot() {
         card.type = 'button'
         card.className = 'pit-card' + (player.pitWish === k ? ' picked' : '')
         card.setAttribute('aria-pressed', String(player.pitWish === k))
+        // Compact chips (2026-12-11, user: the three big cards blocked the
+        // view): letter, name and effects on one slim strip above the road.
         const lane = document.createElement('i')
-        lane.textContent = ['A', 'B', 'C'][k] + (touch ? '' : ' · ' + (k + 1))
-        const pic = document.createElement('img')
-        pic.alt = ''
-        pic.src = import.meta.env.BASE_URL + 'assets/parts/' + profile.vehicle + '-' + id + '.webp'
-        pic.onerror = () => pic.remove()
+        lane.textContent = ['A', 'B', 'C'][k]
+        if (!touch) lane.title = String(k + 1)
+        const text = document.createElement('span')
         const name = document.createElement('b')
         name.textContent = t(parts[id].name)
         const list = document.createElement('ul')
@@ -2453,9 +2459,9 @@ async function boot() {
           li.textContent = t(line.label) + ' ' + (line.percent > 0 ? '+' : '') + line.percent + '%'
           list.append(li)
         }
-        const span = document.createElement('small')
-        span.textContent = t('This race')
-        card.append(lane, pic, name, list, span)
+        text.append(name, list)
+        card.title = t(parts[id].name) + ' · ' + t('This race')
+        card.append(lane, text)
         card.addEventListener('pointerdown', (e) => {
           e.stopPropagation()
           player.pitWish = player.pitWish === k ? -1 : k
@@ -2743,12 +2749,16 @@ async function boot() {
     post.time = fxClock
     // Speed lines only while the nitro burns (near-top-speed lines read as
     // nitro without it); they stay on the outer ring, never over the road.
-    // None on touch screens: the post pass runs at a few hundred pixels
-    // there and the lines blur into a burst; the edge glow carries the dash.
+    // Touch screens draw the same lines on the crisp dash canvas instead
+    // (the post pass runs at a few hundred pixels there and blurs them).
     post.rush += ((boosting && !touch ? 1 : 0) - post.rush) * Math.min(1, fxSeconds * 6)
-    // Nitro dash: edge glow and punch on every device. No text, no streaks
-    // over the middle of the screen (they read as a star burst).
-    dash.update(running && prefs.effects && !calmMotion.matches && player.car.boosting, fxSeconds)
+    // Nitro dash: edge glow and punch on every device, plus the canvas
+    // speed lines where the post pass draws none. No text.
+    dash.update(
+      running && prefs.effects && !calmMotion.matches && player.car.boosting,
+      touch || !(post.enabled && prefs.comic),
+      fxSeconds,
+    )
     if (world3d && mode !== 'home') worldFrame(camera, fxSeconds)
     if (fairScatter && mode !== 'home') fairScatter.update(camera.position)
     renderer.info.reset()

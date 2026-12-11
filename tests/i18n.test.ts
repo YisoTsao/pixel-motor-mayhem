@@ -73,7 +73,7 @@ test('award reports each token line and newly completed challenges', () => {
       ['First event bonus', 15],
     ],
   )
-  assert.deepEqual([...lastAward.unlocked].sort(), ['clean', 'drift', 'shortcut'])
+  assert.deepEqual([...lastAward.unlocked].sort(), ['clean', 'drift'])
   assert.equal(award(p, 'e1', 2, 120), 0)
   assert.equal(lastAward.repeat, true)
 })
