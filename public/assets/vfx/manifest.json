@@ -1,0 +1,205 @@
+{
+  "version": "1.0.0",
+  "source": "tools/blender/vfx/generate.py (Blender 5.2.3, EEVEE), reference docs/vfx/POLISH_ART_005.png",
+  "assets": [
+    {
+      "id": "smoke_chunky",
+      "url": "assets/vfx/smoke_chunky_atlas.png",
+      "kind": "flipbook",
+      "bytes": 171289,
+      "sha1": "2214ed6b2759",
+      "version": "1.0.0",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "frameOrder": "row-major, top-left first",
+      "fps": null,
+      "playback": "life-normalised (frame = age / life * 8)",
+      "colorSpace": "srgb",
+      "alpha": "straight",
+      "padding": 8,
+      "tones": [
+        "#F7F2E7",
+        "#D2D3DC",
+        "#97A0BA",
+        "#6F7895"
+      ]
+    },
+    {
+      "id": "smoke_layered",
+      "url": "assets/vfx/smoke_layered_atlas.png",
+      "kind": "flipbook",
+      "bytes": 142544,
+      "sha1": "d017f99b2eac",
+      "version": "1.0.0",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "frameOrder": "row-major, top-left first",
+      "fps": null,
+      "playback": "life-normalised (frame = age / life * 8)",
+      "colorSpace": "srgb",
+      "alpha": "straight",
+      "padding": 8,
+      "tones": [
+        "#F7F2E7",
+        "#D2D3DC",
+        "#97A0BA",
+        "#6F7895"
+      ]
+    },
+    {
+      "id": "smoke_trailing",
+      "url": "assets/vfx/smoke_trailing_atlas.png",
+      "kind": "flipbook",
+      "bytes": 111741,
+      "sha1": "ea94b825c825",
+      "version": "1.0.0",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "frameOrder": "row-major, top-left first",
+      "fps": null,
+      "playback": "life-normalised (frame = age / life * 8)",
+      "colorSpace": "srgb",
+      "alpha": "straight",
+      "padding": 8,
+      "tones": [
+        "#F7F2E7",
+        "#D2D3DC",
+        "#97A0BA",
+        "#6F7895"
+      ]
+    },
+    {
+      "id": "skid_thin",
+      "url": "assets/vfx/skid_thin.png",
+      "kind": "strip",
+      "bytes": 201801,
+      "sha1": "50b8f61809d0",
+      "version": "1.0.0",
+      "wrapT": "repeat",
+      "axis": "v along travel",
+      "colorSpace": "linear",
+      "alpha": "coverage",
+      "tint": "runtime"
+    },
+    {
+      "id": "skid_standard",
+      "url": "assets/vfx/skid_standard.png",
+      "kind": "strip",
+      "bytes": 238463,
+      "sha1": "a9c3fb112f14",
+      "version": "1.0.0",
+      "wrapT": "repeat",
+      "axis": "v along travel",
+      "colorSpace": "linear",
+      "alpha": "coverage",
+      "tint": "runtime"
+    },
+    {
+      "id": "skid_heavy",
+      "url": "assets/vfx/skid_heavy.png",
+      "kind": "strip",
+      "bytes": 247906,
+      "sha1": "a058513b53f4",
+      "version": "1.0.0",
+      "wrapT": "repeat",
+      "axis": "v along travel",
+      "colorSpace": "linear",
+      "alpha": "coverage",
+      "tint": "runtime"
+    },
+    {
+      "id": "nitro_short",
+      "url": "assets/vfx/nitro_short_mask_atlas.png",
+      "kind": "flipbook-mask",
+      "bytes": 79297,
+      "sha1": "9315ca8f7d42",
+      "version": "1.0.0",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "loop": true,
+      "colorSpace": "linear",
+      "channels": {
+        "r": "outer silhouette",
+        "g": "main layer",
+        "b": "white core"
+      },
+      "axis": "+u along the jet, nozzle at u = 8/256",
+      "padding": 8
+    },
+    {
+      "id": "nitro_medium",
+      "url": "assets/vfx/nitro_medium_mask_atlas.png",
+      "kind": "flipbook-mask",
+      "bytes": 68334,
+      "sha1": "71c7ec8c5a12",
+      "version": "1.0.0",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "loop": true,
+      "colorSpace": "linear",
+      "channels": {
+        "r": "outer silhouette",
+        "g": "main layer",
+        "b": "white core"
+      },
+      "axis": "+u along the jet, nozzle at u = 8/256",
+      "padding": 8
+    },
+    {
+      "id": "nitro_long",
+      "url": "assets/vfx/nitro_long_mask_atlas.png",
+      "kind": "flipbook-mask",
+      "bytes": 61402,
+      "sha1": "aff7a4b37f9a",
+      "version": "1.0.0",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "loop": true,
+      "colorSpace": "linear",
+      "channels": {
+        "r": "outer silhouette",
+        "g": "main layer",
+        "b": "white core"
+      },
+      "axis": "+u along the jet, nozzle at u = 8/256",
+      "padding": 8
+    },
+    {
+      "id": "sparks",
+      "url": "assets/vfx/sparks_atlas.png",
+      "kind": "sprite-atlas",
+      "bytes": 52572,
+      "sha1": "40f6d00f7314",
+      "version": "1.0.0",
+      "cols": 2,
+      "rows": 4,
+      "cells": [
+        "streak_long",
+        "streak_medium",
+        "wedge",
+        "star4",
+        "burst",
+        "dots",
+        "chip",
+        "arc"
+      ],
+      "axis": "+u = velocity direction (head)",
+      "colorSpace": "srgb",
+      "alpha": "straight",
+      "padding": 8
+    }
+  ],
+  "sockets": {
+    "exhaust": "per car and exhaust part in src/vfx/sockets.ts (model space, metres; +z forward, jet along -z)",
+    "wheel": "rear tyre contact points from the physics raycast (Car.wheelPoint)"
+  }
+}

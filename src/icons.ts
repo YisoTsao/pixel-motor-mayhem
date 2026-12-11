@@ -1,5 +1,5 @@
-// Pixel icons for the race HUD and touch pad: 9×9 bitmaps drawn as crisp SVG
-// rects in the current text colour, so every icon shares one pixel size.
+// Pixel icons for the race HUD and touch pad: bitmaps (mostly 9×9) drawn as
+// crisp SVG rects in the current text colour.
 const bitmaps = {
   left: [
     '....#....',
@@ -99,6 +99,50 @@ const bitmaps = {
     '..#####..',
     '...###...',
     '....#....',
+  ],
+  // Touch pad (larger grids, same pixel look): brake pedal, a car with a
+  // tyre-smoke puff for drift, and a nitro bottle.
+  pedal: [
+    '..........##',
+    '.........##.',
+    '........##..',
+    '.......##...',
+    '..########..',
+    '.##########.',
+    '.#........#.',
+    '.##########.',
+    '.#........#.',
+    '.##########.',
+    '..########..',
+  ],
+  driftCar: [
+    '..............######......',
+    '.............##.#..##.....',
+    '............###.#...##....',
+    '........################..',
+    '..##...##################.',
+    '.####..##################.',
+    '######.###...######...###.',
+    '######....####....####....',
+    '.####.....####....####....',
+    '...........##......##.....',
+  ],
+  nitro: [
+    '...#####...',
+    '.....#.....',
+    '....###....',
+    '...#####...',
+    '..#######..',
+    '.#########.',
+    '.#.......#.',
+    '.#.#...#.#.',
+    '.#.##..#.#.',
+    '.#.#.#.#.#.',
+    '.#.#..##.#.',
+    '.#.#...#.#.',
+    '.#.......#.',
+    '.#########.',
+    '..#######..',
   ],
   gear: [
     '...#.#...',
@@ -342,5 +386,7 @@ export function icon(name: IconName) {
     for (let x = 0; x < row.length; x++)
       if (row[x] === '#') rects += `<rect x="${name === 'right' ? 8 - x : x}" y="${y}" width="1" height="1"/>`
   })
-  return `<svg class="icon" viewBox="0 0 9 9" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">${rects}</svg>`
+  const w = rows[0].length,
+    h = rows.length
+  return `<svg class="icon${w > 9 || h > 9 ? ' wide' : ''}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">${rects}</svg>`
 }

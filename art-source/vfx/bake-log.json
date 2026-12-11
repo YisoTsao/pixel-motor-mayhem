@@ -1,0 +1,26 @@
+{
+  "smoke_chunky_atlas.png": {
+    "borderLeakPixels": 0
+  },
+  "smoke_layered_atlas.png": {
+    "borderLeakPixels": 0
+  },
+  "smoke_trailing_atlas.png": {
+    "borderLeakPixels": 0
+  },
+  "skid_thin.png": {
+    "seamDelta": 0.034,
+    "meanCoverage": 0.19
+  },
+  "skid_standard.png": {
+    "seamDelta": 0.0656,
+    "meanCoverage": 0.364
+  },
+  "skid_heavy.png": {
+    "seamDelta": 0.0722,
+    "meanCoverage": 0.581
+  },
+  "sparks_atlas.png": {
+    "borderLeakPixels": 72
+  }
+}

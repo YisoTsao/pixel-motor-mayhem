@@ -2,6 +2,20 @@
 
 更新日期 2026-12-11。最新一輪見下方「本輪」；先前處理：美術方向改為**混合風格**（使用者 2026-12-09 核准）。第一步改渲染，第二步把 P0 基準車 Cherry Bomb 換成平滑倒角車體；第三步（使用者確認方向後）細修 Cherry、以同一腳本做 Mud Hound 與 Pocket Rocket，並把改裝件與車庫改成接近示意圖。上一輪（2026-12-07，手機操作與三車手感 v01-r2）的結果見 git `a299210` 之前的 PROJECT_STATE。
 
+提交前複驗：`node --import tsx --test tests/*.test.ts` 75 通過、2 略過、0 失敗；`npm run lint`、`npm run build`（含 typecheck）通過。Vite 顯示 bundle 大小警告。沿用下列截圖與效能紀錄；本次未重拍或重新量測。手機實機、Safari、美術與手感驗收仍待完成。
+
+## 本輪（2026-12-11 續 6）：Racing VFX（RACING_VFX_SPEC V1.0）— 卡通雲團煙、動態輪痕、依零件的氮氣火焰、碰撞火花
+
+- **Blender 資產**（Blender 5.2.3 背景模式，實際執行）：`tools/blender/vfx/generate.py` 生成煙（3 種 × 8 格）、輪痕（3 種可平鋪）、氮氣形狀遮罩（short／medium／long）、火花（8 種）；`bake_atlas.py` 組 atlas、`validate.py` PASS。原始檔 `art-source/vfx/*.blend`、預覽 `art-source/vfx/previews/`、執行期 `public/assets/vfx/`（10 張 PNG + manifest，1.38 MB）。`npm run vfx:assets` 一次重建。概念板 `docs/vfx/POLISH_ART_005.png` 未被裁切使用。
+- **執行期**：新增 `src/vfx/`（`RacingVFXManager`、煙、輪痕 ring buffer、氮氣、火花、品質分級）。舊的灰色煙團、平面輪痕、小火焰、撞擊火花從 `src/effects.ts` 移除；集氣火花、塵土、草屑、落地、尾流保留。氮氣顏色依實際零件 N01–N04（未新增等級、未改數值）；噴口取自 `kitModel.ts` 新增的 `exhaustSockets()`。火花讀 Rapier 接觸點／法線／衝量，車車與車牆，去重＋擦牆 10 Hz 節流。
+- **物理**：`src/physics.ts` 只新增 `wheelPoint`／`wheelNormal`／`wheelSlip` 三個輸出；`tools/drift-trace.ts` 改前改後逐位元相同。
+- **實測修正**：甩尾時射線懸吊的後軸載重**逐幀左右交替**，原本每輪獨立累加幾乎不冒煙 → 改為後軸合計（新增測試）。煙四邊形往相機推近避免被路面切平；輪痕離地 6.5 cm；火花加大、偏金橙。
+- **VFX Lab**：`vfxlab.html`（真實 Rapier 車），19 張截圖、0 錯誤；8 車同場 VFX 開／關都是 16.7 ms（vsync），+3 draw calls、VFX CPU 約 0.03 ms。
+- **五張地圖**：`tools/vfx/race-capture.mjs`（autopilot＋固定時間甩尾／氮氣）在 M01、M11、M12、M13、M14 擷取 before（HEAD worktree）與 after：0 頁面錯誤、16.7／16.8 ms、暫停時特效凍結。手機直式／橫式（Chromium 模擬、畫質 low）M01、M14：0 錯誤。截圖 `screenshots/vfx/{before,after,lab}/`、對照 `screenshots/vfx/compare-*.png`、`mobile-after.png`。
+- 驗證：`npm test` 75 通過 0 失敗、lint、typecheck、build 通過。`main.ts` 的 `?autopilot` 現在允許甩尾／氮氣／轉向鍵覆寫（只供擷取）。
+- 文件：`docs/vfx/PROGRESS.md`、`docs/vfx/QA_REPORT.md`、`ASSET_MANIFEST.json`（6 筆 `vfx_*`）。
+- 未做／待驗收：手機實機與 Safari（blocked，無實機）；GPU 填充率；追車視角輪痕偏淡、N01 火焰偏小（可再調）；地形邊坡也會觸發擦牆火花；無空轉模型故起步無燒胎煙；美術簽核與手感驗收 pending。
+
 ## 本輪（2026-12-11 續 5）：比賽 HUD 統一風格、氮氣移除黃框並加強速度感
 
 - **倒數**（使用者：倒數數字改成相同風格）：`.count` 改為與名次框相同的墨色斜板（3 px 黑框、-8° 斜、黑色位移陰影），上方金色小標「準備」／「起跑」，白色斜體數字加紅黑雙層陰影；每次數字改變才重建並播放 0.42 秒彈入動畫（減少動態時關閉）。「出發！」為金色字，「完美起跑！」縮小不換行。新字串 `READY`／`START`。

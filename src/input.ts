@@ -219,9 +219,9 @@ export function mountTouchPad(parent: HTMLElement, touch: TouchInput, options: T
     gas: (on) => (touch.source.throttle = Number(on)),
   }
   for (const [label, kind, glyph] of [
-    ['Drift', 'drift', 'drift'],
-    ['Turbo', 'boost', 'turbo'],
-    ['Brake', 'brake', 'brake'],
+    ['Drift', 'drift', 'driftCar'],
+    ['Turbo', 'boost', 'nitro'],
+    ['Brake', 'brake', 'pedal'],
     ['Gas', 'gas', 'gas'],
   ] as const) {
     if (kind === 'gas' && options.autoGas) continue

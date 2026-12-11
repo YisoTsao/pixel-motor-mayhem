@@ -1,0 +1,135 @@
+/* Text fit (2026-12-11, user: phone landscape labels broke mid-word or into
+   three lines, in Chinese and English). Loaded last; `:root:root` lifts these
+   over the density and American UI layers. Checked with
+   tools/text-wrap-check.mjs (zh-TW and en, phone portrait and landscape). */
+
+/* Short landscape phones give the menus a little more of the width. */
+:root[data-density='ultra'] {
+  --panel-w: clamp(312px, 45vw, 440px);
+}
+
+/* ---------- Top bar ---------- */
+/* Back keeps its arrow; the word goes on short landscape phones. */
+.back i {
+  font-style: normal;
+}
+:root:root[data-density='ultra'] .shell .shell-top .back,
+:root:root[data-density='ultra'] .club-events .course-side .back {
+  padding-inline: 0;
+  min-width: 44px;
+  width: 44px;
+}
+:root[data-density='ultra'] .back span {
+  display: none;
+}
+:root:root[data-density='ultra'] .shell .shell-top h1 {
+  font-size: 19px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:root:root[data-density='ultra'] .club-events .course-side header h2 {
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+/* ---------- Events ---------- */
+/* Course rows (landscape and desktop; portrait phones use swipe cards):
+   the name gets the whole text column, code, length and best time share
+   the line under it. */
+:root:root:not([data-density='compact']) .club-events .course-list button {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'img name name'
+    'img meta best';
+  align-items: center;
+}
+:root:root:not([data-density='compact']) .club-events .course-list b {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:root:root:not([data-density='compact']) .club-events .course-list small {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:root:root:not([data-density='compact']) .club-events .course-list em {
+  white-space: nowrap;
+  justify-self: end;
+}
+:root:root[data-density='ultra'] .club-events .course-list em {
+  font-size: 13px;
+}
+/* Mode buttons: one line each; English is longer, so a touch smaller. */
+:root:root .club-events .event-modes button {
+  white-space: nowrap;
+  min-width: 0;
+  padding-inline: 4px;
+}
+:root:root[data-density='ultra'] .club-events .event-modes button {
+  font-size: 14px;
+}
+:root:root[data-density='ultra']:lang(en) .club-events .event-modes button {
+  font-size: 12px;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Garage ---------- */
+:root:root .shell .garage-tabs button > span:not(.en) {
+  white-space: nowrap;
+}
+:root:root[data-density='ultra'] .shell .garage-tabs button {
+  font-size: 14px;
+  letter-spacing: -0.02em;
+}
+:root:root[data-density='ultra'] .shell .picker h2 {
+  font-size: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Parts shop, short landscape: picture above the text so the name and the
+   effect get the full card width. */
+:root:root:is([data-density='ultra'], [data-density='compact']) .club-panel.shop .part-card {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  justify-items: center;
+  text-align: center;
+  row-gap: 2px;
+}
+:root:root:is([data-density='ultra'], [data-density='compact']) .club-panel.shop .part-card > :is(img, .part-symbol) {
+  grid-row: auto;
+  width: 48px;
+  height: 36px;
+}
+:root:root:is([data-density='ultra'], [data-density='compact']) .club-panel.shop .part-card b {
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Club card ---------- */
+/* Narrow panels: the member number moves under the text, so the club name
+   and card title keep their lines. */
+:root:root[data-density='ultra'] .member-card {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 10px;
+}
+:root:root[data-density='ultra'] .member-card .plate {
+  font-size: 15px;
+  padding: 9px 6px;
+}
+:root:root[data-density='ultra'] .member-card strong {
+  grid-column: 1 / -1;
+  justify-self: end;
+  margin-top: -4px;
+  font-size: 18px;
+}
+:root:root[data-density='ultra'] .member-card small {
+  letter-spacing: 0.06em;
+}

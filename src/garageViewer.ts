@@ -5,6 +5,7 @@ const clamp = T.MathUtils.clamp
 export class GarageViewer {
   readonly camera = new T.PerspectiveCamera(38, 1, 0.08, 70)
   private region?: HTMLElement
+  private canvas?: HTMLCanvasElement
   private readonly contacts = new Map<number, [number, number]>()
   private yaw = 0.57
   private pitch = 0.25
@@ -33,6 +34,7 @@ export class GarageViewer {
     toggleLights?: () => boolean,
   ) {
     this.region = region
+    this.canvas = canvas
     this.contacts.clear()
     if (!interactive) return
     region.tabIndex = 0
@@ -83,16 +85,17 @@ export class GarageViewer {
       this.photo = () => {
         const rect = region.getBoundingClientRect()
         const shot = document.createElement('canvas')
-        const sx = canvas.width / innerWidth,
-          sy = canvas.height / innerHeight
+        const box = canvas.getBoundingClientRect(),
+          sx = canvas.width / box.width,
+          sy = canvas.height / box.height
         shot.width = Math.round(rect.width * sx)
         shot.height = Math.round(rect.height * sy)
         shot
           .getContext('2d')
           ?.drawImage(
             canvas,
-            rect.x * sx,
-            rect.y * sy,
+            (rect.x - box.left) * sx,
+            (rect.y - box.top) * sy,
             shot.width,
             shot.height,
             0,
@@ -171,12 +174,15 @@ export class GarageViewer {
   }
   frame(stage: T.Group, root: T.Group, dt: number, reduced: boolean) {
     const rect = this.region?.isConnected ? this.region.getBoundingClientRect() : undefined
-    const w = innerWidth,
-      h = innerHeight,
+    // In canvas pixels: the canvas may start above / left of the window on
+    // phones (full bleed into the safe-area edges, style.css #world).
+    const box = this.canvas?.getBoundingClientRect() ?? { left: 0, top: 0, width: 0, height: 0 },
+      w = box.width || innerWidth,
+      h = box.height || innerHeight,
       rw = rect?.width ?? w,
       rh = rect?.height ?? h
-    const centerX = rect ? rect.x + rw / 2 : w * 0.72
-    const centerY = rect ? rect.y + rh * 0.45 : h * 0.53
+    const centerX = rect ? rect.x - box.left + rw / 2 : w * 0.72
+    const centerY = rect ? rect.y - box.top + rh * 0.45 : h * 0.53
     if (this.spin && !document.hidden && document.hasFocus() && !reduced)
       this.yaw += Math.min(dt, 50) * 0.00014
     root.position.copy(stage.position)

@@ -101,6 +101,53 @@ function fitFor(id: VehicleId): Fit {
     springZ: chassis.base / 2.65,
   }
 }
+/** Exhaust outlet in model space (m; +z forward, y up from the ground). */
+export interface ExhaustSocket {
+  /** Tip centre. */
+  x: number
+  y: number
+  z: number
+  /** Unit direction of the jet (model space). */
+  dx: number
+  dz: number
+  /** Bore radius, m (scales the flame width). */
+  r: number
+}
+/**
+ * Exhaust tips of a car with its fitted exhaust part, from the same numbers
+ * that place the pipes: heroExhaust for V01, the shop tubes in extended()
+ * for V02/V03 and the stock pipes modelled in tools/blender_smooth_cars.py.
+ * Read by the nitro flames (src/vfx/nitro.ts).
+ */
+export function exhaustSockets(id: VehicleId, part: Part = 'X01'): ExhaustSocket[] {
+  const back = { dx: 0, dz: -1 }
+  if (id === 'V01') {
+    if (part === 'X04') return [-1, 1].map((s) => ({ x: s * 1.01, y: 0.3, z: -0.67, r: 0.05, ...back }))
+    if (part === 'X03') return [{ x: 0.42, y: 0.28, z: -2.21, r: 0.11, ...back }]
+    const xs = part === 'X01' ? [-0.62, -0.46, 0.46, 0.62] : [-0.59, 0.59]
+    return xs.map((x) => ({ x, y: 0.28, z: -2.21, r: 0.067, ...back }))
+  }
+  const fit = fitFor(id),
+    b = fit.body
+  switch (part) {
+    case 'X02':
+      return [-0.5, 0.5].map((x) => ({ x: x * b.half, y: b.sill - 0.04, z: b.tail - 0.06 - 0.13, r: 0.075, ...back }))
+    case 'X03':
+      return [{ x: 0.35 * b.half, y: b.sill - 0.02, z: b.tail - 0.08 - 0.16, r: 0.12, ...back }]
+    case 'X04':
+      return [-1, 1].map((s) => ({
+        x: s * (b.half + 0.05),
+        y: b.sill - 0.06,
+        z: 0.1 * fit.wheelZ - fit.wheelZ * 0.55,
+        r: 0.07,
+        ...back,
+      }))
+  }
+  // Stock pipes from the Blender car script.
+  if (id === 'V02') return [{ x: -0.4, y: 0.46, z: -1.84, r: 0.055, ...back }]
+  const len = Math.hypot(0.12, 0.34)
+  return [{ x: 0.3, y: 0.34, z: -1.56, r: 0.045, dx: 0.12 / len, dz: -0.34 / len }]
+}
 /**
  * Part block with rounded edges (hybrid style, ART_DIRECTION §0): parts are
  * merged by combinePaintedParts(…, smooth) so the bevels shade round.

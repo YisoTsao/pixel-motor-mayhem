@@ -186,6 +186,92 @@
       "origin": "original project geometry and pixel tiles; course layout original, informed by public descriptions of Gunma Route 33 (Mt. Haruna): summit crater lake, hairpin ladders, onsen town at the foot",
       "visualSignOff": "pending",
       "authoring": "art/environments/moonlit-kit.blend"
+    },
+    {
+      "id": "vfx_smoke_chunky",
+      "source": "tools/blender/vfx/generate.py",
+      "generator": "npm run vfx:assets (Blender 5.2.3 background: tools/blender/vfx/generate.py, then bake_atlas.py + validate.py)",
+      "runtime": "public/assets/vfx/smoke_chunky_atlas.png",
+      "metadata": "public/assets/vfx/manifest.json",
+      "authoring": "art-source/vfx/smoke_chunky.blend",
+      "preview": "art-source/vfx/previews/smoke_sheet.png",
+      "units": "m (runtime sizes in src/vfx/*.ts)",
+      "notes": "RacingVFX smoke flipbook 4x2, 1024x512 sRGB straight alpha",
+      "origin": "original procedural Blender geometry; style reference docs/vfx/POLISH_ART_005.png (not cropped)",
+      "visualSignOff": "pending (manual)"
+    },
+    {
+      "id": "vfx_smoke_layered",
+      "source": "tools/blender/vfx/generate.py",
+      "generator": "npm run vfx:assets (Blender 5.2.3 background: tools/blender/vfx/generate.py, then bake_atlas.py + validate.py)",
+      "runtime": "public/assets/vfx/smoke_layered_atlas.png",
+      "metadata": "public/assets/vfx/manifest.json",
+      "authoring": "art-source/vfx/smoke_layered.blend",
+      "preview": "art-source/vfx/previews/smoke_sheet.png",
+      "units": "m (runtime sizes in src/vfx/*.ts)",
+      "notes": "RacingVFX smoke flipbook 4x2, 1024x512",
+      "origin": "original procedural Blender geometry; style reference docs/vfx/POLISH_ART_005.png (not cropped)",
+      "visualSignOff": "pending (manual)"
+    },
+    {
+      "id": "vfx_smoke_trailing",
+      "source": "tools/blender/vfx/generate.py",
+      "generator": "npm run vfx:assets (Blender 5.2.3 background: tools/blender/vfx/generate.py, then bake_atlas.py + validate.py)",
+      "runtime": "public/assets/vfx/smoke_trailing_atlas.png",
+      "metadata": "public/assets/vfx/manifest.json",
+      "authoring": "art-source/vfx/smoke_trailing.blend",
+      "preview": "art-source/vfx/previews/smoke_sheet.png",
+      "units": "m (runtime sizes in src/vfx/*.ts)",
+      "notes": "RacingVFX smoke flipbook 4x2, 1024x512",
+      "origin": "original procedural Blender geometry; style reference docs/vfx/POLISH_ART_005.png (not cropped)",
+      "visualSignOff": "pending (manual)"
+    },
+    {
+      "id": "vfx_skid_marks",
+      "source": "tools/blender/vfx/generate.py",
+      "generator": "npm run vfx:assets (Blender 5.2.3 background: tools/blender/vfx/generate.py, then bake_atlas.py + validate.py)",
+      "runtime": [
+        "public/assets/vfx/skid_thin.png",
+        "public/assets/vfx/skid_standard.png",
+        "public/assets/vfx/skid_heavy.png"
+      ],
+      "metadata": "public/assets/vfx/manifest.json",
+      "authoring": "art-source/vfx/skid_marks.blend",
+      "preview": "art-source/vfx/previews/skid_sheet.png",
+      "units": "m (runtime sizes in src/vfx/*.ts)",
+      "notes": "tileable along V, 256x512, alpha = coverage",
+      "origin": "original procedural Blender geometry; style reference docs/vfx/POLISH_ART_005.png (not cropped)",
+      "visualSignOff": "pending (manual)"
+    },
+    {
+      "id": "vfx_nitro_flames",
+      "source": "tools/blender/vfx/generate.py",
+      "generator": "npm run vfx:assets (Blender 5.2.3 background: tools/blender/vfx/generate.py, then bake_atlas.py + validate.py)",
+      "runtime": [
+        "public/assets/vfx/nitro_short_mask_atlas.png",
+        "public/assets/vfx/nitro_medium_mask_atlas.png",
+        "public/assets/vfx/nitro_long_mask_atlas.png"
+      ],
+      "metadata": "public/assets/vfx/manifest.json",
+      "authoring": "art-source/vfx/nitro_flames.blend",
+      "preview": "art-source/vfx/previews/nitro_sheet.png",
+      "units": "m (runtime sizes in src/vfx/*.ts)",
+      "notes": "linear masks R outer / G main / B core, 8-frame loop; colour from src/vfx/profiles.ts",
+      "origin": "original procedural Blender geometry; style reference docs/vfx/POLISH_ART_005.png (not cropped)",
+      "visualSignOff": "pending (manual)"
+    },
+    {
+      "id": "vfx_collision_sparks",
+      "source": "tools/blender/vfx/generate.py",
+      "generator": "npm run vfx:assets (Blender 5.2.3 background: tools/blender/vfx/generate.py, then bake_atlas.py + validate.py)",
+      "runtime": "public/assets/vfx/sparks_atlas.png",
+      "metadata": "public/assets/vfx/manifest.json",
+      "authoring": "art-source/vfx/collision_sparks.blend",
+      "preview": "art-source/vfx/previews/sparks_sheet.png",
+      "units": "m (runtime sizes in src/vfx/*.ts)",
+      "notes": "8 spark shapes 2x4, 512x512",
+      "origin": "original procedural Blender geometry; style reference docs/vfx/POLISH_ART_005.png (not cropped)",
+      "visualSignOff": "pending (manual)"
     }
   ],
   "distribution": "Development candidate. Review bundled dependency notices and baked sign lettering before external distribution."

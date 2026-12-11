@@ -26,13 +26,13 @@
         },
         "vehicle": "V01",
         "pitLap": 0,
-        "index": 91
+        "index": 83
       },
       {
         "resets": 0,
         "name": "1",
         "lap": 4,
-        "finish": 85.35,
+        "finish": 85.33333333333333,
         "next": 1,
         "branchCount": 0,
         "kit": {
@@ -52,7 +52,7 @@
         },
         "vehicle": "V02",
         "pitLap": 2,
-        "index": 44
+        "index": 48
       },
       {
         "resets": 0,
@@ -78,7 +78,7 @@
         },
         "vehicle": "V03",
         "pitLap": 0,
-        "index": 75
+        "index": 84
       },
       {
         "resets": 0,
@@ -104,7 +104,7 @@
         },
         "vehicle": "V01",
         "pitLap": 2,
-        "index": 37
+        "index": 41
       },
       {
         "resets": 0,
@@ -130,13 +130,13 @@
         },
         "vehicle": "V02",
         "pitLap": 0,
-        "index": 65
+        "index": 75
       },
       {
         "resets": 0,
         "name": "5",
         "lap": 4,
-        "finish": 86.48333333333333,
+        "finish": 89.01666666666667,
         "next": 1,
         "branchCount": 0,
         "kit": {
@@ -156,7 +156,7 @@
         },
         "vehicle": "V03",
         "pitLap": 2,
-        "index": 27
+        "index": 19
       },
       {
         "resets": 0,
@@ -182,13 +182,13 @@
         },
         "vehicle": "V01",
         "pitLap": 0,
-        "index": 65
+        "index": 69
       },
       {
         "resets": 0,
         "name": "7",
         "lap": 4,
-        "finish": 90.3,
+        "finish": 90.53333333333333,
         "next": 1,
         "branchCount": 0,
         "kit": {

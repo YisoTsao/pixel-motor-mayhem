@@ -4,6 +4,7 @@ import './mobileUI.css'
 import './density.css'
 import './simpleUI.css'
 import './americanUI.css'
+import './textFit.css'
 import { clubMark, confirmPurchase, courseImage, courseMap, raceTime } from './clubUI'
 import { GarageViewer } from './garageViewer'
 import partThumbnails from '../public/assets/parts/catalogue.json'
@@ -67,6 +68,8 @@ import { updateDraft } from './drafting'
 import { platform } from './platform'
 import { Feedback } from './feedback'
 import { DrivingEffects } from './effects'
+import { fromCar, fxCar } from './vfx/types'
+import { vfxQualityFor } from './vfx/profiles'
 import { PixelPost } from './post'
 import { bootDone, bootFailed, bootStage, reserve, track } from './bootProgress'
 import { DashFx, installComicShading, setComicShading } from './comic'
@@ -524,6 +527,8 @@ async function boot() {
   const audio = new AudioContext(),
     feedback = new Feedback(audio),
     effects = new DrivingEffects(scene)
+  const fxCars: ReturnType<typeof fxCar>[] = []
+  let vfxSim = 0
   if (nightRig) {
     for (const m of models) nightRig.attachTail(m.root, m.shell)
     // Drift smoke stays readable at night: cooler, brighter billboard puffs.
@@ -757,10 +762,18 @@ async function boot() {
     }
     return el
   }
+  /** Back button; the word hides on short landscape phones (textFit.css). */
+  function backButton(go: () => void) {
+    const leave = button('', go)
+    leave.className = 'back'
+    leave.setAttribute('aria-label', t('Back'))
+    leave.innerHTML = '<i aria-hidden="true">◀</i> <span></span>'
+    leave.querySelector('span')!.textContent = t('Back')
+    return leave
+  }
   /** Top bar for club pages: back, title with its English caption, tokens, settings. */
   function garageTop(top: HTMLElement, title: string, back: () => void) {
-    const leave = button('◀ ' + t('Back'), back)
-    leave.className = 'back'
+    const leave = backButton(back)
     const heading = bilingual(document.createElement('h1'), title)
     const gear = iconButton(t('Settings'), 'gear', () => settings(back))
     gear.classList.add('top-icon')
@@ -1302,8 +1315,7 @@ async function boot() {
     const header = section.querySelector('.course-side header')!
     const title = document.createElement('h2')
     title.textContent = t('Choose an event')
-    const leave = button('◀ ' + t('Back'), home)
-    leave.className = 'back'
+    const leave = backButton(home)
     header.append(leave, clubMark(), title)
     const modes = section.querySelector('.event-modes')!
     const list = section.querySelector('.course-list')!
@@ -2310,6 +2322,8 @@ async function boot() {
   }
   function recover(i: number) {
     const entry = entries[i]
+    // The car jumps back to the road: end its tyre marks and its flame.
+    effects.vfx.respawn(i)
     if (testing) return entry.reset(entries, { ...labOrigin, yaw: 0 })
     if (eventMode === 'CC') {
       const restored = entry.reset(entries, crownGrid(i))
@@ -2342,8 +2356,17 @@ async function boot() {
       priorRot[i].copy(c.body.rotation())
     })
     const active = mode === 'race',
-      // QA: `?autopilot` lets the bot driver steer the player car (captures).
-      input = autopilot && active && !testing && !player.finish ? player.drive() : readDriver()
+      // QA: `?autopilot` lets the bot driver steer the player car (captures);
+      // the drift, nitro and steer keys still apply on top (VFX captures).
+      input =
+        autopilot && active && !testing && !player.finish
+          ? {
+              ...player.drive(),
+              drift: keys.has('Space'),
+              boost: keys.has('ShiftLeft'),
+              ...(keys.has('KeyA') ? { turn: 1 } : keys.has('KeyD') ? { turn: -1 } : {}),
+            }
+          : readDriver()
     if (testing) {
       const car = player.car
       car.step(input)
@@ -2383,6 +2406,9 @@ async function boot() {
       ),
     )
     world.step()
+    // Sparks from this step's real contacts (points, normal, impulse).
+    vfxSim += dt
+    if (prefs.effects) effects.vfx.collect(world, entries.map((e) => e.car.body), vfxSim)
     if (mode === 'grid') {
       const last = Math.ceil(count)
       // Perfect start: press gas in the last half second of the countdown.
@@ -2624,9 +2650,12 @@ async function boot() {
   function resize() {
     // Pixel picture: a low-resolution frame upscaled by CSS. Hybrid: up to the
     // device resolution, capped per tier, with MSAA on the tiers that afford it.
+    // The canvas box, not the window: on phones it extends past the visible
+    // viewport into the safe-area edges (style.css #world, full bleed).
     const tier = currentTier(),
-      w = innerWidth,
-      h = innerHeight,
+      box = renderer.domElement.getBoundingClientRect(),
+      w = Math.max(1, Math.round(box.width) || innerWidth),
+      h = Math.max(1, Math.round(box.height) || innerHeight),
       height = prefs.pixel ? tier.height : tier.smoothHeight,
       s = Math.min(prefs.pixel ? 1 : Math.max(1, devicePixelRatio), (height * 16) / 9 / w, height / h)
     renderer.setSize(Math.round(w * s), Math.round(h * s), false)
@@ -2747,9 +2776,19 @@ async function boot() {
       keyLight.target.position.copy(display.root.position)
       keyLight.position.copy(display.root.position).add(keyOffset)
     }
+    // Racing VFX read the physics state; the drawn cars trail it by the
+    // interpolation lag, which the effects take back out.
+    effects.vfx.setQuality(vfxQualityFor(currentTier().name))
+    const lag = running ? (1 - Math.max(0, Math.min(1, clock.remainder / dt))) * dt : 0
+    entries.forEach((e, i) => {
+      fxCars[i] ??= fxCar(i, e.car.vehicleId)
+      fromCar(fxCars[i], e.car, models[i]?.root ?? null, lag)
+    })
+    fxCars.length = entries.length
     effects.update(
       entries.map((e) => e.car),
-      camera.position,
+      fxCars,
+      camera,
       fxClock,
       fxSeconds,
       prefs.effects && mode !== 'home',
@@ -2860,6 +2899,9 @@ async function boot() {
         }
       },
     })
+  if (import.meta.env.DEV || new URLSearchParams(location.search).has('telemetry'))
+    // Racing VFX counters (pools, bursts, marks, flames, CPU ms).
+    Object.defineProperty(window, 'raceVfx', { value: Object.assign(() => effects.vfx.stats(fxClock), { manager: () => effects.vfx }) })
   if (new URLSearchParams(location.search).has('telemetry'))
     // Capture tooling only: the scene, for probes that list what sits where.
     Object.defineProperty(window, 'raceScene', { value: scene })
@@ -2870,6 +2912,7 @@ async function boot() {
         const p = line[i]
         player.car.reset(p.x, p.z, heading(i), roadHeight(p.z, p.x))
         player.car.freeze = 0
+        effects.vfx.respawn(0)
       },
     })
 }

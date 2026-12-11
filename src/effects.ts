@@ -1,17 +1,17 @@
 import * as T from 'three'
 import type { Car } from './physics'
-// Driving effects shared by every car (Racing VFX, 2026-12-11): tire marks
-// on the ground and stylized billboard particles from one sprite atlas:
-// drift smoke, dirt dust, gravel chips, grass bits, landing dust, nitro
-// flames, collision sparks and slipstream streaks. Two pooled instanced
-// draws (soft and additive) plus the marks; visual only (never read by
-// physics). Strength follows tire slip, speed, acceleration and surface.
+import { RacingVFXManager } from './vfx/manager'
+import type { FxCar } from './vfx/types'
+// Driving effects shared by every car. The four core racing effects (drift
+// smoke, tyre marks, nitro flames, collision sparks) live in src/vfx/ and use
+// the Blender atlases (docs/vfx/RACING_VFX_SPEC.md); this file keeps the
+// secondary particles from a small canvas atlas: dirt dust, gravel chips,
+// grass bits, landing dust, drift-charge sparks and slipstream streaks.
+// Visual only (never read by physics).
 
-const up = new T.Vector3(),
-  local = new T.Vector3(),
+const local = new T.Vector3(),
   world = new T.Vector3(),
-  quat = new T.Quaternion(),
-  color = new T.Color()
+  quat = new T.Quaternion()
 
 /**
  * Rear tire contact patch in world space, following the rendered wheel
@@ -36,149 +36,6 @@ export function tireScrub(car: Car) {
     brake = car.braking > 0.55 && Math.abs(car.speed) > 9 ? 0.55 : 0,
     drift = car.drift > 0.4 ? 0.75 : 0
   return Math.min(1, Math.max(slide, brake, drift))
-}
-
-const markVertex = /* glsl */ `
-#include <fog_pars_vertex>
-attribute float birth;
-attribute float strength;
-attribute vec3 tint;
-uniform float now;
-uniform float life;
-varying float vAlpha;
-varying vec3 vTint;
-void main() {
-  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-  gl_Position = projectionMatrix * mvPosition;
-  vAlpha = strength * clamp(1.0 - (now - birth) / life, 0.0, 1.0);
-  vTint = tint;
-  #include <fog_vertex>
-}`
-const markFragment = /* glsl */ `
-varying float vAlpha;
-varying vec3 vTint;
-#include <fog_pars_fragment>
-void main() {
-  if (vAlpha <= 0.003) discard;
-  gl_FragColor = vec4(vTint, vAlpha);
-  #include <colorspace_fragment>
-  #include <fog_fragment>
-}`
-
-/** Ring buffer of flat quads that trace each rear tire while it scrubs. */
-export class SkidMarks {
-  readonly mesh: T.Mesh
-  readonly capacity: number
-  private position: T.BufferAttribute
-  private birth: T.BufferAttribute
-  private strength: T.BufferAttribute
-  private tint: T.BufferAttribute
-  private material: T.ShaderMaterial
-  private cursor = 0
-  /** Segments written so far (tests read this). */
-  written = 0
-  private last = new Map<Car, (T.Vector3 | null)[]>()
-  constructor(scene: T.Scene, capacity = 900, life = 14) {
-    this.capacity = capacity
-    const g = new T.BufferGeometry(),
-      vertices = capacity * 4
-    this.position = new T.BufferAttribute(new Float32Array(vertices * 3), 3)
-    this.birth = new T.BufferAttribute(new Float32Array(vertices).fill(-1e6), 1)
-    this.strength = new T.BufferAttribute(new Float32Array(vertices), 1)
-    this.tint = new T.BufferAttribute(new Float32Array(vertices * 3), 3)
-    for (const a of [this.position, this.birth, this.strength, this.tint])
-      a.setUsage(T.DynamicDrawUsage)
-    g.setAttribute('position', this.position)
-    g.setAttribute('birth', this.birth)
-    g.setAttribute('strength', this.strength)
-    g.setAttribute('tint', this.tint)
-    const index = new Uint32Array(capacity * 6)
-    for (let i = 0; i < capacity; i++)
-      index.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3], i * 6)
-    g.setIndex(new T.BufferAttribute(index, 1))
-    this.material = new T.ShaderMaterial({
-      uniforms: T.UniformsUtils.merge([
-        T.UniformsLib.fog,
-        { now: { value: 0 }, life: { value: life } },
-      ]),
-      vertexShader: markVertex,
-      fragmentShader: markFragment,
-      transparent: true,
-      depthWrite: false,
-      fog: true,
-      side: T.DoubleSide,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    })
-    this.mesh = new T.Mesh(g, this.material)
-    this.mesh.frustumCulled = false
-    this.mesh.renderOrder = 1
-    this.mesh.userData.noShadow = true
-    scene.add(this.mesh)
-  }
-  /** Drops every mark, e.g. when a new race starts. */
-  clear() {
-    ;(this.birth.array as Float32Array).fill(-1e6)
-    this.birth.needsUpdate = true
-    this.last.clear()
-  }
-  update(cars: Car[], now: number, enabled: boolean) {
-    this.material.uniforms.now.value = now
-    let dirty = false
-    for (const car of cars) {
-      let last = this.last.get(car)
-      if (!last) this.last.set(car, (last = [null, null]))
-      const scrub = enabled ? tireScrub(car) : 0
-      for (let w = 0; w < 2; w++) {
-        if (scrub < 0.2 || car.wheelLoad[2 + w] <= 0) {
-          last[w] = null
-          continue
-        }
-        const p = rearContact(car, w ? 1 : -1, world),
-          prior = last[w]
-        if (!prior) {
-          last[w] = p.clone()
-          continue
-        }
-        const gap = prior.distanceTo(p)
-        if (gap < 0.3) continue
-        if (gap > 3) {
-          prior.copy(p)
-          continue
-        }
-        this.segment(prior, p, car, scrub, now)
-        prior.copy(p)
-        dirty = true
-      }
-    }
-    if (dirty)
-      for (const a of [this.position, this.birth, this.strength, this.tint]) a.needsUpdate = true
-  }
-  private segment(a: T.Vector3, b: T.Vector3, car: Car, scrub: number, now: number) {
-    const width = 0.15 + car.config.track * 0.05
-    up.subVectors(b, a)
-    // Perpendicular on the ground plane.
-    local.set(-up.z, 0, up.x).normalize().multiplyScalar(width)
-    const i = this.cursor
-    this.cursor = (this.cursor + 1) % this.capacity
-    this.written++
-    const pos = this.position.array as Float32Array
-    const corners = [
-      a.x + local.x, a.y, a.z + local.z,
-      a.x - local.x, a.y, a.z - local.z,
-      b.x + local.x, b.y, b.z + local.z,
-      b.x - local.x, b.y, b.z - local.z,
-    ]
-    pos.set(corners, i * 12)
-    const dirt = car.surfaceFactor < 0.9
-    color.set(dirt ? '#6f5435' : '#2b2a2c')
-    for (let v = 0; v < 4; v++) {
-      ;(this.birth.array as Float32Array)[i * 4 + v] = now
-      ;(this.strength.array as Float32Array)[i * 4 + v] = (dirt ? 0.42 : 0.5) * scrub
-      ;(this.tint.array as Float32Array).set([color.r, color.g, color.b], (i * 4 + v) * 3)
-    }
-  }
 }
 
 /* ---------- Sprite atlas (2 x 2 cells, drawn once) ---------- */
@@ -412,7 +269,8 @@ const surfaceColors = { dirt: ['#c4a175', '#a9865c'], grass: ['#7fae4f', '#5f8f3
 
 /** Smoke, dust, gravel, grass, flames, sparks and slipstream for cars near the camera. */
 export class DrivingEffects {
-  readonly marks: SkidMarks
+  /** Core racing VFX (smoke, marks, nitro, sparks). */
+  readonly vfx: RacingVFXManager
   /** Soft (alpha-blended) particles: smoke, dust, chips, blades. */
   readonly puffs: SpritePool
   /** Additive particles: flames, sparks, slipstream streaks. */
@@ -425,29 +283,33 @@ export class DrivingEffects {
   /** Smoke tint (day white; night set by the night profile). */
   smoke = smokeDay.clone()
   constructor(scene: T.Scene) {
-    this.marks = new SkidMarks(scene)
+    this.vfx = new RacingVFXManager(scene)
     this.puffs = new SpritePool(scene, 360, false)
     this.glow = new SpritePool(scene, 220, true)
   }
   /** Night courses: cooler, brighter smoke so it reads under the moon. */
   setNight(on: boolean) {
     this.smoke.copy(on ? smokeNight : smokeDay)
+    this.vfx.setNight(on)
   }
+  /** New race or restart: every mark, puff, spark and flame goes. */
   clear() {
-    this.marks.clear()
+    this.vfx.clear()
+    this.puffs.step(1e3, false)
+    this.glow.step(1e3, false)
   }
-  update(cars: Car[], camera: T.Vector3, now: number, seconds: number, enabled: boolean) {
-    const near = cars.filter((c) => camera.distanceTo(c.body.translation() as T.Vector3) < 70)
-    this.marks.update(near, now, enabled)
+  update(cars: Car[], fx: readonly FxCar[], camera: T.Camera, now: number, seconds: number, enabled: boolean) {
+    const eye = camera.getWorldPosition(world).clone()
+    const near = cars.filter((c) => eye.distanceTo(c.body.translation() as T.Vector3) < 70)
     if (enabled && seconds > 0) for (const car of near) this.emit(car, seconds, car === cars[0])
     this.puffs.step(seconds, enabled)
     this.glow.step(seconds, enabled)
+    this.vfx.update(fx, camera, now, seconds, enabled)
   }
   private emit(car: Car, seconds: number, player: boolean) {
     let t = this.timers.get(car)
     if (!t) this.timers.set(car, (t = { puff: 0, flame: 0, impact: 0, ground: 0, draft: 0, speed: car.speed }))
-    const speed = Math.abs(car.speed),
-      accel = (car.speed - t.speed) / Math.max(seconds, 1e-3)
+    const speed = Math.abs(car.speed)
     t.speed = car.speed
     t.puff += seconds * this.density
     t.flame += seconds * this.density
@@ -458,29 +320,12 @@ export class DrivingEffects {
     const pos = car.body.translation() as T.Vector3,
       vel = car.body.linvel() as T.Vector3
     const surface = car.contacts > 0 ? car.surface(pos.x, pos.z) : 'road'
-    // Drift smoke: rate and opacity from tire slip, size from speed; hard
-    // launches (wheelspin) add a little. Fewer from bots, never in front.
-    const launch = car.contacts > 0 && accel > 6 && speed < 12 ? 0.4 : 0
-    const strength = Math.max(scrub, launch)
+    // Drift charge sparks from the outside rear wheel (the drift smoke
+    // itself is src/vfx/smoke.ts).
+    const strength = scrub
     const interval = 0.05 / Math.max(0.2, strength) * (player ? 1 : 1.6)
     if (strength > 0.25 && surface === 'road' && t.puff > interval) {
       t.puff = 0
-      for (const side of [-1, 1]) {
-        if (car.wheelLoad[side < 0 ? 2 : 3] <= 0) continue
-        rearContact(car, side, world)
-        world.y += 0.2
-        local.set(side * 0.8 + (Math.random() - 0.5) * 0.6, 0.6 + Math.random() * 0.5, -1.4).applyQuaternion(quat).addScaledVector(vel, 0.25)
-        this.puffs.emit(world, local, this.smoke, {
-          life: 1.2 + strength * 0.6,
-          size: [0.5, 2.4 + speed * 0.05],
-          alpha: 0.22 + strength * 0.3,
-          cell: Cell.puff,
-          drag: 2.2,
-          gravity: -0.5,
-          spin: 0.6,
-        })
-      }
-      // Drift charge sparks from the outside rear wheel.
       if (car.driftEnergyThisTick && car.sparkStage > 0) {
         rearContact(car, Math.sign(car.slip) || 1, world)
         for (let k = 0; k < 2; k++) {
@@ -524,21 +369,6 @@ export class DrivingEffects {
         this.puffs.emit(world, local, surface === 'road' ? this.smoke : surfaceColors.dirt[0], { life: 0.9, size: [0.6, 2.2], alpha: 0.35, cell: Cell.puff, drag: 3 })
       }
     }
-    // Nitro: flame tongues at the exhausts, streaked along the jet.
-    if (car.boosting && t.flame > 0.03) {
-      t.flame = 0
-      const { base, com } = car.config
-      for (const side of [-1, 1]) {
-        world.set(side * 0.44, 0.45 - com, -base * 0.5 - 0.6).applyQuaternion(quat)
-        world.add(pos)
-        local.set((Math.random() - 0.5) * 0.8, 0.3, -5).applyQuaternion(quat)
-        local.add(vel)
-        const flame = this.comic
-          ? Math.random() < 0.35 ? '#ffffff' : Math.random() < 0.5 ? '#7fd4ff' : '#3a6dff'
-          : Math.random() < 0.5 ? '#ffc254' : '#e64e36'
-        this.glow.emit(world, local, flame, { life: 0.18, size: [0.45, 0.2], alpha: 0.9, cell: Cell.puff, drag: 0.6, gravity: -0.6 })
-      }
-    }
     // Slipstream: faint air streaks flowing past the player while drafting.
     if (player && car.draftTime > 0.2 && speed > 15 && t.draft > 0.05) {
       t.draft = 0
@@ -549,14 +379,5 @@ export class DrivingEffects {
         this.glow.emit(world, local, '#cfe6ff', { life: 0.35, size: [0.5, 0.7], alpha: 0.35, cell: Cell.streak, drag: 0, stretch: 4, spin: 0 })
       }
     }
-    // Sparks on a hard hit, once per impact.
-    if (car.impactCooldown > 0.21 && t.impact <= 0) {
-      t.impact = 0.3
-      for (let k = 0; k < 12; k++) {
-        local.set((Math.random() - 0.5) * 7, 2 + Math.random() * 4, (Math.random() - 0.5) * 7)
-        this.glow.emit(pos, local, k % 2 ? '#fff0bc' : '#ffc254', { life: 0.35, size: [0.2, 0.08], alpha: 1, cell: Cell.streak, gravity: 14, stretch: 3, spin: 0 })
-      }
-    }
-    t.impact -= seconds
   }
 }

@@ -145,6 +145,15 @@ export class Car {
   freeze = 0
   wheelLoad = [0, 0, 0, 0]
   compression = [0, 0, 0, 0]
+  /**
+   * Read-only outputs for the racing VFX (never read back by the controller):
+   * each wheel's ray hit on the real contact surface, that surface's normal,
+   * and the tyre's sideways sliding speed at the contact patch (m/s, signed).
+   * Valid where wheelLoad[i] > 0.
+   */
+  readonly wheelPoint = [new V(), new V(), new V(), new V()]
+  readonly wheelNormal = [new V(0, 1, 0), new V(0, 1, 0), new V(0, 1, 0), new V(0, 1, 0)]
+  readonly wheelSlip = [0, 0, 0, 0]
   angle = 0
   constructor(
     public world: R.World,
@@ -243,6 +252,7 @@ export class Car {
       c = 2 * t.damping * Math.sqrt((k * t.mass) / 4)
     const rayDir = up.clone().negate()
     this.wheelLoad.fill(0)
+    this.wheelSlip.fill(0)
     this.compression.fill(-t.travel)
     for (let i = 0; i < 4; i++) {
       const anchor = new V(
@@ -274,6 +284,8 @@ export class Car {
       const surface = this.surface(point.x, point.z)
       this.compression[i] = x
       this.wheelLoad[i] = load
+      this.wheelPoint[i].copy(point)
+      this.wheelNormal[i].copy(n)
       wheels.push({
         i,
         n,
@@ -437,6 +449,7 @@ export class Car {
       const side = w.pv.dot(r),
         u = w.pv.dot(f),
         alpha = Math.atan2(side, Math.max(Math.abs(u), 1.5))
+      this.wheelSlip[w.i] = side
       let lat =
         -t.mass *
         9.81 *

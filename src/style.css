@@ -4,7 +4,9 @@
     Arial,
     sans-serif;
   color: #263447;
-  background: #a8d7dd;
+  /* Shows only where a phone browser leaves a strip uncovered (safe-area
+     edges beside the canvas); navy blends with the UI and theme-color. */
+  background: #1c2a3b;
   --cream: #f5e6c8;
   --ink: #263447;
   --red: #b63832;
@@ -29,6 +31,20 @@ body {
   inset: 0;
   width: 100%;
   height: 100%;
+}
+/* Full bleed: iOS Safari (26) sizes fixed boxes to the small viewport and
+   leaves the home-indicator strip (and a landscape side inset) showing the
+   page colour. The picture alone extends to the large viewport and the
+   safe-area edges; the HUD (#ui) stays inside the visible area. main.ts
+   sizes the renderer from the canvas box, so nothing stretches. */
+#world {
+  inset: auto;
+  top: calc(-1 * env(safe-area-inset-top, 0px));
+  left: calc(-1 * env(safe-area-inset-left, 0px));
+  width: max(100%, 100lvw);
+  height: max(100%, 100lvh);
+  width: calc(max(100%, 100lvw) + env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px));
+  height: calc(max(100%, 100lvh) + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
 }
 #world {
   image-rendering: auto;
@@ -867,6 +883,49 @@ h1 {
   transform: translateY(3px);
   box-shadow: 0 0 0 transparent;
   filter: brightness(1.25);
+}
+/* Icons on the grid they were drawn on: wide drift car, tall nitro bottle. */
+.touch .pedals .drift .icon {
+  width: 68%;
+}
+.touch .pedals .boost .icon {
+  width: 36%;
+}
+.touch .pedals .brake .icon {
+  width: 44%;
+}
+/* Phone landscape: the thumbs rest on brake and drift; make them bigger. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .touch.auto-gas .pedals {
+    grid-template-columns: calc(var(--pad) * 1.12) calc(var(--pad) * 1.45);
+  }
+  .touch.manual-gas .pedals {
+    grid-template-columns: calc(var(--pad) * 1.15) calc(var(--pad) * 1.35);
+  }
+  .touch .pedals .drift {
+    width: calc(var(--pad) * 1.12);
+    height: calc(var(--pad) * 1.12);
+  }
+  .touch .pedals .boost {
+    width: calc(var(--pad) * 0.95);
+    height: calc(var(--pad) * 0.95);
+  }
+  .touch .pedals .brake,
+  .touch.manual-gas .pedals .brake {
+    width: calc(var(--pad) * 1.15);
+    height: calc(var(--pad) * 1.15);
+  }
+  .touch.auto-gas .pedals .brake {
+    width: calc(var(--pad) * 1.45);
+    height: calc(var(--pad) * 1.45);
+  }
+  .touch .pedals .gas {
+    width: calc(var(--pad) * 1.35);
+    height: calc(var(--pad) * 1.35);
+  }
+  .touch .pedals button {
+    font-size: 11px;
+  }
 }
 @media (max-height: 500px) {
   .hud.rank b {
