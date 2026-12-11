@@ -59,12 +59,7 @@ export const challenges = [
     text: 'Climb from seventh or eighth into the top three.',
     tokens: 30,
   },
-  {
-    id: 'shortcut',
-    title: 'Shortcut scout',
-    text: 'Take a marked shortcut and finish a Grand Prix.',
-    tokens: 20,
-  },
+  // 'Shortcut scout' retired 2026-12-11: the M01 shortcut is closed (one road).
   { id: 'clean', title: 'Clean run', text: 'Finish a Grand Prix without resetting.', tokens: 25 },
   {
     id: 'crown',

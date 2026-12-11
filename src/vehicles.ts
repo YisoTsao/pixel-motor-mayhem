@@ -75,7 +75,7 @@ const v01Cockpit: CockpitView = {
   eyeHeight: 1.62,
   aimDrop: 3,
   wheel: { y: 1.15, z: 0.52, rake: -0.42, scale: 0.72 },
-  hood: { minZ: 0.65, maxY: 1.0 },
+  hood: { minZ: 0.65, maxY: 1.1 },
   dash: true,
 }
 

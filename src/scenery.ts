@@ -1,5 +1,5 @@
 import { landscape, dinerSite, grandstandSite } from './landmarks'
-import { shortcut, branchGates, nearby } from './track'
+import { nearby } from './track'
 import * as T from 'three'
 import { groundGrain } from './surface'
 import { factoryProp, factoryReady, kitMaterial, kitProp, stoneShades } from './natureKit'
@@ -273,7 +273,7 @@ function tent(g: T.Group, x: number, z: number, color: string) {
 function cornerBoard(parent: T.Group, index: number, side: number) {
   const board = new T.Group()
   parent.add(board)
-  board.position.copy(trackPoint(index, side * 9.6))
+  board.position.copy(trackPoint(index, side * 12.4))
   board.rotation.y = heading(index) + Math.PI
   for (const x of [-1.2, 1.2]) {
     box(board, cream, x, 0.95, 0, 0.16, 1.9, 0.16)
@@ -438,70 +438,9 @@ export function scenery(scene: T.Scene) {
       cream,
     ).rotation.y = Math.PI
   }
-  for (const [idx, x, z] of [
-    [70, -20, -29],
-    [143, 20, -32],
-    [195, 20, -32],
-    [256, 36, 24],
-  ]) {
-    const point = line[idx],
-      dx = x - point.x,
-      dz = z - point.z
-    const branch = box(
-      g,
-      '#b88959',
-      (point.x + x) / 2,
-      0.012,
-      (point.z + z) / 2,
-      6.5,
-      0.025,
-      Math.hypot(dx, dz),
-    )
-    branch.rotation.y = Math.atan2(dx, dz)
-  }
+  // One road (2026-12-11, user: every course is a single road with closed
+  // sides): the dirt shortcut, its links, gates and sign are gone.
   box(g, '#ad845d', 0, 0.022, -32, 54, 0.035, 10)
-  for (let i = 0; i < 3; i++) {
-    const a = shortcut[i],
-      b = shortcut[i + 1],
-      dx = b.x - a.x,
-      dz = b.z - a.z,
-      angle = Math.atan2(dx, dz)
-    box(
-      g,
-      '#ba9468',
-      (a.x + b.x) / 2,
-      0.015,
-      (a.z + b.z) / 2,
-      7.4,
-      0.028,
-      Math.hypot(dx, dz),
-    ).rotation.y = angle
-    for (let wheel = -1; wheel <= 1; wheel += 2)
-      box(
-        g,
-        '#b18a62',
-        (a.x + b.x) / 2 + Math.cos(angle) * wheel * 0.96,
-        0.031,
-        (a.z + b.z) / 2 - Math.sin(angle) * wheel * 0.96,
-        0.47,
-        0.011,
-        Math.hypot(dx, dz),
-      ).rotation.y = angle
-  }
-  for (const { p, a } of branchGates) {
-    for (const side of [-1, 1]) {
-      const x = p.x + side * 4.15 * Math.cos(a),
-        z = p.z - side * 4.15 * Math.sin(a)
-      box(g, cream, x, 0.85, z, 0.22, 1.7, 0.22)
-      box(g, red, x, 1.36, z, 0.24, 0.34, 0.24)
-    }
-  }
-  const dirtSign = new T.Group()
-  g.add(dirtSign)
-  dirtSign.position.copy(shortcut[0]).add(new T.Vector3(5, 0, 4))
-  dirtSign.rotation.y = heading(70) + Math.PI
-  box(dirtSign, ink, 0, 0.92, 0, 0.2, 1.84, 0.24)
-  sign(dirtSign, 'DIRT  CUT', 0, 2.12, 0.08, 3.4, 0.9, gold, ink)
   const grid = new T.Group()
   g.add(grid)
   grid.position.copy(start)
@@ -509,11 +448,12 @@ export function scenery(scene: T.Scene) {
   for (let i = 0; i < 20; i++)
     for (let j = 0; j < 3; j++)
       box(grid, (i + j) % 2 ? cream : ink, (i - 9.5) * 0.65, 0.075, j * 0.65, 0.65, 0.06, 0.65)
-  for (const x of [-7.5, 7.5]) {
+  // Gantry legs stand at the guardrail line, clear of the kerbs.
+  for (const x of [-10.4, 10.4]) {
     box(grid, red, x, 2.6, 0, 0.62, 5.2, 0.7)
     box(grid, cream, x, 0.65, 0, 0.96, 1.3, 1)
   }
-  box(grid, ink, 0, 5.36, 0, 16, 0.96, 0.72)
+  box(grid, ink, 0, 5.36, 0, 21.8, 0.96, 0.72)
   sign(grid, 'MOTORVILLE    •    MOTOR CLUB', 0, 5.38, -0.38, 14, 0.95, ink, cream).rotation.y =
     Math.PI
   const st = new T.Group()
@@ -606,8 +546,7 @@ export function scenery(scene: T.Scene) {
   box(dinerPylon, teal, 0, 5.1, 0, 3.6, 0.14, 0.36)
   sign(dinerPylon, 'MOONPIE', 0, 5.92, 0.19, 4.4, 1.24, red, cream)
   for (const [index, offset, title, color] of [
-    [214, -11.4, 'JUMP', gold],
-    [pitEntry - 9, -9.6, 'PIT  A·B·C', teal],
+    [pitEntry - 9, -12.4, 'PIT  A·B·C', teal],
   ] as const) {
     const approach = new T.Group()
     approach.position.copy(trackPoint(index, offset))
@@ -616,12 +555,6 @@ export function scenery(scene: T.Scene) {
     for (const x of [-1.48, 1.48]) box(approach, cream, x, 1.06, 0, 0.19, 2.12, 0.2)
     box(approach, ink, 0, 2.16, 0, 4.15, 1.22, 0.2)
     sign(approach, title, 0, 2.16, 0.12, 4, 1.08, color, ink, true)
-  }
-  for (const index of [228, 232, 236]) {
-    for (const side of [-1, 1]) {
-      const stripe = trackPoint(index, -9.4 + 1.8 * side)
-      box(g, cream, stripe.x, 0.02, stripe.z, 0.32, 0.04, 1.45).rotation.y = heading(index)
-    }
   }
   for (let row = 0; row < 4; row++) {
     for (const side of [-1, 1]) {
@@ -637,7 +570,9 @@ export function scenery(scene: T.Scene) {
   for (const index of [76, 94, 153, 166, 208, 239]) {
     for (let j = 0; j < 5; j++) {
       const k = index + j
-      const p = trackPoint(k, 9.6)
+      // Flush against the guardrail (wall 10.65 m, tyres 10.2 m): part of the
+      // barrier, not an obstacle beside the road.
+      const p = trackPoint(k, 10.65)
       const wall = new T.Group()
       wall.position.copy(p)
       wall.rotation.y = heading(k)
@@ -649,8 +584,8 @@ export function scenery(scene: T.Scene) {
         for (let r = 0; r < 2; r++) {
           const z = (c - 1) * 0.68,
             y = 0.2 + r * 0.4
-          cyl(wall, '#2b2f36', -0.75, y, z, 0.34, 0.34, 0.36, 10)
-          cyl(wall, (c + r + j) % 2 ? cream : '#2b2f36', -0.75, y, z, 0.35, 0.35, 0.1, 10)
+          cyl(wall, '#2b2f36', -0.45, y, z, 0.34, 0.34, 0.36, 10)
+          cyl(wall, (c + r + j) % 2 ? cream : '#2b2f36', -0.45, y, z, 0.35, 0.35, 0.1, 10)
         }
     }
   }

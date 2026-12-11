@@ -1020,6 +1020,15 @@ h1 {
     radial-gradient(ellipse 95% 90% at 50% 58%, transparent 70%, rgba(80, 170, 255, 0.35) 100%);
   mix-blend-mode: screen;
 }
+.dash-fx .streaks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dash-fx .streaks[hidden] {
+  display: none;
+}
 .dash-fx.kick .glow {
   animation: dash-kick 0.45s ease-out;
 }

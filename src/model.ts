@@ -416,7 +416,16 @@ export function cockpit(root: T.Group, shell: T.Group, view: CockpitView = vehic
     // The old full-width navy slab covered the hood and is gone.
     box(cabin, '#943c37', 0, 0.975, 0.66, 1.5, 0.07, 0.16)
     box(cabin, '#f5e6c8', 0, 1.012, 0.6, 1.5, 0.012, 0.035)
-    box(cabin, '#4c5458', 0, 0.6, 0.15, 1.5, 0.02, 1.0)
+    // Closed foot well (2026-12-11, user: dark shadow at the nose): the
+    // floor, a firewall under the dash and the door sides hide the front
+    // tyres and the road that showed through under the dash, in warm tones.
+    box(cabin, '#9a8468', 0, 0.6, 0.12, 1.56, 0.02, 1.3)
+    box(cabin, '#a8423b', 0, 0.78, 0.76, 1.56, 0.38, 0.04)
+    for (const side of [-1, 1]) {
+      box(cabin, '#a8423b', side * 0.77, 0.79, 0.2, 0.03, 0.4, 1.2)
+      // Inner wheel-arch liners between the hood and the fenders.
+      box(cabin, '#a8423b', side * 0.6, 0.74, 1.14, 0.03, 0.28, 0.72)
+    }
     for (const x of [0.2, -0.2]) {
       mesh(cabin, new T.CylinderGeometry(0.07, 0.07, 0.02, 16), '#263447', x, 1.03, 0.66).rotation.x = -0.9
       mesh(cabin, new T.CylinderGeometry(0.055, 0.055, 0.022, 16), '#f5e6c8', x, 1.031, 0.659).rotation.x = -0.9

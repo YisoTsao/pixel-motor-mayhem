@@ -85,21 +85,11 @@ export function setupFixtures(scene: T.Scene, world: RAPIER.World) {
     items.push(ramp(x, lab.z + 45, 0, side < 0 ? 8 : 15, 12, 8))
   }
   items.push(block(lab.x, 1, lab.z + 475, 17, 2, 0.2, '#963b34'))
-  const jump = trackPoint(224, -9.4)
-  const jumpRamp = ramp(jump.x, jump.z, heading(224), 12, 8, 5)
-  items.push(jumpRamp)
+  // The M01 roadside jump ramp is gone (2026-12-11, one road, clear sides).
   for (const f of items) {
     const m = box(g, f.color, f.center.x, f.center.y, f.center.z, f.size.x, f.size.y, f.size.z)
     m.quaternion.copy(f.rotation)
     addCollider(world, f)
-    if (f === jumpRamp) {
-      // Painted ramp edges follow the pitch of the physical jump surface.
-      for (const side of [-1, 1]) {
-        const local = new T.Vector3(side * (f.size.x / 2 - 0.24), f.size.y / 2 + 0.012, 0)
-        const stripe = local.applyQuaternion(f.rotation).add(f.center)
-        box(g, '#f5e6c8', stripe.x, stripe.y, stripe.z, 0.2, 0.022, f.size.z).quaternion.copy(f.rotation)
-      }
-    }
   }
   const { x: dx, z: dz, yaw: da } = dinerSite
   addCollider(world, block(dx, 1.77, dz, 16, 3.54, 6.7, '', da))
@@ -131,9 +121,9 @@ export function setupFixtures(scene: T.Scene, world: RAPIER.World) {
   }
   for (const { x, z, s } of landscape.trees)
     world.createCollider(R.ColliderDesc.cylinder(1.1 * s, 0.3 * (0.75 + s * 0.32)).setTranslation(x, 1.1 * s, z))
-  for (const side of [-7.5, 7.5]) {
+  for (const side of [-10.4, 10.4]) {
     const p = trackPoint(0, side)
-    addCollider(world, block(p.x, 2.6, p.z, 0.62, 5.2, 0.7, '', heading(0)))
+    addCollider(world, block(p.x, 2.6, p.z, 0.96, 5.2, 1, '', heading(0)))
   }
   // These solids match the station and tent footprint, keeping their access aisles open.
   const a = -0.92,
@@ -161,11 +151,9 @@ export function setupFixtures(scene: T.Scene, world: RAPIER.World) {
   }
   for (const index of [76, 94, 153, 166, 208, 239]) {
     for (let k = index; k < index + 5; k++) {
-      const p = trackPoint(k, 9.6)
-      addCollider(world, block(p.x, 0.48, p.z, 0.7, 0.96, 2.05, '', heading(k)))
-      // Tyre stack 0.75 m inside the wall.
-      const q = trackPoint(k, 8.85)
-      addCollider(world, block(q.x, 0.4, q.z, 0.72, 0.8, 2.05, '', heading(k)))
+      // Tyre wall flush with the guardrail: 9.85–10.95 m (scenery.ts).
+      const p = trackPoint(k, 10.4)
+      addCollider(world, block(p.x, 0.48, p.z, 1.1, 0.96, 2.05, '', heading(k)))
     }
   }
   const pitGarage = trackPoint(pitPick, -24)
