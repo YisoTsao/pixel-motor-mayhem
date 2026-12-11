@@ -50,6 +50,15 @@ export const arcade = {
   /** Drift keeps its steering response and extra lock for corrections. */
   driftSteerTau: 0.045,
   driftExtraLockDeg: 2,
+  /**
+   * Drift carry (2026-12-11, user: drifts slid out sideways instead of on
+   * through the bend). While drifting, sideways speed beyond driftSlipDeg of
+   * slip bends toward the nose at driftCarve per second and is handed back
+   * as forward speed (driftKeep of it), so the car flows along its nose.
+   */
+  driftCarve: 3.2,
+  driftSlipDeg: 19,
+  driftKeep: 0.85,
 }
 export type ChassisId = VehicleId
 /** Ground under a wheel. Ice: low grip, nearly full speed. */
@@ -122,6 +131,8 @@ export class Car {
   boosting = false
   boostLatch = false
   boostBlend = 0
+  /** Eased 0..1 for the nitro alone (camera and screen effects; launch excluded). */
+  nitroBlend = 0
   /** Free launch boost left after a perfect start, s (no turbo energy used). */
   launch = 0
   drift = 0
@@ -201,7 +212,7 @@ export class Car {
     this.airTicks = this.impactCooldown = this.draftTime = this.boostTime = 0
     this.didLand = this.boostLatch = false
     this.freeze = 60
-    this.throttle = this.braking = this.steer = this.reverseWait = this.drift = this.boostBlend = 0
+    this.throttle = this.braking = this.steer = this.reverseWait = this.drift = this.boostBlend = this.nitroBlend = 0
     this.launch = 0
     this.boosting = false
     this.gear = 1
@@ -328,6 +339,7 @@ export class Car {
     }
     const boosted = this.boosting || this.launch > 0
     this.boostBlend = approach(this.boostBlend, boosted ? 1 : 0, boosted ? 0.15 : 0.25)
+    this.nitroBlend = approach(this.nitroBlend, this.boosting ? 1 : 0, this.boosting ? 0.15 : 0.25)
     this.launch = Math.max(0, this.launch - dt)
     const drifting =
       ground && this.impactCooldown === 0 && input.drift && v >= 10 && Math.abs(this.steer) >= 0.15
@@ -510,6 +522,14 @@ export class Car {
           removed = sideways * (1 - keep)
         const along = Math.sign(v) * Math.sqrt(Math.max(0, v * v + sideways * sideways - (sideways - removed) ** 2)) - v
         b.applyImpulse(left.clone().multiplyScalar(-removed * t.mass).addScaledVector(forward, along * t.mass * 0.5), true)
+      }
+      if (this.drift >= 0.1 && this.impactCooldown === 0 && Math.abs(v) > 3 && wheels.length >= 3) {
+        const sideways = vel.dot(left),
+          hold = Math.abs(v) * Math.tan((arcade.driftSlipDeg * Math.PI) / 180),
+          excess = Math.sign(sideways) * Math.max(0, Math.abs(sideways) - hold),
+          removed = excess * (1 - Math.exp(-arcade.driftCarve * this.drift * dt))
+        const along = Math.sign(v) * Math.sqrt(Math.max(0, v * v + sideways * sideways - (sideways - removed) ** 2)) - v
+        b.applyImpulse(left.clone().multiplyScalar(-removed * t.mass).addScaledVector(forward, along * t.mass * arcade.driftKeep), true)
       }
     } else if (!wheels.length && Math.abs(omega.y) < (25 * Math.PI) / 180) {
       b.applyTorqueImpulse({ x: 0, y: this.steer * 90 * dt, z: 0 }, true)

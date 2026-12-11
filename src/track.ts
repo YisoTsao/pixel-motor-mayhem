@@ -180,20 +180,22 @@ export const calderaGates = [
   [-300, -304, 50.2],
   [-230, -312, 53.9],
   [-180, -300, 56.6],
-  [-120, -322, 60],
-  [-30, -338, 62],
-  [30, -385, 66.9],
-  [50, -470, 72.6],
-  [100, -545, 78.4],
-  [185, -565, 84],
-  [262, -515, 77.3],
-  [278, -430, 71],
-  [300, -350, 64.9],
-  [370, -300, 58.6],
-  [425, -230, 52.1],
-  [395, -160, 46.5],
-  [432, -80, 40.1],
-  [445, 10, 33.4],
+  // 2026-12-11: the road climbs the crater cone to its rim (104 m) and
+  // comes back down (grades ≤ 13 %), instead of skirting it at 66–84 m.
+  [-120, -322, 61],
+  [-30, -338, 70],
+  [30, -385, 79],
+  [50, -470, 90],
+  [100, -545, 99],
+  [185, -565, 104],
+  [262, -515, 99],
+  [278, -430, 89],
+  [300, -350, 78],
+  [370, -300, 68],
+  [425, -230, 58],
+  [395, -160, 50.5],
+  [432, -80, 43],
+  [445, 10, 35.5],
   [468, 92, 27.2],
   [442, 152, 22.4],
   [474, 214, 17.3],
@@ -425,7 +427,9 @@ export function trackSurface(x: number, z: number) {
       ? ('road' as const)
       : ('grass' as const)
   const { index, distance } = nearby(x, z)
-  if (distance < 7 * widthScale(index)) return 'road' as const
+  // Asphalt plus the 1.3 m kerb / edge strip: driving over the red-white
+  // kerb is still paved (no grass grip, no grass flying off the tyres).
+  if (distance < 7 * widthScale(index) + 1.3) return 'road' as const
   const side = offsetAt(x, z, index)
   if (index >= pitEntry && index <= pitExit && side <= 0 && side >= pitOffset(index, 2) - 1.65)
     return 'road' as const

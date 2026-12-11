@@ -1,6 +1,7 @@
 import type { SiteDef } from '../site'
 import { fbm, ridged, smooth } from '../noise'
 import { facing } from './facing'
+import { calderaGates } from '../../track'
 // M13 Emberfall Caldera (references/scenes/Pixel Motor Mayhem_ Volcanic
 // Island Circuit.png): a volcanic island. The beach village and start in the
 // south, sea cliffs with a waterfall on the west coast, lava fields in the
@@ -11,7 +12,7 @@ import { facing } from './facing'
 // coast road back to the beach. Sea level 0.
 
 /** Crater ringed by the road: centre, bowl radius, lava lake level. */
-export const crater = { x: 168, z: -455, r: 78, lake: 46 }
+export const crater = { x: 168, z: -455, r: 78, lake: 64 }
 /** Summit cone north of the crater: centre, height. */
 export const summit = { x: 150, z: -830, h: 360 }
 export const templeAt = [392, -392] as const
@@ -29,6 +30,32 @@ export function coast(x: number, z: number) {
 }
 /** Normalised island radius kept for the dressing (coast at about 1). */
 export const islandRadius = (x: number, z: number) => 1 + coast(x, z) / 300
+
+/**
+ * Crater distance of the course where it passes nearest (x, z) (gate
+ * polyline): tells the ground beside the road whether it lies on the crater
+ * side (rises to the rim) or the outer side (falls away).
+ */
+function roadRadius(x: number, z: number) {
+  let best = Infinity,
+    radius = 0
+  const n = calderaGates.length
+  for (let k = 0; k < n; k++) {
+    const [ax, az] = calderaGates[k],
+      [bx, bz] = calderaGates[(k + 1) % n],
+      dx = bx - ax,
+      dz = bz - az
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)))
+    const px = ax + dx * t,
+      pz = az + dz * t,
+      d = (px - x) ** 2 + (pz - z) ** 2
+    if (d < best) {
+      best = d
+      radius = Math.hypot(px - crater.x, pz - crater.z)
+    }
+  }
+  return radius
+}
 
 const cone = (x: number, z: number) => {
   const r = Math.hypot(x - summit.x, (z - summit.z) * 0.9)
@@ -150,11 +177,27 @@ export const calderaSite: SiteDef = {
     const k = Math.exp(-((f.d / 120) ** 2))
     const mesaAt = smooth(80, 170, f.d) * smooth(300, 200, z) * smooth(210, 260, Math.hypot(x - crater.x, z - crater.z))
     let h = land + west + mesa * mesaAt + (f.y + 2 * fbm(x / 50, z / 50, 5) - land - west) * k
+    // Crater cone (2026-12-11): the road climbs its flank to the rim and the
+    // land falls away on both sides, so the climb reads as going up the
+    // volcano. Outer flank ≈ 0.32 down from the 106 m rim, gullied; next
+    // to the road the ground sits just under it and falls off.
+    const r = Math.hypot(x - crater.x, z - crater.z)
+    const coneW = smooth(470, 330, r)
+    if (coneW > 0) {
+      const flank = 106 - Math.max(0, r - 118) * 0.32 + 7 * (ridged(x / 70, z / 70, 17) - 0.5) * smooth(125, 190, r)
+      // Outer side of the road: the slope falls away, so the climb looks
+      // out over the island. Crater side: up toward the rim (capped by the
+      // cone), a cut bank only where the cone stands higher.
+      const outer = r > roadRadius(x, z)
+      const target = outer
+        ? Math.max(flank - 45, Math.min(flank, f.y + 1 - f.d * 0.45))
+        : Math.min(flank, f.y + 1 + f.d * 0.55)
+      h += (target - h) * coneW
+    }
     // Summit cone; the road cuts into its lower flank.
     h = Math.max(h, cone(x, z))
-    // Crater rim: inside the rim road the ground falls toward the bowl.
-    const r = Math.hypot(x - crater.x, z - crater.z)
-    if (r < 190) h = Math.min(h, f.y + 3 - Math.max(0, 135 - r) * 0.45 + smooth(135, 190, r) * 60)
+    // Rim: inside the rim road the ground falls toward the bowl.
+    if (r < 118) h = Math.min(h, f.y + 2.5 - Math.max(0, 108 - r) * 0.6)
     if (r < crater.r + 20) {
       const bowl = crater.lake - 3 + (h - crater.lake + 3) * Math.pow(smooth(crater.r * 0.42, crater.r + 20, r), 1.3)
       h = Math.min(h, bowl)
@@ -185,20 +228,29 @@ export const calderaSite: SiteDef = {
     // and streaks down the summit (the cracks glow in the tile).
     const rc = Math.hypot(x - crater.x, z - crater.z)
     const rs = Math.hypot(x - summit.x, z - summit.z)
-    const streak = smooth(0.55, 0.75, Math.abs(Math.sin(Math.atan2(z - summit.z, x - summit.x) * 7 + fbm(x / 70, z / 70, 41) * 2))) * smooth(130, 160, y)
+    const streak = smooth(0.45, 0.7, Math.abs(Math.sin(Math.atan2(z - summit.z, x - summit.x) * 9 + fbm(x / 70, z / 70, 41) * 2))) * smooth(95, 140, y)
     const field = smooth(-0.05, 0.2, fbm(x / 80, z / 80, 43)) * smooth(-120, -260, z) * smooth(-150, -420, x)
+    // Glowing lava streaks down the crater cone too (2026-12-11).
+    const coneStreak =
+      smooth(0.6, 0.8, Math.abs(Math.sin(Math.atan2(z - crater.z, x - crater.x) * 9 + fbm(x / 50, z / 50, 45) * 2.5))) *
+      smooth(260, 150, rc) * smooth(crater.r, crater.r + 30, rc)
     const crust =
       (river.kind === 'lava' && river.distance < 34 ? 1.15 : 0) + (lake < 1.45 ? 1.15 : 0) + (rc < crater.r ? 0.7 : 0) +
-      streak * 1.2 + field * 0.9 + (rs < 60 ? 1.2 : 0)
-    // Jungle low down, ash higher up the volcano.
+      streak * 1.2 + field * 0.9 + (rs < 60 ? 1.2 : 0) + coneStreak * 1.1
+    // Yellow stone and sand low down (2026-12-11: was jungle green), grey
+    // ash and cinders up both cones.
     const height = y + 8 * fbm(x / 50, z / 50, 21)
-    const ash = 0.95 * smooth(70, 95, height) + 0.5 * smooth(0.1, 0.3, fbm(x / 70, z / 70, 33)) * smooth(45, 70, height)
+    const ash =
+      0.95 * smooth(70, 95, height) + 0.5 * smooth(0.1, 0.3, fbm(x / 70, z / 70, 33)) * smooth(45, 70, height) +
+      0.8 * smooth(330, 160, rc)
     const gravel = road > 10.5 && road < 14.5 ? 0.9 : 0
     return [0.55 - 0.35 * smooth(70, 100, height), ash - crust * 0.3, rock, crust, sand, gravel]
   },
   bridgeDeck: 'planks',
   tiles: {
-    grass: ['jungle', 'jungle2'],
+    // Ground base: yellow flagstone and sand (≈ 90 % stone and volcano, no
+    // jungle floor).
+    grass: ['coastal_rock', 'sand'],
     dirt: 'ash',
     rock: ['basalt', 'basalt_top'],
     alt: 'lava_crust',

@@ -410,31 +410,42 @@ export function cockpit(root: T.Group, shell: T.Group, view: CockpitView = vehic
     g.dispose()
   })
   if (view.dash) {
-    // Deep enough to close the gap under the hood's rear edge.
-    box(cabin, '#943c37', 0, 0.83, 0.84, 1.64, 0.19, 0.66)
-    box(cabin, '#263447', 0, 0.936, 0.84, 1.64, 0.035, 0.62)
+    // Closed cabin (2026-12-11, user: the first-person view was dark and
+    // felt filled in): a slim painted dash under the windscreen with two
+    // gauges, and a grey floor that only shows on tall portrait views.
+    // The old full-width navy slab covered the hood and is gone.
+    box(cabin, '#943c37', 0, 0.975, 0.66, 1.5, 0.07, 0.16)
+    box(cabin, '#f5e6c8', 0, 1.012, 0.6, 1.5, 0.012, 0.035)
+    box(cabin, '#4c5458', 0, 0.6, 0.15, 1.5, 0.02, 1.0)
+    for (const x of [0.2, -0.2]) {
+      mesh(cabin, new T.CylinderGeometry(0.07, 0.07, 0.02, 16), '#263447', x, 1.03, 0.66).rotation.x = -0.9
+      mesh(cabin, new T.CylinderGeometry(0.055, 0.055, 0.022, 16), '#f5e6c8', x, 1.031, 0.659).rotation.x = -0.9
+    }
   }
   const steering = new T.Group()
-  // Low and raked toward the driver so the road ahead stays clear.
+  // Raised into the lower third of the view so the rim and the gloves on it
+  // show while the road ahead stays clear; it turns with the front wheels.
   steering.position.set(0, view.wheel.y, view.wheel.z)
   steering.rotation.x = view.wheel.rake
   steering.scale.setScalar(view.wheel.scale)
   cabin.add(steering)
-  mesh(steering, new T.TorusGeometry(0.173, 0.022, 6, 28), '#f5e6c8', 0, 0, 0)
-  for (let i = 0; i < 3; i++) {
-    const a = (i * 2 * Math.PI) / 3
-    box(
-      steering,
-      '#b9a78d',
-      Math.sin(a) * 0.08,
-      Math.cos(a) * 0.08,
-      0,
-      0.024,
-      0.16,
-      0.026,
-    ).rotation.z = -a
+  // Column from the hub down into the dash.
+  const column = mesh(cabin, new T.CylinderGeometry(0.02, 0.026, 0.36, 8), '#2f333b', 0, view.wheel.y - 0.09, view.wheel.z + 0.15)
+  column.rotation.x = -1
+  const spin = new T.Group()
+  steering.add(spin)
+  mesh(spin, new T.TorusGeometry(0.173, 0.024, 8, 32), '#2b2f36', 0, 0, 0)
+  mesh(spin, new T.TorusGeometry(0.173, 0.026, 8, 8, 0.5), '#f5e6c8', 0, 0, 0).rotation.z = Math.PI / 2 - 0.25
+  // Spokes at three, six and nine o'clock.
+  for (const a of [Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    box(spin, '#b9a78d', Math.sin(a) * 0.08, Math.cos(a) * 0.08, 0, 0.026, 0.16, 0.024).rotation.z = -a
   }
-  mesh(steering, new T.SphereGeometry(0.045, 12, 6), '#d94b3d', 0, 0, 0)
+  mesh(spin, new T.CylinderGeometry(0.05, 0.05, 0.03, 14), '#d94b3d', 0, 0, -0.01).rotation.x = Math.PI / 2
+  // Gloves at ten to two.
+  for (const side of [-1, 1]) {
+    const a = side * 1.05
+    mesh(spin, new T.SphereGeometry(0.038, 10, 8), '#263447', Math.sin(a) * 0.173, Math.cos(a) * 0.173, -0.015).scale.set(1, 1.25, 0.9)
+  }
   cabin.visible = false
-  return { cabin, hood, steering }
+  return { cabin, hood, steering: spin }
 }

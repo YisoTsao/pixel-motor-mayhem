@@ -196,3 +196,13 @@ export function readGamepad(): InputSource | null {
   }
   return null
 }
+
+/** Shoulder buttons of the first standard-mapping pad (LB 4, RB 5), for menus such as the pit cards. */
+export function readPadShoulders(): { prev: boolean; next: boolean } | null {
+  const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []
+  for (const pad of pads) {
+    if (!pad || !pad.connected) continue
+    return { prev: (pad.buttons[4]?.value ?? 0) > 0.5, next: (pad.buttons[5]?.value ?? 0) > 0.5 }
+  }
+  return null
+}

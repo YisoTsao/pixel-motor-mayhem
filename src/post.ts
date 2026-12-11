@@ -182,7 +182,9 @@ void main() {
     }
     // Boost speed lines: thin radial streaks that stay out of the centre.
     if (rush > 0.0) {
-      vec2 q = (vUv - vec2(0.5, 0.56)) * vec2(size.x / size.y, 1.0);
+      // Measured against the short side, so portrait phones get streaks
+      // down both edges too (they used to stay above and below only).
+      vec2 q = (vUv - vec2(0.5, 0.56)) * vec2(size.x / size.y, 1.0) / min(1.0, size.x / size.y);
       float a = atan(q.y, q.x) * 38.0;
       float id = floor(a);
       float h = fract(sin(id * 91.7 + floor(time * 14.0) * 13.1) * 4375.5);

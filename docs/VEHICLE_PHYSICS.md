@@ -44,6 +44,8 @@ Bicycle model 提供期望 yaw rate，不單獨積分車身。δ=steer × lerp(3
 
 進入條件：grounded、前進 vLong≥10、|steer|≥0.15、drift 按住且未重置/碰撞冷卻。狀態 Grip→Entering→Drift→Recovering→Grip；drift blend 以 0.18s 進入、0.30s 回復，rear μ 乘 lerp(1,0.58,blend)，front μ 乘 lerp(1,0.90,blend)，後輪側向 stiffness ×lerp(1,0.55,blend)。允許反打方向，使用車身速度滑移 β=atan2(vLat,max(abs(vLong),1.5))；當 |β|>45° 漸進增加回正與後輪抓地，不直接改 yaw。|β|>65° 停止得分，防原地旋轉。有效能量：速度≥10、12°≤|β|≤45°、有效向前位移、非碰撞/空中/重置，rate=12×driftEnergyMultiplier 點/s；短暫失效超過 0.2s 重置 combo。0.6/1.4/2.5s 火花段位不另加隱藏速度。尾流需前方 3–10m、夾角≤20°、持續0.8s、可見且同向，每秒+4；合計上限16，能量 clamp 0–100。Boost 中禁止蓄能，防永久加速。
 
+甩尾延續（2026-12-11，使用者：甩尾往左右兩側滑、往前太少）：甩尾中（blend≥0.1、接地≥3 輪、|v|>3、非碰撞冷卻）超過 `driftSlipDeg`=19° 滑移的側向速度，以 `driftCarve`=3.2/s×blend 的速率轉向車頭方向，移除量的 `driftKeep`=85% 換回前進速度（以剛體衝量施加，Rapier 仍是唯一積分器）。實測（`npx tsx tools/drift-forward.ts`，38 m/s、轉向 0.75、按住 9 秒）：改前滑移 35°、速度方向每秒只轉約 0.2 rad、9 秒後 18 m/s；改後滑移穩定約 26°、轉向率 0.66 rad/s（抓地過彎 0.51）、9 秒後 30 m/s。P04/P06 甩尾得分帶（12°–45°）不變。
+
 ## 7. Turbo／氮氣
 
 Shift 邊沿或按住且未 latch、能量≥25、未重置，啟動最多3s；耗能30/s（R02 ×1.15）；速度目標×1.22（R02 ×1.28），加速度×1.35。boost blend 0.15s 上升、0.25s 下降；最後一步能量不足按剩餘比例施力，不產生負能量。鬆鍵/能量耗完/達3s停止，須鬆鍵再觸發；空中不提供額外推力，耗能暫停但3秒計時繼續。引擎推力仍受抓地限制；不直接 velocity*=1.22。改裝 Engine Turbo 是靜態零件，與氮氣狀態不同。退出 boost 由阻力自然回落。攝影機 FOV 增量 5–8°、正交 zoom −5%（可關閉），尾焰、風聲、速度線不改物理。

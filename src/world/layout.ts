@@ -1,6 +1,7 @@
 import { Vector3 } from 'three'
 import { bank, elevation, hidden, line, nearby, sprint, pitEntry, pitExit, profileAt, route, heading, trackId, world3d } from '../track'
 import type { LakeDef, RiverDef, SiteContext, SiteDef } from './site'
+import { smooth } from './noise'
 import { pinewoodSite } from './sites/pinewood'
 import { harborSite } from './sites/harbor'
 import { calderaSite } from './sites/caldera'
@@ -157,7 +158,34 @@ line.forEach((p, m) => {
 })
 const fieldY = new Float32Array(FIELD_N * FIELD_N),
   fieldD = new Float32Array(FIELD_N * FIELD_N),
-  fieldDone = new Uint8Array(FIELD_N * FIELD_N)
+  fieldDone = new Uint8Array(FIELD_N * FIELD_N),
+  fieldNear = new Float32Array(FIELD_N * FIELD_N).fill(1),
+  softDone = new Uint8Array(FIELD_N * FIELD_N)
+/** Field height at cell k, blending in the soft-min of every road height (τ = 120 m) far from the road (sprint). */
+function fieldHeight(k: number) {
+  const near = fieldNear[k]
+  if (near >= 1 || softDone[k]) return fieldY[k]
+  const x = -FIELD_HALF + (k % FIELD_N) * FIELD,
+    z = -FIELD_HALF + Math.floor(k / FIELD_N) * FIELD
+  const dist: number[] = []
+  let dmin = Infinity
+  for (let m = 0; m < line.length; m += 4) {
+    const d = hidden(m) ? Infinity : Math.hypot(line[m].x - x, line[m].z - z)
+    dist.push(d)
+    dmin = Math.min(dmin, d)
+  }
+  let fw = 0,
+    fy = 0
+  for (let q = 0; q < dist.length; q++) {
+    const w = Math.exp(-(dist[q] - dmin) / 120)
+    fw += w
+    fy += w * elevation[q * 4]
+  }
+  const soft = fy / fw
+  fieldY[k] = soft + (fieldY[k] - soft) * near
+  softDone[k] = 1
+  return fieldY[k]
+}
 function fieldAt(i: number, j: number) {
   const k = j * FIELD_N + i
   if (!fieldDone[k]) {
@@ -188,6 +216,15 @@ function fieldAt(i: number, j: number) {
       for (let a = bx - 4; a <= bx + 4; a++)
         for (let b = bz - 4; b <= bz + 4; b++) for (const m of fieldBuckets.get(a * 100003 + b) ?? []) visit(m)
       if (best === Infinity) for (let m = 0; m < line.length; m += 8) if (!hidden(m)) visit(m)
+      // Past the Gaussian's reach the nearest height jumps wherever the
+      // nearest road switches (summit vs. foot): long straight cliffs across
+      // the map. Fade to a soft-min (fieldSoft, computed only when a height
+      // is asked for there).
+      fieldY[k] = sw > 1e-9 ? sy / sw : nearY
+      fieldNear[k] = smooth(1e-4, 1e-2, sw)
+      fieldD[k] = Math.sqrt(best)
+      fieldDone[k] = 1
+      return k
     } else for (let m = 0; m < line.length; m++) visit(m)
     fieldY[k] = sw > 1e-6 ? (sy + nearY * 1e-6) / (sw + 1e-6) : nearY
     fieldD[k] = Math.sqrt(best)
@@ -207,9 +244,29 @@ export function roadField(x: number, z: number) {
     b = fieldAt(i + 1, j),
     c = fieldAt(i, j + 1),
     d = fieldAt(i + 1, j + 1)
-  const mix = (arr: Float32Array) =>
-    (arr[a] * (1 - u) + arr[b] * u) * (1 - v) + (arr[c] * (1 - u) + arr[d] * u) * v
-  return { y: mix(fieldY), d: mix(fieldD) }
+  const ya = fieldHeight(a),
+    yb = fieldHeight(b),
+    yc = fieldHeight(c),
+    yd = fieldHeight(d)
+  return {
+    y: (ya * (1 - u) + yb * u) * (1 - v) + (yc * (1 - u) + yd * u) * v,
+    d: (fieldD[a] * (1 - u) + fieldD[b] * u) * (1 - v) + (fieldD[c] * (1 - u) + fieldD[d] * u) * v,
+  }
+}
+/** Distance part of roadField only (skips the far-field height). */
+export function roadDistance(x: number, z: number) {
+  if (!elevation.length) return Infinity
+  const fx = Math.max(0, Math.min(FIELD_N - 1.001, (x + FIELD_HALF) / FIELD)),
+    fz = Math.max(0, Math.min(FIELD_N - 1.001, (z + FIELD_HALF) / FIELD)),
+    i = Math.floor(fx),
+    j = Math.floor(fz),
+    u = fx - i,
+    v = fz - j
+  const a = fieldAt(i, j),
+    b = fieldAt(i + 1, j),
+    c = fieldAt(i, j + 1),
+    d = fieldAt(i + 1, j + 1)
+  return (fieldD[a] * (1 - u) + fieldD[b] * u) * (1 - v) + (fieldD[c] * (1 - u) + fieldD[d] * u) * v
 }
 
 /** Road cross-section height at fractional index s and offset (bank). */

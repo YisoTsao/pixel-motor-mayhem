@@ -66,9 +66,9 @@ export const cameraProfiles: Record<'desktop' | 'portrait' | 'landscape', Camera
   desktop: { distance: 6.9, height: 2.75, aimAhead: 9, aimHeight: 0.95, fov: 55, fovSpeed: 9, fovNitro: 6, driftSwing: 0.55, driftOffset: 0.6, pitchFollow: 0.6, damping: 95, shake: 1 },
   // Phone portrait: the car was small with too much road behind it; sit
   // closer and lower, aim further ahead so the upper half shows the road.
-  portrait: { distance: 5.3, height: 2.3, aimAhead: 13, aimHeight: 0.2, fov: 58, fovSpeed: 7, fovNitro: 5, driftSwing: 0.45, driftOffset: 0.4, pitchFollow: 0.7, damping: 85, shake: 0.7 },
+  portrait: { distance: 5.3, height: 2.3, aimAhead: 13, aimHeight: 0.2, fov: 58, fovSpeed: 7, fovNitro: 8, driftSwing: 0.45, driftOffset: 0.4, pitchFollow: 0.7, damping: 85, shake: 0.7 },
   // Phone landscape: a little closer than desktop for the small screen.
-  landscape: { distance: 6.2, height: 2.5, aimAhead: 10, aimHeight: 0.8, fov: 56, fovSpeed: 8, fovNitro: 6, driftSwing: 0.5, driftOffset: 0.5, pitchFollow: 0.6, damping: 90, shake: 0.8 },
+  landscape: { distance: 6.2, height: 2.5, aimAhead: 10, aimHeight: 0.8, fov: 56, fovSpeed: 8, fovNitro: 8, driftSwing: 0.5, driftOffset: 0.5, pitchFollow: 0.6, damping: 90, shake: 0.8 },
 }
 /** Profile for a screen: portrait below 1:1, landscape on touch screens. */
 export function cameraProfile(aspect: number, touch: boolean): CameraProfile {
@@ -90,7 +90,7 @@ export class CameraRig {
   readonly camera = new T.PerspectiveCamera(53, 1, 0.06, 480)
   readonly iso = new T.OrthographicCamera(-20, 20, 14, -14, 0.1, 480)
   // First-person state, eased per frame so it stays frame-rate independent.
-  private readonly eye = { look: 0, pitch: 0, roll: 0 }
+  private readonly eye = { look: 0, pitch: 0, climb: 0 }
   // Chase state: swing toward the direction of travel and impact shake.
   private readonly chase = { swing: 0, turn: 0, shake: 0, impact: 0, pitch: 0, offset: 0 }
   /** Touch screen (picks the mobile profiles); set by main.ts. */
@@ -103,7 +103,7 @@ export class CameraRig {
   /** Camera Reset: drop eased state (after a car reset or a view change). */
   reset() {
     Object.assign(this.chase, { swing: 0, turn: 0, shake: 0, impact: 0, pitch: 0, offset: 0 })
-    Object.assign(this.eye, { look: 0, pitch: 0, roll: 0 })
+    Object.assign(this.eye, { look: 0, pitch: 0, climb: 0 })
   }
 
   resize(width: number, height: number) {
@@ -144,7 +144,7 @@ export class CameraRig {
       snap || view === View.Cockpit || home ? 1 : 1 - Math.exp(-Math.min(frameMs, 100) / prof.damping),
     )
     if (view !== View.Cockpit || home) camera.up.copy(worldUp)
-    const boost = home || !effects ? 0 : car.boostBlend
+    const boost = home || !effects ? 0 : car.nitroBlend
     const pace = home ? 0 : Math.min(1.2, Math.abs(car.speed) / car.config.target)
     const base =
       view === View.Cockpit && !home
@@ -165,29 +165,29 @@ export class CameraRig {
   }
 
   /**
-   * Driver's eye: look into the corner, dip under braking, lean with the
-   * lateral load and follow slopes partly. Effects off keeps only the look.
+   * Driver's eye (comfort pass 2026-12-11, user: the view swayed left and
+   * right): the horizon stays level, the gaze leans gently into corners and
+   * drifts over a slow ease, and slopes and braking dips are smoothed. No
+   * roll, no engine buzz. Effects off keeps only the corner look.
    */
   private cockpit(frame: RigFrame, f: T.Vector3, climb: number, pos: T.Vector3, aim: T.Vector3) {
     const { car, frameMs, snap, effects, cockpit } = frame,
       eye = this.eye,
       motion = effects ? 1 : 0,
-      ease = snap ? 1 : 1 - Math.exp(-Math.min(frameMs, 100) / 110),
-      speedRatio = Math.min(1.3, Math.abs(car.speed) / car.config.target)
-    const look = T.MathUtils.clamp(car.actualYaw * 0.3 + car.slip * 0.45, -0.24, 0.24),
-      pitch = motion * (car.braking * 0.03 * speedRatio - car.throttle * 0.008),
-      roll = motion * T.MathUtils.clamp(-car.actualYaw * car.speed * 0.0035, -0.035, 0.035)
-    eye.look += (look - eye.look) * ease
-    eye.pitch += (pitch - eye.pitch) * ease
-    eye.roll += (roll - eye.roll) * ease
-    const buzz =
-      motion * Math.sin(performance.now() * 0.047) * 0.0035 * Math.max(0, speedRatio - 0.4)
+      ms = Math.min(frameMs, 100),
+      speedRatio = Math.min(1.3, Math.abs(car.speed) / car.config.target),
+      moving = Math.min(1, Math.abs(car.speed) / 8)
+    const look = T.MathUtils.clamp(car.actualYaw * 0.12 + car.slip * 0.25 * car.drift, -0.14, 0.14) * moving,
+      pitch = motion * (car.braking * 0.02 * speedRatio - car.throttle * 0.004)
+    eye.look += (look - eye.look) * (snap ? 1 : 1 - Math.exp(-ms / 320))
+    eye.pitch += (pitch - eye.pitch) * (snap ? 1 : 1 - Math.exp(-ms / 200))
+    eye.climb += (climb - eye.climb) * (snap ? 1 : 1 - Math.exp(-ms / 160))
     pos.addScaledVector(f, cockpit.eyeForward)
-    pos.y += cockpit.eyeHeight + buzz
+    pos.y += cockpit.eyeHeight
     const gaze = f.clone().applyAxisAngle(worldUp, eye.look)
     aim.copy(pos).addScaledVector(gaze, 20)
-    aim.y += -cockpit.aimDrop + climb * 14 - eye.pitch * 20
-    this.camera.up.copy(worldUp).applyAxisAngle(gaze, eye.roll)
+    aim.y += -cockpit.aimDrop + eye.climb * 14 - eye.pitch * 20
+    this.camera.up.copy(worldUp)
   }
 
   /**

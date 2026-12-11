@@ -1,102 +1,14 @@
 [
-  {
-    "name": "01-overview",
-    "eye": [
-      100,
-      900,
-      900
-    ],
-    "target": [
-      60,
-      0,
-      -40
-    ],
-    "fov": 50,
-    "backdrop": false,
-    "fog": 0.12,
-    "wait": 2500
-  },
-  {
-    "name": "02-start-grid",
-    "warp": 296,
-    "wait": 1800
-  },
-  {
-    "name": "03-forest-climb",
-    "warp": 205,
-    "wait": 2200
-  },
-  {
-    "name": "04-hairpins",
-    "eye": [
-      -60,
-      150,
-      -40
-    ],
-    "target": [
-      -260,
-      60,
-      10
-    ],
-    "fov": 55,
-    "fog": 0.6
-  },
-  {
-    "name": "05-shrine",
-    "eye": [
-      -235,
-      175,
-      -170
-    ],
-    "target": [
-      -235,
-      105,
-      -262
-    ],
-    "fov": 45
-  },
-  {
-    "name": "06-summit-night-view",
-    "eye": [
-      30,
-      165,
-      -200
-    ],
-    "target": [
-      260,
-      40,
-      240
-    ],
-    "fov": 55
-  },
-  {
-    "name": "07-fast-downhill",
-    "warp": 121,
-    "wait": 2400
-  },
-  {
-    "name": "08-headlights-drift",
-    "warp": 44,
-    "wait": 2600
-  },
-  {
-    "name": "09-phone-portrait",
-    "warp": 60,
-    "wait": 2400,
-    "viewport": [
-      390,
-      844
-    ],
-    "query": "envArt=lo"
-  },
-  {
-    "name": "10-phone-landscape",
-    "warp": 140,
-    "wait": 2400,
-    "viewport": [
-      844,
-      390
-    ],
-    "query": "envArt=lo"
-  }
+  {"name": "01-overview", "eye": [-600, 2400, 2600], "target": [0, 200, -300], "fov": 55, "backdrop": false, "fog": 0.08, "wait": 3000},
+  {"name": "02-start-grid", "wait": 1800},
+  {"name": "03-lakeside", "warp": 64, "wait": 2200},
+  {"name": "04-forest-climb", "warp": 229, "wait": 2200},
+  {"name": "05-shrine", "eye": [180, 500, 150], "target": [228, 476, 241], "fov": 50, "wait": 2200},
+  {"name": "06-summit-night-view", "eye": [207, 530, 175], "target": [1200, 200, -1200], "fov": 55, "wait": 2200},
+  {"name": "07-hairpins", "eye": [790, 340, -1330], "target": [950, 170, -1470], "fov": 55, "fog": 0.6, "wait": 2200},
+  {"name": "08-fast-downhill", "warp": 769, "wait": 2400},
+  {"name": "09-headlights-drift", "warp": 886, "wait": 2600},
+  {"name": "10-seam-ladder", "eye": [1500, 900, -300], "target": [900, 150, -1200], "fov": 55, "backdrop": false, "fog": 0.15, "wait": 2500},
+  {"name": "11-phone-portrait", "warp": 1357, "wait": 2400, "viewport": [390, 844], "query": "envArt=lo"},
+  {"name": "12-phone-landscape", "warp": 800, "wait": 2400, "viewport": [844, 390], "query": "envArt=lo"}
 ]

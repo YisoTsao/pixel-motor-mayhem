@@ -86,19 +86,34 @@ export function setToonSteps(root: Object3D, steps: number | null) {
   })
 }
 
-/** Short comic sound-effect cards ("BOOST!!", "SKRRT!") over the race view. */
-export class ComicCards {
-  private last = new Map<string, number>()
-  constructor(private host: HTMLElement) {}
-  show(text: string, kind: 'boost' | 'drift', now: number) {
-    if (now - (this.last.get(kind) ?? -Infinity) < 1.6) return
-    this.last.set(kind, now)
-    this.host.querySelector('.pow.' + kind)?.remove()
-    const card = document.createElement('b')
-    card.className = 'pow ' + kind
-    card.textContent = text
-    card.setAttribute('aria-hidden', 'true')
-    card.addEventListener('animationend', () => card.remove())
-    this.host.append(card)
+/**
+ * Nitro dash overlay (2026-12-11, replaces the BOOST!! / SKRRT! text cards):
+ * a hot edge glow with a punch when the nitro fires. The radial CSS streaks
+ * read as a star burst in the middle of phone screens and were removed.
+ * Plain DOM layer over the canvas, so it costs no extra render pass.
+ */
+export class DashFx {
+  private readonly root = document.createElement('div')
+  private level = 0
+  private was = false
+  constructor(host: HTMLElement) {
+    this.root.className = 'dash-fx'
+    this.root.setAttribute('aria-hidden', 'true')
+    this.root.innerHTML = '<i class="glow"></i>'
+    host.after(this.root)
+  }
+  /** boosting: nitro on now; seconds: frame time. */
+  update(boosting: boolean, seconds: number) {
+    this.level += ((boosting ? 1 : 0) - this.level) * Math.min(1, seconds * (boosting ? 10 : 5))
+    if (this.level < 0.01) this.level = 0
+    this.root.style.setProperty('--dash', this.level.toFixed(3))
+    this.root.classList.toggle('on', this.level > 0)
+    if (boosting && !this.was) {
+      // Restart the punch animation on every new nitro burst.
+      this.root.classList.remove('kick')
+      void this.root.offsetWidth
+      this.root.classList.add('kick')
+    }
+    this.was = boosting
   }
 }

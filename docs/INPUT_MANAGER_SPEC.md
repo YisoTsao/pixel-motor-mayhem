@@ -47,7 +47,7 @@ interface VehicleInput {
 | 觸控搖桿 | `TouchInput.source.analogSteer` |
 | 觸控左右鍵（舊版） | `TouchInput.source.digitalSteer` |
 | 觸控踏板 | `TouchInput.source.brake / drift / nitro / throttle` |
-| Gamepad（擴充介面） | `readGamepad()`：標準配置，左搖桿 X 轉向、RT 油門、LT 煞車、A 甩尾、B/X 氮氣、十字鍵左右數位轉向 |
+| Gamepad（擴充介面） | `readGamepad()`：標準配置，左搖桿 X 轉向、RT 油門、LT 煞車、A 甩尾、B/X 氮氣、十字鍵左右數位轉向；維修卡片顯示時 LB／RB（`readPadShoulders()`）依「未選 → A → B → C」循環切換 |
 | 虛擬方向盤、陀螺儀 | 後續選配；只要產生一個 `InputSource` 即可接上 |
 
 ## 4. 合併規則 `combine()`

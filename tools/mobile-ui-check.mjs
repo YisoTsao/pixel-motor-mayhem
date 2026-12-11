@@ -86,7 +86,9 @@ try {
     page.on('pageerror', (e) => report.errors.push(width + 'x' + height + ': ' + e.message))
     page.setDefaultTimeout(90000)
     await page.goto(origin + '?menu=1')
-    await page.waitForSelector('.club-home .cta')
+    // GPU-less Chrome: first boot reaches home in 70–90 s, and the visible
+    // check lags behind the main thread (2026-12-11 measurement), so wait longer.
+    await page.waitForSelector('.club-home .cta', { timeout: 180000 })
     await settle(page, 2500)
     const tag = width + 'x' + height
     const row = { size: tag, problems: [] }
@@ -124,7 +126,7 @@ try {
     const page = await context.newPage()
     page.setDefaultTimeout(90000)
     await page.goto(origin + '?menu=1')
-    await page.waitForSelector('.club-home .cta')
+    await page.waitForSelector('.club-home .cta', { timeout: 180000 })
     await tap(page, '.bottom-nav button:nth-child(1)')
     await tap(page, '.course-list button:nth-child(4)')
     const selected = () => page.locator('.course-list [aria-pressed="true"] b').evaluate((b) => b.textContent?.trim())
@@ -144,7 +146,7 @@ try {
     const page = await context.newPage()
     page.setDefaultTimeout(90000)
     await page.goto(origin + '?menu=1')
-    await page.waitForSelector('.club-home .cta')
+    await page.waitForSelector('.club-home .cta', { timeout: 180000 })
     await tap(page, '.club-home .cta')
     const shown = await page.locator('dialog.landscape-hint').isVisible()
     await page.screenshot({ path: `${out}/landscape-hint-390x844.png` })
