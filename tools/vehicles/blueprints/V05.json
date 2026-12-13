@@ -1,7 +1,7 @@
 {
   "schema": "pmm.vehicle-blueprint/1",
   "id": "V05",
-  "name": "Midnight Tofu",
+  "name": "Midnight Runner",
   "role": "Drift",
   "concept": "Retro Japanese three-door hatchback, mountain-pass drifter.",
   "master": {
@@ -234,7 +234,7 @@
   "livery": [
     {
       "id": "number",
-      "text": "86",
+      "text": "67",
       "zone": "C",
       "place": "doors, both sides",
       "frame": "rounded rect, cream on black outline"

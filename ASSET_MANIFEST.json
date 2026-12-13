@@ -4,6 +4,27 @@
   "approvedReferences": [],
   "assets": [
     {
+      "id": "music_funked_up",
+      "source": "https://opengameart.org/content/funked-up",
+      "origin": "Funked Up by Joth",
+      "license": "CC0 1.0",
+      "runtime": "public/assets/music/funked-up.mp3"
+    },
+    {
+      "id": "music_pixel_sprinter",
+      "source": "https://opengameart.org/content/pixel-sprinter",
+      "origin": "Pixel Sprinter by Zane Little Music",
+      "license": "CC0 1.0",
+      "runtime": "public/assets/music/pixel_sprinter.ogg, public/assets/music/pixel-sprinter-compat.mp3"
+    },
+    {
+      "id": "sfx_pixel_motor_mayhem",
+      "source": "public/assets/music/pixel-motor-mayhem-sfx/README_授權與使用.md",
+      "origin": "Original synthesized sound effects by Idris",
+      "license": "Commercial release permission for Pixel Motor Mayhem",
+      "runtime": "public/assets/music/pixel-motor-mayhem-sfx/"
+    },
+    {
       "id": "vehicle_cherry_bomb_smooth",
       "source": "tools/blender_smooth_cars.py",
       "generator": "npm run assets:smooth-cars -- cherry-smooth (Blender 5.2, background)",
@@ -183,7 +204,7 @@
       "preview": "screenshots/moonlit/kit-sheet.png, screenshots/moonlit/preset-*.png, screenshots/moonlit/race-*.png",
       "units": "m",
       "lod": "cedars, red pine, maple and bamboo have far LODs (<name>_lod)",
-      "origin": "original project geometry and pixel tiles; course layout original, informed by public descriptions of Gunma Route 33 (Mt. Haruna): summit crater lake, hairpin ladders, onsen town at the foot",
+      "origin": "original trackside geometry and pixel tiles; race route adapted from OpenStreetMap road data and GSI elevation tiles, see public/licenses/map-data.txt",
       "visualSignOff": "pending",
       "authoring": "art/environments/moonlit-kit.blend"
     },

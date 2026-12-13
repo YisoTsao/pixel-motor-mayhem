@@ -30,7 +30,7 @@
    "status": "art-final",
    "blueprint": "tools/vehicles/blueprints/V05.json",
    "glb": "public/assets/vehicles/midnight-tofu.glb",
-   "bytes": 1192568,
+   "bytes": 1184500,
    "source": "art/vehicles/midnight-tofu/midnight-tofu.blend",
    "card": "public/assets/vehicles/midnight-tofu-card.webp",
    "previews": [
@@ -62,8 +62,8 @@
     "art/vehicles/midnight-tofu/preview-wireframe.png"
    ],
    "triangles": {
-    "lod0": 14432,
-    "lod1": 7187,
+    "lod0": 14384,
+    "lod1": 7139,
     "lod2": 2813
    },
    "valid": true

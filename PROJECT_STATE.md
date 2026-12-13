@@ -4,6 +4,52 @@
 
 提交前複驗：`node --import tsx --test tests/*.test.ts` 75 通過、2 略過、0 失敗；`npm run lint`、`npm run build`（含 typecheck）通過。Vite 顯示 bundle 大小警告。沿用下列截圖與效能紀錄；本次未重拍或重新量測。手機實機、Safari、美術與手感驗收仍待完成。
 
+## 首次直接開賽與俱樂部導覽（2026-12-13）
+
+- 一般網頁版與 CrazyGames 版的首次遊玩都直接進 Motorville 大獎賽，手機首局跳過轉向提示。倒數結束、賽事可控後記錄 `pmm.hasDriven`，再次開啟預設顯示主選單。建置驗收使用的 `?menu` 指定頁面仍可用。
+- 移除俱樂部「製作名單」按鈕，授權資訊併入「操作說明」底部，並保留發行包內的授權檔。
+- `npm run build`、`npm run build:platform`、`npm run lint` 與 `git diff --check` 通過，全套測試 93 通過、2 略過。原生 Chrome 本機以新儲存環境驗證一般網頁版桌面與手機模擬直接開賽、寫入首次遊玩紀錄及再次開啟回主選單。桌面同時驗證俱樂部導覽及授權連結。
+- `npm run test:platform` 三個情境通過，截圖 `screenshots/crazygames/{desktop,mobile-portrait}.png`。本機首載桌面 5.36 秒／17.15 MB，手機直式模擬 4.17 秒／15.92 MB。未重測 FPS。
+- 新版 ZIP 725 檔、20.48 MB，`unzip -tq` 通過，位置 `/tmp/pmm-crazygames.AKQNUx/Pixel-Motor-Mayhem-Basic-Launch.zip`。Portal Preview 與手機實機仍待驗收。
+
+## Midnight Runner 與車庫／賽道音訊（2026-12-13）
+
+- V05 顯示名改為 Midnight Runner，車門號碼由 Blueprint 提供的 67 生成。沿用 V05 儲存 ID 與內部資產 slug。Blender 5.2.3 實際重建 GLB／Blend、重繪三級預覽與商店卡片，`npm run vehicles:validate -- midnight-tofu` 通過，三級三角面 14,384／7,139／2,813。舊美術備份在 `/tmp/pmm-v05-before.u0hWNZ/`。既有 `vehicles:blueprints` 全域命令把已整合的 V2 零件視為重複；本次直接執行目錄生成及 V05 專屬建置和資產驗證。
+- 車庫與商店循環播放 Joth 的〈Funked Up〉，比賽循環播放 Zane Little Music 的〈Pixel Sprinter〉。兩個使用者提供的原檔均與 OpenGameArt 官方下載逐位元一致，CC0。Ogg 載入或解碼失敗時使用由同曲轉出的 MP3。舊 Surf Shimmy 與授權檔移到 `/tmp/pmm-old-race-audio.pM6eb6/`；新來源和授權見遊戲 Credits、發行包授權檔與資產清單。
+- 採用 Idris 原創包的倒數、出發、介面點擊、氮氣、撞擊、最後一圈，以及第一名結算的 `victory_jingle.wav`。原包附本專案商用許可。
+- 本機 Chrome 確認車庫／賽道音樂切換、暫停停止與倒數音效。加速時鐘的完整測試賽實測 Ogg 封鎖後使用 MP3、最後一圈音效及第一名勝利曲。證據 `screenshots/crazygames-audio/{midnight-runner,victory}.png`。全套測試 93 通過、2 略過，lint、CrazyGames build 與 SDK 三情境測試通過。SDK 測試首載桌面 4.41 秒／17.15 MB，手機模擬 4.07 秒／15.92 MB。FPS、實機混音及 Portal Preview 待驗收。
+- 新版 ZIP 725 檔、20.48 MB，解壓 39.76 MB。`unzip -tq` 通過。位置 `/tmp/pmm-crazygames.NFLq3o/Pixel-Motor-Mayhem-Basic-Launch.zip`。
+
+## CrazyGames 首局提示與賽道音樂（2026-12-13）
+
+- CrazyGames 首次開啟仍零點擊進 Motorville 大獎賽。HUD 在起跑格提示三圈目標及加速／轉向，駕駛後依序提示甩尾充氮與氮氣操作。提示不鎖輸入，使用氮氣或比賽達 48 秒後收起。桌面和觸控各有自己的操作提示。
+- 加入 Kevin MacLeod 的〈Surf Shimmy〉（surf rock，CC BY 4.0）。官方 MP3 以 `lame --silent -b 96` 轉碼；`afinfo` 確認約 123 秒、96 kbps。到賽事可控且音訊啟用後才載入，循環播放、暫停後從原位置繼續。Club → Credits、`public/licenses/surf-shimmy.txt` 與資產清單已列出署名和來源。
+- `npm run build:platform`、`npm run lint`、`git diff --check` 通過；全套測試 93 通過、2 略過。原生 Chrome 發行版實測三段提示、氮氣後收起、MP3 解碼與循環、暫停及續播。最終 `npm run test:platform` 桌面、手機直式模擬、SDK 封鎖備援均通過。桌面 4.35 秒／17.12 MB，手機模擬 4.16 秒／15.90 MB。截圖 `screenshots/crazygames-onboarding/{drive,drift,boost}.png`，SDK 報告 `reports/platform-local.json`。FPS 未重測，Portal Preview、Safari 與手機實機音量／手感仍待驗收。
+- 新版 ZIP 705 檔，壓縮 18.65 MB，解壓 37.51 MB，`unzip -tq` 通過。位置 `/tmp/pmm-crazygames.ESMT7X/Pixel-Motor-Mayhem-Basic-Launch.zip`。待以新版更新 Portal Preview。
+
+## CrazyGames 存檔與 Basic Launch 規則複查（2026-12-13）
+
+- 本機 SDK 只驗證各瀏覽器自己的存檔讀寫。Portal Preview 用來確認 Data Module 啟用、平台設定和同一瀏覽器重載；跨瀏覽器驗收需使用同一真實 CrazyGames 帳號及同一個使用雲端存檔的遊戲頁。已修正技術文件的驗收範圍。
+- 本輪重新清點發行目錄，703 檔／36,029,274 bytes，根層 `index.html` 存在。沿用最新 SDK 測試、首載數據及截圖。本輪未重跑瀏覽器、未重拍或重新量測效能。正式送審仍待平台 Preview 驗收、目標裝置測試、上架封面與預覽影片、素材發行權確認及官方 QA。
+
+## CrazyGames Preview 回饋修正（2026-12-13）
+
+- 桌面車庫把性能數字與標籤放在上排，進度條使用整欄。1077×606 實測六條各 198 CSS px，預覽按鈕可換行。餘額保留硬幣圖示與數字，購買及獎勵文案移除幣種字樣。
+- M01 維修道出口鋪面截在主路肩外，移除穿越終點棋盤格的中心線，棋盤格改為平面標線。用 `node --import tsx tools/bake-track.ts` 重烘焙 105,876 頂點、9 塊標牌。俯視 WebGL 截圖確認主路中央的灰色鋪面楔形消失。
+- 賽事選單只顯示四張大獎賽地圖。月見峠也從紀錄板隱藏，發行版舊網址退回 M01。檢查點衝刺與王冠爭奪入口暫時移除，保留既有模式實作與存檔。未完成的王冠挑戰暫時隱藏，已完成的獎勵仍可領取。
+- `npm run build:platform`、`npm run lint`、`git diff --check` 通過。原有測試 93 通過、2 略過、0 失敗。直接用發行包實測車庫、賽事選單、終點渲染、月見峠舊網址與原生 ARM64 Chrome 的 `npm run test:platform`。桌面與手機模擬的 SDK 開賽／暫停／恢復和 Data Module 寫入、重載、刪除均通過，封鎖 SDK 的備援亦通過。首載桌面 4.25 秒／17.12 MB，手機直式模擬 4.14 秒／15.90 MB。本次未重測 FPS 或手機實機。
+- 證據 `screenshots/crazygames-ui/{garage,events,finish-after}.png` 與 `reports/platform-local.json`。新版 ZIP 703 檔、17.19 MB，`unzip -tq` 通過，位置 `/tmp/pmm-crazygames.1I7xlC/Pixel-Motor-Mayhem-Basic-Launch.zip`。待上傳新版至 Portal Preview 與實機驗收。
+
+## CrazyGames Basic Launch 發行準備（2026-12-13）
+
+- SDK v3 本機複驗：正式建置透過官方腳本初始化。以 `npm run build:platform`、`npm run lint` 和原生 ARM64 Chrome 的 `npm run test:platform` 驗證，桌面與手機直式模擬皆通過。新增以獨立測試鍵驗證 Data Module 寫入、重載讀回及刪除，各案例使用獨立瀏覽器。SDK 封鎖備援亦通過。首次可玩桌面 4.66 秒、17.13 MB，手機模擬 4.08 秒、15.90 MB。最新證據在 `reports/platform-local.json` 與 `screenshots/crazygames/`。未重測 FPS，Portal Preview 驗證存檔重載，真實帳號跨裝置同步待在 CrazyGames 遊戲頁驗證。
+
+- CrazyGames 正式建置的新玩家直接進 M01 大獎賽起跑格，沿用遊戲內倒數與控制提示，手機跳過轉向提示。進入可操控狀態後才儲存首次遊玩標記並送出 `gameplayStart`；一般重進回主選單。暫停及結算立即停止遊玩事件，恢復由賽事迴圈發送。Basic 與獎勵廣告開關分離，預設廣告關閉。SDK 讀取語系、裝置和儲存偏好；SDK 載入失敗時使用本機存檔並繼續開賽。
+- 發行建置移出模型檢視入口並 gzip 六台新車的 GLB，來源檔保留。驗證每個解壓結果與來源逐位元相同。整包 703 檔、36.03 MB 解壓大小，ZIP 17.20 MB，入口在根層，`unzip -tq` 通過。ZIP 位於 `/tmp/pmm-crazygames.5tHuve/Pixel-Motor-Mayhem-Basic-Launch.zip`。
+- 本機 QA 以 `python3 -m http.server 5186 --bind 127.0.0.1` 從子目錄提供打包版，使用原生 ARM64 Chrome 執行 `npm run test:platform`。桌面 1077×606 到首次 SDK 遊玩事件 4.36 秒、17.13 MB，手機直式模擬 390×844 為 4.02 秒、15.90 MB。流量為本機未額外加 HTTP 壓縮的同源回應。兩者均驗證零點擊進賽、輸入、暫停／恢復、SDK 靜音設定與存檔重進；封鎖 SDK 後以本機存檔的流程亦通過。報告 `reports/platform-local.json`，截圖 `screenshots/crazygames/{desktop,mobile-portrait}.png`。
+- `npm run build:platform`、`npm run build`（皆含 typecheck）、`npm run lint`、`git diff --check` 通過。直接以 `node --import tsx --test tests/*.test.ts` 重跑原本測試，93 通過、2 略過、0 失敗。Vite 保留 chunk 大小警告。未重新量測 FPS。
+- 待辦是 Developer Portal Preview、本機以外的真實帳號跨裝置存檔、Safari 及手機實機／Chromebook、手感與美術簽核、封面與影片、素材發行權與 M14 資料條款確認、正式送審。Portal 操作及英文上架文案見 `docs/TECH_ARCHITECTURE.md`「Developer Portal 送審」。
+
 ## 工作區差異檢視（2026-12-13）
 
 - 保留六台新車、改裝、完賽觀戰、車名標籤及含新測量結果的 QA 報告。移除停用星芒後無法走到的渲染分支，移出未列入縮圖目錄的 `V01-Y01.webp`，還原十份僅 Node 版本欄位有差異的物理報告。清理前的報告 diff 與該縮圖備份在 `/tmp/pmm-diff-review.0dOSeT/`。

@@ -1,4 +1,13 @@
 import type { Car } from './physics'
+
+const tracks = {
+  garage: ['funked-up.mp3'],
+  race: ['pixel_sprinter.ogg', 'pixel-sprinter-compat.mp3'],
+} as const
+type Track = keyof typeof tracks
+type MusicScene = Track | 'menu' | 'results'
+const raceEffects = ['countdown_3', 'countdown_2', 'countdown_1', 'countdown_go', 'crash_thud', 'nitro_boost', 'final_lap', 'victory_jingle'] as const
+type Effect = (typeof raceEffects)[number] | 'ui_click'
 export class Feedback {
   audio: AudioContext
   master: GainNode
@@ -11,11 +20,22 @@ export class Feedback {
   music = true
   beat = 0
   nextBeat = 0
+  private clips = new Map<string, Promise<AudioBuffer | undefined>>()
+  private buffers = new Map<string, AudioBuffer>()
+  private musicTracks = new Map<Track, Promise<AudioBuffer | undefined>>()
+  private musicBuffers = new Map<Track, AudioBuffer>()
+  private musicOffsets = { garage: 0, race: 0 }
+  private musicPlaying?: { track: Track; source: AudioBufferSourceNode; startedAt: number }
+  private musicGain: GainNode
+  private wasBoosting = false
   constructor(audio: AudioContext) {
     this.audio = audio
     this.master = audio.createGain()
     this.master.gain.value = 0
     this.master.connect(audio.destination)
+    this.musicGain = audio.createGain()
+    this.musicGain.gain.value = 0.25
+    this.musicGain.connect(this.master)
     const filter = audio.createBiquadFilter()
     filter.type = 'lowpass'
     filter.frequency.value = 370
@@ -62,10 +82,87 @@ export class Feedback {
       g.disconnect()
     }
   }
-  update(car: Car, driving: boolean, audible: boolean) {
+  private loadClip(path: string) {
+    const cached = this.clips.get(path)
+    if (cached) return cached
+    const request = fetch(import.meta.env.BASE_URL + 'assets/music/' + path)
+      .then((response) => {
+        if (!response.ok) throw new Error('Audio asset unavailable: ' + path)
+        return response.arrayBuffer()
+      })
+      .then((bytes) => this.audio.decodeAudioData(bytes))
+      .then((buffer) => {
+        this.buffers.set(path, buffer)
+        return buffer
+      })
+      .catch(() => undefined)
+    this.clips.set(path, request)
+    return request
+  }
+  private effectPath(name: Effect) {
+    return 'pixel-motor-mayhem-sfx/' + name + '.wav'
+  }
+  async prepareRace() {
+    await this.loadClip(this.effectPath('ui_click'))
+    for (const name of raceEffects) await this.loadClip(this.effectPath(name))
+  }
+  effect(name: Effect, level: number) {
+    if (!this.enabled || this.audio.state !== 'running') return false
+    const path = this.effectPath(name)
+    const buffer = this.buffers.get(path)
+    if (!buffer) {
+      void this.loadClip(path)
+      return false
+    }
+    const source = this.audio.createBufferSource()
+    const gain = this.audio.createGain()
+    source.buffer = buffer
+    gain.gain.value = level
+    source.connect(gain).connect(this.master)
+    source.onended = () => {
+      source.disconnect()
+      gain.disconnect()
+    }
+    source.start()
+    return true
+  }
+  private updateMusic(now: number, track?: Track) {
+    const playing = this.musicPlaying
+    if (playing?.track === track) return
+    if (playing) {
+      this.musicOffsets[playing.track] = (this.musicOffsets[playing.track] + now - playing.startedAt) % playing.source.buffer!.duration
+      playing.source.stop()
+      playing.source.disconnect()
+      this.musicPlaying = undefined
+    }
+    if (!track) return
+    if (!this.musicTracks.has(track)) {
+      const request = (async () => {
+        for (const path of tracks[track]) {
+          const buffer = await this.loadClip(path)
+          if (buffer) {
+            this.musicBuffers.set(track, buffer)
+            return buffer
+          }
+        }
+      })()
+      this.musicTracks.set(track, request)
+    }
+    const buffer = this.musicBuffers.get(track)
+    if (!buffer) return
+    const source = this.audio.createBufferSource()
+    source.buffer = buffer
+    source.loop = true
+    source.connect(this.musicGain)
+    source.start(now, this.musicOffsets[track])
+    this.musicPlaying = { track, source, startedAt: now }
+  }
+  update(car: Car, driving: boolean, audible: boolean, scene: MusicScene = driving ? 'race' : 'menu') {
     const now = this.audio.currentTime
     this.master.gain.setTargetAtTime(audible && this.enabled ? 0.48 : 0, now, 0.025)
-    if (audible && this.enabled && this.music && this.audio.state === 'running') {
+    const musicOn = audible && this.enabled && this.music && this.audio.state === 'running'
+    this.updateMusic(now, musicOn && (scene === 'garage' || scene === 'race') ? scene : undefined)
+    if (musicOn && scene !== 'results' && !this.musicPlaying) {
       // An original eight-bar shuffle. Schedule off the audio clock, with short
       // envelopes so pausing the master bus cuts every instrument together.
       if (this.nextBeat < now - 0.12) this.nextBeat = now
@@ -102,8 +199,11 @@ export class Feedback {
       0.06,
     )
     if (driving && car.impactCooldown > 0.21 && now - this.lastImpact > 0.28) {
-      this.tone(88, 30, 0.12, 0.1)
+      if (!this.effect('crash_thud', 0.32)) this.tone(88, 30, 0.12, 0.1)
       this.lastImpact = now
     }
+    const boosting = driving && car.boosting
+    if (audible && boosting && !this.wasBoosting) this.effect('nitro_boost', 0.23)
+    this.wasBoosting = boosting
   }
 }

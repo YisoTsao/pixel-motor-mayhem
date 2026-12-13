@@ -1,6 +1,52 @@
 {
-  "events": [],
-  "errors": [
-    "https://sdk.crazygames.com/crazygames-sdk-v3.js net::ERR_TUNNEL_CONNECTION_FAILED"
-  ]
+  "desktop": {
+    "events": [
+      "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting game loading start (local)",
+      "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting game loading stop (local)",
+      "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting gameplay start (local)",
+      "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting gameplay stop (local)",
+      "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting gameplay start (local)",
+      "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting game loading start (local)",
+      "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting game loading stop (local)"
+    ],
+    "errors": [],
+    "environment": "local",
+    "muted": true,
+    "device": "desktop",
+    "firstPlay": {
+      "elapsedMs": 5362,
+      "localBytes": 17150042
+    },
+    "dataRoundTrip": {
+      "persisted": true,
+      "removed": true
+    }
+  },
+  "mobile-portrait": {
+    "events": [
+      "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting game loading start (local)",
+      "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting game loading stop (local)",
+      "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting gameplay start (local)",
+      "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting gameplay stop (local)",
+      "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting gameplay start (local)",
+      "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting game loading start (local)",
+      "%cHTML5 SDK%c %cGAME background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white;  background-color: #d48f06; border-radius: 3px; padding: 0px 4px; color: white; Requesting game loading stop (local)"
+    ],
+    "errors": [],
+    "environment": "local",
+    "muted": true,
+    "device": "mobile",
+    "firstPlay": {
+      "elapsedMs": 4173,
+      "localBytes": 15924599
+    },
+    "dataRoundTrip": {
+      "persisted": true,
+      "removed": true
+    }
+  },
+  "sdk-blocked": {
+    "events": [],
+    "errors": []
+  }
 }

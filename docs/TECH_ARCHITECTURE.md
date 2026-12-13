@@ -56,6 +56,22 @@ PlatformAdapter：init、loadingStart/Stop（依當前 SDK 實際 API）、gamep
 
 來源（官方，查閱 2026-11-24）：[Technical](https://docs.crazygames.com/requirements/technical/)、[Introduction](https://docs.crazygames.com/requirements/intro/)、[Gameplay](https://docs.crazygames.com/requirements/gameplay/)、[Quality](https://docs.crazygames.com/requirements/quality/)、[Advertisement](https://docs.crazygames.com/requirements/ads/)、[SDK](https://docs.crazygames.com/sdk/intro/)、[Basic Launch Metrics](https://docs.crazygames.com/resources/basic-launch-metrics/)、[First Frame](https://docs.crazygames.com/resources/getting-to-the-first-frame/)。
 
+### Developer Portal 送審（2026-12-13）
+
+1. 在 [Developer Portal](https://developer.crazygames.com/) 建立 HTML5 遊戲，英文遊戲名稱填 **Pixel Motor Mayhem**。用 `npm run build:platform` 產生 `dist-crazygames/`，上傳該目錄的內容，入口為根層 `index.html`。若使用 ZIP，在該目錄內打包，讓入口維持在 ZIP 根層。預設建置對應 Basic Launch，獎勵廣告關閉。
+2. 在 Progress Save 選擇使用 CrazyGames SDK 的 Data Module。到 Preview 驗證平台設定與同一瀏覽器的存檔重載。真實跨瀏覽器雲端同步需在使用實際帳號與雲端存檔的 CrazyGames 遊戲頁驗證。訪客首進會直接進 Motorville 起跑格，倒數後可操控，完成進入操控狀態後重進會回主選單。驗證暫停與恢復的 SDK 事件、靜音、完賽與重賽、改裝後重新載入。檢查桌面 iframe 的鍵盤焦點與手機直橫式。手機與 Safari 以實機驗收後再依結果選支援裝置。確認 M14 的 OpenStreetMap 與 GSI 資料使用條件，以及新增車型與參考素材的發行權利。[SDK Data](https://docs.crazygames.com/sdk/data/) · [OSMF 署名指南](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines) · [GSI 條款](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)
+3. 準備三張同主視覺的封面（1920×1080、800×1200、800×800）與兩種畫幅的無聲實機預覽影片（16:9、2:3，15–20 秒，每支 ≤50 MB）。確認影片中的遊戲畫面與實際發行包相符。[官方封面與影片規格](https://docs.crazygames.com/requirements/game-covers/)
+4. 在 Preview 驗收後提交 Basic Launch。上線後查看首局轉換、平均遊玩時間、留存與 CTR。獲邀 Full Launch 後，先依當時規格驗證完整整合，再單獨評估是否啟用獎勵廣告。[官方上架流程](https://docs.crazygames.com/) · [Basic Launch 指標](https://docs.crazygames.com/resources/basic-launch-metrics/)
+
+**English description**
+
+Race across carnival fairgrounds, a coastal harbor, and mountain roads in a field of eight toy-style cars. Drift through bends to charge nitro, slip past rivals, and build your garage with new cars and upgrades. Switch between chase and cockpit views while you race.
+
+**Controls**
+
+- Desktop — WASD or arrow keys to drive, Space to drift, Shift to use nitro, C to switch camera, and R to recover. Use the pause button to pause.
+- Mobile — Steer with the on-screen stick. Auto-accelerate is on by default. Use the on-screen brake, drift, and nitro controls.
+
 ## 5. 測試與遙測
 
 單元：車速上下限、甩尾蓄能不重複、加速耗能、零件組合與相容、checkpoint 正反向及分支、排名、王冠轉移保護、存檔遷移、獎勵 idempotence。整合：Bot 完賽、碰撞/坡道/重置、車輛切換、資產 loader、失焦、錯誤回復。Playwright：首次開賽、方向輸入、C 三視角循環不中斷、pause/resume、結果及重賽、車庫改裝、英文／繁中、手機 touch、無 SDK fallback。視覺：固定種子與固定相機截圖對照 reference，人工檢查像素、遮擋、材質、HUD、實際路線。渲染 CI 可用 headless WebGL 能力時測；不能時須記錄本機實機證據，不虛構測試。

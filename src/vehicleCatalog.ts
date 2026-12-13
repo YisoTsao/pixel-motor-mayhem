@@ -178,7 +178,7 @@ export const catalog = {
   },
   "V05": {
     "id": "V05",
-    "name": "Midnight Tofu",
+    "name": "Midnight Runner",
     "role": "Drift",
     "status": "ready",
     "chassis": {

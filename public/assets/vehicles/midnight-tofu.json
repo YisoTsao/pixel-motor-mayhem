@@ -4,7 +4,7 @@
  "status": "art-final",
  "lods": {
   "0": {
-   "triangles": 14432,
+   "triangles": 14384,
    "wheels": 5424,
    "budget": [
     9000,
@@ -15,7 +15,7 @@
    "sourceByNode": {
     "Body": 4800,
     "Chassis": 464,
-    "Decals": 1292,
+    "Decals": 1244,
     "Exhaust": 120,
     "FrontBumper": 344,
     "Glass": 72,
@@ -42,7 +42,7 @@
    }
   },
   "1": {
-   "triangles": 7187,
+   "triangles": 7139,
    "wheels": 2256,
    "budget": [
     4500,
@@ -53,7 +53,7 @@
    "sourceByNode": {
     "Body_LOD1": 3251,
     "Chassis_LOD1": 336,
-    "Decals_LOD1": 540,
+    "Decals_LOD1": 492,
     "Exhaust_LOD1": 72,
     "FrontBumper_LOD1": 152,
     "Glass_LOD1": 72,
@@ -117,7 +117,7 @@
   }
  },
  "glb": "public/assets/vehicles/midnight-tofu.glb",
- "bytes": 1192568,
+ "bytes": 1184500,
  "source": "art/vehicles/midnight-tofu/midnight-tofu.blend",
  "colours": {
   "paint": "#F6E0C7",
@@ -130,8 +130,8 @@
   "errors": [],
   "warnings": [],
   "triangles": {
-   "lod0": 14432,
-   "lod1": 7187,
+   "lod0": 14384,
+   "lod1": 7139,
    "lod2": 2813
   },
   "size": {

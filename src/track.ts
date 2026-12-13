@@ -10,10 +10,11 @@ export const tracks: Record<TrackId, { code: string; name: string; event: string
   moonlit: { code: 'M14', name: 'Moonlit Pass', event: 'Moonlit Pass Night Downhill' },
 }
 export const trackIds = Object.keys(tracks) as TrackId[]
+export const visibleTrackIds = trackIds.filter((id) => id !== 'moonlit')
 const requested =
   typeof location !== 'undefined' ? new URLSearchParams(location.search).get('track') : null
 export const trackId: TrackId =
-  requested && requested in tracks ? (requested as TrackId) : 'motorville'
+  trackIds.find((id) => id === requested && (id !== 'moonlit' || !import.meta.env?.PROD)) ?? 'motorville'
 export const motorville = trackId === 'motorville'
 /**
  * M11 Pinewood Summit (2026-12-05, references/scenes/Pinewood Summit

@@ -1,5 +1,5 @@
-"""V05 Midnight Tofu (CAR_ART_002): cream-over-black three-door hatch with
-flip-up headlamps, ducktail, amber corners and an 86 / mountain livery.
+"""V05 Midnight Runner (CAR_ART_002): cream-over-black three-door hatch with
+flip-up headlamps, ducktail, amber corners and a 67 / mountain livery.
 
 Phase 3 build. Every position below is read off the CAR_ART_002 views at the
 blueprint scale (side view: 1 px = 4.18 mm on the 980 px crop, nose at z 2.02).
@@ -91,6 +91,7 @@ def rear_end(v, lod):
 def sides(v, lod):
     out = []
     za0 = v.gh['pillarA'][0]
+    number = next(item['text'] for item in v.bp['livery'] if item['id'] == 'number')
     for s in (1, -1):
         out += P.mirror(s * (v.half(0.66) + 0.015), 1.1, 0.64, trim(BUMPER), lod, 1.6)
         if lod == 0:
@@ -98,8 +99,8 @@ def sides(v, lod):
             for z in (za0 - 0.02, v.gh['pillarB'] + 0.03):
                 out.append(P.side_band(v, s, z + 0.006, z - 0.006, 0.28, v.belt(z) - 0.02, trim(RUBBER), 'Body'))
             out.append(tag(box(trim(RUBBER), sorted((s * (v.half(-0.5) + 0.002), s * (v.half(-0.5) + 0.018))), (0.97, 1.0), (-0.58, -0.44)), 'Body'))
-        # Livery: 86 plate across the split, mountain badge, black pinstripe, checker.
-        out += P.side_plate(v, s, -0.25, 0.73, 0.5, 0.37, '86', key('decal'), trim('#1E2124'), lod, 0.07, outline=trim('#1E2124'))
+        # Livery: Number plate across the split, mountain badge, black pinstripe, checker.
+        out += P.side_plate(v, s, -0.25, 0.73, 0.5, 0.37, number, key('decal'), trim('#1E2124'), lod, 0.07, outline=trim('#1E2124'))
         out += P.side_pixels(v, s, 0.33, 0.75, 0.032, MOUNTAIN, {'r': trim('#C43A2C'), 'w': trim('#F5F0E6')}, lod)
         if lod < 2:
             out.append(P.side_band(v, s, 1.0, -1.25, 0.795, 0.815, trim(RUBBER)))

@@ -45,7 +45,7 @@ import {
   touring,
   trackId,
   tracks,
-  trackIds,
+  visibleTrackIds,
   coursePreview,
   type TrackId,
   roadHeight,
@@ -153,17 +153,18 @@ async function boot() {
   const sceneryDone = reserve(3),
     gridDone = reserve(2)
   bootStage('engine')
-  await track(platform.init(), 1)
   bootStage('cars')
   // QA (Vehicle Expansion V2.0): `?labCar=V05` races a lab car that is not in
   // car select yet. Only for this session; the saved profile keeps its car.
   const labParam = new URLSearchParams(location.search).get('labCar') as VehicleId | null
   const labCar = labParam && vehicleIds.includes(labParam) ? labParam : undefined
+  const platformReady = track(platform.init(), 1)
   const [, model, fairgrounds] = await Promise.all([
     track(R.init(), 2),
     track(loadModel(labCar ? [...playableVehicles(), labCar] : undefined), 3),
     track(motorville ? loadFairgrounds() : Promise.resolve(new T.Group()), motorville ? 4 : 0),
     track(loadNatureKit(), 1),
+    platformReady,
     // M11–M13 build their world from the pixel atlas, the site's Blender
     // kit and its baked terrain and scatter.
     track(
@@ -171,14 +172,18 @@ async function boot() {
         ? import('./world/kit').then(async (kit) => {
             bootStage('track')
             const [{ loadAtlas }, { loadBake }] = await Promise.all([import('./world/atlas'), import('./world/bake')])
-            await Promise.all([track(loadAtlas(), 2), track(kit.loadKit(trackId), 2), track(loadBake(trackId), 3)])
+            await Promise.all([
+              track(platformReady.then(() => loadAtlas()), 2),
+              track(kit.loadKit(trackId), 2),
+              track(loadBake(trackId), 3),
+            ])
           })
         : undefined,
       world3d ? 1 : 0,
     ),
     // Environment Art V7 (M01): material library atlas and factory trees,
     // except in the pixel picture, which keeps the voxel kit and flat ground.
-    track(motorville ? loadMotorvilleLibrary() : undefined, motorville ? 3 : 0),
+    track(motorville ? platformReady.then(loadMotorvilleLibrary) : undefined, motorville ? 3 : 0),
   ])
   bootStage('scenery')
   await yieldFrame()
@@ -276,7 +281,8 @@ async function boot() {
   function walletChip() {
     const chip = document.createElement('span')
     chip.className = 'wallet-chip'
-    chip.textContent = t('{n} tokens', { n: profile.tokens })
+    chip.textContent = String(profile.tokens)
+    chip.setAttribute('aria-label', t('Balance {n}', { n: profile.tokens }))
     return chip
   }
   function mountViewer(section: HTMLElement, label: string, interactive: boolean) {
@@ -434,7 +440,9 @@ async function boot() {
   const applyLanguage = () =>
     setLang(
       prefs.language === 'auto'
-        ? detectLang(navigator.languages ?? [navigator.language], platform.countryCode)
+        ? platform.crazyGamesBuild || platform.locale
+          ? detectLang([platform.locale ?? 'en'])
+          : detectLang(navigator.languages ?? [navigator.language], platform.countryCode)
         : prefs.language,
     )
   applyLanguage()
@@ -652,7 +660,7 @@ async function boot() {
     // browsers still send after it is swallowed.
     let second: number | null = null, sx = 0, sy = 0, firedAt = -1e9
     const fire = () => {
-      feedback.tone(340, 440, 0.055, 0.024)
+      if (!feedback.effect('ui_click', 0.24)) feedback.tone(340, 440, 0.055, 0.024)
       fn()
     }
     b.addEventListener('pointerdown', (e) => {
@@ -910,11 +918,11 @@ async function boot() {
     }
     if (!owned) {
       const buy = button(
-        t('Buy · {price} tokens', { price: vehiclePrices[id] }),
+        t('Buy · {price}', { price: vehiclePrices[id] }),
         () => {
           confirmPurchase(
-            t('Spend {price} tokens · balance after purchase {balance}', { price: vehiclePrices[id], balance: profile.tokens - vehiclePrices[id] }),
-            t('Buy · {price} tokens', { price: vehiclePrices[id] }),
+            t('Spend {price} · balance after purchase {balance}', { price: vehiclePrices[id], balance: profile.tokens - vehiclePrices[id] }),
+            t('Buy · {price}', { price: vehiclePrices[id] }),
             () => {
               if (!storePurchase((draft) => selectVehicle(draft, id))) return
               applyPlayerCar()
@@ -958,7 +966,7 @@ async function boot() {
         const label = document.createElement('b'),
           state = document.createElement('small')
         label.textContent = t(name)
-        state.textContent = i === profile.paint ? t('Fitted') : unlocked ? t('Owned') : t('{price} tokens', { price: 30 })
+        state.textContent = i === profile.paint ? t('Fitted') : unlocked ? t('Owned') : '30'
         control.append(label, state)
         control.setAttribute('aria-label', t(name) + ' · ' + state.textContent)
         control.title = t(name) + ' · ' + state.textContent
@@ -979,7 +987,7 @@ async function boot() {
       caption.querySelector('i')!.style.setProperty('--swatch', swatch(shown))
       caption.querySelector('b')!.textContent = t(finishes[shown])
       caption.querySelector('small')!.textContent =
-        shown === profile.paint ? t('Fitted') : profile.unlocked.includes(shown) ? t('Owned') : t('{price} tokens', { price: 30 })
+        shown === profile.paint ? t('Fitted') : profile.unlocked.includes(shown) ? t('Owned') : '30'
       sheet.append(hint, grid, caption)
       if (current && def.art && def.art.paint2 !== def.art.paint) {
         // Two-tone cars (V05, V06, V12): second colour from the owned finishes, free.
@@ -1007,14 +1015,14 @@ async function boot() {
       }
       if (previewPaint !== null && previewPaint !== profile.paint) {
         const paint = previewPaint, price = profile.unlocked.includes(paint) ? 0 : 30
-        const buy = button(price ? t('Buy · {price} tokens', { price }) : t('Fit paint'), () => {
+        const buy = button(price ? t('Buy · {price}', { price }) : t('Fit paint'), () => {
           const commit = () => {
             if (!storePurchase((draft) => equip(draft, paint))) return
             previewPaint = null
             applyPlayerCar()
             garage()
           }
-          if (price) confirmPurchase(t('Spend {price} tokens · balance after purchase {balance}', { price, balance: profile.tokens - price }), buy.textContent!, commit)
+          if (price) confirmPurchase(t('Spend {price} · balance after purchase {balance}', { price, balance: profile.tokens - price }), buy.textContent!, commit)
           else commit()
         }, true)
         buy.disabled = profile.tokens < price
@@ -1242,7 +1250,7 @@ async function boot() {
       name.textContent = t(info.name)
       note.textContent = t(info.note)
       tag.textContent =
-        id === fitted[shopSlot] ? t('Fitted') : owned ? t('Owned') : t('{price} tokens', { price: partPrice(id) })
+        id === fitted[shopSlot] ? t('Fitted') : owned ? t('Owned') : String(partPrice(id))
       if (!owned && profile.tokens < partPrice(id)) card.classList.add('short')
       const symbol = () => {
         const element = document.createElement('span')
@@ -1315,7 +1323,7 @@ async function boot() {
         ? t('Fitted')
         : owned
           ? t('Confirm · fit {part}', { part: t(parts[pick].name) })
-          : t('Confirm · buy for {price} tokens', { price }),
+          : t('Confirm · buy for {price}', { price }),
       () => {
         const commit = () => {
           if (!storePurchase((draft) => fitPart(draft, pick))) return
@@ -1326,8 +1334,8 @@ async function boot() {
         }
         if (owned) commit()
         else confirmPurchase(
-          t('Spend {price} tokens · balance after purchase {balance}', { price, balance: profile.tokens - price }),
-          t('Buy · {price} tokens', { price }),
+          t('Spend {price} · balance after purchase {balance}', { price, balance: profile.tokens - price }),
+          t('Buy · {price}', { price }),
           commit,
         )
       },
@@ -1365,36 +1373,19 @@ async function boot() {
     sheet.scrollTop = scroll
     if (active) section.querySelector<HTMLElement>('[data-shop-focus="' + active + '"]')?.focus({ preventScroll: true })
   }
-  let selectedCourse: TrackId = 'motorville'
-  let selectedEvent: 'GP' | 'CP' | 'CC' = 'GP'
-  /** Events page. Built once; picking a course or mode updates the page in
-   * place so the course pictures are never recreated (recreating them made
-   * every tap flash a blank frame on iPhone Safari, 2026-12-09). */
+  let selectedCourse: (typeof visibleTrackIds)[number] = 'motorville'
+  /** Keep the course preview intact while switching between events. */
   function events() {
-    ui.innerHTML = '<section class="poster club-events"><aside class="course-side"><header></header><nav class="event-modes"></nav><div class="course-list"></div></aside><article class="course-detail"><header><small></small><h2></h2></header><figure></figure><div class="course-facts"></div><footer></footer></article></section>'
+    ui.innerHTML = '<section class="poster club-events"><aside class="course-side"><header></header><div class="course-list"></div></aside><article class="course-detail"><header><small></small><h2></h2></header><figure></figure><div class="course-facts"></div><footer></footer></article></section>'
     const section = ui.querySelector<HTMLElement>('section')!
     const header = section.querySelector('.course-side header')!
     const title = document.createElement('h2')
     title.textContent = t('Choose an event')
     const leave = backButton(home)
     header.append(leave, clubMark(), title)
-    const modes = section.querySelector('.event-modes')!
     const list = section.querySelector('.course-list')!
-    const modeButtons: [typeof selectedEvent, HTMLButtonElement][] = []
-    const modeIcons = { GP: 'trophy', CP: 'flag', CC: 'crown' } as const
-    for (const [id, label] of [['GP', 'Grand Prix'], ['CP', 'Checkpoints'], ['CC', 'Crown Chase']] as const) {
-      const control = bilingual(button(t(label), () => {
-        if (selectedEvent === id) return
-        selectedEvent = id
-        if (id !== 'GP') selectedCourse = 'motorville'
-        refresh()
-      }), label)
-      control.insertAdjacentHTML('afterbegin', icon(modeIcons[id]))
-      modeButtons.push([id, control])
-      modes.append(control)
-    }
     const cards: { id: TrackId, card: HTMLButtonElement, best: HTMLElement }[] = []
-    for (const id of trackIds) {
+    for (const id of visibleTrackIds) {
       const card = button('', () => {
         if (selectedCourse === id) return
         selectedCourse = id
@@ -1438,7 +1429,7 @@ async function boot() {
     const footer = section.querySelector('footer')!
     const go = button(t('Start race'), () => {
         if (selectedCourse === trackId) {
-          eventMode = selectedEvent
+          eventMode = 'GP'
           start()
         } else {
           const url = new URL(location.href)
@@ -1450,13 +1441,11 @@ async function boot() {
     go.insertAdjacentHTML('afterbegin', icon('play'))
     footer.append(go)
     function refresh() {
-      for (const [id, control] of modeButtons) control.setAttribute('aria-pressed', String(id === selectedEvent))
       for (const { id, card, best } of cards) {
-        card.hidden = selectedEvent !== 'GP' && id !== 'motorville'
         card.setAttribute('aria-pressed', String(id === selectedCourse))
         const courseBest = id === 'motorville' ? profile.best : profile.bests[id]
-        best.textContent = selectedEvent !== 'GP' ? '' : courseBest ? raceTime(courseBest) : t('Not raced')
-        best.className = selectedEvent === 'GP' && !courseBest ? 'none' : ''
+        best.textContent = courseBest ? raceTime(courseBest) : t('Not raced')
+        best.className = !courseBest ? 'none' : ''
       }
       const track = tracks[selectedCourse], map = coursePreview(selectedCourse)
       const best = selectedCourse === 'motorville' ? profile.best : profile.bests[selectedCourse]
@@ -1465,18 +1454,18 @@ async function boot() {
       const image = detailImage(selectedCourse)
       if (figure.firstElementChild !== image) figure.replaceChildren(image)
       // Mode ribbon across the picture corner.
-      figure.dataset.mode = t(selectedEvent === 'CP' ? 'Checkpoints' : selectedEvent === 'CC' ? 'Crown Chase' : 'Grand Prix')
+      figure.dataset.mode = t('Grand Prix')
       for (const index of [-1, 1]) {
-        const adjacent = trackIds[trackIds.indexOf(selectedCourse) + index]
+        const adjacent = visibleTrackIds[visibleTrackIds.indexOf(selectedCourse) + index]
         if (adjacent) detailImage(adjacent)
       }
       // Fact tiles: icon, value and label (American club UI, 2026-12-09).
       const data = document.createElement('dl')
       data.className = 'fact-tiles'
       for (const [glyph, label, value] of [
-        ...(selectedEvent === 'GP' ? [['laps', 'Laps', String(raceLaps)] as const] : []),
+        ['laps', 'Laps', String(raceLaps)] as const,
         ['road', 'Length', (map.length / 1000).toFixed(2) + ' km'] as const,
-        ...(selectedEvent === 'GP' ? [['clock', 'Personal best', best ? raceTime(best) : '—'] as const] : []),
+        ['clock', 'Personal best', best ? raceTime(best) : '—'] as const,
       ]) {
         const tile = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd')
         dt.innerHTML = icon(glyph) + '<span></span>'
@@ -1486,10 +1475,7 @@ async function boot() {
         data.append(tile)
       }
       const description = document.createElement('p')
-      description.textContent = t(selectedEvent === 'CP'
-        ? 'Checkpoint Rush · First three through each gate score 5, 3 and 1.'
-        : selectedEvent === 'CC' ? 'Crown Chase · Claim the crown and hold it for the longest time.'
-          : 'Grand Prix · Three laps, two pit upgrades.')
+      description.textContent = t('Grand Prix · Three laps, two pit upgrades.')
       facts.replaceChildren(courseMap(map), data, description)
     }
     refresh()
@@ -1563,7 +1549,7 @@ async function boot() {
     // Course records board.
     const board = document.createElement('ol')
     board.className = 'record-board'
-    for (const id of trackIds) {
+    for (const id of visibleTrackIds) {
       const best = id === 'motorville' ? profile.best : profile.bests[id]
       const row = document.createElement('li')
       row.innerHTML = '<span class="code"></span><b></b><em></em>'
@@ -1581,7 +1567,6 @@ async function boot() {
     for (const [glyph, key, go] of [
       ['medal', 'Challenges', challengeList],
       ['book', 'Controls', help],
-      ['star', 'Credits', credits],
     ] as const) {
       const link = bilingual(button(t(key), go), key)
       link.insertAdjacentHTML('afterbegin', icon(glyph))
@@ -1633,6 +1618,7 @@ async function boot() {
     const list = document.createElement('div')
     list.className = 'award-list'
     for (const ch of challenges) {
+      if (ch.id === 'crown' && !profile.completed.includes(ch.id)) continue
       const row = document.createElement('article'),
         name = document.createElement('b'),
         text = document.createElement('p'),
@@ -1649,7 +1635,7 @@ async function boot() {
       } else if (profile.completed.includes(ch.id)) {
         row.classList.add('ready')
         state.append(
-          button(t('Claim {n} tokens', { n: ch.tokens }), () => {
+          button(t('Claim {n}', { n: ch.tokens }), () => {
             if (claim(profile, ch.id)) {
               const ok = saveProfile(profile)
               challengeList()
@@ -1659,7 +1645,7 @@ async function boot() {
         )
       } else {
         state.innerHTML = '<span class="token-chip"></span>'
-        state.querySelector('span')!.textContent = t('{n} tokens', { n: ch.tokens })
+        state.querySelector('span')!.textContent = String(ch.tokens)
       }
       const body = document.createElement('div')
       body.append(name, text)
@@ -1668,9 +1654,7 @@ async function boot() {
     }
     sheet.append(sectionBanner('medal', 'Club awards'), list)
   }
-  function credits() {
-    const { sheet, actions } = clubShell('club-credits', 'Credits', records)
-    actions.remove()
+  function appendCredits(sheet: HTMLElement) {
     const note = document.createElement('p')
     note.className = 'credit-note'
     note.textContent = t('Original vehicle, fairgrounds, music and sound design produced for Pixel Motor Mayhem.')
@@ -1681,6 +1665,7 @@ async function boot() {
       ['rapier', 'Rapier'],
       ['react', 'React'],
       ['react-dom', 'React DOM'],
+      ['pixel-motor-mayhem-audio', 'Funked Up · Pixel Sprinter · Game SFX'],
     ]) {
       const link = document.createElement('a')
       link.textContent = label
@@ -1731,6 +1716,7 @@ async function boot() {
     touchNote.className = 'credit-note'
     touchNote.textContent = t('Touch: the left stick steers; pedals and turbo sit on the right.')
     sheet.append(sectionBanner('book', 'Keyboard'), keys, touchNote)
+    appendCredits(sheet)
   }
   const recording = new LabRecording()
   let returnFromDrive = garage
@@ -1759,7 +1745,7 @@ async function boot() {
    * starts a race in portrait, offer landscape. Portrait stays playable;
    * "don't remind me" is stored with the profile settings.
    */
-  let landscapeAsked = false
+  let landscapeAsked = platform.crazyGamesBuild
   function suggestLandscape(go: () => void) {
     const asked = landscapeAsked
     landscapeAsked = true
@@ -1783,7 +1769,7 @@ async function boot() {
     const rotate = button(t('Play in landscape'), async () => {
       try {
         // CrazyGames provides fullscreen itself and forbids in-game requests.
-        if (!platform.crazyGames && !document.fullscreenElement)
+        if (!platform.crazyGamesBuild && !document.fullscreenElement)
           await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
         await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')
         if (!matchMedia('(orientation: landscape)').matches) throw new Error('not rotated')
@@ -1817,17 +1803,16 @@ async function boot() {
     document.body.append(modal)
     modal.showModal()
   }
-  function start() {
-    if (!landscapeAsked && mode === 'home') return suggestLandscape(start)
-    try {
-      platform.storage.setItem('pmm.hasDriven', '1')
-    } catch {
-      /* Session-only mode */
-    }
+  let firstRaceGuide: 'drive' | 'drift' | 'boost' | 'done' = 'done'
+  let driftGuideStarted = 0
+  function start(intro = false) {
+    if (!intro && !landscapeAsked && mode === 'home') return suggestLandscape(start)
+    firstRaceGuide = intro ? 'drive' : 'done'
     testing = false
     eventId = crypto.randomUUID()
     firstFinish = 0
     sound()
+    if (prefs.sound && !platform.muted) void feedback.prepareRace()
     place()
     crown = new Crown(8)
     if (eventMode === 'CC')
@@ -1842,6 +1827,7 @@ async function boot() {
     resetInput()
     mode = 'grid'
     count = 3
+    if (!feedback.effect('countdown_3', 0.38)) feedback.tone(365, 365, 0.15)
     gasFrom = -1
     perfectStart = false
     time = 0
@@ -1896,13 +1882,47 @@ async function boot() {
         { autoGas, steer: prefs.touchSteer, stick: prefs.stickType, scale: prefs.touchScale, opacity: prefs.touchOpacity },
         button,
       )
-    } else {
+    } else if (firstRaceGuide === 'done') {
       const hint = document.createElement('div')
       hint.className = 'hint'
       hint.textContent = t('WASD  Drive    /    SPACE  Drift    /    SHIFT  Turbo    /    R  Recover')
       ui.append(hint)
     }
+    if (firstRaceGuide !== 'done') {
+      const guide = document.createElement('aside')
+      guide.className = 'race-guide'
+      guide.setAttribute('aria-live', 'polite')
+      guide.innerHTML = '<small></small><span></span>'
+      ui.append(guide)
+    }
     refresh()
+  }
+  function refreshFirstRaceGuide() {
+    const guide = ui.querySelector<HTMLElement>('.race-guide')
+    if (!guide) return
+    if (time >= 48 || player.finish || (firstRaceGuide === 'boost' && player.car.boosting))
+      firstRaceGuide = 'done'
+    if (firstRaceGuide === 'drive' && (time >= 14 || (time >= 4 && Math.abs(lastInput.turn) > 0.2))) {
+      firstRaceGuide = 'drift'
+      driftGuideStarted = time
+    }
+    if (firstRaceGuide === 'drift' && time - driftGuideStarted >= 5 && player.car.energy >= 25)
+      firstRaceGuide = 'boost'
+    if (firstRaceGuide === 'done') {
+      guide.remove()
+      return
+    }
+    if (guide.dataset.step === firstRaceGuide) return
+    guide.dataset.step = firstRaceGuide
+    const [title, control] = firstRaceGuide === 'drive'
+      ? ['Finish 3 laps', touch
+        ? (autoGas ? 'Steer with the left control' : 'Press the pedal to accelerate')
+        : '↑ Accelerate · ← → Steer']
+      : firstRaceGuide === 'drift'
+        ? ['Drift to charge nitro', touch ? 'Steer and hold Drift' : 'Steer and hold SPACE']
+        : ['Nitro ready', touch ? 'Tap ⚡' : 'Press SHIFT']
+    guide.querySelector('small')!.textContent = t(title)
+    guide.querySelector('span')!.textContent = t(control)
   }
   function cycle() {
     cam = ((cam + 1) % 3) as View
@@ -1913,6 +1933,9 @@ async function boot() {
     if (mode !== 'grid' && mode !== 'race') return
     previous = mode
     mode = 'pause'
+    feedback.update(player.car, false, false)
+    // Background tabs can suspend the animation loop before the next frame.
+    platform.play(false)
     resetInput()
     clock.remainder = 0
     ui.innerHTML =
@@ -2071,16 +2094,20 @@ async function boot() {
   function finish() {
     if (mode === 'results') return
     mode = 'results'
+    platform.play(false)
     finishShown = 0
-    feedback.tone(440, 550, 0.18)
-    feedback.tone(554, 660, 0.2, 0.06, 0.16)
-    feedback.tone(660, 880, 0.4, 0.06, 0.34)
     const order = entries.slice().sort(compareRaceOrder)
     const cp = eventMode === 'CP',
       cpOrder = checkpoint.order(entries),
       cc = eventMode === 'CC',
       rank = cp ? cpOrder.indexOf(0) + 1 : cc ? crown.rank(0) : order.indexOf(player) + 1,
       completed = cp || cc || player.finish > 0
+    const playedVictory = completed && rank === 1 && prefs.music && feedback.effect('victory_jingle', 0.43)
+    if (!playedVictory) {
+      feedback.tone(440, 550, 0.18)
+      feedback.tone(554, 660, 0.2, 0.06, 0.16)
+      feedback.tone(660, 880, 0.4, 0.06, 0.34)
+    }
     // Touring courses keep their bests in the per-course map.
     const best = () => (circuit ? (profile.bests[trackId] ?? 0) : profile.best)
     const previousBest = best()
@@ -2146,7 +2173,7 @@ async function boot() {
     const reward_ = document.createElement('div')
     reward_.className = 'reward'
     const head = document.createElement('b')
-    head.textContent = t('Garage tokens')
+    head.textContent = t('Rewards')
     const list = document.createElement('ul')
     for (const line of report.lines) {
       const li = document.createElement('li')
@@ -2159,7 +2186,7 @@ async function boot() {
       const li = document.createElement('li')
       li.textContent = report.repeat
         ? t('Already rewarded for this event.')
-        : t('No tokens: the race was not finished.')
+        : t('No reward for an unfinished race.')
       list.append(li)
     }
     const total = document.createElement('p')
@@ -2170,7 +2197,7 @@ async function boot() {
       const ch = challenges.find((c) => c.id === id)!
       const note = document.createElement('p')
       note.className = 'unlock'
-      note.textContent = t('Challenge complete · {title} · claim {n} tokens in Challenges', {
+      note.textContent = t('Challenge complete · {title} · claim {n} in Challenges', {
         title: t(ch.title),
         n: ch.tokens,
       })
@@ -2192,7 +2219,7 @@ async function boot() {
       next.textContent =
         goal.price <= profile.tokens
           ? t('You can afford {item} in the Garage', { item: goal.name })
-          : t('Next: {item} · {need} more tokens', { item: goal.name, need: goal.price - profile.tokens })
+          : t('Next: {item} · {need} more', { item: goal.name, need: goal.price - profile.tokens })
       reward_.append(next)
     }
     const body = document.createElement('div')
@@ -2253,7 +2280,7 @@ async function boot() {
       button(t('Home'), home),
     )
     if (platform.offersRewards && completed) {
-      const bonus = button(t('Watch ad · +10 garage tokens'), async () => {
+      const bonus = button(t('Watch ad · +10'), async () => {
         const controls = ui.querySelectorAll('button')
         controls.forEach((b) => (b.disabled = true))
         const ok = await platform.reward()
@@ -2262,7 +2289,7 @@ async function boot() {
           profile.tokens += 10
           const stored = saveProfile(profile)
           bonus.textContent = stored
-            ? t('Bonus claimed · {n} tokens', { n: profile.tokens })
+            ? t('Bonus claimed · {n}', { n: profile.tokens })
             : t('Bonus claimed · save unavailable')
           bonus.disabled = true
           total.textContent = t('Total +{n} · Balance {balance}', { n: reward + 10, balance: profile.tokens })
@@ -2273,6 +2300,7 @@ async function boot() {
   }
   let padShoulders = { prev: false, next: false }
   function refresh() {
+    refreshFirstRaceGuide()
     const h = ui.querySelector('.hud')
     if (!h) return
     const c = player.car,
@@ -2511,16 +2539,28 @@ async function boot() {
       count -= dt
       if (count <= 0) {
         mode = 'race'
+        if (firstVisit) {
+          firstVisit = false
+          try {
+            platform.storage.setItem('pmm.hasDriven', '1')
+          } catch {
+            /* Session-only mode */
+          }
+        }
         time = 0
         perfectStart = !autoGas && gasFrom >= 0 && gasFrom <= perfectWindow
         if (perfectStart) player.car.launch = 1.2
-        feedback.tone(660, 880, 0.28)
+        if (!feedback.effect('countdown_go', 0.43)) feedback.tone(660, 880, 0.28)
         if (perfectStart) feedback.tone(880, 1320, 0.2)
-      } else if (Math.ceil(count) !== last) feedback.tone(365, 365, 0.15)
+      } else if (Math.ceil(count) !== last) {
+        if (!feedback.effect(last === 3 ? 'countdown_2' : 'countdown_1', 0.38))
+          feedback.tone(365, 365, 0.15)
+      }
     }
     if (!active) return
     time += dt
     updateDraft(cars)
+    const previousLap = player.lap
     entries.forEach((e, i) => {
       const p = e.car.body.translation()
       const outside =
@@ -2545,6 +2585,8 @@ async function boot() {
       if (crown.done) finish()
       return
     }
+    if (raceLaps > 1 && player.lap === raceLaps && previousLap < raceLaps)
+      feedback.effect('final_lap', 0.38)
     const position = racePlace(entries, player)
     if (position >= 7) fellBehind = true
     if (fellBehind && position <= 3) comeback = true
@@ -2836,22 +2878,24 @@ async function boot() {
   window.visualViewport?.addEventListener('resize', onViewport)
   window.addEventListener('orientationchange', onViewport)
   document.addEventListener('fullscreenchange', onViewport)
-  place()
-  home()
   gridDone()
   bootDone()
   const requestedMenu = new URLSearchParams(location.search).get('menu')
-  if (!touring && requestedMenu === 'garage') garage()
-  if (!touring && requestedMenu === 'parts') workbench()
-  if (!touring && requestedMenu === 'events') events()
-  platform.loaded()
   let firstVisit = true
   try {
     firstVisit = !platform.storage.getItem('pmm.hasDriven')
   } catch {
     /* Session-only mode */
   }
-  if (touring || (platform.offersRewards && firstVisit && !new URLSearchParams(location.search).has('menu'))) start()
+  if (firstVisit && requestedMenu === null) start(true)
+  else if (touring) start()
+  else {
+    home()
+    if (requestedMenu === 'garage') garage()
+    if (requestedMenu === 'parts') workbench()
+    if (requestedMenu === 'events') events()
+  }
+  platform.loaded()
   // iOS only resumes Web Audio inside touchend / click handlers, so keep
   // listening on every gesture until the context is actually running.
   const unlockEvents = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const
@@ -2901,7 +2945,9 @@ async function boot() {
     platform.play(mode === 'race')
     feedback.music = prefs.music
     feedback.enabled = prefs.sound && !platform.muted
-    feedback.update(player.car, mode === 'race', mode !== 'pause' && !document.hidden)
+    const musicScene = mode === 'race' ? 'race' : mode === 'results' ? 'results'
+      : panel?.matches('.garage, .shop') ? 'garage' : 'menu'
+    feedback.update(player.car, mode === 'race', mode !== 'pause' && !document.hidden, musicScene)
     marker.visible = !testing && eventMode === 'CP' && mode !== 'home'
     if (marker.visible) {
       marker.position.copy(line[checkpoint.index])

@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { platform } from '../platform'
+import { readPrefs } from '../preferences'
 // Pixel atlas sampling for the 3D courses (docs/PIXEL_TEXTURE_SPEC.md). One
 // 640 px atlas of 8 x 8 tiles (64 px, 16 texels per metre, 8 px wrapped
 // padding) is shared by every M11–M13 surface. Materials stay MeshLambertMaterial, so the comic
@@ -91,14 +93,9 @@ export function tileMean(name: string) {
 export function atlasVariant(): 'hi' | 'lo' | 'legacy' {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('envArt') : null
   if (q === 'legacy' || q === 'hi' || q === 'lo') return q
-  let prefs: { pixel?: boolean; quality?: string } = {}
-  try {
-    prefs = JSON.parse(localStorage.getItem('pmm.settings') ?? '{}')
-  } catch {
-    /* private mode */
-  }
+  const prefs = readPrefs()
   if (prefs.pixel) return 'legacy'
-  const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
+  const touch = typeof matchMedia !== 'undefined' && platform.touchControls
   return touch || prefs.quality === 'low' ? 'lo' : 'hi'
 }
 let variant: 'hi' | 'lo' | 'legacy' = 'legacy'
@@ -182,7 +179,7 @@ export function setAtlasFilter(pixel: boolean) {
   if (!tex) return
   // The env library is painted at 64 texels per metre: nearest only for the
   // pixel picture (it would alias otherwise).
-  if (variant !== 'legacy') pixel = pixel && readPixelPref()
+  if (variant !== 'legacy') pixel = pixel && readPrefs().pixel
   tex.magFilter = pixel ? T.NearestFilter : T.LinearFilter
   tex.minFilter = pixel ? T.NearestMipmapLinearFilter : T.LinearMipmapLinearFilter
   tex.needsUpdate = true
@@ -552,11 +549,4 @@ let sharedMat: T.MeshLambertMaterial | undefined
 let sharedShadedMat: T.MeshLambertMaterial | undefined
 export const shared = () => (sharedMat ??= atlasMaterial())
 export const sharedVertexColour = () => (sharedShadedMat ??= atlasMaterial({ vertexColors: true }))
-function readPixelPref() {
-  try {
-    return !!JSON.parse(localStorage.getItem('pmm.settings') ?? '{}').pixel
-  } catch {
-    return false
-  }
-}
 export { tileIndex }

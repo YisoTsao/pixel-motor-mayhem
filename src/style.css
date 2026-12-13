@@ -817,6 +817,35 @@ body.spectating .touch {
     opacity: 0;
   }
 }
+.race-guide {
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, var(--bottom));
+  transform: translateX(-50%);
+  display: grid;
+  gap: 2px;
+  max-width: min(75vw, 320px);
+  padding: 6px 12px;
+  border: 2px solid #e8b84d;
+  border-radius: 5px;
+  background: #162332;
+  color: #f5e6c8;
+  text-align: center;
+  line-height: 1.25;
+  pointer-events: none;
+}
+.race-guide small {
+  color: #ffd56a;
+  font-weight: 900;
+}
+body.touch-ui .race-guide {
+  max-width: min(54vw, 250px);
+}
+@media (orientation: portrait) {
+  body.touch-ui .race-guide {
+    bottom: max(155px, 24dvh);
+  }
+}
 /* Touch gamepad (Mobile Analog Control V5.0): analog stick bottom left,
    brake-led pedal cluster bottom right. --touch-scale and --touch-opacity come
    from Settings and are independent of any UI scale; the game canvas and
