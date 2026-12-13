@@ -1,0 +1,148 @@
+{
+ "id": "V04",
+ "slug": "thunder-bull",
+ "status": "art-final",
+ "lods": {
+  "0": {
+   "triangles": 15963,
+   "wheels": 6384,
+   "budget": [
+    10000,
+    17000
+   ],
+   "decimate": null,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Body": 3351,
+    "Bumper": 108,
+    "Chassis": 464,
+    "Decals": 2528,
+    "Engine": 472,
+    "Exhaust": 480,
+    "FrontBumper": 156,
+    "Glass": 72,
+    "Headlight_L": 304,
+    "Headlight_R": 304,
+    "Interior": 336,
+    "Mirrors": 112,
+    "RearBumper": 196,
+    "Splitter": 104,
+    "Spoiler": 164,
+    "Taillight_L": 48,
+    "Taillight_R": 48,
+    "SteeringWheel": 332,
+    "Kit_K02": 208,
+    "Kit_K03": 196,
+    "Rim_Front": 636,
+    "Rim_Rear": 636,
+    "Tire_Front": 960,
+    "Tire_Rear": 960
+   },
+   "kits": {
+    "Kit_K02": 208,
+    "Kit_K03": 196
+   }
+  },
+  "1": {
+   "triangles": 6836,
+   "wheels": 2448,
+   "budget": [
+    5000,
+    8500
+   ],
+   "decimate": null,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Body_LOD1": 1988,
+    "Bumper_LOD1": 44,
+    "Chassis_LOD1": 336,
+    "Decals_LOD1": 536,
+    "Engine_LOD1": 148,
+    "Exhaust_LOD1": 288,
+    "FrontBumper_LOD1": 156,
+    "Glass_LOD1": 72,
+    "Headlight_L_LOD1": 176,
+    "Headlight_R_LOD1": 176,
+    "Interior_LOD1": 96,
+    "Mirrors_LOD1": 48,
+    "RearBumper_LOD1": 100,
+    "Splitter_LOD1": 64,
+    "Spoiler_LOD1": 64,
+    "Taillight_L_LOD1": 48,
+    "Taillight_R_LOD1": 48,
+    "SteeringWheel_LOD1": 0,
+    "Kit_K02_LOD1": 112,
+    "Kit_K03_LOD1": 132,
+    "Rim_Front_LOD1": 388,
+    "Rim_Rear_LOD1": 388,
+    "Tire_Front_LOD1": 224,
+    "Tire_Rear_LOD1": 224
+   },
+   "kits": {
+    "Kit_K02": 112,
+    "Kit_K03": 132
+   }
+  },
+  "2": {
+   "triangles": 2982,
+   "wheels": 1072,
+   "budget": [
+    1800,
+    3500
+   ],
+   "decimate": null,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Body_LOD2": 774,
+    "Bumper_LOD2": 12,
+    "Decals_LOD2": 232,
+    "Engine_LOD2": 116,
+    "Exhaust_LOD2": 112,
+    "FrontBumper_LOD2": 60,
+    "Glass_LOD2": 72,
+    "Headlight_L_LOD2": 112,
+    "Headlight_R_LOD2": 112,
+    "Interior_LOD2": 96,
+    "RearBumper_LOD2": 36,
+    "Splitter_LOD2": 16,
+    "Spoiler_LOD2": 64,
+    "Taillight_L_LOD2": 48,
+    "Taillight_R_LOD2": 48,
+    "SteeringWheel_LOD2": 0,
+    "Kit_K02_LOD2": 64,
+    "Kit_K03_LOD2": 36,
+    "Rim_Front_LOD2": 108,
+    "Rim_Rear_LOD2": 108,
+    "Tire_Front_LOD2": 160,
+    "Tire_Rear_LOD2": 160
+   },
+   "kits": {
+    "Kit_K02": 64,
+    "Kit_K03": 36
+   }
+  }
+ },
+ "glb": "public/assets/vehicles/thunder-bull.glb",
+ "bytes": 1298736,
+ "source": "art/vehicles/thunder-bull/thunder-bull.blend",
+ "colours": {
+  "paint": "#A3221E",
+  "paint2": "#404044",
+  "decal": "#F9E9CF"
+ },
+ "blueprint": "tools/vehicles/blueprints/V04.json",
+ "validation": {
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "triangles": {
+   "lod0": 15963,
+   "lod1": 6836,
+   "lod2": 2982
+  },
+  "size": {
+   "width": 2.24,
+   "length": 4.76
+  }
+ }
+}

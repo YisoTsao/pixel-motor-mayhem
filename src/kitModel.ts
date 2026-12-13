@@ -1,10 +1,11 @@
 import { heroExhaust, heroRim, heroWheel, heroWing } from './vehicleFactory'
 import * as T from 'three'
-import { slots, stock, type Part, type Slot } from './parts'
+import { parts, slots, stock, type Part, type Slot } from './parts'
 import { mesh } from './scenery'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { combinePaintedParts } from './coloredMesh'
 import { vehicle, type VehicleId } from './vehicles'
+import { decalModel, isV2Look, mountsOf, rimModel, roofModel, scoopModel, spoilerModel, tipModel, tyreModel } from './partsV2'
 // Part meshes for the garage preview and races. The first parts were authored
 // on the V01 body and shift onto each car's hood and tail; later parts are
 // placed from a coarse body frame per car (half width, hood, roof, nose, tail).
@@ -36,7 +37,8 @@ interface Body {
   /** Sill (lower body edge) height. */
   sill: number
 }
-const anchors: Record<VehicleId, Pick<Fit, 'engine' | 'rear' | 'fin' | 'body'>> = {
+// V2.0 cars carry their frame in the vehicle definition (vehicle(id).kit).
+const anchors: Partial<Record<VehicleId, Pick<Fit, 'engine' | 'rear' | 'fin' | 'body'>>> = {
   V01: {
     engine: [0, 0],
     rear: [0, 0],
@@ -91,9 +93,20 @@ const anchors: Record<VehicleId, Pick<Fit, 'engine' | 'rear' | 'fin' | 'body'>> 
   },
 }
 function fitFor(id: VehicleId): Fit {
-  const { chassis, tireWidth } = vehicle(id)
+  const { chassis, tireWidth, kit } = vehicle(id)
+  let frame: Pick<Fit, 'engine' | 'rear' | 'fin' | 'body'> = anchors[id] ?? {
+    engine: [...kit!.engine],
+    rear: [...kit!.rear],
+    fin: [...kit!.fin],
+    body: { ...kit!.body },
+  }
+  if (kit?.flags.engineDeck) {
+    // Mid-engine car (V07): hood looks go on the rear engine cover.
+    const b = kit.body
+    frame = { ...frame, engine: [b.deck - 1.0, b.deckZ - 1.1], body: { ...b, hood: b.deck, hoodFront: b.deckZ + 0.45, hoodBack: b.deckZ - 0.45 } }
+  }
   return {
-    ...anchors[id],
+    ...frame,
     wheelX: chassis.track / 2 + tireWidth / 2 + 0.018,
     wheelZ: chassis.base / 2,
     radius: chassis.radius,
@@ -120,6 +133,10 @@ export interface ExhaustSocket {
  * Read by the nitro flames (src/vfx/nitro.ts).
  */
 export function exhaustSockets(id: VehicleId, part: Part = 'X01'): ExhaustSocket[] {
+  // V2.0 cars: exhaust parts are performance only, the tips stay where the
+  // car's blueprint puts them (VEHICLE_COMPATIBILITY_SPEC §4.2).
+  const own = vehicle(id).exhaust
+  if (own) return own.map((s) => ({ ...s }))
   const back = { dx: 0, dz: -1 }
   if (id === 'V01') {
     if (part === 'X04') return [-1, 1].map((s) => ({ x: s * 1.01, y: 0.3, z: -0.67, r: 0.05, ...back }))
@@ -464,12 +481,25 @@ function extended(g: T.Group, part: Part, fit: Fit) {
 const rimColors: Partial<Record<Part, string>> = { M02: '#e9eef0', M03: '#e8b84d', M04: '#24272c' }
 const glow: Partial<Record<Part, string>> = { L02: '#3ff2ff', L03: '#ff4fd8', L04: '#a6ff3a' }
 const templates = new Map<string, T.Group>()
+/** Engine-bay and intake looks that sit on the hood. */
+const hoodLooks: readonly Part[] = ['E02', 'E03', 'E04', 'I03', 'I04']
+/**
+ * V2.0 compatibility (VEHICLE_COMPATIBILITY_SPEC §4): performance still
+ * applies, but some looks do not fit a car. Exhaust parts never move the
+ * pipes of a V2.0 car; hood looks are hidden where a stock engine already
+ * sits in the bay (V04 blower, V11 open V8).
+ */
+function hiddenOn(part: Part, id: VehicleId) {
+  const def = vehicle(id)
+  if (def.exhaust && (part === 'X02' || part === 'X03' || part === 'X04')) return true
+  return !!def.kit?.flags.exposedEngine && hoodLooks.includes(part)
+}
 function attachment(part: Part, id: VehicleId) {
   let cached = templates.get(id + part)
   if (cached) return cached.clone()
   const fit = fitFor(id)
   cached = new T.Group()
-  if (!legacy(cached, part, fit)) extended(cached, part, fit)
+  if (!hiddenOn(part, id) && !legacy(cached, part, fit)) extended(cached, part, fit)
   // Engine and rear parts were authored on the V01 hood and tail.
   if (part === 'E02' || part === 'E03') cached.position.set(0, fit.engine[0], fit.engine[1])
   if (part === 'R02' || part === 'R03') cached.position.set(0, fit.rear[0], fit.rear[1])
@@ -559,6 +589,15 @@ function moduleFor(part: Part, paint: string, lod = 0) {
 }
 
 export function partModel(part: Part, id: VehicleId) {
+  // V2.0 shared looks: the same model the car gets, for the shop thumbnail.
+  if (isV2Look(part)) {
+    const root = new T.Group(),
+      wheel = new T.Group()
+    if (part.endsWith('01')) return root // stock: the car's own part, no shop model
+    v2Look(root, parts[part].slot, part, id, [wheel], { ...stock(), [parts[part].slot]: part })
+    if (wheel.children.length) root.add(wheel)
+    return root
+  }
   if (id === 'V01' && (part.startsWith('M') || part.startsWith('T') || part.startsWith('X') || part === 'R01' || part === 'R04'))
     return moduleFor(part, '#bd392a')
   if (rimColors[part]) return rim(part, id)
@@ -573,14 +612,25 @@ export function vehicleKit(
   lod = 0,
 ) {
   const fitted = stock(),
-    ids: Partial<Record<Slot, Part>> = {},
+    keys: Partial<Record<Slot, string>> = {},
     attached: Partial<Record<Slot, T.Object3D[]>> = {}
   return (kit: Partial<Record<Slot, Part>>) => {
+    const spoilerOn = (kit.spoiler ?? 'P01') !== 'P01'
     for (const slot of slots) {
       const id = kit[slot] ?? fitted[slot]
-      if (ids[slot] === id) continue
+      // A look that depends on another slot re-fits when that slot changes:
+      // tips follow the exhaust part's sockets, a shop spoiler hides V01's stock wing.
+      const key = id + (slot === 'tips' ? ':' + (kit.exhaust ?? 'X01') : slot === 'rear' && spoilerOn ? ':P' : '')
+      if (keys[slot] === key) continue
       for (const old of attached[slot] ?? []) old.removeFromParent()
       delete attached[slot]
+      keys[slot] = key
+      if (slot === 'bodykit') continue
+      if (isV2Look(id)) {
+        if (!id.endsWith('01')) attached[slot] = v2Look(root, slot, id, vehicleId, wheels, kit)
+        continue
+      }
+      if (slot === 'rear' && id === 'R01' && spoilerOn) continue
       const replacement = heroPaint && (slot === 'rims' || slot === 'tires' || slot === 'exhaust' || id === 'R01' || id === 'R04')
       if (replacement || !id.endsWith('01')) {
         if (slot === 'rims' || (slot === 'tires' && replacement)) {
@@ -596,7 +646,54 @@ export function vehicleKit(
           attached[slot] = [item]
         }
       }
-      ids[slot] = id
     }
   }
+}
+
+const v2Cache = new Map<string, T.Group>()
+const cached = (key: string, build: () => T.Group) => {
+  let g = v2Cache.get(key)
+  if (!g) v2Cache.set(key, (g = build()))
+  return g.clone()
+}
+/** Places a V2.0 shared look (src/partsV2.ts) on a car; returns what it added. */
+function v2Look(root: T.Group, slot: Slot, part: Part, id: VehicleId, wheels: readonly T.Object3D[], kit: Partial<Record<Slot, Part>>): T.Object3D[] {
+  const def = vehicle(id),
+    m = mountsOf(id)
+  const at = (item: T.Object3D, pos: readonly number[]) => {
+    item.position.set(pos[0], pos[1], pos[2])
+    root.add(item)
+    return [item]
+  }
+  switch (slot) {
+    case 'rims':
+    case 'tireLook':
+      return wheels.map((wheel) => {
+        // Each wheel at its own size (hot rod: small fronts, big rears).
+        const r = (wheel.userData.radius as number | undefined) ?? def.chassis.radius,
+          w = (wheel.userData.width as number | undefined) ?? def.tireWidth
+        const item = cached(`${part}:${r}:${w}`, () => (slot === 'rims' ? rimModel(part, r, w) : tyreModel(part, r, w)))
+        // V02/V03 voxel wheels carry a hub cap proud of the tyre: sit the rim on it.
+        if (!def.art && id !== 'V01') item.position.x = 0.06
+        wheel.add(item)
+        return item
+      })
+    case 'spoiler':
+      return m.spoiler ? at(cached(`${part}:${m.spoiler.span}`, () => spoilerModel(part, m.spoiler!.span ?? 1.8)), m.spoiler.pos) : []
+    case 'hood':
+      return m.hood ? at(cached(part, () => scoopModel(part)), m.hood.pos) : []
+    case 'roof':
+      return part !== 'U11' && m.roof ? at(cached(part, () => roofModel(part)), m.roof.pos) : []
+    case 'tips':
+      return exhaustSockets(id, kit.exhaust ?? 'X01').map((s) => {
+        const item = cached(`${part}:${s.r}`, () => tipModel(part, s.r))
+        item.position.set(s.x, s.y, s.z)
+        item.rotation.y = Math.atan2(s.dx, s.dz)
+        root.add(item)
+        return item
+      })
+    case 'decal':
+      return at(cached(`${id}:${part}`, () => decalModel(part, fitFor(id).body)), [0, 0, 0])
+  }
+  return []
 }

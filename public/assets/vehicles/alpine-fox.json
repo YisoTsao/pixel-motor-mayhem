@@ -1,0 +1,146 @@
+{
+ "id": "V06",
+ "slug": "alpine-fox",
+ "status": "art-final",
+ "lods": {
+  "0": {
+   "triangles": 18166,
+   "wheels": 6096,
+   "budget": [
+    11000,
+    19000
+   ],
+   "decimate": null,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Body": 5174,
+    "Chassis": 556,
+    "Decals": 3732,
+    "Exhaust": 120,
+    "FrontBumper": 824,
+    "Glass": 72,
+    "Headlight_L": 56,
+    "Headlight_R": 56,
+    "Hood": 24,
+    "Interior": 336,
+    "Mirrors": 112,
+    "RearBumper": 152,
+    "Roof": 400,
+    "Spoiler": 52,
+    "Taillight_L": 36,
+    "Taillight_R": 36,
+    "SteeringWheel": 332,
+    "Kit_K06": 144,
+    "Kit_K07": 200,
+    "Rim_Front": 612,
+    "Rim_Rear": 612,
+    "Tire_Front": 912,
+    "Tire_Rear": 912
+   },
+   "kits": {
+    "Kit_K06": 144,
+    "Kit_K07": 200
+   }
+  },
+  "1": {
+   "triangles": 9561,
+   "wheels": 3696,
+   "budget": [
+    5500,
+    10000
+   ],
+   "decimate": null,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Body_LOD1": 3473,
+    "Chassis_LOD1": 428,
+    "Decals_LOD1": 708,
+    "Exhaust_LOD1": 72,
+    "FrontBumper_LOD1": 504,
+    "Glass_LOD1": 72,
+    "Headlight_L_LOD1": 24,
+    "Headlight_R_LOD1": 24,
+    "Hood_LOD1": 24,
+    "Interior_LOD1": 96,
+    "Mirrors_LOD1": 48,
+    "RearBumper_LOD1": 88,
+    "Roof_LOD1": 216,
+    "Spoiler_LOD1": 16,
+    "Taillight_L_LOD1": 36,
+    "Taillight_R_LOD1": 36,
+    "SteeringWheel_LOD1": 0,
+    "Kit_K06_LOD1": 80,
+    "Kit_K07_LOD1": 184,
+    "Rim_Front_LOD1": 364,
+    "Rim_Rear_LOD1": 364,
+    "Tire_Front_LOD1": 560,
+    "Tire_Rear_LOD1": 560
+   },
+   "kits": {
+    "Kit_K06": 80,
+    "Kit_K07": 184
+   }
+  },
+  "2": {
+   "triangles": 3352,
+   "wheels": 1072,
+   "budget": [
+    2000,
+    4000
+   ],
+   "decimate": null,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Body_LOD2": 1372,
+    "Chassis_LOD2": 12,
+    "Decals_LOD2": 220,
+    "Exhaust_LOD2": 28,
+    "FrontBumper_LOD2": 260,
+    "Glass_LOD2": 72,
+    "Headlight_L_LOD2": 24,
+    "Headlight_R_LOD2": 24,
+    "Hood_LOD2": 24,
+    "Interior_LOD2": 96,
+    "RearBumper_LOD2": 24,
+    "Roof_LOD2": 36,
+    "Spoiler_LOD2": 16,
+    "Taillight_L_LOD2": 36,
+    "Taillight_R_LOD2": 36,
+    "SteeringWheel_LOD2": 0,
+    "Kit_K06_LOD2": 48,
+    "Kit_K07_LOD2": 144,
+    "Rim_Front_LOD2": 108,
+    "Rim_Rear_LOD2": 108,
+    "Tire_Front_LOD2": 160,
+    "Tire_Rear_LOD2": 160
+   },
+   "kits": {
+    "Kit_K06": 48,
+    "Kit_K07": 144
+   }
+  }
+ },
+ "glb": "public/assets/vehicles/alpine-fox.glb",
+ "bytes": 1607388,
+ "source": "art/vehicles/alpine-fox/alpine-fox.blend",
+ "colours": {
+  "paint": "#254E82",
+  "paint2": "#FCAF09",
+  "decal": "#FAE5C0"
+ },
+ "blueprint": "tools/vehicles/blueprints/V06.json",
+ "validation": {
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "triangles": {
+   "lod0": 18166,
+   "lod1": 9561,
+   "lod2": 3352
+  },
+  "size": {
+   "width": 2.28,
+   "length": 4.266
+  }
+ }
+}

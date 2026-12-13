@@ -3,10 +3,10 @@
     "seed": 0,
     "drivers": [
       {
-        "resets": 0,
+        "resets": 1,
         "name": "0",
         "lap": 4,
-        "finish": 74.73333333333333,
+        "finish": 74.95,
         "next": 1,
         "branchCount": 0,
         "kit": {
@@ -22,17 +22,23 @@
           "weight": "W01",
           "rims": "M01",
           "neon": "L01",
-          "decal": "D01"
+          "decal": "D01",
+          "tireLook": "Y01",
+          "spoiler": "P01",
+          "tips": "Z01",
+          "hood": "H01",
+          "roof": "U01",
+          "bodykit": "K01"
         },
         "vehicle": "V01",
         "pitLap": 0,
-        "index": 83
+        "index": 0
       },
       {
         "resets": 0,
         "name": "1",
         "lap": 4,
-        "finish": 85.33333333333333,
+        "finish": 86.71666666666667,
         "next": 1,
         "branchCount": 0,
         "kit": {
@@ -40,7 +46,7 @@
           "intake": "I01",
           "exhaust": "X01",
           "gearbox": "G01",
-          "tires": "T01",
+          "tires": "T03",
           "suspension": "S03",
           "brakes": "B01",
           "rear": "R01",
@@ -48,17 +54,23 @@
           "weight": "W01",
           "rims": "M01",
           "neon": "L01",
-          "decal": "D01"
+          "decal": "D01",
+          "tireLook": "Y01",
+          "spoiler": "P01",
+          "tips": "Z01",
+          "hood": "H01",
+          "roof": "U01",
+          "bodykit": "K01"
         },
         "vehicle": "V02",
         "pitLap": 2,
-        "index": 48
+        "index": 27
       },
       {
-        "resets": 0,
+        "resets": 2,
         "name": "2",
         "lap": 4,
-        "finish": 71.36666666666666,
+        "finish": 71.65,
         "next": 1,
         "branchCount": 0,
         "kit": {
@@ -74,17 +86,23 @@
           "weight": "W01",
           "rims": "M01",
           "neon": "L01",
-          "decal": "D01"
+          "decal": "D01",
+          "tireLook": "Y01",
+          "spoiler": "P01",
+          "tips": "Z01",
+          "hood": "H01",
+          "roof": "U01",
+          "bodykit": "K01"
         },
-        "vehicle": "V03",
+        "vehicle": "V05",
         "pitLap": 0,
-        "index": 84
+        "index": 0
       },
       {
         "resets": 0,
         "name": "3",
         "lap": 4,
-        "finish": 85.46666666666667,
+        "finish": 89.16666666666667,
         "next": 1,
         "branchCount": 0,
         "kit": {
@@ -100,17 +118,23 @@
           "weight": "W01",
           "rims": "M01",
           "neon": "L01",
-          "decal": "D01"
+          "decal": "D01",
+          "tireLook": "Y01",
+          "spoiler": "P01",
+          "tips": "Z01",
+          "hood": "H01",
+          "roof": "U01",
+          "bodykit": "K01"
         },
-        "vehicle": "V01",
+        "vehicle": "V03",
         "pitLap": 2,
-        "index": 41
+        "index": 0
       },
       {
         "resets": 0,
         "name": "4",
         "lap": 4,
-        "finish": 77.11666666666666,
+        "finish": 73.36666666666666,
         "next": 1,
         "branchCount": 0,
         "kit": {
@@ -126,69 +150,23 @@
           "weight": "W01",
           "rims": "M01",
           "neon": "L01",
-          "decal": "D01"
+          "decal": "D01",
+          "tireLook": "Y01",
+          "spoiler": "P01",
+          "tips": "Z01",
+          "hood": "H01",
+          "roof": "U01",
+          "bodykit": "K01"
         },
-        "vehicle": "V02",
+        "vehicle": "V04",
         "pitLap": 0,
-        "index": 75
+        "index": 93
       },
       {
         "resets": 0,
         "name": "5",
         "lap": 4,
-        "finish": 89.01666666666667,
-        "next": 1,
-        "branchCount": 0,
-        "kit": {
-          "engine": "E01",
-          "intake": "I01",
-          "exhaust": "X01",
-          "gearbox": "G01",
-          "tires": "T02",
-          "suspension": "S01",
-          "brakes": "B01",
-          "rear": "R01",
-          "nitro": "N01",
-          "weight": "W01",
-          "rims": "M01",
-          "neon": "L01",
-          "decal": "D01"
-        },
-        "vehicle": "V03",
-        "pitLap": 2,
-        "index": 19
-      },
-      {
-        "resets": 0,
-        "name": "6",
-        "lap": 4,
-        "finish": 77.23333333333333,
-        "next": 1,
-        "branchCount": 0,
-        "kit": {
-          "engine": "E01",
-          "intake": "I01",
-          "exhaust": "X01",
-          "gearbox": "G01",
-          "tires": "T01",
-          "suspension": "S01",
-          "brakes": "B01",
-          "rear": "R01",
-          "nitro": "N01",
-          "weight": "W01",
-          "rims": "M01",
-          "neon": "L01",
-          "decal": "D01"
-        },
-        "vehicle": "V01",
-        "pitLap": 0,
-        "index": 69
-      },
-      {
-        "resets": 0,
-        "name": "7",
-        "lap": 4,
-        "finish": 90.53333333333333,
+        "finish": 87,
         "next": 1,
         "branchCount": 0,
         "kit": {
@@ -204,11 +182,81 @@
           "weight": "W01",
           "rims": "M01",
           "neon": "L01",
-          "decal": "D01"
+          "decal": "D01",
+          "tireLook": "Y01",
+          "spoiler": "P01",
+          "tips": "Z01",
+          "hood": "H01",
+          "roof": "U01",
+          "bodykit": "K01"
         },
-        "vehicle": "V02",
+        "vehicle": "V06",
         "pitLap": 2,
-        "index": 0
+        "index": 20
+      },
+      {
+        "resets": 0,
+        "name": "6",
+        "lap": 4,
+        "finish": 71.76666666666667,
+        "next": 1,
+        "branchCount": 0,
+        "kit": {
+          "engine": "E01",
+          "intake": "I01",
+          "exhaust": "X01",
+          "gearbox": "G01",
+          "tires": "T01",
+          "suspension": "S01",
+          "brakes": "B01",
+          "rear": "R01",
+          "nitro": "N01",
+          "weight": "W01",
+          "rims": "M01",
+          "neon": "L01",
+          "decal": "D01",
+          "tireLook": "Y01",
+          "spoiler": "P01",
+          "tips": "Z01",
+          "hood": "H01",
+          "roof": "U01",
+          "bodykit": "K01"
+        },
+        "vehicle": "V07",
+        "pitLap": 0,
+        "index": 74
+      },
+      {
+        "resets": 0,
+        "name": "7",
+        "lap": 4,
+        "finish": 86.85,
+        "next": 1,
+        "branchCount": 0,
+        "kit": {
+          "engine": "E01",
+          "intake": "I01",
+          "exhaust": "X01",
+          "gearbox": "G01",
+          "tires": "T02",
+          "suspension": "S03",
+          "brakes": "B01",
+          "rear": "R01",
+          "nitro": "N01",
+          "weight": "W01",
+          "rims": "M01",
+          "neon": "L01",
+          "decal": "D01",
+          "tireLook": "Y01",
+          "spoiler": "P01",
+          "tips": "Z01",
+          "hood": "H01",
+          "roof": "U01",
+          "bodykit": "K01"
+        },
+        "vehicle": "V11",
+        "pitLap": 2,
+        "index": 23
       }
     ]
   }

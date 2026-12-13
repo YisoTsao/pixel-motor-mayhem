@@ -19,7 +19,13 @@
       "weight": "W01",
       "rims": "M01",
       "neon": "L01",
-      "decal": "D01"
+      "decal": "D01",
+      "tireLook": "Y01",
+      "spoiler": "P01",
+      "tips": "Z01",
+      "hood": "H01",
+      "roof": "U01",
+      "bodykit": "K01"
     },
     "vehicle": "V01",
     "pitLap": 0,
@@ -45,7 +51,13 @@
       "weight": "W01",
       "rims": "M01",
       "neon": "L01",
-      "decal": "D01"
+      "decal": "D01",
+      "tireLook": "Y01",
+      "spoiler": "P01",
+      "tips": "Z01",
+      "hood": "H01",
+      "roof": "U01",
+      "bodykit": "K01"
     },
     "vehicle": "V01",
     "pitLap": 2,
@@ -71,7 +83,13 @@
       "weight": "W01",
       "rims": "M01",
       "neon": "L01",
-      "decal": "D01"
+      "decal": "D01",
+      "tireLook": "Y01",
+      "spoiler": "P01",
+      "tips": "Z01",
+      "hood": "H01",
+      "roof": "U01",
+      "bodykit": "K01"
     },
     "vehicle": "V01",
     "pitLap": 0,
@@ -97,7 +115,13 @@
       "weight": "W01",
       "rims": "M01",
       "neon": "L01",
-      "decal": "D01"
+      "decal": "D01",
+      "tireLook": "Y01",
+      "spoiler": "P01",
+      "tips": "Z01",
+      "hood": "H01",
+      "roof": "U01",
+      "bodykit": "K01"
     },
     "vehicle": "V01",
     "pitLap": 2,
@@ -123,7 +147,13 @@
       "weight": "W01",
       "rims": "M01",
       "neon": "L01",
-      "decal": "D01"
+      "decal": "D01",
+      "tireLook": "Y01",
+      "spoiler": "P01",
+      "tips": "Z01",
+      "hood": "H01",
+      "roof": "U01",
+      "bodykit": "K01"
     },
     "vehicle": "V01",
     "pitLap": 0,
@@ -149,7 +179,13 @@
       "weight": "W01",
       "rims": "M01",
       "neon": "L01",
-      "decal": "D01"
+      "decal": "D01",
+      "tireLook": "Y01",
+      "spoiler": "P01",
+      "tips": "Z01",
+      "hood": "H01",
+      "roof": "U01",
+      "bodykit": "K01"
     },
     "vehicle": "V01",
     "pitLap": 2,
@@ -175,7 +211,13 @@
       "weight": "W01",
       "rims": "M01",
       "neon": "L01",
-      "decal": "D01"
+      "decal": "D01",
+      "tireLook": "Y01",
+      "spoiler": "P01",
+      "tips": "Z01",
+      "hood": "H01",
+      "roof": "U01",
+      "bodykit": "K01"
     },
     "vehicle": "V01",
     "pitLap": 0,
@@ -201,7 +243,13 @@
       "weight": "W01",
       "rims": "M01",
       "neon": "L01",
-      "decal": "D01"
+      "decal": "D01",
+      "tireLook": "Y01",
+      "spoiler": "P01",
+      "tips": "Z01",
+      "hood": "H01",
+      "roof": "U01",
+      "bodykit": "K01"
     },
     "vehicle": "V01",
     "pitLap": 2,

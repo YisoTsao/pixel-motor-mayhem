@@ -1,0 +1,146 @@
+{
+ "id": "V11",
+ "slug": "hot-devil",
+ "status": "art-final",
+ "lods": {
+  "0": {
+   "triangles": 12679,
+   "wheels": 3984,
+   "budget": [
+    12000,
+    20000
+   ],
+   "decimate": null,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Blower": 460,
+    "Body": 1403,
+    "Chassis": 432,
+    "Decals": 3088,
+    "Engine": 888,
+    "Exhaust": 960,
+    "Glass": 72,
+    "Headlight_L": 212,
+    "Headlight_R": 212,
+    "Interior": 324,
+    "Spoiler": 44,
+    "Suspension": 220,
+    "Taillight_L": 24,
+    "Taillight_R": 24,
+    "SteeringWheel": 332,
+    "Kit_K10": 1196,
+    "Kit_K11_L": 264,
+    "Kit_K11_R": 264,
+    "Rim_Front": 612,
+    "Rim_Rear": 612,
+    "Tire_Front": 384,
+    "Tire_Rear": 384
+   },
+   "kits": {
+    "Kit_K10": 1196,
+    "Kit_K11_L": 264,
+    "Kit_K11_R": 264
+   }
+  },
+  "1": {
+   "triangles": 5888,
+   "wheels": 2352,
+   "budget": [
+    5000,
+    10000
+   ],
+   "decimate": null,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Blower_LOD1": 136,
+    "Body_LOD1": 996,
+    "Chassis_LOD1": 224,
+    "Decals_LOD1": 592,
+    "Engine_LOD1": 408,
+    "Exhaust_LOD1": 576,
+    "Glass_LOD1": 72,
+    "Headlight_L_LOD1": 124,
+    "Headlight_R_LOD1": 124,
+    "Interior_LOD1": 84,
+    "Spoiler_LOD1": 12,
+    "Suspension_LOD1": 140,
+    "Taillight_L_LOD1": 24,
+    "Taillight_R_LOD1": 24,
+    "SteeringWheel_LOD1": 0,
+    "Kit_K10_LOD1": 812,
+    "Kit_K11_L_LOD1": 96,
+    "Kit_K11_R_LOD1": 96,
+    "Rim_Front_LOD1": 364,
+    "Rim_Rear_LOD1": 364,
+    "Tire_Front_LOD1": 224,
+    "Tire_Rear_LOD1": 224
+   },
+   "kits": {
+    "Kit_K10": 812,
+    "Kit_K11_L": 96,
+    "Kit_K11_R": 96
+   }
+  },
+  "2": {
+   "triangles": 2556,
+   "wheels": 1072,
+   "budget": [
+    2000,
+    4000
+   ],
+   "decimate": null,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Blower_LOD2": 104,
+    "Body_LOD2": 372,
+    "Chassis_LOD2": 124,
+    "Decals_LOD2": 108,
+    "Engine_LOD2": 168,
+    "Exhaust_LOD2": 224,
+    "Glass_LOD2": 72,
+    "Headlight_L_LOD2": 84,
+    "Headlight_R_LOD2": 84,
+    "Interior_LOD2": 84,
+    "Spoiler_LOD2": 12,
+    "Taillight_L_LOD2": 24,
+    "Taillight_R_LOD2": 24,
+    "SteeringWheel_LOD2": 0,
+    "Kit_K10_LOD2": 588,
+    "Kit_K11_L_LOD2": 64,
+    "Kit_K11_R_LOD2": 64,
+    "Rim_Front_LOD2": 108,
+    "Rim_Rear_LOD2": 108,
+    "Tire_Front_LOD2": 160,
+    "Tire_Rear_LOD2": 160
+   },
+   "kits": {
+    "Kit_K10": 588,
+    "Kit_K11_L": 64,
+    "Kit_K11_R": 64
+   }
+  }
+ },
+ "glb": "public/assets/vehicles/hot-devil.glb",
+ "bytes": 1307016,
+ "source": "art/vehicles/hot-devil/hot-devil.blend",
+ "colours": {
+  "paint": "#2B2624",
+  "paint2": "#404044",
+  "decal": "#FDDCAF"
+ },
+ "blueprint": "tools/vehicles/blueprints/V11.json",
+ "validation": {
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "triangles": {
+   "lod0": 12671,
+   "lod1": 5888,
+   "lod2": 2556
+  },
+  "size": {
+   "width": 2.3,
+   "length": 3.798
+  }
+ }
+}

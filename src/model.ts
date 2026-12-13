@@ -1,4 +1,4 @@
-import { vehicle, vehicleIds, type CockpitView, type VehicleId } from './vehicles'
+import { playableVehicles, vehicle, type CockpitView, type VehicleId } from './vehicles'
 import { batchCherryBody, buildCherryBody } from './vehicleFactory'
 import { vehicleKit } from './kitModel'
 import { combinePaintedParts } from './coloredMesh'
@@ -6,14 +6,16 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { mesh, box } from './scenery'
 /** Pre-hybrid voxel bodies, kept for ?vehicleArt=voxel comparisons. */
-const voxelAssets: Record<VehicleId, string> = { V01: 'cherry-hd.glb', V02: 'mudhound.glb', V03: 'pocketrocket.glb' }
+const voxelAssets: Partial<Record<VehicleId, string>> = { V01: 'cherry-hd.glb', V02: 'mudhound.glb', V03: 'pocketrocket.glb' }
 export type CarModel = ReturnType<Awaited<ReturnType<typeof loadModel>>>
 /**
- * Loads every race car body once and returns a factory for painted instances.
+ * Loads the race car bodies once and returns a factory for painted instances.
  * Wheels are built from the chassis (track, base, radius) so they line up with
  * the physics contact points; V01 also carries its hand-placed trim.
+ * `ids` defaults to the selectable cars, so lab cars (V2.0) cost no download
+ * until a lab page or ?labCar asks for them.
  */
-export async function loadModel() {
+export async function loadModel(ids: readonly VehicleId[] = playableVehicles()) {
   // ?vehicleArt=factory keeps the V3 Cherry Bomb factory body, =legacy the
   // first 1/16 m Cherry Bomb, =voxel the voxel bodies of every car; by
   // default the cars use their hybrid smooth bodies.
@@ -24,7 +26,7 @@ export async function loadModel() {
   const loader = new GLTFLoader()
   const bodies = new Map(
     await Promise.all(
-      vehicleIds.filter((id) => !factory || id !== 'V01').map(
+      ids.filter((id) => !factory || id !== 'V01').map(
         async (id) =>
           [
             id,
@@ -39,7 +41,11 @@ export async function loadModel() {
   )
   const pool = new Map<string, T.Group>()
   const wheelTemplates = new Map<string, T.Group>()
-  return (paint?: string, id: VehicleId = 'V01', lod = 0) => {
+  return (paint?: string, id: VehicleId = 'V01', level: number | 'auto' = 0, paint2?: string): ModelParts => {
+    if (!bodies.has(id) && !(factory && id === 'V01')) throw new Error(`car ${id} was not loaded (loadModel ids)`)
+    if (vehicle(id).art) return factoryCar(bodies.get(id)!.scene, id, paint, level, paint2, pool)
+    // V01-V03 have two fixed levels: 'auto' (race bots) keeps their LOD1.
+    const lod = level === 'auto' ? 1 : level
     const def = vehicle(id),
       { track, base, radius } = def.chassis,
       key = id + (paint ?? 'stock') + ':' + lod
@@ -169,7 +175,360 @@ export async function loadModel() {
     root.add(trim)
     if (id === 'V01' && !hero) cherryTrim(trim)
     const lights = hero ? shell.getObjectByName('Lamps') : undefined
-    return { root, shell, wheels, trim, lights, id, applyKit: vehicleKit(root, id, wheels, hero ? paint ?? '#bd392a' : undefined, lod) }
+    return {
+      root,
+      shell,
+      wheels: wheels as T.Object3D[],
+      trim,
+      lights: lights as T.Object3D | undefined,
+      id,
+      applyKit: vehicleKit(root, id, wheels, hero ? paint ?? '#bd392a' : undefined, lod),
+    }
+  }
+}
+
+/** What every car model offers the race, garage and labs. V2.0 cars add pivots. */
+export interface ModelParts {
+  root: T.Group
+  shell: T.Group
+  /** Physics order: front right, front left, rear right, rear left. */
+  wheels: T.Object3D[]
+  trim: T.Group
+  lights?: T.Object3D
+  id: VehicleId
+  applyKit: ReturnType<typeof vehicleKit>
+  /** V2.0: pop-up lamps open (headlights on) or closed. */
+  setLamps?: (on: boolean) => void
+  /** V2.0: brake lights, 0 (tail lights only) to 1 (full brake). */
+  brake?: (amount: number) => void
+  /** V2.0: steering wheel node and its column axis (model space). */
+  steeringWheel?: { node: T.Object3D; axis: T.Vector3 }
+  /** V2.0 built with lod 'auto': show one detail level (0-2), see lodFor. */
+  setLod?: (level: number) => void
+}
+
+/** LOD bands by camera distance (VEHICLE_ASSET_SPEC §4: 0-15 / 15-45 / 45+ m), 2 m hysteresis. */
+export function lodFor(distance: number, current: number) {
+  const edges = [15, 45]
+  let level = current
+  while (level < 2 && distance > edges[level] + 2) level++
+  while (level > 0 && distance < edges[level - 1] - 2) level--
+  return level
+}
+
+/**
+ * Wheel pose for one rendered frame: front steering angle, distance rolled and
+ * suspension compression per wheel. V2.0 cars steer and spin separate
+ * pivots (Wheel_xx > Steer > Spin, VEHICLE_ASSET_SPEC §1); V01-V03 keep the
+ * single YXZ wheel group.
+ */
+export function poseWheels(
+  m: ModelParts,
+  angle: number,
+  distance: number,
+  chassis: { radius: number; radiusFront?: number },
+  compression: readonly number[],
+) {
+  m.wheels.forEach((w, j) => {
+    const steer = w.userData.steer as T.Object3D | undefined,
+      roll = w.userData.spin as T.Object3D | undefined
+    // Each axle rolls and rides on its own radius (big rear tyres spin slower).
+    const r = j < 2 ? (chassis.radiusFront ?? chassis.radius) : chassis.radius
+    ;(steer ?? w).rotation.y = j < 2 ? angle : 0
+    ;(roll ?? w).rotation.x += distance / r
+    w.position.y = r + compression[j] - 0.024
+  })
+  // Left (positive angle) turns the rim counter-clockwise, as in the cockpit.
+  if (m.steeringWheel) m.steeringWheel.node.quaternion.setFromAxisAngle(m.steeringWheel.axis, -angle * 2.5)
+}
+
+const glassMaterial = new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.38, depthWrite: false })
+const lampOn = new T.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+const lampOff = new T.MeshLambertMaterial({ vertexColors: true, color: '#5a5a5a' })
+const SHADED = new Set(['paint2', 'decal'])
+
+/**
+ * Bakes a node's meshes into per-class meshes: one opaque (paint, second
+ * paint, decals, trim and chrome, colours multiplied into the vertices like
+ * combinePaintedParts), glass, lamps and tail lamps.
+ */
+function bakeNode(source: T.Object3D, colours: Record<string, string>, separate: (name: string) => boolean = () => false) {
+  const opaque = new T.Group(),
+    glass = new T.Group(),
+    glow = new T.Group(),
+    tail = new T.Group()
+  source.updateWorldMatrix(true, true)
+  const inverse = source.matrixWorld.clone().invert()
+  source.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return
+    // Meshes of child pivots belong to them (a one-primitive node is the Mesh itself).
+    let p: T.Object3D | null = o
+    while (p && p !== source) {
+      if (p.userData.popup || p.userData.axis || separate(p.name)) return
+      p = p.parent
+    }
+    const name = (o.material as T.Material).name
+    const m = new T.Mesh(o.geometry, new T.MeshLambertMaterial({ color: '#ffffff' }))
+    m.matrix.multiplyMatrices(inverse, o.matrixWorld)
+    m.matrix.decompose(m.position, m.quaternion, m.scale)
+    if (name === 'glass') glass.add(m)
+    else if (name === 'glow') glow.add(m)
+    else if (name === 'tail') tail.add(m)
+    else {
+      ;(m.material as T.MeshLambertMaterial).color.set(SHADED.has(name) ? colours[name] : name === 'trim' || name === 'chrome' ? '#ffffff' : colours.paint)
+      opaque.add(m)
+    }
+  })
+  const out = new T.Group()
+  if (opaque.children.length) {
+    combinePaintedParts(opaque, true, true)
+    out.add(opaque.children[0])
+  }
+  if (glass.children.length) {
+    combinePaintedParts(glass, true, true)
+    const g = glass.children[0] as T.Mesh
+    g.material = glassMaterial
+    g.name = 'Glass'
+    g.userData.noShadow = true
+    out.add(g)
+  }
+  if (glow.children.length) {
+    combinePaintedParts(glow, true, true)
+    const on = glow.children[0] as T.Mesh
+    on.material = lampOn
+    const off = on.clone()
+    off.material = lampOff
+    const lamps = new T.Group()
+    lamps.name = 'Lamps'
+    lamps.add(on)
+    out.add(off, lamps)
+  }
+  if (tail.children.length) {
+    combinePaintedParts(tail, true, true)
+    const t = tail.children[0] as T.Mesh
+    t.name = 'Tail'
+    t.material = new T.MeshBasicMaterial({ vertexColors: true })
+    out.add(t)
+  }
+  return out
+}
+
+/** Baked tyre + rim templates of factory cars, per paint key and axle. */
+const wheelParts = new Map<string, T.Group>()
+/** Tail lamp brightness: dim when cruising, full on the brakes. */
+const TAIL_IDLE = 0.62
+
+/**
+ * A V2.0 factory car (GLB contract v3, tools/vehicles/factory): one LOD of the
+ * body baked per paint, pivot nodes for pop-up lamps and the steering wheel,
+ * and Wheel_xx > Steer > Spin > (mirrored) tyre and rim templates.
+ */
+function factoryCar(
+  source: T.Group,
+  id: VehicleId,
+  paint: string | undefined,
+  level: number | 'auto',
+  paint2: string | undefined,
+  pool: Map<string, T.Group>,
+): ModelParts {
+  const def = vehicle(id),
+    art = def.art!
+  const colours = { paint: paint ?? art.paint, paint2: paint2 ?? art.paint2, decal: art.decal }
+  /** Baked shell, pivots and wheel parts of one LOD, shared by every car instance. */
+  const templateFor = (lod: number) => {
+    const key = `${id}:${colours.paint}:${colours.paint2}:${lod}`
+    let template = pool.get(key)
+    if (template) return { template, key }
+    template = new T.Group()
+    const lodNode = source.getObjectByName(`LOD${Math.min(2, lod)}`)!
+    lodNode.updateWorldMatrix(true, true)
+    // Stock nodes a shop part can hide and body kits stay separate groups.
+    const swappable = new Set((source.getObjectByName('VehicleRoot')?.userData.swappable as string[] | undefined) ?? [])
+    const base = (name: string) => name.replace(/_LOD\d$/, '')
+    const separate = (name: string) => swappable.has(base(name)) || name.startsWith('Kit_')
+    const shell = bakeNode(lodNode, colours, separate)
+    shell.name = 'Shell'
+    template.add(shell)
+    // Pivots keep their own origin so they can turn; swappable nodes and kits too.
+    lodNode.traverse((o) => {
+      const own = o.userData.popup || o.userData.axis
+      if (!own && !(o.parent === lodNode && separate(o.name))) return
+      const pivot = bakeNode(o, colours)
+      pivot.name = base(o.name)
+      pivot.position.copy(o.position)
+      pivot.userData = { ...o.userData }
+      if (o.name.startsWith('Kit_')) pivot.visible = false
+      template!.add(pivot)
+    })
+    // Wheel templates: tyre and rim baked separately so a shop rim can hide the stock one.
+    const sfx = lod ? `_LOD${Math.min(2, lod)}` : ''
+    for (const axle of ['Front', 'Rear']) {
+      const group = new T.Group()
+      group.name = 'Wheel' + axle
+      for (const part of ['Tire', 'Rim']) {
+        const node = source.getObjectByName(`${part}_${axle}${sfx}`)
+        if (!node) continue
+        const baked = bakeNode(node, colours)
+        baked.name = part === 'Rim' ? 'StockRim' : 'Tyre'
+        group.add(baked)
+      }
+      wheelParts.set(key + axle, group)
+    }
+    pool.set(key, template)
+    return { template, key }
+  }
+  // 'auto' (race bots): all three levels in one car, switched by setLod.
+  const lods = level === 'auto' ? [0, 1, 2] : [level]
+  const root = new T.Group()
+  const levels = lods.map((lod) => {
+    const { template, key } = templateFor(lod)
+    const shell = template.getObjectByName('Shell')!.clone() as T.Group
+    const pivots = template.children.filter((c) => c.name !== 'Shell').map((c) => c.clone())
+    shell.add(...pivots)
+    return { lod, key, shell, pivots }
+  })
+  // One level: its shell is the car's shell (unchanged); several: a group of them.
+  const shell = levels.length === 1 ? levels[0].shell : new T.Group()
+  if (levels.length > 1) shell.add(...levels.map((l) => l.shell))
+  root.add(shell)
+  const pivots = levels.flatMap((l) => l.pivots)
+  // Tail lamps need their own material per car for the brake light.
+  const tails: T.MeshBasicMaterial[] = []
+  shell.traverse((o) => {
+    if (o instanceof T.Mesh && o.name === 'Tail') {
+      o.material = (o.material as T.MeshBasicMaterial).clone()
+      ;(o.material as T.MeshBasicMaterial).color.setScalar(TAIL_IDLE)
+      tails.push(o.material as T.MeshBasicMaterial)
+    }
+  })
+  const popups = pivots.filter((p) => p.userData.popup)
+  const wheelNode = (name: string) => source.getObjectByName(name)!
+  const wheels: T.Object3D[] = [],
+    holders: T.Group[] = [],
+    stockRims: T.Object3D[] = []
+  // Physics order: front right, front left, rear right, rear left.
+  for (const name of ['Wheel_FR', 'Wheel_FL', 'Wheel_RR', 'Wheel_RL']) {
+    const node = wheelNode(name),
+      info = node.userData
+    const outer = new T.Group(),
+      steer = new T.Group(),
+      spin = new T.Group(),
+      holder = new T.Group()
+    outer.name = name
+    outer.position.copy(node.position)
+    steer.name = 'Steer'
+    spin.name = 'Spin'
+    holder.scale.x = info.mirror ? -1 : 1
+    holder.userData = { radius: info.radius, width: info.width }
+    // Per level a container in the holder (tyre, stock rim) and in the steer
+    // pivot (knuckle-mounted kits); shop rims and tyres sit beside them.
+    const holderLevels: T.Group[] = [],
+      steerLevels: T.Group[] = []
+    for (const l of levels) {
+      const parts = wheelParts.get(l.key + (info.axle === 'front' ? 'Front' : 'Rear'))!.clone()
+      const inHolder = new T.Group(),
+        inSteer = new T.Group()
+      inHolder.add(...parts.children)
+      const rim = inHolder.getObjectByName('StockRim')
+      if (rim) stockRims.push(rim)
+      holder.add(inHolder)
+      steer.add(inSteer)
+      holderLevels.push(inHolder)
+      steerLevels.push(inSteer)
+    }
+    spin.add(holder)
+    steer.add(spin)
+    outer.add(steer)
+    outer.userData = { steer, spin, holderLevels, steerLevels }
+    root.add(outer)
+    wheels.push(outer)
+    holders.push(holder)
+  }
+  const { track, base } = def.chassis
+  const blob = new T.Mesh(
+    pixelDisc(),
+    new T.MeshBasicMaterial({ color: '#30353e', transparent: true, opacity: 0.3, depthWrite: false }),
+  )
+  blob.rotation.x = -Math.PI / 2
+  blob.scale.set(track * 0.74, base * 0.88, 1)
+  blob.position.y = 0.092
+  blob.userData.noShadow = true
+  blob.name = 'Blob'
+  root.add(blob)
+  root.add(driver(id, colours.paint))
+  const trim = new T.Group()
+  root.add(trim)
+  // Body lamps toggle together (one group per level inside); the pop-up lamp faces stay in their pods.
+  const lights = new T.Group()
+  const lampLevels = levels.map((l) => {
+    const g = new T.Group()
+    for (const lamps of l.shell.children.filter((o) => o.name === 'Lamps')) g.add(lamps)
+    lights.add(g)
+    return g
+  })
+  shell.add(lights)
+  // The steering wheel turns at LOD0 (the only level near enough to see it turn).
+  const wheel = pivots.find((p) => p.userData.axis)
+  // Cycle fenders (V11 K11) hang on the front knuckles: parent them to the Steer pivots.
+  levels.forEach((l, i) => {
+    for (const p of l.pivots.filter((q) => q.userData.steer)) {
+      const outer = wheels.find((w) => w.name === 'Wheel_' + p.userData.steer)
+      if (!outer) continue
+      p.position.set(0, 0, 0)
+      ;(outer.userData.steerLevels as T.Group[])[i].add(p)
+    }
+  })
+  const setLod = (lod: number) =>
+    levels.forEach((l, i) => {
+      const on = l.lod === lod
+      l.shell.visible = lampLevels[i].visible = on
+      for (const w of wheels) {
+        ;(w.userData.holderLevels as T.Group[])[i].visible = on
+        ;(w.userData.steerLevels as T.Group[])[i].visible = on
+      }
+    })
+  const kits = pivots.filter((p) => p.userData.kit)
+  const stockTyres = holders.map((h) => h.getObjectByName('Tyre')).filter((t): t is T.Object3D => !!t)
+  const nodes = (name: string) => pivots.filter((p) => p.name === name)
+  const kit = vehicleKit(root, id, holders, undefined, levels[0].lod === 0 && levels.length > 1 ? 1 : levels[0].lod)
+  if (levels.length > 1) setLod(1)
+  return {
+    root,
+    shell,
+    wheels,
+    trim,
+    lights,
+    id,
+    applyKit: (fitted) => {
+      kit(fitted)
+      // A shop rim replaces the stock rim; a tyre look the stock tyre.
+      const stock = (fitted.rims ?? 'M01') === 'M01'
+      for (const r of stockRims) r.visible = stock
+      for (const t of stockTyres) t.visible = (fitted.tireLook ?? 'Y01') === 'Y01'
+      // Body kit: show it, hide the stock nodes it replaces; shop looks hide
+      // the stock wing, tips and roof gear they stand in for.
+      const body = fitted.bodykit ?? 'K01'
+      const hidden = new Set<string>()
+      for (const k of kits) {
+        k.visible = k.userData.kit === body
+        if (k.visible) for (const h of (k.userData.hides as string[]) ?? []) hidden.add(h)
+      }
+      if ((fitted.spoiler ?? 'P01') !== 'P01' || fitted.rear === 'R04') hidden.add('Spoiler')
+      if ((fitted.tips ?? 'Z01') !== 'Z01') hidden.add('Exhaust')
+      if ((fitted.roof ?? 'U01') !== 'U01') hidden.add('Roof')
+      for (const name of ['Spoiler', 'Exhaust', 'Roof', 'Engine', 'Blower', 'Cone', 'ServiceWindow', 'Hood', 'Splitter', 'Bumper', 'RearBumper'])
+        for (const n of nodes(name)) n.visible = !hidden.has(name)
+    },
+    setLamps: (on) => {
+      lights.visible = on
+      for (const p of popups) p.rotation.x = on ? p.userData.popup.open : p.userData.popup.closed
+    },
+    brake: (amount) => {
+      const k = TAIL_IDLE + (1 - TAIL_IDLE) * Math.min(1, amount * 1.5)
+      for (const m of tails) m.color.setScalar(k)
+    },
+    steeringWheel: wheel ? { node: wheel, axis: new T.Vector3(...(wheel.userData.axis as [number, number, number])).normalize() } : undefined,
+    setLod: levels.length > 1 ? setLod : undefined,
   }
 }
 
@@ -190,7 +549,9 @@ function takePart(shell: T.Object3D, material: string) {
  * Seat geometry per car, metres in the body frame (+X is the car's left, so
  * x > 0 is the US driver's seat). hip and head are [y, z]; hands [y, z].
  */
-const seats: Record<VehicleId, { x: number; hip: [number, number]; head: [number, number]; hands: [number, number] }> = {
+type Seat = { x: number; hip: readonly [number, number]; head: readonly [number, number]; hands: readonly [number, number] }
+// V2.0 cars carry their seat in the vehicle definition (vehicle(id).seat).
+const seats: Partial<Record<VehicleId, Seat>> = {
   // V01 sits higher in the hybrid body (solid below the 0.975 m belt), so the
   // shoulders and chest show through the side glass; the helmet clears the roof.
   V01: { x: 0.38, hip: [0.74, -0.32], head: [1.19, -0.36], hands: [1.0, 0.28] },
@@ -206,7 +567,7 @@ const helmets = ['#f5e6c8', '#e8b84d', '#419e9b', '#f4f6fb', '#d94b3d', '#354661
 function driver(id: VehicleId, paint: string) {
   const g = new T.Group()
   g.name = 'driver'
-  const seat = seats[id],
+  const seat = (seats[id] ?? vehicle(id).seat)!,
     [hipY, hipZ] = seat.hip,
     [headY, headZ] = seat.head,
     [handY, handZ] = seat.hands

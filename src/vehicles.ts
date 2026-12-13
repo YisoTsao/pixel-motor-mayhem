@@ -2,6 +2,7 @@
 // cockpit camera. Adding a car means adding a record here plus its model asset;
 // the controller in physics.ts is shared by every vehicle (VEHICLE_TUNING).
 import type { Slot } from './parts'
+import { catalog } from './vehicleCatalog'
 
 /** SI chassis values consumed by the Rapier controller. */
 export interface Chassis {
@@ -24,6 +25,16 @@ export interface Chassis {
   grip: number
   /** Off-road speed multiplier (capped at 1 by the controller). */
   offroad: number
+  /**
+   * Per-car drift character (V2.0, VEHICLE_PHYSICS_SPEC §3). Scales the rear
+   * axle's grip release while drifting and the drift carry; 1 = the shared
+   * tuning every car had before (V01-V03 omit them).
+   */
+  driftRearRelease?: number
+  driftCarve?: number
+  /** Front wheel radius and track when they differ from the rear (V2.0 cars). */
+  radiusFront?: number
+  trackFront?: number
 }
 
 export interface CockpitView {
@@ -58,6 +69,32 @@ export interface VehicleDefinition {
   cockpit: CockpitView
   /** Performance part slots the car accepts. */
   sockets: readonly Slot[]
+  /**
+   * V2.0 factory cars (GLB contract v3, tools/vehicles/factory): asset slug,
+   * art status and stock colours for paint, second paint and decals.
+   */
+  art?: { contract: 3; slug: string; status: string; master: string; paint: string; paint2: string; decal: string }
+  /** Stock exhaust tips (one entry per tip) of a v3 car, model space. */
+  exhaust?: readonly { x: number; y: number; z: number; dx: number; dz: number; r: number }[]
+  /** Body frame for the shop parts in src/kitModel.ts (anchors of V01-V03 live there). */
+  kit?: {
+    engine: readonly [number, number]
+    rear: readonly [number, number]
+    fin: readonly [number, number, number]
+    body: { half: number; hood: number; hoodFront: number; hoodBack: number; deck: number; deckZ: number; roof: number; nose: number; tail: number; sill: number }
+    /** Stock engine fills the bay (hood looks hidden); engine sits behind the cabin. */
+    flags: { exposedEngine: boolean; engineDeck: boolean }
+  }
+  /** Driver seat for src/model.ts (V01-V03 keep theirs there). */
+  seat?: { x: number; hip: readonly [number, number]; head: readonly [number, number]; hands: readonly [number, number] }
+  /** Shop mount points (V2.0 shared parts, src/partsV2.ts). */
+  mounts?: {
+    spoiler: { pos: readonly number[]; span: number; maxHeight: number } | null
+    hood: { pos: readonly number[]; maxHeight: number; requires?: string } | null
+    roof: { pos: readonly number[]; maxHeight: number } | null
+  }
+  /** Garage price in tokens (V2.0 cars; V01-V03 are priced in profile.ts). */
+  price?: number
 }
 
 const shared = {
@@ -177,6 +214,9 @@ export const vehicles = {
     },
     sockets: allSockets,
   },
+  // V2.0 cars (V04-V07, V11, V12): generated from the blueprints
+  // (tools/vehicles/catalog.ts); 'ready' once their art passed visual QA.
+  ...catalog,
 } as const satisfies Record<string, Omit<VehicleDefinition, 'id'> & { id: string }>
 
 export type VehicleId = keyof typeof vehicles
@@ -187,7 +227,15 @@ export const playableVehicles = () => vehicleIds.filter((id) => vehicles[id].sta
 /** A fresh, mutable copy of a car's chassis (the test-drive tuner edits it). */
 export const chassisOf = (id: VehicleId): Chassis => ({ ...vehicles[id].chassis })
 
-/** Grid slot 0 is the player; bots rotate through the other race cars. */
-const botRotation: VehicleId[] = ['V02', 'V03', 'V01']
-export const gridVehicle = (slot: number, player: VehicleId): VehicleId =>
-  slot === 0 ? player : botRotation[(slot - 1) % botRotation.length]
+/**
+ * Grid slot 0 is the player; bots rotate through the race cars. V2.0 cars
+ * join the rotation (spec §17 AI cars); the order mixes old and new so every
+ * grid of seven bots shows the whole roster's range.
+ */
+const botRotation: VehicleId[] = ['V02', 'V05', 'V03', 'V04', 'V06', 'V01', 'V07', 'V11', 'V12']
+export function gridVehicle(slot: number, player: VehicleId): VehicleId {
+  if (slot === 0) return player
+  // The player's own car stays out of the bot list, so a grid shows eight cars.
+  const bots = botRotation.filter((id) => id !== player && vehicles[id].status === 'ready')
+  return bots[(slot - 1) % bots.length]
+}

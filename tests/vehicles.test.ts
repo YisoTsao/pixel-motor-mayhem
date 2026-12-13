@@ -8,8 +8,9 @@ import { existsSync } from 'node:fs'
 await R.init()
 
 test('vehicle definitions are complete and match VEHICLE_TUNING geometry', () => {
-  assert.deepEqual(vehicleIds, ['V01', 'V02', 'V03'])
-  assert.deepEqual(playableVehicles(), ['V01', 'V02', 'V03'])
+  // V2.0 cars join as lab cars (out of car select until the garage integration).
+  assert.deepEqual(vehicleIds, ['V01', 'V02', 'V03', 'V04', 'V05', 'V06', 'V07', 'V11', 'V12'])
+  assert.deepEqual(playableVehicles(), ['V01', 'V02', 'V03', 'V04', 'V05', 'V06', 'V07', 'V11', 'V12'])
   for (const id of vehicleIds) {
     const v = vehicles[id]
     assert.equal(v.id, id)

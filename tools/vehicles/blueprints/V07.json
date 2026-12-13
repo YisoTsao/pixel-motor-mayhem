@@ -1,0 +1,375 @@
+{
+  "schema": "pmm.vehicle-blueprint/1",
+  "id": "V07",
+  "name": "Neon Phantom",
+  "role": "Cruiser",
+  "concept": "1980s wedge supercar, mid-engine, arcade exotic.",
+  "master": {
+    "sheet": "CAR_ART_004",
+    "crops": [
+      "hero",
+      "front",
+      "side",
+      "rear",
+      "top",
+      "three_quarter_open",
+      "detail_popup",
+      "detail_intake",
+      "detail_wing",
+      "detail_wheel",
+      "decals",
+      "palette"
+    ],
+    "scale": "CAR_ART_007 row 'Neon Phantom' L 2.80 / WB 1.72 / W 1.08 / H 0.95 (relative only; that row draws a different purple coupe, shape ignored)",
+    "conflicts": [
+      "Mid-engine: shop engine parts that sit on a front hood are placed on the rear engine cover instead (kitFrame.engineDeck)."
+    ]
+  },
+  "dimensions": {
+    "estimated": true,
+    "length": 4.55,
+    "width": 2.28,
+    "roof": 1.34,
+    "wheelbase": 2.7,
+    "track": 1.86,
+    "nose": 2.45,
+    "tail": -2.1,
+    "sill": 0.2,
+    "belt": 1.0,
+    "notes": "Phase 5 (2026-12-12): read off the CAR_ART_004 side view scaled to 4.55 m (1 px = 4.81 mm on the 2x crop). Assumed scale. The master is taller and runs bigger wheels than the Phase 1 estimate (roof 1.34 vs 1.16, r 0.39 vs 0.33/0.35). Widened after the Phase 5 comparison: the master body is about 10 % wider for its height (shell 1.0-1.06 half width)."
+  },
+  "wheels": {
+    "front": {
+      "radius": 0.39,
+      "width": 0.32
+    },
+    "rear": {
+      "radius": 0.39,
+      "width": 0.38
+    },
+    "stockRim": "8-spoke, cream, red centre cap",
+    "stockTire": "low-profile slick-look street tyre, wide rear",
+    "arch": {
+      "shape": "angular, wide-body rear",
+      "clearance": 0.05,
+      "flare": 0.07
+    }
+  },
+  "profile": {
+    "estimated": true,
+    "top": [
+      [
+        2.42,
+        0.24
+      ],
+      [
+        2.4,
+        0.5
+      ],
+      [
+        2.36,
+        0.57
+      ],
+      [
+        1.6,
+        0.82
+      ],
+      [
+        1.03,
+        0.98
+      ],
+      [
+        0.31,
+        1.33
+      ],
+      [
+        -0.26,
+        1.34
+      ],
+      [
+        -0.41,
+        1.3
+      ],
+      [
+        -1.99,
+        1.0
+      ],
+      [
+        -2.1,
+        0.95
+      ]
+    ],
+    "bottom": [
+      [
+        2.42,
+        0.24
+      ],
+      [
+        2.0,
+        0.2
+      ],
+      [
+        -1.8,
+        0.2
+      ],
+      [
+        -2.1,
+        0.26
+      ]
+    ],
+    "plan": [
+      [
+        2.42,
+        0.86
+      ],
+      [
+        1.35,
+        0.97
+      ],
+      [
+        0.2,
+        1.0
+      ],
+      [
+        -1.35,
+        1.06
+      ],
+      [
+        -2.1,
+        1.04
+      ]
+    ],
+    "greenhouse": {
+      "half": 0.74,
+      "pillarA": [
+        1.03,
+        0.31
+      ],
+      "pillarC": [
+        -0.26,
+        -0.55
+      ],
+      "pillarB": 0.62
+    },
+    "planNote": "Plan half widths are the body shell; arch flares add wheels.arch.flare on top.",
+    "comment": "Body shell, nose to tail; lip, bumpers, intakes, louvres and wing are separate parts. From CAR_ART_004 (see dimensions.notes)."
+  },
+  "features": [
+    {
+      "id": "popup_headlights",
+      "node": "Headlight_L/R",
+      "states": [
+        "closed",
+        "open"
+      ],
+      "detail": "Flush rectangular covers in the wedge nose; open = lamp box raised 0.1 m."
+    },
+    {
+      "id": "hood_panels",
+      "detail": "Two recessed panels on the front lid, black lower grille, amber lamps in the lip."
+    },
+    {
+      "id": "side_intakes",
+      "detail": "Five horizontal slats behind each door, z -0.6..-1.3, y 0.6..0.9, recessed."
+    },
+    {
+      "id": "louvres",
+      "detail": "Rear engine-cover louvres between the buttresses."
+    },
+    {
+      "id": "big_wing",
+      "node": "Spoiler (stock)",
+      "detail": "Black posts, magenta blade, span 1.9 m, top y 1.45."
+    },
+    {
+      "id": "rear",
+      "detail": "Orange/red tail lamp blocks with black mesh between, quad round tips."
+    }
+  ],
+  "materials": {
+    "source": "CAR_ART_004 paint swatches; hero shading reads brighter (#C42BA0 on the lit hood)",
+    "paint": {
+      "zone": "body",
+      "sampled": "#852989",
+      "game": "#A32FA6",
+      "note": "lit-side tone between swatch and hero; confirm in Phase 5 Visual QA"
+    },
+    "decal": {
+      "zone": "stripes, number",
+      "sampled": "#FCE8C8"
+    },
+    "trim": {
+      "zone": "wing posts, lower aero",
+      "sampled": "#2E3035"
+    },
+    "lamps": {
+      "sampled": "#D12926"
+    },
+    "rim": {
+      "sampled": "#E4D0B7"
+    },
+    "glass": {
+      "sampled": "#5B619A"
+    },
+    "interior": "#D7C9B4"
+  },
+  "livery": [
+    {
+      "id": "twin_stripes",
+      "zone": "B",
+      "place": "front lid only"
+    },
+    {
+      "id": "number",
+      "text": "77",
+      "zone": "C",
+      "place": "doors, italic cream numerals without plate"
+    },
+    {
+      "id": "brand",
+      "art": "sunset with palm tree roundel",
+      "zone": "C",
+      "place": "doors ahead of the number"
+    },
+    {
+      "id": "slash_checker",
+      "zone": "D",
+      "place": "below the number, slanted checker and magenta bars"
+    }
+  ],
+  "sockets": {
+    "SpoilerSocket": {
+      "pos": [
+        0,
+        1.02,
+        -1.85
+      ],
+      "occupied": "stock big wing",
+      "accepts": [
+        "spoiler"
+      ]
+    },
+    "ExhaustSocket_L": {
+      "pos": [
+        0.7,
+        0.45,
+        -2.17
+      ],
+      "dir": [
+        0,
+        0,
+        -1
+      ],
+      "r": 0.055,
+      "tips": 2,
+      "tipSpacing": 0.15
+    },
+    "ExhaustSocket_R": {
+      "pos": [
+        -0.7,
+        0.45,
+        -2.17
+      ],
+      "dir": [
+        0,
+        0,
+        -1
+      ],
+      "r": 0.055,
+      "tips": 2,
+      "tipSpacing": 0.15
+    },
+    "HoodAccessorySocket": {
+      "pos": [
+        0,
+        0.9,
+        1.3
+      ],
+      "accepts": [
+        "hood"
+      ],
+      "note": "front lid; low scoop only (height limit 0.1 m)"
+    },
+    "RoofAccessorySocket": {
+      "pos": [
+        0,
+        1.34,
+        0.0
+      ],
+      "accepts": [
+        "roof"
+      ],
+      "note": "small items only (height limit 0.3 m)"
+    }
+  },
+  "kitFrame": {
+    "estimated": true,
+    "half": 1.02,
+    "hood": 0.9,
+    "hoodFront": 2.3,
+    "hoodBack": 1.05,
+    "deck": 1.15,
+    "deckZ": -1.2,
+    "roof": 1.34,
+    "nose": 2.45,
+    "tail": -2.1,
+    "sill": 0.2,
+    "engineDeck": true
+  },
+  "cockpit": {
+    "estimated": true,
+    "seatX": 0.38,
+    "hip": [
+      0.5,
+      -0.05
+    ],
+    "head": [
+      1.05,
+      -0.1
+    ],
+    "eyeForward": -0.05,
+    "eyeHeight": 1.2
+  },
+  "scores": {
+    "speed": 96,
+    "accel": 72,
+    "handling": 65,
+    "braking": 70,
+    "offroad": 20,
+    "nitro": 80
+  },
+  "physics": {
+    "mass": 1080,
+    "com": 0.42,
+    "grip": 1.02,
+    "frequency": 3.6,
+    "travel": 0.15,
+    "drift": {
+      "rearRelease": 0.9,
+      "carve": 0.95,
+      "note": "Stable at speed, reluctant to slide."
+    },
+    "tuningNote": "Phase 4 (2026-12-11): tuned from tools/vehicles/physics-report.ts (braking order and drift character); handling score unchanged because steering is derived from it."
+  },
+  "price": 440,
+  "budget": {
+    "lod0": [
+      9000,
+      16000
+    ],
+    "lod1": [
+      4500,
+      8000
+    ],
+    "lod2": [
+      1500,
+      3200
+    ]
+  },
+  "pricing": {
+    "spec": 480,
+    "note": "User 2026-12-11: adopt the VEHICLE_BALANCE suggestion."
+  },
+  "nitroNote": "User 2026-12-11: nitro stays as today (shared +0.22 boost, 3 s cap, 30/s drain); scores.nitro is the spec target only and is not turned into physics. All cars read 50 on the garage nitro scale until nitro parts are fitted.",
+  "blurb": "1980s wedge supercar. Fastest on the straights, lost off the tarmac."
+}

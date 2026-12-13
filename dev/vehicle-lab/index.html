@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="icon" href="data:," />
+    <title>Vehicle Quality Lab</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #10131a;
+        color: #f5f1e6;
+        font: 12px/1.35 system-ui, sans-serif;
+        overflow: hidden;
+      }
+      canvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        display: block;
+      }
+      #panel {
+        position: fixed;
+        top: 8px;
+        right: 8px;
+        width: 268px;
+        max-height: calc(100vh - 16px);
+        overflow-y: auto;
+        padding: 6px 8px 8px;
+        background: rgba(16, 19, 26, 0.82);
+        border-radius: 6px;
+      }
+      #panel h3 {
+        margin: 6px 0 3px;
+        font-size: 11px;
+        text-transform: uppercase;
+        opacity: 0.7;
+      }
+      #panel button {
+        margin: 2px;
+        padding: 3px 6px;
+        border: 1px solid #556;
+        background: #222838;
+        color: inherit;
+        border-radius: 4px;
+        font: inherit;
+      }
+      #panel button.on {
+        background: #e0a83a;
+        color: #111;
+      }
+      #info {
+        position: fixed;
+        left: 8px;
+        bottom: 8px;
+        white-space: pre;
+        background: rgba(16, 19, 26, 0.75);
+        padding: 6px 8px;
+        border-radius: 6px;
+        font: 11px/1.4 ui-monospace, monospace;
+      }
+      #reference {
+        position: fixed;
+        left: 8px;
+        top: 8px;
+        width: 40vw;
+        border: 2px solid #e0a83a;
+        border-radius: 4px;
+      }
+      #panel input[type='range'] {
+        width: 100%;
+      }
+      #panel button:disabled {
+        opacity: 0.4;
+      }
+      .hidden {
+        display: none;
+      }
+      body.capture #panel,
+      body.capture #info {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas></canvas>
+    <img id="reference" class="hidden" alt="Master reference" />
+    <div id="panel"></div>
+    <div id="info"></div>
+    <script type="module" src="/src/lab/vehicleLab.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,59 @@
+{
+  "note": "Crop boxes [left, top, right, bottom] in source pixels (1448x1086). Picked by eye from the master sheets 2026-12-11; views are labelled on the sheets, sizes are not measured.",
+  "source": "references/vehicles/master",
+  "out": "references/vehicles/master/crops",
+  "sheets": {
+    "CAR_ART_001": {"vehicle": "V04", "name": "Thunder Bull", "crops": {
+      "hero": [60, 80, 1110, 530], "front": [30, 535, 305, 740], "side": [345, 540, 885, 740],
+      "rear": [925, 540, 1225, 740], "top": [1260, 480, 1420, 775],
+      "detail_wheel": [20, 840, 280, 1000], "detail_supercharger": [295, 840, 545, 1000],
+      "detail_spoiler": [560, 840, 810, 1000], "detail_exhaust": [820, 840, 1040, 1000],
+      "decals": [1060, 830, 1435, 990]}},
+    "CAR_ART_002": {"vehicle": "V05", "name": "Midnight Tofu", "crops": {
+      "hero": [40, 95, 890, 530], "front": [55, 545, 330, 765], "side": [370, 550, 860, 765],
+      "rear": [910, 545, 1180, 765], "top": [1230, 485, 1400, 770],
+      "detail_headlights": [20, 865, 380, 1000], "detail_ducktail": [405, 860, 630, 1000],
+      "detail_wheel": [640, 860, 845, 1000], "detail_stance": [855, 860, 1145, 1000],
+      "decals": [1170, 860, 1435, 1000], "palette": [920, 385, 1430, 460]}},
+    "CAR_ART_003": {"vehicle": "V06", "name": "Alpine Fox", "crops": {
+      "hero": [80, 60, 880, 520], "front": [45, 565, 300, 810], "side": [330, 565, 760, 810],
+      "rear": [790, 565, 1060, 810], "top": [1080, 565, 1425, 810],
+      "detail_lights": [50, 890, 320, 1015], "detail_tires": [340, 890, 570, 1015],
+      "detail_arches": [600, 890, 820, 1015], "detail_livery": [850, 890, 1105, 1015],
+      "detail_rack": [1135, 890, 1420, 1015], "palette": [925, 395, 1420, 505]}},
+    "CAR_ART_004": {"vehicle": "V07", "name": "Neon Phantom", "crops": {
+      "hero": [40, 110, 1030, 560], "front": [20, 585, 275, 755], "side": [295, 590, 775, 755],
+      "rear": [790, 585, 1050, 755], "top": [15, 820, 400, 1045], "three_quarter_open": [410, 820, 840, 1045],
+      "detail_popup": [1065, 160, 1440, 300], "detail_intake": [1065, 305, 1440, 460],
+      "detail_wing": [1065, 470, 1440, 625], "detail_wheel": [1065, 635, 1440, 805],
+      "decals": [855, 840, 1130, 1060], "palette": [1140, 840, 1440, 1080]}},
+    "CAR_ART_005": {"vehicle": "V11", "name": "Hot Devil", "crops": {
+      "hero": [30, 75, 1010, 510], "front": [30, 530, 305, 730], "side": [330, 535, 800, 740],
+      "rear": [820, 535, 1095, 730], "top": [1110, 530, 1430, 730],
+      "detail_engine": [20, 820, 290, 1000], "detail_livery": [305, 820, 580, 1000],
+      "detail_rear_tire": [595, 820, 840, 1000], "detail_exhaust": [855, 820, 1085, 1000],
+      "proportions": [1105, 800, 1440, 1000], "palette": [1040, 355, 1440, 485]}},
+    "CAR_ART_006": {"vehicle": "V12", "name": "Sugar Rush", "crops": {
+      "hero": [25, 60, 790, 760], "front": [840, 270, 1070, 550], "rear": [1150, 270, 1370, 550],
+      "side": [680, 560, 1060, 830], "top": [1100, 600, 1420, 820],
+      "detail_roof": [25, 885, 260, 1055], "detail_window": [405, 885, 600, 1055],
+      "detail_spoiler": [750, 885, 960, 1055], "detail_wheel": [1100, 885, 1280, 1055],
+      "decals": [1060, 190, 1420, 300], "palette": [1060, 70, 1420, 185]}},
+    "CAR_ART_007": {"vehicle": null, "name": "Scale guide", "crops": {
+      "V04": [5, 110, 480, 450], "V05": [490, 110, 960, 450], "V06": [965, 110, 1440, 450],
+      "V07": [5, 455, 480, 800], "V11": [490, 455, 960, 800], "V12": [965, 455, 1440, 800],
+      "table": [645, 820, 1035, 1060], "overview": [10, 820, 640, 1060]}},
+    "CAR_ART_008": {"vehicle": null, "name": "Modular structure", "crops": {
+      "exploded": [10, 85, 960, 940], "assembled": [970, 85, 1440, 360],
+      "decal_zones": [970, 370, 1440, 585], "sockets": [970, 595, 1440, 785], "modules": [10, 950, 1440, 1080]}},
+    "CAR_ART_009": {"vehicle": null, "name": "Shared parts", "crops": {
+      "rims": [20, 85, 815, 305], "tires": [825, 85, 1430, 305], "spoilers": [20, 330, 635, 505],
+      "exhaust": [650, 330, 1035, 505], "scoops": [1050, 330, 1430, 505],
+      "front_bumpers": [20, 520, 715, 700], "rear_bumpers": [735, 520, 1430, 700],
+      "roof": [20, 720, 1430, 925], "novelty": [20, 935, 1430, 1075]}},
+    "CAR_ART_010": {"vehicle": null, "name": "Livery and materials", "crops": {
+      "hero": [10, 60, 710, 295], "paint": [15, 310, 525, 615], "stripes": [540, 310, 1000, 615],
+      "numbers": [1015, 310, 1435, 615], "materials": [15, 630, 1435, 870],
+      "rims": [15, 885, 850, 1080], "livery_examples": [860, 885, 1440, 1080]}}
+  }
+}

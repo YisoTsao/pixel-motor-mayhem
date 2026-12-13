@@ -1,0 +1,376 @@
+{
+  "schema": "pmm.vehicle-blueprint/1",
+  "id": "V05",
+  "name": "Midnight Tofu",
+  "role": "Drift",
+  "concept": "Retro Japanese three-door hatchback, mountain-pass drifter.",
+  "master": {
+    "sheet": "CAR_ART_002",
+    "crops": [
+      "hero",
+      "front",
+      "side",
+      "rear",
+      "top",
+      "detail_headlights",
+      "detail_ducktail",
+      "detail_wheel",
+      "detail_stance",
+      "decals",
+      "palette"
+    ],
+    "scale": "CAR_ART_007 row 'Midnight Tofu' L 2.65 / WB 1.65 / W 1.00 / H 1.00 (relative only)",
+    "conflicts": [
+      "Sheet states FWD; spec V2.0 asks for a rear-drive drift feel, simulated with drift parameters (no drivetrain model)."
+    ]
+  },
+  "dimensions": {
+    "estimated": true,
+    "length": 4.06,
+    "width": 1.9,
+    "roof": 1.66,
+    "wheelbase": 2.36,
+    "track": 1.54,
+    "nose": 2.02,
+    "tail": -2.04,
+    "sill": 0.24,
+    "belt": 1.08,
+    "notes": "Phase 3 (2026-12-11): heights read off the CAR_ART_002 side view, scaled so the car is 4.06 m long (1 px = 4.18 mm on the 980 px crop). Still an assumed scale: the sheet gives no dimensions. Width 1.90 = shell 0.92 + 3 cm black over-fenders."
+  },
+  "wheels": {
+    "front": {
+      "radius": 0.355,
+      "width": 0.27
+    },
+    "rear": {
+      "radius": 0.355,
+      "width": 0.28
+    },
+    "stockRim": "6-spoke flat-face, matte black, red centre cap",
+    "stockTire": "street, low sidewall bulge",
+    "arch": {
+      "shape": "round with black over-fender",
+      "clearance": 0.045,
+      "flare": 0.035
+    }
+  },
+  "profile": {
+    "estimated": true,
+    "comment": "Body shell line, nose to tail; bumpers, hood panel, ducktail and over-fenders are separate parts. From CAR_ART_002 side view (see dimensions.notes). The body nose face is at z 1.95; the front bumper reaches dimensions.nose (2.02).",
+    "top": [
+      [
+        1.95,
+        0.36
+      ],
+      [
+        1.95,
+        0.86
+      ],
+      [
+        1.9,
+        0.93
+      ],
+      [
+        1.4,
+        1.0
+      ],
+      [
+        0.78,
+        1.1
+      ],
+      [
+        0.14,
+        1.64
+      ],
+      [
+        -0.4,
+        1.665
+      ],
+      [
+        -1.07,
+        1.65
+      ],
+      [
+        -1.74,
+        1.22
+      ],
+      [
+        -1.96,
+        1.17
+      ],
+      [
+        -2.04,
+        1.1
+      ]
+    ],
+    "bottom": [
+      [
+        1.95,
+        0.36
+      ],
+      [
+        1.78,
+        0.26
+      ],
+      [
+        1.6,
+        0.24
+      ],
+      [
+        -1.6,
+        0.24
+      ],
+      [
+        -1.82,
+        0.26
+      ],
+      [
+        -2.04,
+        0.36
+      ]
+    ],
+    "plan": [
+      [
+        1.95,
+        0.86
+      ],
+      [
+        1.7,
+        0.9
+      ],
+      [
+        1.18,
+        0.92
+      ],
+      [
+        0.2,
+        0.92
+      ],
+      [
+        -1.18,
+        0.92
+      ],
+      [
+        -1.8,
+        0.91
+      ],
+      [
+        -2.04,
+        0.87
+      ]
+    ],
+    "greenhouse": {
+      "half": 0.72,
+      "pillarA": [
+        0.78,
+        0.14
+      ],
+      "pillarC": [
+        -1.07,
+        -1.74
+      ],
+      "pillarB": -0.65
+    },
+    "planNote": "Plan half widths are the body shell; arch flares add wheels.arch.flare on top (2026-12-11 Phase 2)."
+  },
+  "features": [
+    {
+      "id": "popup_headlights",
+      "node": "Headlight_L/R",
+      "states": [
+        "closed",
+        "open"
+      ],
+      "detail": "Black flip-up pods on the hood front edge; open = square lamp face tilted up 70 degrees."
+    },
+    {
+      "id": "two_tone",
+      "detail": "Cream upper, black lower; split line follows y 0.70 along the doors, hood fully black."
+    },
+    {
+      "id": "ducktail",
+      "node": "Spoiler (stock)",
+      "detail": "Black lip on the hatch top edge, 0.12 m tall, full width."
+    },
+    {
+      "id": "amber_corners",
+      "detail": "Amber indicators at bumper corners plus two square amber fog lamps under the bumper."
+    },
+    {
+      "id": "rear_lamps",
+      "detail": "Three-segment red/amber bar across the hatch, cream plate panel between."
+    },
+    {
+      "id": "interior",
+      "detail": "Red bucket seats with cream inserts, black dash, round steering wheel."
+    }
+  ],
+  "materials": {
+    "source": "CAR_ART_002 palette swatches, sampled by tools (median 13x13 px)",
+    "paint": {
+      "zone": "body upper",
+      "sampled": "#F6E0C7"
+    },
+    "paint2": {
+      "zone": "body lower + hood",
+      "sampled": "#404044"
+    },
+    "trim": {
+      "zone": "bumpers, mirrors, ducktail",
+      "sampled": "#757476"
+    },
+    "interior": {
+      "sampled": "#B43D2F"
+    },
+    "lamps": {
+      "sampled": "#E39B26"
+    },
+    "glass": {
+      "sampled": "#AC9DA2",
+      "note": "violet-grey tint"
+    },
+    "rim": "#2E2E32"
+  },
+  "livery": [
+    {
+      "id": "number",
+      "text": "86",
+      "zone": "C",
+      "place": "doors, both sides",
+      "frame": "rounded rect, cream on black outline"
+    },
+    {
+      "id": "brand",
+      "art": "red mountain peak with snow cap",
+      "zone": "C",
+      "place": "front of doors"
+    },
+    {
+      "id": "checker",
+      "zone": "D",
+      "place": "rear quarter above the wheel"
+    },
+    {
+      "id": "belt_stripe",
+      "zone": "D",
+      "place": "black/cream split line with a thin cream pinstripe"
+    }
+  ],
+  "sockets": {
+    "SpoilerSocket": {
+      "pos": [
+        0,
+        1.2,
+        -1.9
+      ],
+      "occupied": "stock ducktail",
+      "accepts": [
+        "spoiler"
+      ]
+    },
+    "ExhaustSocket_L": {
+      "pos": [
+        0.42,
+        0.27,
+        -2.1
+      ],
+      "dir": [
+        0,
+        0,
+        -1
+      ],
+      "r": 0.06,
+      "note": "single round tip, left of centre"
+    },
+    "HoodAccessorySocket": {
+      "pos": [
+        0,
+        1.04,
+        1.2
+      ],
+      "accepts": [
+        "hood"
+      ]
+    },
+    "RoofAccessorySocket": {
+      "pos": [
+        0,
+        1.665,
+        -0.45
+      ],
+      "accepts": [
+        "roof"
+      ]
+    }
+  },
+  "kitFrame": {
+    "estimated": true,
+    "half": 0.92,
+    "hood": 1.0,
+    "hoodFront": 1.95,
+    "hoodBack": 0.78,
+    "deck": 1.2,
+    "deckZ": -1.85,
+    "roof": 1.66,
+    "nose": 2.02,
+    "tail": -2.04,
+    "sill": 0.24
+  },
+  "cockpit": {
+    "estimated": true,
+    "seatX": 0.37,
+    "hip": [
+      0.62,
+      -0.3
+    ],
+    "head": [
+      1.2,
+      -0.36
+    ],
+    "eyeForward": -0.2,
+    "eyeHeight": 1.62
+  },
+  "scores": {
+    "speed": 65,
+    "accel": 74,
+    "handling": 92,
+    "braking": 82,
+    "offroad": 40,
+    "nitro": 72
+  },
+  "physics": {
+    "mass": 920,
+    "com": 0.5,
+    "grip": 1.07,
+    "frequency": 3.4,
+    "travel": 0.18,
+    "drift": {
+      "rearRelease": 1.3,
+      "carve": 1.25,
+      "note": "Easy to start and hold a slide; rear-drive feel without a drivetrain model."
+    },
+    "tuningNote": "Phase 4 (2026-12-11): tuned from tools/vehicles/physics-report.ts (braking order and drift character); handling score unchanged because steering is derived from it."
+  },
+  "price": 320,
+  "budget": {
+    "lod0": [
+      9000,
+      15000
+    ],
+    "lod1": [
+      4500,
+      7500
+    ],
+    "lod2": [
+      1500,
+      3000
+    ],
+    "note": "Phase 2/3: four wheels with tread and real rims take about 5k at LOD0."
+  },
+  "pricing": {
+    "spec": 280,
+    "note": "User 2026-12-11: adopt the VEHICLE_BALANCE suggestion."
+  },
+  "nitroNote": "User 2026-12-11: nitro stays as today (shared +0.22 boost, 3 s cap, 30/s drain); scores.nitro is the spec target only and is not turned into physics. All cars read 50 on the garage nitro scale until nitro parts are fitted.",
+  "blurb": "Light two-tone hatch with pop-up lamps. Slides early and brakes late."
+}

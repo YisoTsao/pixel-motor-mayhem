@@ -44,8 +44,9 @@ const audit = (page, label) =>
     const w = innerWidth,
       h = innerHeight
     if (document.documentElement.scrollWidth > w + 1) problems.push(label + ': page scrolls sideways (' + document.documentElement.scrollWidth + ' > ' + w + ')')
-    if (document.querySelectorAll('canvas:not(.minimap)').length !== 1)
-      problems.push(label + ': ' + document.querySelectorAll('canvas:not(.minimap)').length + ' WebGL canvases')
+    // One WebGL canvas; the minimap and the nitro speed-line layer (src/comic.ts) are 2D overlays.
+    const webgl = document.querySelectorAll('canvas:not(.minimap):not(.streaks)').length
+    if (webgl !== 1) problems.push(label + ': ' + webgl + ' WebGL canvases')
     const must = document.querySelectorAll('.shell .actions button, .shell .bottom-nav button, .settings-actions button, .club-home .cta, .course-detail footer button, .course-side .back, .garage-tabs button, .shell-top button, .viewer-controls button, .garage .finishes button')
     for (const el of must) {
       const r = el.getBoundingClientRect()

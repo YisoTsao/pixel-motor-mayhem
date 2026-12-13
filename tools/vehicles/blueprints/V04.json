@@ -1,0 +1,387 @@
+{
+  "schema": "pmm.vehicle-blueprint/1",
+  "id": "V04",
+  "name": "Thunder Bull",
+  "role": "Top speed",
+  "concept": "Late-60s American muscle race car with an exposed supercharger.",
+  "master": {
+    "sheet": "CAR_ART_001",
+    "crops": [
+      "hero",
+      "front",
+      "side",
+      "rear",
+      "top",
+      "detail_wheel",
+      "detail_supercharger",
+      "detail_spoiler",
+      "detail_exhaust",
+      "decals"
+    ],
+    "scale": "CAR_ART_007 row 'Thunder Bull' L 2.75 / WB 1.70 / W 1.05 / H 1.15 (relative only; that row draws an orange V01-like sedan, shape ignored)",
+    "conflicts": [
+      "Very close to V01 Cherry Bomb (red long-nose muscle car, cream twin stripes, quad round lamps). Separation is designed in: deeper oxblood red, wide-body flares, exposed blower, high wing, side-exit pipes, front splitter fins, lower and wider stance.",
+      "Exhaust callout says 'dual side exhaust (both sides)'; the rear view also shows two centre pipes. Side exits are used (they are the distinguishing feature); no rear pipes."
+    ]
+  },
+  "dimensions": {
+    "estimated": true,
+    "length": 4.65,
+    "width": 2.2,
+    "roof": 1.61,
+    "wheelbase": 2.79,
+    "track": 1.84,
+    "nose": 2.31,
+    "tail": -2.34,
+    "sill": 0.22,
+    "belt": 1.12,
+    "notes": "Phase 5 (2026-12-12): read off the CAR_ART_001 side view scaled to 4.65 m (1 px = 4.33 mm on the 2x crop) and the front view for track and width. Assumed scale: the sheet gives no dimensions. Body shell 0.98 half width plus 9 cm flares."
+  },
+  "wheels": {
+    "front": {
+      "radius": 0.43,
+      "width": 0.34
+    },
+    "rear": {
+      "radius": 0.455,
+      "width": 0.4
+    },
+    "stockRim": "10-spoke classic, cream, red centre cap",
+    "stockTire": "street, wide rear (exaggerated)",
+    "arch": {
+      "shape": "flared box",
+      "clearance": 0.05,
+      "flare": 0.09
+    }
+  },
+  "profile": {
+    "estimated": true,
+    "top": [
+      [
+        2.18,
+        0.3
+      ],
+      [
+        2.18,
+        1.05
+      ],
+      [
+        2.1,
+        1.1
+      ],
+      [
+        1.4,
+        1.13
+      ],
+      [
+        0.66,
+        1.16
+      ],
+      [
+        0.28,
+        1.58
+      ],
+      [
+        0.15,
+        1.61
+      ],
+      [
+        -0.68,
+        1.6
+      ],
+      [
+        -0.98,
+        1.41
+      ],
+      [
+        -1.24,
+        1.26
+      ],
+      [
+        -2.24,
+        1.21
+      ],
+      [
+        -2.34,
+        1.15
+      ]
+    ],
+    "bottom": [
+      [
+        2.18,
+        0.3
+      ],
+      [
+        2.0,
+        0.24
+      ],
+      [
+        1.7,
+        0.22
+      ],
+      [
+        -1.7,
+        0.22
+      ],
+      [
+        -2.1,
+        0.3
+      ],
+      [
+        -2.34,
+        0.4
+      ]
+    ],
+    "plan": [
+      [
+        2.18,
+        0.9
+      ],
+      [
+        1.4,
+        0.96
+      ],
+      [
+        0.4,
+        0.95
+      ],
+      [
+        -1.4,
+        0.98
+      ],
+      [
+        -2.34,
+        0.92
+      ]
+    ],
+    "greenhouse": {
+      "half": 0.8,
+      "pillarA": [
+        0.66,
+        0.28
+      ],
+      "pillarC": [
+        -0.68,
+        -1.24
+      ],
+      "pillarB": -0.37
+    },
+    "planNote": "Plan half widths are the body shell; arch flares add wheels.arch.flare on top.",
+    "comment": "Body shell, nose to tail; bumpers, splitter, grille, blower and wing are separate parts. From CAR_ART_001 (see dimensions.notes)."
+  },
+  "features": [
+    {
+      "id": "supercharger",
+      "node": "Engine (stock, through the hood)",
+      "detail": "Roots blower case, belt pulley, triple-bore red intake scoop; top at y 1.52, centred z 1.05."
+    },
+    {
+      "id": "quad_round_lamps",
+      "detail": "Four round lamps in a black grille with cream chrome bezel; amber indicators under the bumper."
+    },
+    {
+      "id": "front_splitter",
+      "detail": "Black splitter with three vertical fins, extends 0.12 m ahead of the bumper."
+    },
+    {
+      "id": "high_wing",
+      "node": "Spoiler (stock)",
+      "detail": "Two black posts, flat black blade, span 1.7 m, top y 1.52 at z -1.95."
+    },
+    {
+      "id": "side_exhaust",
+      "detail": "Twin large chrome tips each side, ahead of the rear wheel, pointing back."
+    },
+    {
+      "id": "wide_flares",
+      "detail": "Box flares on all four arches, rounded edges."
+    },
+    {
+      "id": "rear",
+      "detail": "Three-cell red tail lamps each side on a black panel, cream bumper."
+    }
+  ],
+  "materials": {
+    "source": "CAR_ART_001 (no palette strip; sampled from the hero body)",
+    "paint": {
+      "zone": "body",
+      "sampled": "#BB2827",
+      "note": "Game tone darker than the swatch: the master reads oxblood, and it keeps a clear gap to V01 #C63832.",
+      "game": "#A3221E"
+    },
+    "decal": {
+      "zone": "stripes, number panel",
+      "sampled": "#F9E9CF"
+    },
+    "trim": {
+      "zone": "splitter, wing, grille",
+      "sampled": "#222020"
+    },
+    "chrome": {
+      "zone": "exhaust tips, blower case",
+      "value": "#C9CDD0"
+    },
+    "rim": "#E8D5B5",
+    "interior": "#9E2B27"
+  },
+  "livery": [
+    {
+      "id": "twin_stripes",
+      "zone": "B",
+      "place": "hood, roof, deck; around the blower"
+    },
+    {
+      "id": "number",
+      "text": "77",
+      "zone": "C",
+      "place": "doors, rounded square cream plate with black outline"
+    },
+    {
+      "id": "brand",
+      "art": "charging bull in an orange sunset roundel",
+      "zone": "C",
+      "place": "front of doors"
+    },
+    {
+      "id": "stars",
+      "art": "three cream stars",
+      "zone": "D",
+      "place": "rear fender above the number"
+    },
+    {
+      "id": "checker",
+      "zone": "D",
+      "place": "rocker panel, full length"
+    }
+  ],
+  "sockets": {
+    "SpoilerSocket": {
+      "pos": [
+        0,
+        1.21,
+        -1.95
+      ],
+      "occupied": "stock high wing",
+      "accepts": [
+        "spoiler"
+      ]
+    },
+    "ExhaustSocket_L": {
+      "pos": [
+        0.99,
+        0.25,
+        -0.72
+      ],
+      "dir": [
+        0.469,
+        0,
+        -0.883
+      ],
+      "r": 0.075,
+      "tips": 2,
+      "tipSpacing": 0.17
+    },
+    "ExhaustSocket_R": {
+      "pos": [
+        -0.99,
+        0.25,
+        -0.72
+      ],
+      "dir": [
+        -0.469,
+        0,
+        -0.883
+      ],
+      "r": 0.075,
+      "tips": 2,
+      "tipSpacing": 0.17
+    },
+    "HoodAccessorySocket": {
+      "pos": [
+        0,
+        1.13,
+        1.3
+      ],
+      "occupied": "stock blower",
+      "accepts": []
+    },
+    "RoofAccessorySocket": {
+      "pos": [
+        0,
+        1.61,
+        -0.25
+      ],
+      "accepts": [
+        "roof"
+      ]
+    }
+  },
+  "kitFrame": {
+    "estimated": true,
+    "half": 0.96,
+    "hood": 1.13,
+    "hoodFront": 2.1,
+    "hoodBack": 0.66,
+    "deck": 1.21,
+    "deckZ": -1.8,
+    "roof": 1.61,
+    "nose": 2.31,
+    "tail": -2.34,
+    "sill": 0.22
+  },
+  "cockpit": {
+    "estimated": true,
+    "seatX": 0.4,
+    "hip": [
+      0.66,
+      -0.35
+    ],
+    "head": [
+      1.22,
+      -0.4
+    ],
+    "eyeForward": -0.25,
+    "eyeHeight": 1.48
+  },
+  "scores": {
+    "speed": 88,
+    "accel": 78,
+    "handling": 48,
+    "braking": 56,
+    "offroad": 32,
+    "nitro": 85
+  },
+  "physics": {
+    "mass": 1180,
+    "com": 0.5,
+    "grip": 1.0,
+    "frequency": 3.2,
+    "travel": 0.2,
+    "drift": {
+      "rearRelease": 1.05,
+      "carve": 1.0,
+      "note": "Heavy nose, wide slides that need room."
+    }
+  },
+  "price": 300,
+  "budget": {
+    "lod0": [
+      10000,
+      17000
+    ],
+    "lod1": [
+      5000,
+      8500
+    ],
+    "lod2": [
+      1800,
+      3500
+    ]
+  },
+  "pricing": {
+    "spec": 320,
+    "note": "User 2026-12-11: adopt the VEHICLE_BALANCE suggestion."
+  },
+  "nitroNote": "User 2026-12-11: nitro stays as today (shared +0.22 boost, 3 s cap, 30/s drain); scores.nitro is the spec target only and is not turned into physics. All cars read 50 on the garage nitro scale until nitro parts are fitted.",
+  "blurb": "Blown muscle car with a high wing. Huge top speed, heavy in the turns."
+}

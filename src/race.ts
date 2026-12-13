@@ -268,11 +268,15 @@ export class Entry {
     return input
   }
   needsRecovery(driving: boolean, outside: boolean, bot = false) {
-    if (this.finish) return false
+    // Finished cars drive on (cool-down lap) and can still be put back on a
+    // circuit; at a sprint's end they brake to a stop on purpose.
+    if (this.finish && sprint) return false
     if (outside) return true
     // A bot that ran wide past its next gate without scoring it goes back,
     // as a player would with R, instead of lapping without counting.
-    if (bot && !this.onBranch) {
+    // Gates no longer score after the finish: only the stuck and overturned checks apply.
+    const scoring = bot && !this.finish
+    if (scoring && !this.onBranch) {
       const past = (this.index - gateIndices[this.next] + line.length) % line.length
       if (past > 12 && past < 60) return true
     }
@@ -284,14 +288,14 @@ export class Entry {
     this.stuck = driving && Math.hypot(velocity.x, velocity.z) < 0.4 ? this.stuck + 1 : 0
     // A bot rocking in place (trapped behind a rail, nose in a corner) moves
     // but gains no ground: recover after 15 s without progress.
-    if (bot) {
+    if (scoring) {
       const progress = this.progress
       if (progress > this.bestProgress + 0.5) {
         this.bestProgress = progress
         this.stalled = 0
       } else this.stalled++
     }
-    return this.overturned >= 72 || this.stuck >= 240 || this.stalled >= 900
+    return this.overturned >= 72 || this.stuck >= 240 || (scoring && this.stalled >= 900)
   }
   reset(traffic: readonly Entry[] = [], anchor?: { x: number; z: number; yaw: number }) {
     const marker = branchGates[this.savedBranch]

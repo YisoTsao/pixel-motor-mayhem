@@ -1,0 +1,142 @@
+{
+ "id": "V05",
+ "slug": "midnight-tofu",
+ "status": "art-final",
+ "lods": {
+  "0": {
+   "triangles": 14432,
+   "wheels": 5424,
+   "budget": [
+    9000,
+    15000
+   ],
+   "decimate": null,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Body": 4800,
+    "Chassis": 464,
+    "Decals": 1292,
+    "Exhaust": 120,
+    "FrontBumper": 344,
+    "Glass": 72,
+    "Hood": 392,
+    "Interior": 448,
+    "Mirrors": 112,
+    "RearBumper": 152,
+    "Spoiler": 120,
+    "Taillight_L": 48,
+    "Taillight_R": 48,
+    "Headlight_L": 132,
+    "Headlight_R": 132,
+    "SteeringWheel": 332,
+    "Kit_K04": 448,
+    "Kit_K05": 192,
+    "Rim_Front": 588,
+    "Rim_Rear": 588,
+    "Tire_Front": 768,
+    "Tire_Rear": 768
+   },
+   "kits": {
+    "Kit_K04": 448,
+    "Kit_K05": 192
+   }
+  },
+  "1": {
+   "triangles": 7187,
+   "wheels": 2256,
+   "budget": [
+    4500,
+    7500
+   ],
+   "decimate": null,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Body_LOD1": 3251,
+    "Chassis_LOD1": 336,
+    "Decals_LOD1": 540,
+    "Exhaust_LOD1": 72,
+    "FrontBumper_LOD1": 152,
+    "Glass_LOD1": 72,
+    "Hood_LOD1": 124,
+    "Interior_LOD1": 96,
+    "Mirrors_LOD1": 48,
+    "RearBumper_LOD1": 56,
+    "Spoiler_LOD1": 16,
+    "Taillight_L_LOD1": 48,
+    "Taillight_R_LOD1": 48,
+    "Headlight_L_LOD1": 36,
+    "Headlight_R_LOD1": 36,
+    "SteeringWheel_LOD1": 0,
+    "Kit_K04_LOD1": 220,
+    "Kit_K05_LOD1": 192,
+    "Rim_Front_LOD1": 340,
+    "Rim_Rear_LOD1": 340,
+    "Tire_Front_LOD1": 224,
+    "Tire_Rear_LOD1": 224
+   },
+   "kits": {
+    "Kit_K04": 220,
+    "Kit_K05": 192
+   }
+  },
+  "2": {
+   "triangles": 2813,
+   "wheels": 984,
+   "budget": [
+    1500,
+    3000
+   ],
+   "decimate": 0.941,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Body_LOD2": 1288,
+    "Decals_LOD2": 124,
+    "Exhaust_LOD2": 28,
+    "FrontBumper_LOD2": 120,
+    "Glass_LOD2": 72,
+    "Hood_LOD2": 108,
+    "Interior_LOD2": 96,
+    "RearBumper_LOD2": 24,
+    "Spoiler_LOD2": 16,
+    "Taillight_L_LOD2": 48,
+    "Taillight_R_LOD2": 48,
+    "Headlight_L_LOD2": 24,
+    "Headlight_R_LOD2": 24,
+    "SteeringWheel_LOD2": 0,
+    "Kit_K04_LOD2": 108,
+    "Kit_K05_LOD2": 60,
+    "Rim_Front_LOD2": 108,
+    "Rim_Rear_LOD2": 108,
+    "Tire_Front_LOD2": 160,
+    "Tire_Rear_LOD2": 160
+   },
+   "kits": {
+    "Kit_K04": 100,
+    "Kit_K05": 50
+   }
+  }
+ },
+ "glb": "public/assets/vehicles/midnight-tofu.glb",
+ "bytes": 1192568,
+ "source": "art/vehicles/midnight-tofu/midnight-tofu.blend",
+ "colours": {
+  "paint": "#F6E0C7",
+  "paint2": "#404044",
+  "decal": "#F5E6C8"
+ },
+ "blueprint": "tools/vehicles/blueprints/V05.json",
+ "validation": {
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "triangles": {
+   "lod0": 14432,
+   "lod1": 7187,
+   "lod2": 2813
+  },
+  "size": {
+   "width": 1.91,
+   "length": 4.14
+  }
+ }
+}

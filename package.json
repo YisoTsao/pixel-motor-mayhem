@@ -43,7 +43,16 @@
     "render:smooth-cars": "/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/voxel_hd_render.py -- public/assets/cherry-smooth.glb art/vehicles/cherry-smooth/render.png 1.6,2.65,0.34 beauty rear side && /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/voxel_hd_render.py -- public/assets/mudhound-smooth.glb art/vehicles/mudhound-smooth/render.png 1.68,2.35,0.43 beauty rear side && /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/voxel_hd_render.py -- public/assets/pocketrocket-smooth.glb art/vehicles/pocketrocket-smooth/render.png 1.32,1.7,0.25 beauty rear side",
     "env:materials": "/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/env_materials.py -- && python3 tools/env_pack.py",
     "env:factory": "/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/env_factory.py --",
-    "env:all": "npm run env:materials && npm run env:factory && npm run assets:worlds"
+    "env:all": "npm run env:materials && npm run env:factory && npm run assets:worlds",
+    "vehicles:blueprints": "tsx tools/vehicles/blueprints.ts && tsx tools/vehicles/catalog.ts",
+    "vehicles:crops": "python3 tools/vehicles/crop_masters.py && python3 tools/vehicles/profile_compare.py",
+    "vehicles:build": "${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender} --background --factory-startup --python-exit-code 1 --python tools/vehicles/factory/build.py --",
+    "vehicles:render": "sh -c 'for s in ${@:-thunder-bull midnight-tofu alpine-fox neon-phantom hot-devil sugar-rush}; do ${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender} --background --factory-startup --python-exit-code 1 --python tools/vehicles/factory/render.py -- $s || exit 1; done' --",
+    "vehicles:validate": "python3 tools/vehicles/validate_asset.py",
+    "vehicles:all": "npm run vehicles:blueprints && npm run vehicles:build -- V04 V05 V06 V07 V11 V12 && npm run vehicles:render && npm run vehicles:validate && tsx --test tests/vehicleAssets.test.ts",
+    "vehicles:webgl": "node tools/vehicles/webgl/capture.mjs",
+    "vehicles:compare": "python3 tools/vehicles/compare_master.py",
+    "vehicles:physics": "tsx tools/vehicles/physics-report.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

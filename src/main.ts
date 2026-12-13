@@ -19,6 +19,7 @@ import {
   award,
   lastAward,
   equip,
+  equip2,
   finishes,
   paints,
   challenges,
@@ -32,7 +33,7 @@ import {
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import { Clock, Car, createWorld, dt, idle } from './physics'
-import { chassisOf, gridVehicle, playableVehicles, vehicle, type VehicleId } from './vehicles'
+import { chassisOf, gridVehicle, playableVehicles, vehicle, vehicleIds, type VehicleId } from './vehicles'
 import { mountTouchPad, readKeyboard, TouchInput } from './input'
 import { combine, readGamepad, readPadShoulders, SteerFilter, steerShapeDefaults, toPhysics } from './vehicleInput'
 import { CameraRig, cameraProfiles, View } from './camera'
@@ -62,6 +63,7 @@ import {
   hidden,
 } from './track'
 import { drawParts, effectLines, parts, stock, modifiers, slots, partsIn, performanceSlots, type Part, type Slot } from './parts'
+import { fits } from './partsV2'
 import type { Kit } from './profile'
 import { compareRaceOrder, Entry, racePlace } from './race'
 import { updateDraft } from './drafting'
@@ -82,7 +84,7 @@ import { showroom } from './showroom'
 import { contactShadow, useContactShadow } from './contactShadow'
 import { hideBakedSets, loadFairgrounds } from './baked'
 import { factoryNear, factoryReady, loadNatureKit, setFactoryKit } from './natureKit'
-import { loadModel, cockpit, type CarModel } from './model'
+import { loadModel, cockpit, lodFor, poseWheels, type CarModel } from './model'
 import { worldFrame } from './world/frame'
 import { applyDensity } from './uiDensity'
 
@@ -153,9 +155,13 @@ async function boot() {
   bootStage('engine')
   await track(platform.init(), 1)
   bootStage('cars')
+  // QA (Vehicle Expansion V2.0): `?labCar=V05` races a lab car that is not in
+  // car select yet. Only for this session; the saved profile keeps its car.
+  const labParam = new URLSearchParams(location.search).get('labCar') as VehicleId | null
+  const labCar = labParam && vehicleIds.includes(labParam) ? labParam : undefined
   const [, model, fairgrounds] = await Promise.all([
     track(R.init(), 2),
-    track(loadModel(), 3),
+    track(loadModel(labCar ? [...playableVehicles(), labCar] : undefined), 3),
     track(motorville ? loadFairgrounds() : Promise.resolve(new T.Group()), motorville ? 4 : 0),
     track(loadNatureKit(), 1),
     // M11–M13 build their world from the pixel atlas, the site's Blender
@@ -281,8 +287,11 @@ async function boot() {
     region.append(plate)
     viewer.attach(region, renderer.domElement, interactive, display.lights ? () => {
       if (!display.lights) return false
-      display.lights.visible = !display.lights.visible
-      return display.lights.visible
+      const on = !display.lights.visible
+      // Pop-up lamp cars open and close their pods with the lights.
+      if (display.setLamps) display.setLamps(on)
+      else display.lights.visible = on
+      return on
     } : undefined)
     section.append(region)
   }
@@ -361,6 +370,7 @@ async function boot() {
   const backdrop = new Backdrop(trackId, motorville && factoryReady())
   scene.add(backdrop.group)
   const profile = readProfile()
+  if (labCar) profile.vehicle = labCar
   let eventId = '',
     firstFinish = 0
   const colors = [
@@ -374,18 +384,25 @@ async function boot() {
     '#3f7793',
   ]
   const names = ['You', 'Penny', 'Axle', 'Dot', 'Lucky', 'Red', 'Mabel', 'Sparks']
+  /** Second paint of a two-tone V2.0 car (undefined: factory colour). */
+  const secondPaint = (id: VehicleId) => {
+    const i = profile.paint2By[id]
+    return i ? paints[i] : undefined
+  }
   const models = colors.map((color, i) => {
-    const m = model(color, gridVehicle(i, profile.vehicle), i ? 1 : 0)
+    // Bots switch detail with camera distance (Phase 9); the player stays at LOD0.
+    const m = model(color, gridVehicle(i, profile.vehicle), i ? 'auto' : 0, i ? undefined : secondPaint(profile.vehicle))
     scene.add(m.root)
     return m
   })
   // Player and showroom bodies are cached per car and paint.
   const displayCars = new Map<string, CarModel>()
   const showroomCar = (id: VehicleId, paint: number) => {
-    const key = id + ':' + paint
+    const second = secondPaint(id)
+    const key = id + ':' + paint + ':' + (second ?? '')
     let m = displayCars.get(key)
     if (!m) {
-      m = model(paints[paint], id)
+      m = model(paints[paint], id, 0, second)
       displayCars.set(key, m)
       garageScene.add(m.root)
       if (wireframe) m.root.traverse((o) => {
@@ -530,7 +547,11 @@ async function boot() {
   const fxCars: ReturnType<typeof fxCar>[] = []
   let vfxSim = 0
   if (nightRig) {
-    for (const m of models) nightRig.attachTail(m.root, m.shell)
+    for (const m of models) {
+      nightRig.attachTail(m.root, m.shell)
+      // Pop-up lamps (V2.0 cars) open for the night.
+      m.setLamps?.(true)
+    }
     // Drift smoke stays readable at night: cooler, brighter billboard puffs.
     effects.setNight(true)
   }
@@ -542,6 +563,7 @@ async function boot() {
   function place() {
     fellBehind = comeback = false
     finishShown = 0
+    viewed = 0
     effects.clear()
     entries.forEach((e, i) => {
       const t = 1 - (4 + Math.floor(i / 2) * 5.5) / route.getLength(),
@@ -602,10 +624,10 @@ async function boot() {
       cars[0] = car
     }
     practiceKit = kitFor(profile, profile.vehicle)
-    const key = profile.vehicle + ':' + profile.paint,
+    const key = profile.vehicle + ':' + profile.paint + ':' + (secondPaint(profile.vehicle) ?? ''),
       old = models[0],
       cached = playerModels.get(key),
-      next = cached?.body ?? model(paints[profile.paint], profile.vehicle)
+      next = cached?.body ?? model(paints[profile.paint], profile.vehicle, 0, secondPaint(profile.vehicle))
     if (next !== old) {
       next.root.position.copy(old.root.position)
       next.root.quaternion.copy(old.root.quaternion)
@@ -959,6 +981,30 @@ async function boot() {
       caption.querySelector('small')!.textContent =
         shown === profile.paint ? t('Fitted') : profile.unlocked.includes(shown) ? t('Owned') : t('{price} tokens', { price: 30 })
       sheet.append(hint, grid, caption)
+      if (current && def.art && def.art.paint2 !== def.art.paint) {
+        // Two-tone cars (V05, V06, V12): second colour from the owned finishes, free.
+        const head = document.createElement('p')
+        head.className = 'hint-line'
+        head.textContent = t('Second colour')
+        const second = document.createElement('div')
+        second.className = 'finishes second'
+        for (const i of profile.unlocked) {
+          const chosen = (profile.paint2By[id] ?? 0) === i
+          const control = button('', () => {
+            if (!storePurchase((draft) => equip2(draft, i))) return
+            applyPlayerCar()
+            garage()
+          })
+          const label = document.createElement('b')
+          label.textContent = i ? t(finishes[i]) : t('Factory')
+          control.append(label)
+          control.setAttribute('aria-pressed', String(chosen))
+          control.style.setProperty('--swatch', i ? paints[i]! : def.art.paint2)
+          if (chosen) control.classList.add('current')
+          second.append(control)
+        }
+        sheet.append(head, second)
+      }
       if (previewPaint !== null && previewPaint !== profile.paint) {
         const paint = previewPaint, price = profile.unlocked.includes(paint) ? 0 : 30
         const buy = button(price ? t('Buy · {price} tokens', { price }) : t('Fit paint'), () => {
@@ -1106,8 +1152,15 @@ async function boot() {
     ['Power', ['engine', 'intake', 'exhaust', 'gearbox', 'nitro']],
     ['Grip', ['tires', 'suspension', 'brakes']],
     ['Body', ['rear', 'weight']],
-    ['Looks', styleGroup],
+    ['Looks', ['rims', 'tireLook', 'neon', 'decal']],
+    // V2.0 shared looks and the car's own body kits.
+    ['Add-ons', ['spoiler', 'tips', 'hood', 'roof', 'bodykit']],
   ]
+  /** Readable tab names for slot keys that are not words. */
+  const slotLabels: Partial<Record<Slot, string>> = { tireLook: 'Tyre look', bodykit: 'Body kit' }
+  /** Slots with at least one shop part that fits the current car (src/partsV2.ts). */
+  const shopSlots = (list: readonly Slot[], fitted: Kit) =>
+    list.filter((slot) => partsIn(slot).some((id) => !id.endsWith('01') && fits(id, profile.vehicle, fitted)))
   const partImages = new Map<string, HTMLImageElement>()
   function workbench() {
     const def = vehicle(profile.vehicle),
@@ -1135,6 +1188,14 @@ async function boot() {
     const tabs = section.querySelector('.tabs')!
     // Four small groups instead of one ten-slot row (2026-12-09).
     const categories = partGroups
+      .map(([group, list]) => [group, shopSlots(list, fitted)] as const)
+      .filter(([, list]) => list.length)
+    if (!categories.some(([, list]) => list.includes(shopSlot))) {
+      // e.g. the hood tab after switching to a car with no hood mount.
+      shopSlot = categories[0][1][0]
+      shopPick = null
+      return workbench()
+    }
     const activeGroup = categories.find(([, list]) => list.includes(shopSlot))![0]
     for (const [group, list] of categories) {
       const groupButton = button(t(group), () => {
@@ -1154,7 +1215,7 @@ async function boot() {
         // The view stays where the player left it: picking a slot or a part
         // only swaps the part (2026-12-11; the old per-slot camera jumps
         // read as the view running away).
-        const tab = button(t(slot), () => {
+        const tab = button(t(slotLabels[slot] ?? slot), () => {
           shopSlot = slot
           shopPick = null
           workbench()
@@ -1165,7 +1226,7 @@ async function boot() {
         slotBar.append(tab)
     }
     const items = section.querySelector('.items')!
-    for (const id of partsIn(shopSlot)) {
+    for (const id of partsIn(shopSlot).filter((part) => fits(part, profile.vehicle, fitted))) {
       const info = parts[id],
         owned = id.endsWith('01') || profile.parts.includes(id),
         card = button('', () => {
@@ -1190,7 +1251,7 @@ async function boot() {
         return element
       }
       let thumbnail: HTMLElement = symbol()
-      if (partThumbnails[profile.vehicle].includes(id)) {
+      if ((partThumbnails as Partial<Record<VehicleId, string[]>>)[profile.vehicle]?.includes(id)) {
         // Reuse the same <img> across re-renders so picking a part does not
         // flash blank thumbnails while Safari decodes them again.
         const key = profile.vehicle + '-' + id
@@ -1960,6 +2021,22 @@ async function boot() {
   }
   /** Banner shown the moment the player crosses the line in a Grand Prix. */
   let finishShown = 0
+  /** Car the camera follows: 0 is the player; after the finish the player can watch any car. */
+  let viewed = 0
+  /** After the player's finish in a Grand Prix: AI drives their car, the camera may switch cars. */
+  const spectating = () => mode === 'race' && eventMode === 'GP' && player.finish > 0
+  function spectate(step: number) {
+    if (!spectating()) return
+    viewed = (viewed + step + entries.length) % entries.length
+    rig.reset()
+    spectateLabel()
+  }
+  function spectateLabel() {
+    const label = ui.querySelector('.spectate b')
+    if (!label) return
+    const e = entries[viewed]
+    label.textContent = (viewed ? e.name : t('You')) + ' · ' + vehicle(e.car.vehicleId).name
+  }
   function finishBanner() {
     finishShown = time
     feedback.tone(660, 880, 0.3)
@@ -1972,10 +2049,25 @@ async function boot() {
     line.textContent = t('Place {rank} / 8 · {result}', { rank: place, result: raceTime(player.finish) })
     const timer = document.createElement('small')
     timer.className = 'finish-timer'
-    banner.append(title, line, button(t('Results'), finish, true), timer)
+    // Watch the rest of the race (2026-12-12, user): the AI drives on for the
+    // player; ◀ ▶ (or ← → / A D) switch the camera between the cars.
+    const watchBar = document.createElement('div')
+    watchBar.className = 'spectate'
+    const prev = button('◀', () => spectate(-1)),
+      next = button('▶', () => spectate(1))
+    prev.setAttribute('aria-label', t('Previous car'))
+    next.setAttribute('aria-label', t('Next car'))
+    const label = document.createElement('span')
+    label.innerHTML = '<small></small><b></b>'
+    label.querySelector('small')!.textContent = t('Watching')
+    watchBar.append(prev, label, next)
+    banner.append(title, line, watchBar, button(t('Results'), finish, true), timer)
     ui.append(banner)
+    spectateLabel()
+    // The big banner moves to the bottom edge after a moment so the view stays clear.
+    setTimeout(() => banner.classList.add('docked'), 2500)
   }
-  const resultsDelay = 6
+  const raceEndAfter = 30
   function finish() {
     if (mode === 'results') return
     mode = 'results'
@@ -2394,14 +2486,17 @@ async function boot() {
     }
     entries.forEach((e, i) =>
       e.car.step(
-        active && !e.finish
+        active && (!e.finish || eventMode === 'GP')
           ? i
             ? eventMode === 'CC'
               ? crown.drive(entries, i)
               : eventMode === 'CP'
                 ? checkpoint.drive(e)
                 : e.drive()
-            : input
+            : // Finished: the bot driver takes the player's car round (cool-down lap).
+              e.finish
+              ? e.drive()
+              : input
           : idle(),
       ),
     )
@@ -2432,7 +2527,8 @@ async function boot() {
         p.y < -3 ||
         Math.abs(p.x) > bounds.x ||
         Math.abs(p.z) > bounds.z
-      if (e.needsRecovery(i > 0 || (input.gas > 0 && !input.brake), outside, i > 0 && eventMode === 'GP')) {
+      const bot = i > 0 || e.finish > 0
+      if (e.needsRecovery(bot || (input.gas > 0 && !input.brake), outside, bot && eventMode === 'GP')) {
         recover(i)
         return
       }
@@ -2455,14 +2551,11 @@ async function boot() {
     if (!firstFinish && entries.some((e) => e.finish)) firstFinish = time
     if (player.finish && !finishShown) finishBanner()
     const timer = ui.querySelector('.finish-timer')
+    // The race ends when everyone is home or 30 s after the winner; until then
+    // the finished player watches (their car on AI).
     if (timer && finishShown)
-      timer.textContent = t('Results in {n}', { n: Math.max(1, Math.ceil(resultsDelay - (time - finishShown))) })
-    if (
-      entries.every((e) => e.finish) ||
-      (firstFinish && time - firstFinish >= 30) ||
-      (finishShown && time - finishShown >= resultsDelay)
-    )
-      finish()
+      timer.textContent = t('Results in {n}', { n: Math.max(1, Math.ceil(raceEndAfter - (time - firstFinish))) })
+    if (entries.every((e) => e.finish) || (firstFinish && time - firstFinish >= raceEndAfter)) finish()
   }
   const factoryKit = stock()
   const beamFrom = new T.Vector3(),
@@ -2513,6 +2606,51 @@ async function boot() {
       }),
     )
   }
+  // Name tags over the cars in a race (2026-12-12, user): place and name,
+  // fading out with distance; the followed car has none.
+  const tagLayer = document.createElement('div')
+  tagLayer.className = 'name-tags'
+  tagLayer.setAttribute('aria-hidden', 'true')
+  // Over the 3D view, under the HUD and the finish bar.
+  ui.before(tagLayer)
+  const tags: HTMLElement[] = []
+  const tagAt = new T.Vector3()
+  function nameTags(camera: T.Camera) {
+    const show = (mode === 'race' || mode === 'grid') && !testing && eventMode === 'GP'
+    tagLayer.hidden = !show
+    // The player no longer drives after the finish: hide the touch controls.
+    document.body.classList.toggle('spectating', spectating())
+    if (!show) return
+    const box = renderer.domElement.getBoundingClientRect()
+    entries.forEach((e, i) => {
+      let tag = tags[i]
+      if (!tag) {
+        tag = tags[i] = document.createElement('span')
+        tag.className = 'name-tag'
+        tag.innerHTML = '<i></i><b></b>'
+        tagLayer.append(tag)
+      }
+      tag.classList.toggle('you', i === 0)
+      const root = models[i].root
+      // 35 cm over this car's roof, measured once while it stands on the grid.
+      if (root.userData.tagHeight === undefined) {
+        root.updateMatrixWorld(true)
+        root.userData.tagHeight = new T.Box3().setFromObject(models[i].shell).max.y - root.position.y + 0.35
+      }
+      tagAt.copy(root.position)
+      tagAt.y += root.userData.tagHeight
+      const distance = tagAt.distanceTo(camera.position)
+      tagAt.project(camera)
+      // A car right by the camera (passing the followed one) would throw its tag across the view.
+      const visible = i !== viewed && distance > 7 && distance < 90 && tagAt.z < 1 && Math.abs(tagAt.x) < 1.05 && Math.abs(tagAt.y) < 1.05
+      tag.style.visibility = visible ? 'visible' : 'hidden'
+      if (!visible) return
+      tag.querySelector('i')!.textContent = String(racePlace(entries, e))
+      tag.querySelector('b')!.textContent = i ? e.name : t('You')
+      tag.style.opacity = String(Math.min(1, (90 - distance) / 30))
+      tag.style.transform = `translate(${box.left + ((tagAt.x + 1) / 2) * box.width}px, ${box.top + ((1 - tagAt.y) / 2) * box.height}px) translate(-50%, -100%)`
+    })
+  }
   function watch(snap = false) {
     if (snap) rig.reset()
     const homeView = mode === 'home'
@@ -2526,16 +2664,21 @@ async function boot() {
     display.root.visible = homeView
     stage.visible = homeView
     if (homeView) return viewer.frame(stage, display.root, frameMs, calmMotion.matches)
+    if (viewed && !spectating()) viewed = 0
+    const followed = entries[viewed] ?? player,
+      // Only the player's car has a cockpit interior: other cars use the chase view.
+      view = viewed && cam === View.Cockpit ? View.Chase : cam
     const used = rig.update({
-      root: models[0].root,
-      car: player.car,
-      view: cam,
+      root: models[viewed].root,
+      car: followed.car,
+      view,
       home: false,
       frameMs,
       snap,
       effects: prefs.effects,
-      cockpit: vehicle(player.car.vehicleId).cockpit,
+      cockpit: vehicle(followed.car.vehicleId).cockpit,
     })
+    nameTags(used)
     if (shotOverride && used instanceof T.PerspectiveCamera) {
       used.position.set(...shotOverride.eye)
       used.lookAt(...shotOverride.target)
@@ -2556,13 +2699,14 @@ async function boot() {
       }
       if (beamDecal) beamDecal.matrix.copy(root.matrixWorld)
     }
-    interior.cabin.visible = cam === View.Cockpit
     // Front wheels left (positive angle) turn the rim counter-clockwise.
     interior.steering.rotation.z = -player.car.angle * 2.5
-    models[0].shell.visible = cam !== View.Cockpit
-    models[0].trim.visible = cam !== View.Cockpit
+    const inside = cam === View.Cockpit && viewed === 0
+    interior.cabin.visible = inside
+    models[0].shell.visible = !inside
+    models[0].trim.visible = !inside
     const seated = models[0].root.getObjectByName('driver')
-    if (seated) seated.visible = cam !== View.Cockpit
+    if (seated) seated.visible = !inside
     return used
   }
   document.addEventListener('keydown', (e) => {
@@ -2585,6 +2729,11 @@ async function boot() {
       if (e.code === 'Escape') {
         if (mode === 'pause') resume()
         else pause()
+      }
+      if (spectating()) {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') spectate(-1)
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') spectate(1)
+        if (e.code === 'Enter') finish()
       }
       if (mode === 'race' || mode === 'grid') {
         if (e.code === 'KeyC') cycle()
@@ -2742,11 +2891,12 @@ async function boot() {
         m.root.quaternion.slerp(priorRot[i], 1 - alpha)
       }
       m.root.position.y -= c.config.com
-      m.wheels.forEach((w, j) => {
-        w.rotation.y = j < 2 ? c.angle : 0
-        w.rotation.x += running ? (c.speed / c.config.radius) * Math.min(0.1, frameMs / 1000) : 0
-        w.position.y = c.config.radius + c.compression[j] - 0.024
-      })
+      poseWheels(m, c.angle, running ? c.speed * Math.min(0.1, frameMs / 1000) : 0, c.config, c.compression)
+      m.brake?.(c.braking)
+      if (m.setLod) {
+        const level = lodFor(m.root.position.distanceTo(rig.camera.position), m.root.userData.lod ?? 1)
+        if (level !== m.root.userData.lod) m.setLod((m.root.userData.lod = level))
+      }
     }
     platform.play(mode === 'race')
     feedback.music = prefs.music
@@ -2868,6 +3018,8 @@ async function boot() {
         drift: player.car.drift,
         boost: player.car.boosting,
         drawCalls: renderer.info.render.calls,
+        // Bots' detail level and camera distance (Phase 9 distance LOD).
+        botLods: models.slice(1).map((m) => [m.id, m.root.userData.lod ?? null, +m.root.position.distanceTo(rig.camera.position).toFixed(1)]),
         tier: currentTier().name,
         autoQuality: auto.log,
         shadows: renderer.shadowMap.enabled,

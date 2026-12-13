@@ -1,0 +1,366 @@
+{
+  "schema": "pmm.vehicle-blueprint/1",
+  "id": "V12",
+  "name": "Sugar Rush",
+  "role": "Endurance",
+  "concept": "Boxy retro ice-cream vending van turned racer. Must stay a van; the round CAR_ART_007 car is not used.",
+  "master": {
+    "sheet": "CAR_ART_006",
+    "crops": [
+      "hero",
+      "front",
+      "rear",
+      "side",
+      "top",
+      "detail_roof",
+      "detail_window",
+      "detail_spoiler",
+      "detail_wheel",
+      "decals",
+      "palette"
+    ],
+    "scale": "CAR_ART_007 row 'Sugar Rush' L 2.50 / WB 1.60 / W 1.00 / H 1.05 (relative only; that row draws a round beetle, shape ignored per spec)",
+    "conflicts": [
+      "The sheet shows no exhaust. Spec V2.0 asks for a special exhaust position: a single chrome pipe exits on the left side behind the rear wheel (design inference).",
+      "Phase 5 correction: the side view (car's left) and the hero (car's right) both show the service window, so it is built on both sides; Phase 1 had it on the right only."
+    ]
+  },
+  "dimensions": {
+    "estimated": true,
+    "length": 4.4,
+    "width": 2.0,
+    "roof": 2.0,
+    "wheelbase": 2.8,
+    "track": 1.68,
+    "nose": 2.17,
+    "tail": -2.23,
+    "sill": 0.33,
+    "belt": 1.16,
+    "notes": "Phase 5 (2026-12-12): CAR_ART_006 side view at 168 px/m on the 2x crop (4.40 m). Assumed scale. Cone top with the cherry at about 3.07 m."
+  },
+  "wheels": {
+    "front": {
+      "radius": 0.4,
+      "width": 0.32
+    },
+    "rear": {
+      "radius": 0.4,
+      "width": 0.32
+    },
+    "stockRim": "8 chunky spokes, cream and hot pink, yellow star centre cap",
+    "stockTire": "thick toy street tyre",
+    "arch": {
+      "shape": "round, shallow",
+      "clearance": 0.05,
+      "flare": 0.02
+    }
+  },
+  "profile": {
+    "estimated": true,
+    "top": [
+      [
+        2.15,
+        0.4
+      ],
+      [
+        2.15,
+        1.12
+      ],
+      [
+        2.08,
+        1.15
+      ],
+      [
+        1.34,
+        1.31
+      ],
+      [
+        1.04,
+        1.88
+      ],
+      [
+        0.95,
+        2.0
+      ],
+      [
+        -2.17,
+        2.0
+      ],
+      [
+        -2.23,
+        1.95
+      ],
+      [
+        -2.23,
+        0.4
+      ]
+    ],
+    "bottom": [
+      [
+        2.15,
+        0.4
+      ],
+      [
+        1.8,
+        0.33
+      ],
+      [
+        -1.8,
+        0.33
+      ],
+      [
+        -2.23,
+        0.4
+      ]
+    ],
+    "plan": [
+      [
+        2.15,
+        0.88
+      ],
+      [
+        1.4,
+        0.95
+      ],
+      [
+        0.3,
+        0.96
+      ],
+      [
+        -1.4,
+        0.97
+      ],
+      [
+        -2.23,
+        0.95
+      ]
+    ],
+    "greenhouse": {
+      "half": 0.86,
+      "pillarA": [
+        1.34,
+        1.04
+      ],
+      "pillarC": [
+        0.3,
+        0.24
+      ],
+      "note": "cab glass only; the box behind has no side glass except the service windows"
+    },
+    "comment": "Van body, nose to tail; bumpers, grille, service windows, awnings, roof sign, cone and wing are separate parts. From CAR_ART_006 (see dimensions.notes)."
+  },
+  "features": [
+    {
+      "id": "ice_cream_topper",
+      "node": "RoofDecor (stock, exclusive)",
+      "detail": "Waffle cone tilted forward 15 degrees, three cream scoops with sprinkles, cherry; base at z -0.2, top about y 3.0."
+    },
+    {
+      "id": "megaphones",
+      "detail": "Two grey megaphones each side of the cone, pointing outward-forward."
+    },
+    {
+      "id": "roof_sign",
+      "detail": "'SUGAR RUSH' checker sign at the roof front edge, y 2.08..2.32."
+    },
+    {
+      "id": "awning",
+      "node": "Awning (detachable)",
+      "detail": "Pink/cream striped awning, scalloped edge, sticks out 0.28 m."
+    },
+    {
+      "id": "pink_wing",
+      "node": "Spoiler (stock)",
+      "detail": "Pink wing with cream checker on top, posts on the rear roof, span 1.9 m, top y 2.42."
+    },
+    {
+      "id": "front",
+      "detail": "Square lamps with chrome grille, pink/cream hood stripes, cream bumper over black lower lip."
+    },
+    {
+      "id": "rear",
+      "detail": "Twin rear doors, louvre vent, cone graphic, round amber lamps, checker band."
+    },
+    {
+      "id": "service_window",
+      "node": "ServiceWindow (both sides)",
+      "detail": "Opening z 0.06..-1.7, y 1.13..1.79 with counter, cones, sauce bottles, menu board, striped awning."
+    }
+  ],
+  "materials": {
+    "source": "CAR_ART_006 palette swatches",
+    "paint": {
+      "zone": "body lower",
+      "sampled": "#F46D84",
+      "game": "#E2617A",
+      "note": "swatch reads lighter than the shaded body; confirm in Visual QA"
+    },
+    "paint2": {
+      "zone": "body upper, roof",
+      "sampled": "#FEE9BD"
+    },
+    "accent": {
+      "zone": "wing, rim, awning stripes",
+      "sampled": "#D44A6C"
+    },
+    "metal": {
+      "zone": "megaphones, grille",
+      "sampled": "#AE998A"
+    },
+    "tire": {
+      "sampled": "#4C4440"
+    },
+    "detail": {
+      "zone": "star cap, cone",
+      "sampled": "#FDBB3C"
+    },
+    "red": {
+      "zone": "cherry, lamps",
+      "sampled": "#DE3D34"
+    },
+    "interior": "#E7A0A6"
+  },
+  "livery": [
+    {
+      "id": "number",
+      "text": "07",
+      "zone": "C",
+      "place": "sides, round cream plate with black outline"
+    },
+    {
+      "id": "mascot",
+      "art": "smiling ice-cream cone with sparkles",
+      "zone": "C",
+      "place": "sides behind the number"
+    },
+    {
+      "id": "checker",
+      "zone": "D",
+      "place": "lower sides fading upward, rear band"
+    },
+    {
+      "id": "hood_stripes",
+      "zone": "B",
+      "place": "pink/cream bars across the hood"
+    }
+  ],
+  "sockets": {
+    "SpoilerSocket": {
+      "pos": [
+        0,
+        2.0,
+        -1.95
+      ],
+      "occupied": "stock pink wing",
+      "accepts": [
+        "spoiler"
+      ]
+    },
+    "ExhaustSocket_L": {
+      "pos": [
+        0.99,
+        0.32,
+        -1.88
+      ],
+      "dir": [
+        0.5,
+        0,
+        -0.866
+      ],
+      "r": 0.06,
+      "note": "special: side exit behind the rear wheel"
+    },
+    "HoodAccessorySocket": {
+      "pos": [
+        0,
+        1.22,
+        1.75
+      ],
+      "accepts": [
+        "hood"
+      ],
+      "note": "low scoop only"
+    },
+    "RoofDecorSocket": {
+      "pos": [
+        0,
+        2.26,
+        0.05
+      ],
+      "occupied": "stock cone",
+      "accepts": [
+        "roofDecorV12"
+      ]
+    }
+  },
+  "kitFrame": {
+    "estimated": true,
+    "half": 0.96,
+    "hood": 1.2,
+    "hoodFront": 2.08,
+    "hoodBack": 1.34,
+    "deck": 2.0,
+    "deckZ": -1.7,
+    "roof": 2.0,
+    "nose": 2.17,
+    "tail": -2.23,
+    "sill": 0.33
+  },
+  "cockpit": {
+    "estimated": true,
+    "seatX": 0.42,
+    "hip": [
+      0.95,
+      0.5
+    ],
+    "head": [
+      1.5,
+      0.45
+    ],
+    "eyeForward": 0.6,
+    "eyeHeight": 1.85
+  },
+  "scores": {
+    "speed": 58,
+    "accel": 64,
+    "handling": 58,
+    "braking": 65,
+    "offroad": 45,
+    "nitro": 92
+  },
+  "physics": {
+    "mass": 1260,
+    "com": 0.6,
+    "grip": 1.02,
+    "frequency": 3.0,
+    "travel": 0.22,
+    "drift": {
+      "rearRelease": 0.75,
+      "carve": 1.0,
+      "note": "Steady: high centre of mass but a forgiving rear; hard to spin."
+    },
+    "tuningNote": "Phase 4 (2026-12-11): tuned from tools/vehicles/physics-report.ts (braking order and drift character); handling score unchanged because steering is derived from it.",
+    "comNote": "Phase 4 (2026-12-12): 0.74 -> 0.6. The race bot slows tall cars by sqrt(0.52 / com); at 0.74 it lapped M01 far behind the roster. tools/rollover-check.ts: no car tilts past 0.6 deg at full lock, so the lower value costs no stability."
+  },
+  "price": 240,
+  "budget": {
+    "lod0": [
+      12000,
+      20000
+    ],
+    "lod1": [
+      6000,
+      10000
+    ],
+    "lod2": [
+      2000,
+      4000
+    ]
+  },
+  "pricing": {
+    "spec": 300,
+    "note": "User 2026-12-11: adopt the VEHICLE_BALANCE suggestion."
+  },
+  "nitroNote": "User 2026-12-11: nitro stays as today (shared +0.22 boost, 3 s cap, 30/s drain); scores.nitro is the spec target only and is not turned into physics. All cars read 50 on the garage nitro scale until nitro parts are fitted.",
+  "blurb": "Ice-cream van with a race wing. Steady and forgiving, slow to wind up."
+}

@@ -4,6 +4,72 @@
 
 提交前複驗：`node --import tsx --test tests/*.test.ts` 75 通過、2 略過、0 失敗；`npm run lint`、`npm run build`（含 typecheck）通過。Vite 顯示 bundle 大小警告。沿用下列截圖與效能紀錄；本次未重拍或重新量測。手機實機、Safari、美術與手感驗收仍待完成。
 
+## 工作區差異檢視（2026-12-13）
+
+- 保留六台新車、改裝、完賽觀戰、車名標籤及含新測量結果的 QA 報告。移除停用星芒後無法走到的渲染分支，移出未列入縮圖目錄的 `V01-Y01.webp`，還原十份僅 Node 版本欄位有差異的物理報告。清理前的報告 diff 與該縮圖備份在 `/tmp/pmm-diff-review.0dOSeT/`。
+- `npm test` 的 tsx CLI 在沙箱內無法建立 IPC。改以 `node --import tsx --test tests/*.test.ts` 執行，93 通過、2 略過、0 失敗。清理星芒分支後重跑 VFX 與賽事測試，14 通過。lint、typecheck、build 與 `git diff --check` 通過，Vite 仍有 chunk 大小警告。
+- 本次未重拍截圖或重測效能。手機實機、Safari、美術與手感驗收仍待完成。
+
+## 本輪（2026-12-12 續 2）：新車中空車室、完賽後觀戰、車名標籤、移除十字光芒
+
+- 新車車室：原本車身 loft 是實心、在腰線封頂，車內看起來被填滿。`tools/vehicles/factory/body.py` 新增 `cabin_cutter`（布林挖空車室，地板在座墊下 10 cm，前／後輪拱高於地板時改成輪拱上方的平台，輪拱內壁保留）；`parts.interior` 只剩座椅與深色地板（移除儀表台；方向盤保留給駕駛員握）。六台重建、驗證 PASS、預覽與卡片重繪；Lab 截圖確認。
+- 完賽後：玩家車改由 AI 繼續開（大獎賽；衝刺賽到終點後照舊煞停）；`◀ ▶`／←→／A D 切換觀看任一台車，Enter 或按鈕查看結算；比賽在全部完賽或冠軍完賽 30 秒後結束（移除原本 6 秒自動結算）。完賽車不再被「錯過檢查點」與「無進度」判定拉回，只保留翻車／卡住救援。觀看他車時第一人稱改為追尾視角；觸控駕駛按鈕隱藏；完賽橫幅 2.5 秒後收成底部一列。
+- 車名標籤：比賽中每台車上方顯示名次＋名字（自己為「你」），30–90 m 淡出，離鏡頭 7 m 內或正在觀看的車不顯示，位於 HUD 之下。
+- 十字光芒：來源是碰撞火花在撞擊點加的一顆四角星／爆星閃光（`src/vfx/sparks.ts`，貼圖 `sparks_atlas.png` 第 3、4 格），M01 車陣與護欄擦撞頻繁所以常出現。已移除，只保留火花線條。
+- 驗證：`npm test` 93 通過／0 失敗（新增完賽後 AI 繞行不觸發救援測試）；lint、typecheck、build 通過；`tools/vehicles/spectate-capture.mjs` 桌面與手機橫式頁面錯誤 0。
+
+## 本輪（2026-12-12 續）：Vehicle Expansion V2.0 — Phase 5–10 完成
+
+- Phase 5：V04、V06、V07、V11、V12 專屬模組，六台 art-final，驗證 PASS（三級三角面與修正見 `docs/vehicles/VEHICLE_QA_REPORT.md`）。
+- Phase 6：6 個新槽、53 個零件、K02–K13 車身套件（在 GLB 內）、相容規則 `src/partsV2.ts`，存檔與商店都檢查相容；476 張縮圖；`tests/partsV2.test.ts`。
+- Phase 7：六台 `ready`（可購買、出賽），AI 輪替 9 台且每場 8 台不重複；第二車漆 `paint2By`；商店新「加裝」群組、只列相容零件。車庫截圖桌面／手機直橫 0 錯誤。
+- Phase 8：9 台 × 5 圖單車 3 圈 45 組全部完賽、0 救援、排序一致；8 車混合車陣（含新車）四張 3D 圖通過。V06／V11 價格倒掛在五圖都成立（候選價見 `VEHICLE_BALANCE.md`，**未套用，待使用者決定**）。M14 V07 倒車脫困時傾斜 83°（未翻）記為待查。
+- Phase 9：AI 車距離 LOD（0–15／15–45／45+ m，2 m 遲滯），遊戲內 telemetry 驗證切換；三角面與 CPU 實測見 QA 報告；實機 FPS **blocked**（本機 Chrome 無 JIT／GPU）。
+- 驗證：`npm test` 92 通過／2 略過／0 失敗；`test:packs` 8/8；lint、typecheck、build 通過；`mobile-ui-check` 15 種尺寸 PASS（0 版面問題、0 頁面錯誤）。
+- 工具修正：`tools/mobile-ui-check.mjs` 不再把氮氣速度線 2D 圖層算成第二個 WebGL canvas（12-11 起的誤判）。
+- 未做：手感簽核、實機效能、價格決定、git 提交（使用者未要求）。
+
+## 本輪（2026-12-12）：Vehicle Expansion V2.0 — Phase 4 執行期整合與 Vehicle Quality Lab
+
+- 新車以 `lab` 狀態進入 `vehicles`（`src/vehicleCatalog.ts` 由 Blueprint 生成）；選單仍只有 V01–V03，`loadModel()` 預設只載入可選車輛，`?labCar=V05` 可在比賽中開 lab 車（只在該次工作階段）。
+- `src/model.ts` 支援 GLB 契約 v3：烘焙四類網格、`Wheel_xx > Steer > Spin` 轉向滾動分離、跳燈與方向盤樞軸、煞車燈、`poseWheels` 新舊車共用。`main.ts` 每影格煞車燈、夜間跳燈、車庫燈光按鈕開合跳燈；新車第一人稱用自己的儀表台。
+- 物理：選填 `driftRearRelease`／`driftCarve`；V01–V03 與 HEAD 9653f25 逐 tick 指紋相同（已寫入測試）。平地測試加速／極速／煞車順序符合評分；M01 機器人圈速新車在 V03（最快）到 V02（+13.2 %）範圍內（V12、V06、V11 重心下修後）；9 台翻車測試最大傾斜 0.6°、0 翻車。
+- Vehicle Quality Lab `dev/vehicle-lab/`：9 台、展示／駕駛／並排，母版並排、零件、LOD、wireframe、車燈、煞車、轉向、VFX；19 張截圖 0 錯誤。M01 白天、M14 夜間比賽截圖各 7 張 0 錯誤（`screenshots/vehicles/`）。
+- 驗證：`npm test` 84 通過／2 略過／0 失敗；lint、typecheck、build 通過。
+- 待決：依圈速調整價格（V06、V11 比 V04、V05 慢卻更貴，見 `docs/vehicles/VEHICLE_BALANCE.md`）。手感簽核 pending；FPS 數字來自無 JIT 的本機 Chrome，不作效能結論。
+
+## 本輪（2026-12-11 續 10）：Vehicle Expansion V2.0 — Phase 3 Midnight Tofu 正式美術
+
+- V05 依 CAR_ART_002 側視量測重做（推定比例尺；車頂 1.665 m、軸距 2.36 m、輪半徑 0.355 m），`tools/vehicles/factory/cars/midnight_tofu.py` 經 6 輪與母版並排比對修正：中央黑引擎蓋＋米白葉子板、凸起跳燈艙（關閉露米白燈面／開啟直立朝前）、收窄的車室與黑窗框、黑色加寬輪眉、包覆式保桿、三格尾燈（琥珀在外）、鴨尾、86 號牌、紅山徽章、棋盤、門縫與把手、後座。狀態 `art-final`。
+- 輪徑決定：與 V01、V02 同比例並排（Blender＋WebGL）後不做全域放大，各車照母版比例。
+- 數據：三級 14,571／7,210／2,993 三角面（預算內、不需減面）；`validate_asset.py` PASS；`tests/vehicleAssets.test.ts` PASS；WebGL（Chrome + Three.js，材質同 `src/model.ts`）7 張截圖、0 錯誤。`npm test` 81 通過；lint、typecheck 通過。
+- 新工具：`compare_master.py`、`factory/lineup.py`、`tools/vehicles/webgl/capture.mjs`；npm `vehicles:compare`、`vehicles:webgl`。
+- 未做：遊戲內車庫／賽道／第一人稱截圖（需 Phase 4 讓 `src/model.ts` 載入契約 v3）。證據 `art/vehicles/midnight-tofu/`、報告 `docs/vehicles/VEHICLE_QA_REPORT.md`。
+
+## 本輪（2026-12-11 續 9）：Vehicle Expansion V2.0 — Phase 2 Blender Vehicle Production Factory
+
+- 使用者決定：氮氣維持現制（不加每車參數）；新車價格採建議價（V04 300、V05 320、V06 400、V07 440、V11 360、V12 240），已寫入 Blueprint，程式在 Phase 7 套用。
+- `tools/vehicles/factory/`（Blender 5.2.3 背景模式，實際執行）：Blueprint 載入、截面 loft 車身（可切雙色區）、Boolean 輪拱（前輪井依最大轉向角加深）、開放式車室與玻璃、輪胎／輪框／座椅／方向盤／燈／尾翼／排氣／增壓器／懸吊／貼紙生成器、材質庫、socket 空節點、參數式 LOD0–2、自寫 GLB 契約 v3、預覽渲染（以 Blender glTF 匯入器讀回）。V05 有專屬模組（draft），其他 5 台用通用 blockout 證明工廠可讀全部 Blueprint。
+- 驗證：`tools/vehicles/validate_asset.py`（節點、輪心／socket ±5 mm、預算、材質、退化面、地面、尺寸、輪胎不穿車身含最大轉向角）＋ `tests/vehicleAssets.test.ts`（Three.js GLTFLoader）。`npm run vehicles:all` 1 分 46 秒：5 台 PASS、V11 blockout FAIL（通用保桿伸進巨大後輪，Phase 5 專屬模組處理），Three.js 測試 6/6。
+- V05 三級：14,245／7,326／2,952 三角面，皆在預算內且不需自動減面；GLB 1.05 MB（gzip 214 KB，cherry-smooth 185 KB）。跳燈開啟渲染確認鉸鏈正確。
+- 尚未：遊戲尚未載入新 GLB（Phase 4）；V05 外型未達正式品質（車頭過長、掀背像平頂、保桿過厚，Phase 3）。結果 `docs/vehicles/VEHICLE_QA_REPORT.md`。
+
+## 本輪（2026-12-11 續 8）：Vehicle Expansion V2.0 — Phase 1 Blueprint 與零件規格
+
+- 六台新車 Blueprint：`tools/vehicles/blueprints/*.json`（放 tools 以進版控）；共用零件與相容性 `tools/vehicles/parts_v2.json`：新槽 tireLook(Y)、spoiler(P)、tips(Z)、hood(H)、roof(U)、bodykit(K)，輪框 M05–M10，貼紙 D05–D08，車漆索引 10–15、第二車漆 `paint2By`（V05/V06/V12）。既有 52 零件與存檔格式不變。
+- `npx tsx tools/vehicles/blueprints.ts`：驗證 ID、幾何（輪胎不出車身、socket 在外框內、預算）、零件 ID 不重複，並把 1–99 分數換成 chassis 再以車庫公式算回（誤差 ≤ 0.5）。PASS。新車極速 39.6–43.8 m/s（現有 37–42）。
+- 側視比對母版後修正 4 台輪廓（`references/vehicles/master/crops/blueprint_compare.png`）。
+- 發現：氮氣有效時間被 3 秒硬上限與每秒耗能 30 卡住，「長效氮氣」需新增每車 `nitroSeconds`/`nitroDrain`；價格與強度不一致（Sugar Rush 300 弱於 V03，Midnight Tofu 280 強於 Thunder Bull 320），建議價見 `docs/vehicles/VEHICLE_BALANCE.md`（未套用）；U09 皇冠車頂件與比賽王冠標記易混淆。
+- 未改遊戲程式；文件在 `docs/vehicles/`（gitignore）。
+
+## 本輪（2026-12-11 續 7）：Vehicle Expansion V2.0 — Phase 0 盤點
+
+- 使用者提供六台新車（V04 Thunder Bull、V05 Midnight Tofu、V06 Alpine Fox、V07 Neon Phantom、V11 Hot Devil、V12 Sugar Rush）的 V2.0 規格；本輪只做 Phase 0：分析既有車輛架構與十張母版（`references/vehicles/master/CAR_ART_001–010.png`，規格寫的 `reference/` 路徑不存在）。
+- 新增 `tools/vehicles/crop_masters.py`＋`master_crops.json`：95 張視圖裁切與框線疊圖到 `references/vehicles/master/crops/`（gitignore，座標與原圖雜湊在 `crops.json`）。
+- 報告 `docs/vehicles/VEHICLE_AUDIT.md`、進度 `docs/vehicles/PROGRESS.md`（docs 為 gitignore，只在本機）。
+- 主要發現：程式與存檔無 ID 衝突，但 `docs/VEHICLE_DESIGN.md` 已把 V04–V12 規劃給其他車；CAR_ART_010 輪框編號 R01–R08 撞既有尾部零件 R01–R04；氮氣、煞車、甩尾目前沒有每車參數；GLB 只有 Body/Wheel 節點、無 LOD2、AI 一律 LOD1；Thunder Bull 與 V01 Cherry Bomb 外型高度相似。
+- 未改遊戲程式；未跑遊戲測試。使用者決定：沿用規格 ID（VEHICLE_DESIGN.md 同號規劃改標為被取代）、外觀輪胎獨立成槽（AUDIT §9）。
+
 ## 本輪（2026-12-11 續 6）：Racing VFX（RACING_VFX_SPEC V1.0）— 卡通雲團煙、動態輪痕、依零件的氮氣火焰、碰撞火花
 
 - **Blender 資產**（Blender 5.2.3 背景模式，實際執行）：`tools/blender/vfx/generate.py` 生成煙（3 種 × 8 格）、輪痕（3 種可平鋪）、氮氣形狀遮罩（short／medium／long）、火花（8 種）；`bake_atlas.py` 組 atlas、`validate.py` PASS。原始檔 `art-source/vfx/*.blend`、預覽 `art-source/vfx/previews/`、執行期 `public/assets/vfx/`（10 張 PNG + manifest，1.38 MB）。`npm run vfx:assets` 一次重建。概念板 `docs/vfx/POLISH_ART_005.png` 未被裁切使用。

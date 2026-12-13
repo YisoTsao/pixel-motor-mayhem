@@ -1,9 +1,12 @@
 import { platform } from './platform'
+import { fits } from './partsV2'
 import { parts, performanceSlots, slots, stock, type Part } from './parts'
-import { vehicleIds, type VehicleId } from './vehicles'
+import { playableVehicles, vehicle, vehicleIds, type VehicleId } from './vehicles'
 export type Kit = ReturnType<typeof stock>
-/** Garage tokens to unlock each car (VEHICLE_DESIGN: 80-180). */
-export const vehiclePrices: Record<VehicleId, number> = { V01: 0, V02: 80, V03: 120 }
+/** Garage tokens to unlock each car (VEHICLE_DESIGN: 80-180; V2.0 cars carry their own, VEHICLE_BALANCE). */
+export const vehiclePrices = Object.fromEntries(
+  vehicleIds.map((id) => [id, ({ V01: 0, V02: 80, V03: 120 } as Partial<Record<VehicleId, number>>)[id] ?? vehicle(id).price ?? 0]),
+) as Record<VehicleId, number>
 /** Tokens for each non-stock performance part; stock (xx01) parts are free. */
 const firstPool: readonly string[] = ['E02', 'E03', 'T02', 'T03', 'S02', 'S03', 'R02', 'R03']
 /**
@@ -14,13 +17,15 @@ const firstPool: readonly string[] = ['E02', 'E03', 'T02', 'T03', 'S02', 'S03', 
 export const partPrice = (part: Part) =>
   part.endsWith('01')
     ? 0
-    : !performanceSlots.includes(parts[part].slot)
-      ? 30
-      : firstPool.includes(part)
-        ? 40
-        : part.endsWith('04')
-          ? 90
-          : 55
+    : parts[part].slot === 'bodykit'
+      ? 60 // car-specific body panels (VEHICLE_CUSTOMIZATION_SPEC §2)
+      : !performanceSlots.includes(parts[part].slot)
+        ? 30
+        : firstPool.includes(part)
+          ? 40
+          : part.endsWith('04')
+            ? 90
+            : 55
 export const finishes = [
   'Club red',
   'Seafoam',
@@ -32,6 +37,13 @@ export const finishes = [
   'Midnight',
   'Sage',
   'Raspberry',
+  // V2.0 (CAR_ART_010 swatches); indices 0-9 never change (saves store them).
+  'Arctic white',
+  'Mint',
+  'Rally blue',
+  'Charcoal',
+  'Neon magenta',
+  'Bubblegum',
 ] as const
 export const paints = [
   undefined,
@@ -44,6 +56,12 @@ export const paints = [
   '#354661',
   '#78996b',
   '#a64d67',
+  '#ebe6e0',
+  '#7dc689',
+  '#27679d',
+  '#343434',
+  '#a32fa6',
+  '#e2617a',
 ]
 export const challenges = [
   { id: 'debut', title: 'Club debut', text: 'Finish your first event.', tokens: 15 },
@@ -97,6 +115,8 @@ export interface Profile {
   cars: VehicleId[]
   /** Paint chosen per car; `paint` mirrors the current car. */
   paintBy: Partial<Record<VehicleId, number>>
+  /** Second paint per two-tone V2.0 car (index into paints; absent = factory). */
+  paint2By: Partial<Record<VehicleId, number>>
   /** Performance parts bought in the garage (shared by every car). */
   parts: Part[]
   /** Fitted performance setup per car. */
@@ -122,6 +142,7 @@ export const newProfile = (): Profile => ({
   vehicle: 'V01',
   cars: ['V01'],
   paintBy: {},
+  paint2By: {},
   parts: [],
   kits: {},
   bests: {},
@@ -174,6 +195,8 @@ export function readProfile(): Profile {
     for (const id of p.cars) {
       const paint = stored.paintBy?.[id]
       if (p.unlocked.includes(paint)) p.paintBy[id] = paint
+      const paint2 = stored.paint2By?.[id]
+      if (vehicle(id).art && p.unlocked.includes(paint2)) p.paint2By[id] = paint2
       const kit = stored.kits?.[id]
       if (kit && typeof kit === 'object') {
         const fitted = stock()
@@ -186,6 +209,8 @@ export function readProfile(): Profile {
           )
             fitted[slot] = part
         }
+        // A look that no longer fits this car goes back to stock (bought parts stay owned).
+        for (const slot of slots) if (!fits(fitted[slot], id, fitted)) fitted[slot] = stock()[slot]
         p.kits[id] = fitted
       }
     }
@@ -282,9 +307,18 @@ export function equip(p: Profile, index: number) {
   return true
 }
 
+/** Second paint of a two-tone car: any unlocked finish, no extra cost. */
+export function equip2(p: Profile, index: number) {
+  if (!vehicle(p.vehicle).art || !p.unlocked.includes(index)) return false
+  if (index === 0) delete p.paint2By[p.vehicle]
+  else p.paint2By[p.vehicle] = index
+  return true
+}
+
 /** Buys (if needed) and selects a car. Returns false when tokens fall short. */
 export function selectVehicle(p: Profile, id: VehicleId) {
-  if (!vehicleIds.includes(id)) return false
+  // Lab cars (status 'lab') cannot be bought or picked yet.
+  if (!playableVehicles().includes(id)) return false
   if (!p.cars.includes(id)) {
     if (p.tokens < vehiclePrices[id]) return false
     p.tokens -= vehiclePrices[id]
@@ -300,6 +334,8 @@ export const kitFor = (p: Profile, id: VehicleId): Kit => ({ ...(p.kits[id] ?? s
 /** Buys (if needed) and fits a part on the current car. */
 export function fitPart(p: Profile, part: Part) {
   if (!(part in parts)) return false
+  // Looks need a mount on this car (VEHICLE_COMPATIBILITY_SPEC §2).
+  if (!fits(part, p.vehicle, kitFor(p, p.vehicle))) return false
   if (!part.endsWith('01') && !p.parts.includes(part)) {
     if (p.tokens < partPrice(part)) return false
     p.tokens -= partPrice(part)

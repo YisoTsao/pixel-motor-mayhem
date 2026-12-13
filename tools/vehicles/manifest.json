@@ -1,0 +1,174 @@
+{
+ "vehicles": {
+  "V04": {
+   "slug": "thunder-bull",
+   "status": "art-final",
+   "blueprint": "tools/vehicles/blueprints/V04.json",
+   "glb": "public/assets/vehicles/thunder-bull.glb",
+   "bytes": 1298736,
+   "source": "art/vehicles/thunder-bull/thunder-bull.blend",
+   "card": "public/assets/vehicles/thunder-bull-card.webp",
+   "previews": [
+    "art/vehicles/thunder-bull/preview-front.png",
+    "art/vehicles/thunder-bull/preview-front34.png",
+    "art/vehicles/thunder-bull/preview-hero.png",
+    "art/vehicles/thunder-bull/preview-rear.png",
+    "art/vehicles/thunder-bull/preview-rear34.png",
+    "art/vehicles/thunder-bull/preview-side.png",
+    "art/vehicles/thunder-bull/preview-top.png",
+    "art/vehicles/thunder-bull/preview-wireframe.png"
+   ],
+   "triangles": {
+    "lod0": 15963,
+    "lod1": 6836,
+    "lod2": 2982
+   },
+   "valid": true
+  },
+  "V05": {
+   "slug": "midnight-tofu",
+   "status": "art-final",
+   "blueprint": "tools/vehicles/blueprints/V05.json",
+   "glb": "public/assets/vehicles/midnight-tofu.glb",
+   "bytes": 1192568,
+   "source": "art/vehicles/midnight-tofu/midnight-tofu.blend",
+   "card": "public/assets/vehicles/midnight-tofu-card.webp",
+   "previews": [
+    "art/vehicles/midnight-tofu/preview-front-lod1.png",
+    "art/vehicles/midnight-tofu/preview-front-lod2.png",
+    "art/vehicles/midnight-tofu/preview-front-open.png",
+    "art/vehicles/midnight-tofu/preview-front.png",
+    "art/vehicles/midnight-tofu/preview-front34-lod1.png",
+    "art/vehicles/midnight-tofu/preview-front34-lod2.png",
+    "art/vehicles/midnight-tofu/preview-front34-open.png",
+    "art/vehicles/midnight-tofu/preview-front34.png",
+    "art/vehicles/midnight-tofu/preview-hero-lod1.png",
+    "art/vehicles/midnight-tofu/preview-hero-lod2.png",
+    "art/vehicles/midnight-tofu/preview-hero.png",
+    "art/vehicles/midnight-tofu/preview-rear-lod1.png",
+    "art/vehicles/midnight-tofu/preview-rear-lod2.png",
+    "art/vehicles/midnight-tofu/preview-rear.png",
+    "art/vehicles/midnight-tofu/preview-rear34-lod1.png",
+    "art/vehicles/midnight-tofu/preview-rear34-lod2.png",
+    "art/vehicles/midnight-tofu/preview-rear34.png",
+    "art/vehicles/midnight-tofu/preview-side-lod1.png",
+    "art/vehicles/midnight-tofu/preview-side-lod2.png",
+    "art/vehicles/midnight-tofu/preview-side.png",
+    "art/vehicles/midnight-tofu/preview-top-lod1.png",
+    "art/vehicles/midnight-tofu/preview-top-lod2.png",
+    "art/vehicles/midnight-tofu/preview-top.png",
+    "art/vehicles/midnight-tofu/preview-wireframe-lod1.png",
+    "art/vehicles/midnight-tofu/preview-wireframe-lod2.png",
+    "art/vehicles/midnight-tofu/preview-wireframe.png"
+   ],
+   "triangles": {
+    "lod0": 14432,
+    "lod1": 7187,
+    "lod2": 2813
+   },
+   "valid": true
+  },
+  "V06": {
+   "slug": "alpine-fox",
+   "status": "art-final",
+   "blueprint": "tools/vehicles/blueprints/V06.json",
+   "glb": "public/assets/vehicles/alpine-fox.glb",
+   "bytes": 1607388,
+   "source": "art/vehicles/alpine-fox/alpine-fox.blend",
+   "card": "public/assets/vehicles/alpine-fox-card.webp",
+   "previews": [
+    "art/vehicles/alpine-fox/preview-front.png",
+    "art/vehicles/alpine-fox/preview-front34.png",
+    "art/vehicles/alpine-fox/preview-hero.png",
+    "art/vehicles/alpine-fox/preview-rear.png",
+    "art/vehicles/alpine-fox/preview-rear34.png",
+    "art/vehicles/alpine-fox/preview-side.png",
+    "art/vehicles/alpine-fox/preview-top.png",
+    "art/vehicles/alpine-fox/preview-wireframe.png"
+   ],
+   "triangles": {
+    "lod0": 18166,
+    "lod1": 9561,
+    "lod2": 3352
+   },
+   "valid": true
+  },
+  "V07": {
+   "slug": "neon-phantom",
+   "status": "art-final",
+   "blueprint": "tools/vehicles/blueprints/V07.json",
+   "glb": "public/assets/vehicles/neon-phantom.glb",
+   "bytes": 1176576,
+   "source": "art/vehicles/neon-phantom/neon-phantom.blend",
+   "card": "public/assets/vehicles/neon-phantom-card.webp",
+   "previews": [
+    "art/vehicles/neon-phantom/preview-front-open.png",
+    "art/vehicles/neon-phantom/preview-front.png",
+    "art/vehicles/neon-phantom/preview-front34-open.png",
+    "art/vehicles/neon-phantom/preview-front34.png",
+    "art/vehicles/neon-phantom/preview-hero.png",
+    "art/vehicles/neon-phantom/preview-rear.png",
+    "art/vehicles/neon-phantom/preview-rear34.png",
+    "art/vehicles/neon-phantom/preview-side.png",
+    "art/vehicles/neon-phantom/preview-top.png",
+    "art/vehicles/neon-phantom/preview-wireframe.png"
+   ],
+   "triangles": {
+    "lod0": 14526,
+    "lod1": 6686,
+    "lod2": 2458
+   },
+   "valid": true
+  },
+  "V11": {
+   "slug": "hot-devil",
+   "status": "art-final",
+   "blueprint": "tools/vehicles/blueprints/V11.json",
+   "glb": "public/assets/vehicles/hot-devil.glb",
+   "bytes": 1307016,
+   "source": "art/vehicles/hot-devil/hot-devil.blend",
+   "card": "public/assets/vehicles/hot-devil-card.webp",
+   "previews": [
+    "art/vehicles/hot-devil/preview-front.png",
+    "art/vehicles/hot-devil/preview-front34.png",
+    "art/vehicles/hot-devil/preview-hero.png",
+    "art/vehicles/hot-devil/preview-rear.png",
+    "art/vehicles/hot-devil/preview-rear34.png",
+    "art/vehicles/hot-devil/preview-side.png",
+    "art/vehicles/hot-devil/preview-top.png",
+    "art/vehicles/hot-devil/preview-wireframe.png"
+   ],
+   "triangles": {
+    "lod0": 12671,
+    "lod1": 5888,
+    "lod2": 2556
+   },
+   "valid": true
+  },
+  "V12": {
+   "slug": "sugar-rush",
+   "status": "art-final",
+   "blueprint": "tools/vehicles/blueprints/V12.json",
+   "glb": "public/assets/vehicles/sugar-rush.glb",
+   "bytes": 1582560,
+   "source": "art/vehicles/sugar-rush/sugar-rush.blend",
+   "card": "public/assets/vehicles/sugar-rush-card.webp",
+   "previews": [
+    "art/vehicles/sugar-rush/preview-front.png",
+    "art/vehicles/sugar-rush/preview-front34.png",
+    "art/vehicles/sugar-rush/preview-hero.png",
+    "art/vehicles/sugar-rush/preview-rear.png",
+    "art/vehicles/sugar-rush/preview-rear34.png",
+    "art/vehicles/sugar-rush/preview-side.png",
+    "art/vehicles/sugar-rush/preview-top.png",
+    "art/vehicles/sugar-rush/preview-wireframe.png"
+   ],
+   "triangles": {
+    "lod0": 18286,
+    "lod1": 7799,
+    "lod2": 3136
+   },
+   "valid": true
+  }
+ }
+}
