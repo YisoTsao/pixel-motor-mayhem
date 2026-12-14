@@ -356,6 +356,81 @@
     90.0
    ]
   },
+  "dawn_red": {
+   "tris": 700,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -9.81,
+    0.0,
+    -9.81
+   ],
+   "max": [
+    9.81,
+    31.0,
+    9.81
+   ]
+  },
+  "dawn_blue": {
+   "tris": 700,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -9.81,
+    0.0,
+    -9.81
+   ],
+   "max": [
+    9.81,
+    31.0,
+    9.81
+   ]
+  },
+  "summit_mill": {
+   "tris": 300,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -6.0,
+    -6.0,
+    -6.0
+   ],
+   "max": [
+    6.0,
+    21.0,
+    6.0
+   ]
+  },
+  "mill_sails": {
+   "tris": 328,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -11.0,
+    -11.0,
+    -0.45
+   ],
+   "max": [
+    11.0,
+    11.0,
+    0.75
+   ]
+  },
+  "fir_lantern": {
+   "tris": 148,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -1.0,
+    -3.0,
+    -0.52
+   ],
+   "max": [
+    1.0,
+    7.5,
+    3.8
+   ]
+  },
   "rail_steel_post": {
    "tris": 12,
    "openEdges": 0,

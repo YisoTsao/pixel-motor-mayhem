@@ -257,5 +257,12 @@ export const calderaSite: SiteDef = {
     sand: 'black_sand',
     gravel: 'cinder',
   },
-  look: { sky: '#f2b98a', fog: '#e8c4a8', fogDensity: 0.00038, skyTop: '#5d7fc4', skyHorizon: '#f4c69a' },
+  look: { sky: '#b44341', fog: '#9c5361', fogDensity: 0.00104, skyTop: '#241641', skyHorizon: '#ff6a34' },
+  night: {
+    sky: 'sunset', direction: [-1, .18, .33],
+    glow: [['lamp', 1.6], ['window_lit', 1.45], ['lava', 1.45], ['crystal', .8]],
+    hemisphere: ['#a39ac9', '#92473f', 1.32],
+    moon: ['#ff985c', 1.68],
+    headlights: 1.14,
+  },
 }

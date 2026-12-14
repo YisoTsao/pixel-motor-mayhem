@@ -36,7 +36,7 @@ export function courseMap(preview: ReturnType<typeof coursePreview>) {
   const path = document.createElementNS(ns, 'path')
   path.setAttribute(
     'd',
-    'M' + points.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join('L') + 'Z',
+    'M' + points.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join('L') + (preview.open ? '' : 'Z'),
   )
   const start = document.createElementNS(ns, 'circle')
   start.setAttribute('cx', String(points[0][0]))

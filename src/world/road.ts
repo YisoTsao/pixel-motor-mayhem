@@ -1,6 +1,6 @@
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
-import { finishIndex, heading, hidden, line, pitEntry, pitExit, pitOffset, pitPick, route, spacing, sprint, trackPoint, roadHeight, widthScale } from '../track'
+import { trackId, finishIndex, heading, hidden, line, pitEntry, pitExit, pitOffset, pitPick, route, spacing, sprint, trackPoint, roadHeight, widthScale } from '../track'
 import { bridgeSpan, hasBridge, inSpan, leftEdge, roadSurface, site } from './layout'
 import { AtlasBuilder, shared } from './atlas'
 import { box } from '../scenery'
@@ -101,7 +101,8 @@ export function buildRoad(art: T.Object3D, world?: R.World) {
   for (let k = 0; k < list.length - 1; k++) {
     const a = list[k],
       b = list[k + 1]
-    if (a.hidden || b.hidden) continue
+    // The last visible half-step still owns a strip up to the boundary.
+    if (a.hidden || (b.hidden && trackId !== 'fjord')) continue
     const kerb = Math.abs(a.bend) > 0.16
     const deck = (a.bridge || b.bridge) && site.bridgeDeck
     // Asphalt (left edge widens over the pit lane), or the site's bridge deck.

@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { line, trackPoint } from '../../track'
 import { AtlasBuilder, shared } from '../atlas'
-import type { Placement } from '../kit'
+import { roadsideLights, tunnelLights } from '../lamps'
+import { kitMesh, type Placement } from '../kit'
 import { bridgeSpan, buildings, inSpan, pads, riverAt, sectionAt, tunnelSpan, waterLake } from '../layout'
 import { fbm, seeded } from '../noise'
 import { gantry, grandstand, hairpinBoards, massif, place, placeBridge, tunnel, type DressContext } from '../setpieces'
@@ -28,20 +29,48 @@ export const pinewoodDress: Dress = {
     for (const [name, x, z, yaw] of buildings) place(ctx, name, x, z, yaw)
     place(ctx, 'lookout_tower', 168, -352, 0.5, 0.1)
     placeBridge(ctx.art, 'bridge_arch', 130)
-    tunnel(ctx.art)
+    tunnelLights(ctx, tunnel(ctx.art))
+    roadsideLights(ctx, false)
     // Mountains beyond the course and crags framing the waterfall.
     massif(ctx, 'mountain_peak', -140, -980, 0.3, 1.7, 30)
     massif(ctx, 'mountain_peak', 420, -1040, 1.9, 1.35, 30)
     massif(ctx, 'mountain_ridge', -900, -420, 1.25, 1.35, 20)
     massif(ctx, 'mountain_ridge', 920, -380, -1.1, 1.25, 20)
-    massif(ctx, 'mountain_peak', -1000, 260, 2.6, 1.0, 20)
-    massif(ctx, 'mountain_ridge', 1000, 320, 0.4, 1.0, 20)
+    // Both mountains straddle the 90 m drop into the southern valley.
+    // Extend their bases below the valley floor without lowering the skyline.
+    massif(ctx, 'mountain_peak', -1000, 260, 2.6, 1, 158).scale.y = 1.6
+    massif(ctx, 'mountain_ridge', 1000, 320, 0.4, 1, 165).scale.y = 1.95
     massif(ctx, 'mountain_spur', -126, -340, 0.6, 0.6, 6)
     massif(ctx, 'mountain_spur', 44, -338, 2.2, 0.55, 6)
     gantry(ctx.art)
     dock(ctx)
     grandstand(ctx.art, ctx.ground)
     hairpinBoards(ctx.art)
+    const mill = place(ctx, 'summit_mill', -177, 253, 2.02)
+    const blades = kitMesh('mill_sails')
+    blades.position.set(0,13,6)
+    mill.add(blades)
+    // Baskets stay above the tree canopy, clear of the lookout and bridge.
+    const balloons = [
+      [-286,45,187,1.1],[-365,59,375,.83],[-390,59,95,1.32],
+      [-19,97,-182,1.18],[100,122,-385,.91],[242,121,-210,.87],
+      [390,94,132,1.14],[90,56,99,1.25],
+    ].map(([x,y,z,scale],k)=>{
+      const balloon = kitMesh(k%2 ? 'dawn_blue' : 'dawn_red')
+      balloon.scale.setScalar(scale)
+      balloon.rotation.y=k*.93
+      balloon.userData.receiveOnly=true
+      ctx.art.add(balloon)
+      return {balloon,x,y,z}
+    })
+    let time = 0
+    return (dt) => {
+      time += dt
+      blades.rotation.z -= dt*.49
+      balloons.forEach(({balloon,x,y,z},k)=>{
+        balloon.position.set(x+12*Math.sin(.085*time+k), y+3*Math.sin(.25*time+k*2), z+6*Math.sin(.09*time+k))
+      })
+    }
   },
   scatter({ terrain, ground }: ScatterContext) {
     const rand = seeded(1101),
@@ -130,7 +159,7 @@ export const pinewoodDress: Dress = {
       out.push({ name, x, y: ground(x, z) - 0.5, z, yaw: rand() * 6.28, scale: 0.7 + rand() * 1.1 })
       rocks++
     }
-    return out
+    return out.filter(p=>Math.hypot(p.x+177,p.z-253)>14)
   },
 }
 

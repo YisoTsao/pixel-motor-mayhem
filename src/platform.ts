@@ -10,7 +10,7 @@ interface SDK {
     gameplayStop(): void
     settings: { muteAudio: boolean }
   }
-  user?: { systemInfo?: { countryCode?: string; device?: { type?: string } } }
+  user?: { systemInfo?: { locale?: string; countryCode?: string; device?: { type?: string } } }
   ad: {
     requestAd(
       kind: 'rewarded',
@@ -25,22 +25,34 @@ declare global {
 }
 let sdk: SDK | undefined,
   playing = false
+async function loadSdk() {
+  await new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script')
+    script.src = 'https://sdk.crazygames.com/crazygames-sdk-v3.js'
+    script.onload = () => resolve()
+    script.onerror = () => reject(new Error('CrazyGames SDK could not load'))
+    document.head.append(script)
+  })
+  const candidate = window.CrazyGames?.SDK
+  if (!candidate) throw new Error('CrazyGames SDK unavailable')
+  await candidate.init()
+  return candidate
+}
 export const platform = {
   get storage(): StorageApi {
     return sdk?.data ?? localStorage
   },
   get offersRewards() {
     return Boolean(
-      sdk && (sdk.environment === 'local' || import.meta.env.VITE_CRAZYGAMES_RELEASE === 'full'),
+      sdk && import.meta.env.VITE_CRAZYGAMES_RELEASE === 'full',
     )
   },
   get muted() {
     return Boolean(sdk?.game.settings.muteAudio) || this.adActive
   },
   adActive: false,
-  /** Running inside CrazyGames (SDK initialised). */
-  get crazyGames() {
-    return Boolean(sdk)
+  get crazyGamesBuild() {
+    return import.meta.env.MODE === 'crazygames'
   },
   /**
    * Whether to show on-screen driving controls. CrazyGames asks games to use the
@@ -58,25 +70,31 @@ export const platform = {
   get countryCode() {
     return sdk?.user?.systemInfo?.countryCode
   },
+  get locale() {
+    return sdk?.user?.systemInfo?.locale
+  },
   async init() {
     if (
-      import.meta.env.MODE !== 'crazygames' &&
+      !this.crazyGamesBuild &&
       new URLSearchParams(location.search).get('platform') !== 'crazygames'
     )
       return
-    await new Promise<void>((resolve, reject) => {
-      const script = document.createElement('script')
-      script.src = 'https://sdk.crazygames.com/crazygames-sdk-v3.js'
-      script.onload = () => resolve()
-      script.onerror = () => reject(new Error('CrazyGames SDK could not load'))
-      document.head.append(script)
-    })
-    const candidate = window.CrazyGames?.SDK
-    if (!candidate) throw new Error('CrazyGames SDK unavailable')
-    await candidate.init()
-    if (candidate.environment === 'disabled') return
-    sdk = candidate
-    sdk.game.loadingStart()
+    let deadline = 0
+    try {
+      const candidate = await Promise.race([
+        loadSdk(),
+        new Promise<never>((_, reject) => {
+          deadline = window.setTimeout(() => reject(new Error('CrazyGames SDK timed out')), 5000)
+        }),
+      ])
+      if (candidate.environment === 'disabled') return
+      candidate.game.loadingStart()
+      sdk = candidate
+    } catch (error) {
+      console.warn('CrazyGames SDK unavailable; continuing with local saves', error)
+    } finally {
+      clearTimeout(deadline)
+    }
   },
   loaded() {
     sdk?.game.loadingStop()

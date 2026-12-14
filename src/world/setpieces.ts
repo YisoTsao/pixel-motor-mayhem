@@ -162,14 +162,15 @@ export function tunnel(art: T.Object3D, portal = 'tunnel_portal', lining: [strin
     facade.rotation.y = yaw
     art.add(facade)
   }
+  return lamps
 }
 
 // ---------------------------------------------------------------- set pieces
-export function gantry(art: T.Object3D, pillar = 'stone') {
+export function gantry(art: T.Object3D, pillar = 'stone', at = 0) {
   const g = new AtlasBuilder()
-  const a = heading(0),
-    p = line[0],
-    y = profileAt(elevation, 0)
+  const a = heading(at),
+    p = line[at],
+    y = profileAt(elevation, at)
   const c = Math.cos(a),
     s = Math.sin(a)
   for (const side of [-1, 1]) {
@@ -196,15 +197,20 @@ export function gantry(art: T.Object3D, pillar = 'stone') {
   ctx.fillStyle = '#f5f1e6'
   ctx.fillRect(0, 4, 128, 24)
   const glyphs: Record<string, string[]> = {
+    F: ['111', '100', '110', '100', '100'],
+    I: ['111', '010', '010', '010', '111'],
+    N: ['101', '111', '111', '111', '101'],
+    H: ['101', '101', '111', '101', '101'],
     S: ['111', '100', '111', '001', '111'],
     T: ['111', '010', '010', '010', '010'],
     A: ['111', '101', '111', '101', '101'],
     R: ['110', '101', '110', '101', '101'],
   }
   ctx.fillStyle = '#1a1d26'
-  'START'.split('').forEach((ch, k) => {
+  const label = at ? 'FINISH' : 'START'
+  label.split('').forEach((ch, k) => {
     glyphs[ch].forEach((row, r) =>
-      row.split('').forEach((bit, col) => bit === '1' && ctx.fillRect(22 + k * 18 + col * 4, 6 + r * 4, 4, 4)),
+      row.split('').forEach((bit, col) => bit === '1' && ctx.fillRect((at ? 13 : 22) + k * 18 + col * 4, 6 + r * 4, 4, 4)),
     )
   })
   const tex = new T.CanvasTexture(canvas)
@@ -289,7 +295,7 @@ const poolColours = [new T.Color('#ffb24d'), new T.Color('#ffb24d'), new T.Color
  * row of street lamps costs one draw call and no real lights. `warm` picks
  * the colour: 1 sodium lamp, 2 paper lantern.
  */
-export function lightPools(ctx: DressContext, pools: { x: number; z: number; r: number; warm: number }[]) {
+export function lightPools(ctx: DressContext, pools: { x: number; z: number; r: number; warm: number; height?: number }[], opacity = 0.55) {
   const map = poolMap()
   if (!map || !pools.length) return
   const pos: number[] = [],
@@ -309,7 +315,7 @@ export function lightPools(ctx: DressContext, pools: { x: number; z: number; r: 
     const base = pos.length / 3,
       c = poolColours[p.warm] ?? poolColours[1]
     // Street lamp heads light the cars when the night profile has lights.
-    if (p.warm === 1) lampHeads.push(new T.Vector3(p.x, surface(p.x, p.z) + 6.5, p.z))
+    if (p.warm === 1) lampHeads.push(new T.Vector3(p.x, p.height ?? surface(p.x, p.z) + 6.5, p.z))
     pos.push(p.x, surface(p.x, p.z) + 0.12, p.z)
     uv.push(0.5, 0.5)
     col.push(c.r, c.g, c.b)
@@ -345,7 +351,7 @@ export function lightPools(ctx: DressContext, pools: { x: number; z: number; r: 
       map,
       vertexColors: true,
       transparent: true,
-      opacity: 0.55,
+      opacity,
       blending: T.AdditiveBlending,
       depthWrite: false,
       side: T.DoubleSide,

@@ -239,6 +239,29 @@
   gap: 8px;
   margin: 0;
 }
+@media (min-width: 850px) and (min-height: 450px) {
+  :root:not([data-density='compact']) .seg-stats.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+  :root:not([data-density='compact']) .seg-stats.two > div {
+    position: relative;
+    grid-column: auto;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 5px;
+  }
+  :root:not([data-density='compact']) .seg-stats.two dt {
+    padding-inline-end: 2.4em;
+  }
+  :root:not([data-density='compact']) .seg-stats.two dd {
+    display: block;
+  }
+  :root:not([data-density='compact']) .seg-stats.two dd b {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+  }
+}
 .seg-stats .meter {
   position: relative;
   display: block;

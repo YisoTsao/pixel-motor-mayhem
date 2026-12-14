@@ -46,7 +46,7 @@ def hut(name, stilts=False):
     p.gable(0, 0, z0 + h, w, d, 3.0, 0.9, 'thatch', 'bamboo')
     p.decal((0, -d / 2, z0 + 1.2), (0, -1, 0), 1.2, 2.0, 'door')
     for y in (-1, 1):
-        p.decal((w / 2, y, z0 + 1.6), (1, 0, 0), 1.0, 0.9, 'window')
+        p.decal((w / 2, y, z0 + 1.6), (1, 0, 0), 1.0, 0.9, 'window_lit')
     return p.finish()
 
 
@@ -86,7 +86,7 @@ def tiki_station():
     p.box(0, 6, 0.1, 8, 4, 3.2, 'bamboo')
     p.gable(0, 6, 3.3, 8, 4, 1.8, 0.5, 'thatch', 'bamboo')
     p.decal((0, 4, 1.3), (0, -1, 0), 1.3, 2.2, 'door')
-    p.decal((-2.6, 4, 1.7), (0, -1, 0), 2.2, 1.4, 'window')
+    p.decal((-2.6, 4, 1.7), (0, -1, 0), 2.2, 1.4, 'window_lit')
     # Tiki sign.
     p.box(10, -5, 0.1, 0.8, 0.8, 6.5, 'palm_bark')
     p.box(10, -5, 6.6, 3.4, 0.6, 2.2, 'band')
@@ -235,6 +235,11 @@ def bridge_rope():
         for k in range(1, n):
             x, _, z = pts[k]
             p.beam((x, y, 0.1), (x, y, z), 0.14, 0.14, 'rope')
+            if k % 2:
+                # Lanterns fixed to the suspension hangers at the cable.
+                p.cylinder(x, y, z-.72, z+.04, .29, .39, 8, 'lamp')
+                p.cylinder(x, y, z, z+.32, .57, .16, 8, 'basalt')
+                p.cylinder(x, y, z-.86, z-.71, .37, .37, 8, 'timber')
         p.beam((-L / 2, y, 1.2), (L / 2, y, 1.2), 0.18, 0.18, 'rope')
     for k in range(n + 1):
         x = -L / 2 + L * k / n
@@ -285,6 +290,47 @@ TREES = ('palm_coconut', 'palm_royal', 'palm_fan', 'tree_kapok', 'tree_mango', '
          'tree_frangipani', 'tree_pandanus', 'tree_dead', 'tree_banana', 'tree_bamboo')
 
 
+def sun_gate():
+    """Terraced basalt arch with a sun disk and a carved guardian mask."""
+    p = Part('sun_gate')
+    for s in (-1, 1):
+        x = s*14
+        for z, w, h, tile in [(-6, 5.6, 8, 'basalt'), (2, 4.9, 1, 'temple'),
+                               (3, 4.2, 7, 'basalt'), (10, 5, 1.6, 'temple'),
+                               (11.6, 6, .55, 'lava'), (12.15, 6.5, .8, 'basalt')]:
+            p.box(x, 0, z, w, w, h, tile)
+        for side in (-1, 1):
+            p.box(x, side*2.12, 3.5, .48, .3, 6, 'lava')
+            for j in range(3):
+                p.box(x, side*2.3, 4+j*2, 3.2, .5, .48, 'temple')
+        for j in range(3):
+            p.box(x-s*(2+j*1.7), 0, 8+j*1.5, 3.5, 3.5, 5-j*1.5, 'temple')
+    for z, w, h, tile in [(13, 34, 2.3, 'temple'), (15.3, 35, .45, 'lava'), (15.75, 36, .85, 'basalt')]:
+        p.box(0, 0, z, w, 5, h, tile)
+    p.limb((0, 2.8, 17), (0, -2.8, 17), 5.4, 5.4, 16, 'basalt')
+    p.limb((0, 3, 17), (0, -3, 17), 4.6, 4.6, 16, 'lava')
+    p.box(0, 0, 12.6, 6, 6.8, 7.4, 'temple')
+    for s in (-1, 1):
+        p.beam((.38*s, -3.52, 16.5), (2.7*s, -3.52, 17.5), .45, .8, 'lava')
+        p.beam((.38*s, -3.55, 17.5), (3.2*s, -3.55, 18.6), .7, .8, 'basalt')
+        p.box(1.7*s, -3.56, 11.3, .65, .64, 2.4, 'sand')
+    p.box(0, -3.7, 14.5, 1.25, 1.1, 2.4, 'basalt')
+    for i in range(9):
+        a = i * math.pi / 8
+        p.limb((4.8*math.cos(a), 0, 17+4.8*math.sin(a)),
+               (7*math.cos(a), 0, 17+7*math.sin(a)), .82, .16, 5, 'temple')
+    return p.finish()
+
+
+def brazier():
+    p = Part('sun_brazier')
+    for a, b, r, s, tile in [(-4, .8, 1.35, 1.1, 'basalt'), (.8, 1.2, 1, .9, 'lava'),
+                             (1.2, 3.2, .94, .68, 'temple'), (3.2, 4.45, .75, 1.65, 'basalt'),
+                             (4.45, 4.8, 1.7, 1.7, 'temple'), (4.8, 5, 1.5, 1.4, 'lava')]:
+        p.cylinder(0, 0, a, b, r, s, 8, tile)
+    return p.finish()
+
+
 def build_all():
     objs = species(*TREES)
     objs.append(fern('fern_big', 8, 2.2, 95, tile='palm_leaf', under='jungle2'))
@@ -312,6 +358,7 @@ def build_all():
     objs.append(vent())
     objs.append(mountain('island_stack', 120, 60, 47, snow_line=9, sharp=0.6, res=16,
                          tiles={'rock': 'basalt', 'cliff': 'basalt', 'low': 'jungle2', 'mid': 'jungle'}))
+    objs += [sun_gate(), brazier()]
     objs += rails()
     objs.append(bridge_rope())
     objs.append(tunnel_portal_stone())

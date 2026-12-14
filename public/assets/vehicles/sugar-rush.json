@@ -1,0 +1,148 @@
+{
+ "id": "V12",
+ "slug": "sugar-rush",
+ "status": "art-final",
+ "lods": {
+  "0": {
+   "triangles": 18286,
+   "wheels": 6432,
+   "budget": [
+    12000,
+    20000
+   ],
+   "decimate": null,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Body": 3958,
+    "Chassis": 464,
+    "Cone": 948,
+    "Decals": 2000,
+    "Exhaust": 120,
+    "FrontBumper": 252,
+    "Glass": 48,
+    "Headlight_L": 56,
+    "Headlight_R": 56,
+    "Interior": 336,
+    "Mirrors": 112,
+    "RearBumper": 152,
+    "RoofDecor": 2040,
+    "ServiceWindow": 648,
+    "Spoiler": 260,
+    "Taillight_L": 36,
+    "Taillight_R": 36,
+    "SteeringWheel": 332,
+    "Kit_K12": 216,
+    "Kit_K13": 348,
+    "Rim_Front": 648,
+    "Rim_Rear": 648,
+    "Tire_Front": 960,
+    "Tire_Rear": 960
+   },
+   "kits": {
+    "Kit_K12": 216,
+    "Kit_K13": 348
+   }
+  },
+  "1": {
+   "triangles": 7802,
+   "wheels": 2496,
+   "budget": [
+    6000,
+    10000
+   ],
+   "decimate": null,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Body_LOD1": 2578,
+    "Chassis_LOD1": 336,
+    "Cone_LOD1": 312,
+    "Decals_LOD1": 684,
+    "Exhaust_LOD1": 72,
+    "FrontBumper_LOD1": 188,
+    "Glass_LOD1": 48,
+    "Headlight_L_LOD1": 24,
+    "Headlight_R_LOD1": 24,
+    "Interior_LOD1": 96,
+    "Mirrors_LOD1": 48,
+    "RearBumper_LOD1": 88,
+    "RoofDecor_LOD1": 264,
+    "ServiceWindow_LOD1": 312,
+    "Spoiler_LOD1": 160,
+    "Taillight_L_LOD1": 36,
+    "Taillight_R_LOD1": 36,
+    "SteeringWheel_LOD1": 0,
+    "Kit_K12_LOD1": 120,
+    "Kit_K13_LOD1": 220,
+    "Rim_Front_LOD1": 400,
+    "Rim_Rear_LOD1": 400,
+    "Tire_Front_LOD1": 224,
+    "Tire_Rear_LOD1": 224
+   },
+   "kits": {
+    "Kit_K12": 120,
+    "Kit_K13": 220
+   }
+  },
+  "2": {
+   "triangles": 3136,
+   "wheels": 1072,
+   "budget": [
+    2000,
+    4000
+   ],
+   "decimate": null,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Body_LOD2": 932,
+    "Cone_LOD2": 160,
+    "Decals_LOD2": 148,
+    "Exhaust_LOD2": 28,
+    "FrontBumper_LOD2": 60,
+    "Glass_LOD2": 48,
+    "Headlight_L_LOD2": 24,
+    "Headlight_R_LOD2": 24,
+    "Interior_LOD2": 96,
+    "RearBumper_LOD2": 24,
+    "RoofDecor_LOD2": 216,
+    "ServiceWindow_LOD2": 168,
+    "Spoiler_LOD2": 64,
+    "Taillight_L_LOD2": 36,
+    "Taillight_R_LOD2": 36,
+    "SteeringWheel_LOD2": 0,
+    "Kit_K12_LOD2": 24,
+    "Kit_K13_LOD2": 156,
+    "Rim_Front_LOD2": 108,
+    "Rim_Rear_LOD2": 108,
+    "Tire_Front_LOD2": 160,
+    "Tire_Rear_LOD2": 160
+   },
+   "kits": {
+    "Kit_K12": 24,
+    "Kit_K13": 156
+   }
+  }
+ },
+ "glb": "public/assets/vehicles/sugar-rush.glb",
+ "bytes": 1582560,
+ "source": "art/vehicles/sugar-rush/sugar-rush.blend",
+ "colours": {
+  "paint": "#E2617A",
+  "paint2": "#FEE9BD",
+  "decal": "#F5E6C8"
+ },
+ "blueprint": "tools/vehicles/blueprints/V12.json",
+ "validation": {
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "triangles": {
+   "lod0": 18286,
+   "lod1": 7799,
+   "lod2": 3136
+  },
+  "size": {
+   "width": 2.042,
+   "length": 4.52
+  }
+ }
+}

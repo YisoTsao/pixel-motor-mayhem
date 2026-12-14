@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Vehicle GLB preview</title>
+<style>html,body{margin:0;background:#ece6da;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">
+{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}
+</script>
+</head>
+<body>
+<script type="module">
+// Factory GLB (contract v3) in plain Three.js with the materials src/model.ts
+// gives the existing cars: Lambert x vertex colours, glass at 0.38, unlit lamps.
+// ?glb=/public/assets/vehicles/midnight-tofu.glb&view=hero|side|front|rear&lod=0&open=1&with=/public/assets/cherry-smooth.glb
+import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+const q = new URLSearchParams(location.search)
+const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+renderer.setSize(innerWidth, innerHeight)
+renderer.shadowMap.enabled = true
+document.body.append(renderer.domElement)
+const scene = new T.Scene()
+scene.background = new T.Color('#ece6da')
+scene.add(new T.HemisphereLight('#fff6e8', '#8a8070', 1.6))
+const sun = new T.DirectionalLight('#ffffff', 2.2)
+sun.position.set(-4, 7, 5)
+sun.castShadow = true
+sun.shadow.mapSize.set(2048, 2048)
+Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 })
+scene.add(sun)
+const floor = new T.Mesh(new T.PlaneGeometry(60, 60), new T.MeshLambertMaterial({ color: '#cfc6b6' }))
+floor.rotation.x = -Math.PI / 2
+floor.receiveShadow = true
+scene.add(floor)
+const loader = new GLTFLoader()
+function convert(root) {
+  root.traverse((o) => {
+    if (!o.isMesh) return
+    const m = o.material, name = m.name
+    if (name === 'glow' || name === 'tail') o.material = new T.MeshBasicMaterial({ vertexColors: true })
+    else if (name === 'glass') o.material = new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.38, depthWrite: false })
+    else o.material = new T.MeshLambertMaterial({ vertexColors: true, color: m.color })
+    o.castShadow = o.material.name !== 'glass'
+  })
+}
+async function car(url, x) {
+  const g = (await loader.loadAsync(url)).scene
+  convert(g)
+  const v3 = g.getObjectByName('VehicleRoot')
+  if (v3) {
+    const lod = q.get('lod') ?? '0', sfx = lod === '0' ? '' : '_LOD' + lod
+    for (const n of ['LOD0', 'LOD1', 'LOD2']) g.getObjectByName(n).visible = n === 'LOD' + lod
+    g.getObjectByName('WheelTemplates').visible = false
+    g.updateMatrixWorld(true)
+    g.traverse((o) => {
+      if (!o.name.startsWith('Wheel_') || !o.userData.wheel) return
+      const axle = o.userData.axle === 'front' ? 'Front' : 'Rear'
+      for (const part of ['Tire_' + axle + sfx, 'Rim_' + axle + sfx]) {
+        const t = g.getObjectByName(part).clone()
+        t.position.set(0, 0, 0)
+        if (o.userData.mirror) t.scale.x = -1
+        o.add(t)
+      }
+    })
+    if (q.get('open')) g.traverse((o) => { if (o.userData.popup) o.rotation.x = o.userData.popup.open })
+  }
+  g.position.x = x
+  scene.add(g)
+}
+const files = [q.get('glb'), ...(q.getAll('with'))]
+await Promise.all(files.map((f, i) => car(f, (i - (files.length - 1) / 2) * 2.8)))
+const cam = new T.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 200)
+const views = { hero: [-5.6, 2.9, 6.4], side: [10, 1.2, 0], front: [0, 1.1, 10], rear: [0, 1.4, -10], three: [6, 3.2, 7.5] }
+const p = views[q.get('view') ?? 'hero']
+const k = files.length > 1 ? 1.7 : 1
+cam.position.set(p[0] * k, p[1] * k, p[2] * k)
+cam.lookAt(0, 0.75, 0)
+renderer.render(scene, cam)
+document.title = 'ready'
+</script>
+</body>
+</html>

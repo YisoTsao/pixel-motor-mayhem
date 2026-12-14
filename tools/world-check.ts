@@ -9,7 +9,7 @@ import R from '@dimforge/rapier3d-compat'
 import * as T from 'three'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { bank, elevation, line, roadHeight, route, spacing, trackId, hidden, widthScale } from '../src/track'
+import { bank, finishIndex, sprint, elevation, line, roadHeight, route, spacing, trackId, hidden, widthScale } from '../src/track'
 import { bridgeSpan, inSpan, sections, spanInfo, tunnelSpan } from '../src/world/layout'
 import { worldScenery } from '../src/world/scenery'
 import { computeTerrain } from '../src/world/terrain'
@@ -86,11 +86,13 @@ line.forEach((p, i) => {
     pokeAt = i
   }
 })
+// A sprint closes far outside the playable area for lap-based helpers only.
+const heights = sprint ? elevation.slice(0, finishIndex + 1) : elevation
 const report = {
   date: new Date().toISOString(),
-  lapMetres: +length.toFixed(0),
-  climbMetres: +(Math.max(...elevation) - Math.min(...elevation)).toFixed(1),
-  elevation: [+Math.min(...elevation).toFixed(1), +Math.max(...elevation).toFixed(1)],
+  lapMetres: +(sprint ? finishIndex * spacing : length).toFixed(0),
+  climbMetres: +(Math.max(...heights) - Math.min(...heights)).toFixed(1),
+  elevation: [+Math.min(...heights).toFixed(1), +Math.max(...heights).toFixed(1)],
   maxGradePercent: +(maxGrade * 100).toFixed(1),
   maxGradeChangePercentPerPoint: +(maxGradeChange * 100).toFixed(2),
   maxBankDegrees: +((Math.atan(Math.max(...bank.map(Math.abs))) * 180) / Math.PI).toFixed(1),

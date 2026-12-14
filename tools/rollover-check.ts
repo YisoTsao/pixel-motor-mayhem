@@ -8,7 +8,10 @@ import { Car, createWorld, idle, type ChassisId } from '../src/physics'
 
 await R.init()
 const rows = []
-for (const id of ['V01', 'V02', 'V03'] as ChassisId[])
+// Usage: npx tsx tools/rollover-check.ts [V01 V02 ...] [out.json]
+const cars = process.argv.slice(2).filter((a) => /^V\d\d$/.test(a))
+const out = process.argv.slice(2).find((a) => !/^V\d\d$/.test(a))
+for (const id of (cars.length ? cars : ['V01', 'V02', 'V03']) as ChassisId[])
   for (const plan of ['hold', 'boost', 'flick', 'drift'] as const) {
     const world = createWorld()
     const car = new Car(world, 0, 0, 0, () => 'road', id)
@@ -54,4 +57,4 @@ for (const id of ['V01', 'V02', 'V03'] as ChassisId[])
     rows.push(row)
     console.log(JSON.stringify(row))
   }
-writeFileSync(process.argv[2] ?? 'reports/rollover.json', JSON.stringify(rows, null, 2))
+writeFileSync(out ?? 'reports/rollover.json', JSON.stringify(rows, null, 2))

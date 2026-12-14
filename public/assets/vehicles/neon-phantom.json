@@ -1,0 +1,139 @@
+{
+ "id": "V07",
+ "slug": "neon-phantom",
+ "status": "art-final",
+ "lods": {
+  "0": {
+   "triangles": 14533,
+   "wheels": 6288,
+   "budget": [
+    9000,
+    16000
+   ],
+   "decimate": null,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Body": 4129,
+    "Chassis": 464,
+    "Decals": 1400,
+    "Exhaust": 480,
+    "FrontBumper": 280,
+    "Glass": 72,
+    "Interior": 324,
+    "Mirrors": 112,
+    "RearBumper": 136,
+    "Spoiler": 164,
+    "Taillight_L": 72,
+    "Taillight_R": 72,
+    "Headlight_L": 104,
+    "Headlight_R": 104,
+    "SteeringWheel": 332,
+    "Kit_K08": 212,
+    "Kit_K09": 112,
+    "Rim_Front": 612,
+    "Rim_Rear": 612,
+    "Tire_Front": 960,
+    "Tire_Rear": 960
+   },
+   "kits": {
+    "Kit_K08": 212,
+    "Kit_K09": 112
+   }
+  },
+  "1": {
+   "triangles": 6686,
+   "wheels": 2352,
+   "budget": [
+    4500,
+    8000
+   ],
+   "decimate": null,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Body_LOD1": 2682,
+    "Chassis_LOD1": 336,
+    "Decals_LOD1": 216,
+    "Exhaust_LOD1": 288,
+    "FrontBumper_LOD1": 152,
+    "Glass_LOD1": 72,
+    "Interior_LOD1": 84,
+    "Mirrors_LOD1": 48,
+    "RearBumper_LOD1": 104,
+    "Spoiler_LOD1": 64,
+    "Taillight_L_LOD1": 72,
+    "Taillight_R_LOD1": 72,
+    "Headlight_L_LOD1": 72,
+    "Headlight_R_LOD1": 72,
+    "SteeringWheel_LOD1": 0,
+    "Kit_K08_LOD1": 128,
+    "Kit_K09_LOD1": 112,
+    "Rim_Front_LOD1": 364,
+    "Rim_Rear_LOD1": 364,
+    "Tire_Front_LOD1": 224,
+    "Tire_Rear_LOD1": 224
+   },
+   "kits": {
+    "Kit_K08": 128,
+    "Kit_K09": 112
+   }
+  },
+  "2": {
+   "triangles": 2458,
+   "wheels": 1072,
+   "budget": [
+    1500,
+    3200
+   ],
+   "decimate": null,
+   "openEdges": 0,
+   "sourceByNode": {
+    "Body_LOD2": 662,
+    "Decals_LOD2": 80,
+    "Exhaust_LOD2": 112,
+    "FrontBumper_LOD2": 120,
+    "Glass_LOD2": 72,
+    "Interior_LOD2": 84,
+    "RearBumper_LOD2": 24,
+    "Spoiler_LOD2": 64,
+    "Taillight_L_LOD2": 72,
+    "Taillight_R_LOD2": 72,
+    "Headlight_L_LOD2": 12,
+    "Headlight_R_LOD2": 12,
+    "SteeringWheel_LOD2": 0,
+    "Kit_K08_LOD2": 96,
+    "Kit_K09_LOD2": 48,
+    "Rim_Front_LOD2": 108,
+    "Rim_Rear_LOD2": 108,
+    "Tire_Front_LOD2": 160,
+    "Tire_Rear_LOD2": 160
+   },
+   "kits": {
+    "Kit_K08": 96,
+    "Kit_K09": 48
+   }
+  }
+ },
+ "glb": "public/assets/vehicles/neon-phantom.glb",
+ "bytes": 1176576,
+ "source": "art/vehicles/neon-phantom/neon-phantom.blend",
+ "colours": {
+  "paint": "#A32FA6",
+  "paint2": "#404044",
+  "decal": "#FCE8C8"
+ },
+ "blueprint": "tools/vehicles/blueprints/V07.json",
+ "validation": {
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "triangles": {
+   "lod0": 14526,
+   "lod1": 6686,
+   "lod2": 2458
+  },
+  "size": {
+   "width": 2.26,
+   "length": 4.618
+  }
+ }
+}

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { nightProfile, railReflectors } from './nightProfile'
+import { lampHeads, nightProfile, railReflectors } from './nightProfile'
 import R from '@dimforge/rapier3d-compat'
 import { guardrails, type RailSegment } from '../guardrail'
 import { atlasReady, atlasUniforms, setGlowTiles, setTerrainTiles } from './atlas'
@@ -15,6 +15,7 @@ import type { Dress } from './dress/types'
 import { pinewoodDress } from './dress/pinewood'
 import { harborDress } from './dress/harbor'
 import { calderaDress } from './dress/caldera'
+import { fjordDress } from './dress/fjord'
 import { moonlitDress } from './dress/moonlit'
 // 3D course scene (M11 Pinewood Summit, M12 Saltwater Harbor, M13 Emberfall
 // Caldera, M14 Moonlit Pass). One continuous world: terrain, road, water, the site's Blender
@@ -27,6 +28,7 @@ export const dresses: Record<typeof siteId, Dress> = {
   pinewood: pinewoodDress,
   harbor: harborDress,
   caldera: calderaDress,
+  fjord: fjordDress,
   moonlit: moonlitDress,
 }
 export const dress = dresses[siteId]
@@ -83,6 +85,7 @@ export function scatterStats(list: Placement[]) {
 }
 
 export function worldScenery(scene: T.Scene, world?: R.World): WorldScene {
+  lampHeads.length = 0
   const art = new T.Group()
   art.name = 'World-' + siteId
   scene.add(art)

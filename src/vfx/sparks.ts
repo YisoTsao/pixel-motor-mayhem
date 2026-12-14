@@ -48,12 +48,10 @@ void main() {
 }`
 
 /** Atlas cells (bake order). */
-export const SparkCell = {
+const SparkCell = {
   long: 0,
   medium: 1,
   wedge: 2,
-  star: 3,
-  burst: 4,
   dots: 5,
   chip: 6,
   arc: 7,
@@ -98,7 +96,6 @@ interface Spark {
   life: number
   size: number
   cell: number
-  stretch: number
 }
 const m4 = new T.Matrix4(),
   a = new T.Vector3(),
@@ -131,7 +128,6 @@ export class CollisionSparkEmitter {
         life: 0,
         size: 0,
         cell: 0,
-        stretch: 1,
       })
     const g = new T.PlaneGeometry(1, 1)
     this.sparkAttr = new T.InstancedBufferAttribute(new Float32Array(capacity * 4), 4)
@@ -252,21 +248,9 @@ export class CollisionSparkEmitter {
                   ? SparkCell.dots
                   : SparkCell.chip
       s.size = e.kind === 'heavy' ? 0.42 + Math.random() * 0.24 : 0.3 + Math.random() * 0.16
-      s.stretch = 1
     }
-    // Impacts get one bright star at the contact (no screen flash).
-    if (e.kind !== 'scrape') {
-      const s = this.sparks[this.cursor]
-      this.cursor = (this.cursor + 1) % this.capacity
-      s.p.copy(e.point)
-      s.p.y += 0.3
-      s.v.copy(e.carry).multiplyScalar(0.8)
-      s.age = 0
-      s.life = e.kind === 'heavy' ? 0.16 : 0.1
-      s.cell = e.kind === 'heavy' ? SparkCell.burst : SparkCell.star
-      s.size = e.kind === 'heavy' ? 1.0 : 0.6
-      s.stretch = 0.5
-    }
+    // No star or burst flash at the contact (2026-12-12, user: the four-point
+    // glints along the Fairgrounds read as stray lens flares); streaks only.
   }
   step(seconds: number, visible: boolean) {
     if (seconds > 0) for (const e of this.queue.splice(0)) this.fire(e)
@@ -283,12 +267,8 @@ export class CollisionSparkEmitter {
       if (!visible) continue
       const t = s.age / s.life
       const speed = s.v.length()
-      const stretch =
-        s.cell === SparkCell.star || s.cell === SparkCell.burst
-          ? s.stretch
-          : Math.min(3.2, 1 + speed * 0.18)
-      const size =
-        s.size * (s.cell === SparkCell.burst || s.cell === SparkCell.star ? 1 + t : 1 - 0.4 * t)
+      const stretch = Math.min(3.2, 1 + speed * 0.18)
+      const size = s.size * (1 - 0.4 * t)
       m4.makeScale(size, size, size).setPosition(s.p)
       this.mesh.setMatrixAt(n, m4)
       sp[n * 4] = s.cell

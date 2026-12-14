@@ -57,3 +57,14 @@ test('reverse gate, skipped pit award and repeated pit crossing', async () => {
   assert.equal(e.pitChoice, choice)
   w.free()
 })
+
+test('Aurora Fjord is a downhill event while Moonlit Pass stays hidden', async () => {
+  const { coursePreview, visibleTrackIds } = await import('../src/track')
+  assert.ok(visibleTrackIds.includes('fjord'))
+  assert.ok(!new Set<string>(visibleTrackIds).has('moonlit'))
+  const { length, points, open, relief } = coursePreview('fjord')
+  assert.equal(open, true)
+  assert.ok(length > 4000 && length < 4100)
+  assert.ok(Math.abs(relief - 230) < 1)
+  assert.ok(points.slice(1).every((p, i) => p.y < points[i].y))
+})

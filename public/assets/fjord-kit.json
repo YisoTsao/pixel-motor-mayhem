@@ -1,0 +1,255 @@
+{
+ "schemaVersion": 2,
+ "glb": "fjord-kit.glb",
+ "atlas": "pixel-atlas.json",
+ "axis": {
+  "up": "+Y",
+  "blenderToGame": "(x, y, z) -> (x, z, -y)"
+ },
+ "uv": {
+  "UVMap": "tiling coordinates, 1 tile = 4 m",
+  "Tile": "atlas (col, 1 - row)"
+ },
+ "assets": {
+  "rail_steel_post": {
+   "tris": 12,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -0.08,
+    -0.3,
+    -0.08
+   ],
+   "max": [
+    0.08,
+    0.8,
+    0.08
+   ]
+  },
+  "rail_steel_beam": {
+   "tris": 24,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    0.0,
+    0.5,
+    -0.06
+   ],
+   "max": [
+    1.0,
+    0.87,
+    0.06
+   ]
+  },
+  "rail_wood_post": {
+   "tris": 20,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -0.13,
+    -0.3,
+    -0.11
+   ],
+   "max": [
+    0.13,
+    1.15,
+    0.11
+   ]
+  },
+  "rail_wood_beam": {
+   "tris": 24,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    0.0,
+    0.45,
+    -0.05
+   ],
+   "max": [
+    1.0,
+    1.05,
+    0.05
+   ]
+  },
+  "rail_concrete_beam": {
+   "tris": 32,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    0.0,
+    0.0,
+    -0.3
+   ],
+   "max": [
+    1.0,
+    0.81,
+    0.3
+   ]
+  },
+  "rail_concrete_post": {
+   "tris": 12,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -0.31,
+    0.0,
+    -0.31
+   ],
+   "max": [
+    0.31,
+    0.86,
+    0.31
+   ]
+  },
+  "gondola": {
+   "tris": 324,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -2.6,
+    -5.51,
+    -2.6
+   ],
+   "max": [
+    2.6,
+    0.3,
+    2.6
+   ]
+  },
+  "lift_mast": {
+   "tris": 148,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -5.0,
+    -4.0,
+    -2.0
+   ],
+   "max": [
+    5.0,
+    24.49,
+    2.0
+   ]
+  },
+  "swan_lamp": {
+   "tris": 192,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -0.68,
+    -2.0,
+    -0.34
+   ],
+   "max": [
+    0.68,
+    7.17,
+    4.45
+   ]
+  },
+  "polar_eye": {
+   "tris": 1296,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -10.0,
+    -6.0,
+    -10.0
+   ],
+   "max": [
+    10.0,
+    21.34,
+    14.83
+   ]
+  },
+  "north_light": {
+   "tris": 518,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -6.0,
+    -7.0,
+    -6.0
+   ],
+   "max": [
+    6.0,
+    32.0,
+    6.0
+   ]
+  },
+  "rorbu": {
+   "tris": 236,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -5.97,
+    -2.6,
+    -5.4
+   ],
+   "max": [
+    5.97,
+    13.0,
+    5.4
+   ]
+  },
+  "inn": {
+   "tris": 284,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -7.94,
+    -2.6,
+    -5.4
+   ],
+   "max": [
+    7.94,
+    17.0,
+    5.4
+   ]
+  },
+  "rock_gneiss": {
+   "tris": 20,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -3.86,
+    1.29,
+    -3.69
+   ],
+   "max": [
+    3.82,
+    4.63,
+    3.49
+   ]
+  },
+  "pine_frost": {
+   "tris": 146,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -2.92,
+    -0.3,
+    -3.09
+   ],
+   "max": [
+    3.28,
+    12.29,
+    2.78
+   ]
+  },
+  "pine_frost_lod": {
+   "tris": 28,
+   "openEdges": 0,
+   "flippedEdges": 0,
+   "min": [
+    -3.25,
+    -0.3,
+    -3.09
+   ],
+   "max": [
+    2.8,
+    16.64,
+    2.75
+   ]
+  }
+ }
+}

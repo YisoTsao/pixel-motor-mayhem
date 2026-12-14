@@ -1,9 +1,11 @@
-import { line, trackPoint } from '../../track'
-import type { Placement } from '../kit'
+import * as T from 'three'
+import { elevation, heading, line, trackPoint } from '../../track'
+import { lampHaze, roadsideLights, tunnelLights } from '../lamps'
+import { kitMesh, type Placement } from '../kit'
 import { bridgeSpan, buildings, inSpan, riverAt, sectionAt, tunnelSpan, waterLake } from '../layout'
 import { fbm, seeded } from '../noise'
 import { coast, crater, summit, templeAt } from '../sites/caldera'
-import { gantry, grandstand, hairpinBoards, massif, place, placeBridge, placeMany, tunnel } from '../setpieces'
+import { lightPools, gantry, grandstand, hairpinBoards, massif, place, placeBridge, placeMany, tunnel, type DressContext } from '../setpieces'
 import { clearOfPads, tinter } from './pinewood'
 import type { Dress, ScatterContext } from './types'
 import { Eruption } from '../eruption'
@@ -36,8 +38,16 @@ export const calderaDress: Dress = {
       [5.1, 60],
     ])
       place(ctx, 'vent', crater.x + Math.cos(a) * r, crater.z + Math.sin(a) * r, a, 0.6)
-    placeBridge(ctx.art, 'bridge_rope', 100)
-    tunnel(ctx.art, 'tunnel_portal_stone', ['basalt', 'lava_crust'])
+    const bridge = placeBridge(ctx.art, 'bridge_rope', 100)
+    const sparks = canyonLights(ctx, bridge)
+    tunnelLights(ctx, tunnel(ctx.art, 'tunnel_portal_stone', ['basalt', 'lava_crust']))
+    const flames = roadsideLights(ctx, true)
+    for (const i of [24,185]) {
+      const gate = kitMesh('sun_gate')
+      gate.position.copy(line[i]).setY(elevation[i])
+      gate.rotation.y = heading(i) + Math.PI
+      ctx.art.add(gate)
+    }
     // Temple approach: banners and torches.
     for (const k of [-1, 1]) {
       place(ctx, 'banner', templeAt[0] + k * 14, templeAt[1] + 34, 0)
@@ -69,7 +79,11 @@ export const calderaDress: Dress = {
       { x: crater.x, y: crater.lake + 0.5, z: crater.z, power: 22, spread: 5, bomb: 2.2, puff: 5, every: 5 },
     ])
     ctx.art.add(eruption.group)
-    return (seconds: number) => eruption.update(seconds)
+    return (seconds: number) => {
+      sparks(seconds)
+      eruption.update(seconds)
+      flames?.(seconds)
+    }
   },
   scatter({ terrain, ground }: ScatterContext) {
     const rand = seeded(1301),
@@ -155,6 +169,59 @@ export const calderaDress: Dress = {
       out.push({ name: pick(names), x, y: y - 0.25, z, yaw: rand() * 6.28, scale: 1 + rand() * 1.4 })
       rocks++
     }
-    return out
+    // Reserve the pier footprints of the two arches.
+    const feet = [24, 185].flatMap(i => [-14, 14].map(o => trackPoint(i, o)))
+    return out.filter(p => feet.every(f => Math.hypot(f.x-p.x, f.z-p.z) > 6))
   },
+}
+
+// The deck can tilt and stretch. Use the Blender bridge's local frame for
+// both the hanging lamps and the rising embers on the canyon sides.
+function canyonLights(ctx: DressContext, bridge: T.Object3D) {
+  bridge.updateMatrix()
+  const lamps = []
+  for (const z of [-12.6,12.6]) {
+    for(let k=1;k<20;k+=2) {
+      const y = 15.2 - 13.8*(1-(k/10-1)**2) - .35
+      const head = new T.Vector3(k*5-50,y,z).applyMatrix4(bridge.matrix)
+      lamps.push({x:head.x,height:head.y,z:head.z})
+    }
+  }
+  lampHaze(ctx,lamps,false)
+  // Warm reflected light rises at the edges of the deck.
+  const pools = []
+  for(let i=bridgeSpan[0]; i<=bridgeSpan[1];i+=2)
+    for(const side of [-1,1]){
+      const p = trackPoint(i,side*9)
+      pools.push({x:p.x,z:p.z,r:14,warm:2})
+    }
+  lightPools(ctx,pools,.23)
+  const rand = seeded(117)
+  const points = Array.from({length:220}, (_,i)=> new T.Vector3(
+    rand()*86-43,rand(),(i%2 ? 1 : -1)*(13+rand()*6)
+  ))
+  const clock = {value:0}
+  const geometry = new T.BufferGeometry().setFromPoints(points)
+  geometry.boundingSphere = new T.Sphere(new T.Vector3(),60)
+  const motes = new T.Points(geometry,new T.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    uniforms:{clock},
+    vertexShader:`uniform float clock;
+      varying float age;
+      void main(){
+        age=fract(position.y + clock*(.16+.06*sin(position.x)));
+        vec3 p=vec3(position.x+1.8*sin(position.z+age*6.),age*22.-4.,position.z);
+        vec4 eye=modelViewMatrix*vec4(p,1.);
+        gl_PointSize=clamp(340./max(1.,-eye.z),1.,9.);
+        gl_Position=projectionMatrix*eye;
+      }`,
+    fragmentShader:`varying float age;
+      void main(){
+        float alpha=(1.-smoothstep(.15,.5,length(gl_PointCoord-.5)))*(1.-age*age)*smoothstep(0.,.12,age);
+        gl_FragColor=vec4(1.,.59-.5*age,.042,alpha);
+      }`,
+  }))
+  motes.name='CanyonEmbers'
+  bridge.add(motes)
+  return (dt:number)=>{clock.value+=dt}
 }

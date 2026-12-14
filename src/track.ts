@@ -1,19 +1,22 @@
 import { CatmullRomCurve3, Vector3 } from 'three'
+import { fjordLength, fjordPoints } from './world/sites/fjordRoute'
 import harunaRoute from './world/sites/moonlitRoute.json'
 /** Courses: M01 is the home fairgrounds, the others load by URL (?track=). */
-export type TrackId = 'motorville' | 'pinewood' | 'harbor' | 'caldera' | 'moonlit'
+export type TrackId = 'motorville' | 'pinewood' | 'harbor' | 'caldera' | 'moonlit' | 'fjord'
 export const tracks: Record<TrackId, { code: string; name: string; event: string }> = {
   motorville: { code: 'M01', name: 'Motorville Fairgrounds', event: 'Motorville Grand Prix' },
   pinewood: { code: 'M11', name: 'Pinewood Summit', event: 'Pinewood Summit Mountain GP' },
   harbor: { code: 'M12', name: 'Saltwater Harbor', event: 'Saltwater Harbor Coastal GP' },
   caldera: { code: 'M13', name: 'Emberfall Caldera', event: 'Emberfall Caldera Volcano GP' },
+  fjord: { code: 'M15', name: 'Aurora Fjord', event: 'Aurora Fjord Downhill' },
   moonlit: { code: 'M14', name: 'Moonlit Pass', event: 'Moonlit Pass Night Downhill' },
 }
 export const trackIds = Object.keys(tracks) as TrackId[]
+export const visibleTrackIds = trackIds.filter((id) => id !== 'moonlit')
 const requested =
   typeof location !== 'undefined' ? new URLSearchParams(location.search).get('track') : null
 export const trackId: TrackId =
-  requested && requested in tracks ? (requested as TrackId) : 'motorville'
+  trackIds.find((id) => id === requested && (id !== 'moonlit' || !import.meta.env?.PROD)) ?? 'motorville'
 export const motorville = trackId === 'motorville'
 /**
  * M11 Pinewood Summit (2026-12-05, references/scenes/Pinewood Summit
@@ -36,7 +39,8 @@ export const caldera = trackId === 'caldera'
  */
 export const moonlit = trackId === 'moonlit'
 /** Laps per race: one downhill run on the sprint course, else three. */
-export const raceLaps = trackId === 'moonlit' ? 1 : 3
+export const sprint = moonlit || trackId === 'fjord'
+export const raceLaps = sprint ? 1 : 3
 /** Every course but M01 runs the touring rules (pit lane, gates, bots). */
 export const circuit = !motorville
 /** Surface beside the road on each circuit. */
@@ -44,14 +48,16 @@ const circuitVerge: Partial<Record<TrackId, 'grass' | 'dirt'>> = {
   pinewood: 'grass',
   harbor: 'grass',
   caldera: 'dirt',
+  fjord: 'grass',
   moonlit: 'grass',
 }
 export const circuitGates: Partial<Record<TrackId, number[][]>> = {}
 /** Comic sky colours (overhead, horizon) per circuit. */
 export const circuitSky: Partial<Record<TrackId, [string, string]>> = {
-  pinewood: ['#2f86d6', '#cfe8f2'],
+  pinewood: ['#263f85', '#ffc786'],
   harbor: ['#2c7fd0', '#d6ecf5'],
-  caldera: ['#5d7fc4', '#f4c69a'],
+  caldera: ['#241641', '#ff6a34'],
+  fjord: ['#060c29', '#455896'],
   moonlit: ['#060b1f', '#1d3460'],
 }
 /**
@@ -219,13 +225,12 @@ export const calderaGates = [
  * nearest road point (nearby), and the road, rails, terrain and dressing
  * skip them (`hidden(i)`).
  */
-type RoutePoint = [number, number, number, number, number, number]
+type RoutePoint = [number, number, number, number, ...number[]]
 const harunaPoints = harunaRoute.points as RoutePoint[]
-export const sprint = trackId === 'moonlit'
+
 const runUp = 180,
   runOff = 220
-function moonlitCourse() {
-  const p = harunaPoints
+function downhillCourse(p: RoutePoint[]) {
   const dir = (a: RoutePoint, b: RoutePoint) => {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1])
     return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
@@ -256,13 +261,17 @@ function moonlitCourse() {
   ]
   return { gates: [...visible, off, ...back, pre], visibleCount: visible.length + 1, pre, off }
 }
-const haruna = moonlitCourse()
+const haruna = downhillCourse(harunaPoints)
+const fjord = downhillCourse(fjordPoints)
+const downhill = trackId === 'fjord' ? fjord : haruna
+const downhillPoints = trackId === 'fjord' ? fjordPoints : harunaPoints
 export const moonlitGates = haruna.gates
 
 circuitGates.pinewood = pinewoodGates.map(([x, z]) => [x, z])
 circuitGates.harbor = harborGates.map(([x, z]) => [x, z])
 circuitGates.caldera = calderaGates.map(([x, z]) => [x, z])
 // Sprint checkpoints: about every 500 m of the course, the finish last.
+circuitGates.fjord = fjordPoints.filter((_, i) => i % 20 === 0).map(([x, z]) => [x, z])
 circuitGates.moonlit = [
   ...harunaPoints.filter((_, k) => k % 24 === 0).map(([x, z]) => [x, z]),
   harunaPoints[harunaPoints.length - 1].slice(0, 2),
@@ -272,6 +281,7 @@ export const worldGates: Partial<Record<TrackId, number[][]>> = {
   pinewood: pinewoodGates,
   harbor: harborGates,
   caldera: calderaGates,
+  fjord: fjord.gates,
   moonlit: moonlitGates,
 }
 export const world3d = trackId in worldGates
@@ -298,11 +308,12 @@ export const gates = gatesFor(trackId)
 
 export function coursePreview(id: TrackId) {
   // M14 is a point-to-point sprint: preview the drivable road only.
-  if (id === 'moonlit') {
-    const curve = new CatmullRomCurve3(harunaPoints.map(([x, z, y]) => new Vector3(x, y, z)), false)
+  if (id === 'moonlit' || id === 'fjord') {
+    const path = id === 'fjord' ? fjordPoints : harunaPoints
+    const curve = new CatmullRomCurve3(path.map(([x, z, y]) => new Vector3(x, y, z)), false)
     const points = curve.getPoints(400),
       heights = points.map((p) => p.y)
-    return { points, length: harunaRoute.length, relief: Math.max(...heights) - Math.min(...heights) }
+    return { points, open: true, length: id === 'fjord' ? fjordLength : harunaRoute.length, relief: Math.max(...heights) - Math.min(...heights) }
   }
   const curve = new CatmullRomCurve3(
     worldGates[id]?.map(([x, z, y]) => new Vector3(x, y, z)) ??
@@ -317,6 +328,9 @@ export const route = new CatmullRomCurve3(
   (worldGates[trackId] ?? gates).map(([x, z]) => new Vector3(x, 0, z)),
   true,
 )
+// Long straight run-off segments need enough samples to keep the arc-length
+// lookup accurate through the switchbacks.
+if (trackId === 'fjord') route.arcLengthDivisions = 4000
 /** Centreline points per lap: 300 on the circuits, about 7 m apart on M14. */
 export const linePoints = sprint ? Math.round(route.getLength() / 7) : 300
 export const line = route.getSpacedPoints(linePoints).slice(0, -1)
@@ -330,8 +344,8 @@ export const roadWidths = new Float32Array(line.length).fill(13.5)
 /** Line index of the finish line (sprint); 0 (start / finish) on circuits. */
 export let finishIndex = 0
 if (sprint) {
-  const pts: number[][] = [haruna.pre, ...harunaPoints, haruna.off]
-  const widthAt = (k: number) => (k <= 0 ? 13 : k > harunaPoints.length ? harunaPoints[harunaPoints.length - 1][3] : harunaPoints[k - 1][3])
+  const pts: number[][] = [downhill.pre, ...downhillPoints, downhill.off]
+  const widthAt = (k: number) => (k <= 0 ? 13 : k > downhillPoints.length ? downhillPoints[downhillPoints.length - 1][3] : downhillPoints[k - 1][3])
   let best = Infinity
   line.forEach((p, i) => {
     let d = Infinity,
@@ -350,7 +364,7 @@ if (sprint) {
     }
     if (Math.sqrt(d) > 25) hiddenFlags[i] = 1
     roadWidths[i] = widthAt(seg)
-    const f = harunaPoints[harunaPoints.length - 1],
+    const f = downhillPoints[downhillPoints.length - 1],
       e = (p.x - f[0]) ** 2 + (p.z - f[1]) ** 2
     if (e < best) {
       best = e
@@ -508,10 +522,11 @@ export const elevation: number[] = []
 export const bank: number[] = []
 if (world3d) {
   const curve = new CatmullRomCurve3(
-      worldGates[trackId]!.map(([x, z, y]) => new Vector3(x, y, z)),
-      true,
-    ),
-    samples = curve.getSpacedPoints(3000)
+    worldGates[trackId]!.map(([x, z, y]) => new Vector3(x, y, z)),
+    true,
+  )
+  if (trackId === 'fjord') curve.arcLengthDivisions = 4000
+  const samples = curve.getSpacedPoints(3000)
   for (const p of line) {
     let best = Infinity,
       y = 0
@@ -599,7 +614,7 @@ export const bounds = pinewood
   ? { x: 600, z: 480 }
   : caldera
   ? { x: 580, z: 640 }
-  : moonlit
+  : sprint
   ? { x: 2700, z: 2600 }
   : { x: 170, z: 145 }
 /** Centreline spacing, m (linePoints per lap). */

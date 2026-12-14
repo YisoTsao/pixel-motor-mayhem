@@ -357,7 +357,7 @@ export function scenery(scene: T.Scene) {
   ribbon(-6.7, 6.7, '#56616a', 0.045)
   // Centre dashes like the other courses, and a few low-contrast repair
   // patches so the asphalt is not one flat grey slab at speed.
-  for (let i = 0; i < line.length; i += 4) {
+  for (let i = 4; i + 1 < line.length; i += 4) {
     const p = line[i],
       q = line[(i + 1) % line.length]
     box(g, '#e9b956', (p.x + q.x) / 2, 0.052, (p.z + q.z) / 2, 0.2, 0.012, Math.hypot(q.x - p.x, q.z - p.z) * 1.6).rotation.y =
@@ -402,8 +402,10 @@ export function scenery(scene: T.Scene) {
   for (let lane = 0; lane < 3; lane++) {
     const vertices: number[] = []
     const corner = (i: number, edge: number) => {
-      const p = trackPoint(i, pitOffset(i, lane) + edge)
-      return [p.x, 0.052, p.z]
+      // Blend the pit pavement into the shoulder without drawing it across
+      // the main straight as the lane centre points converge at the exit.
+      const p = trackPoint(i, Math.min(-7.1, pitOffset(i, lane) + edge))
+      return [p.x, 0.063, p.z]
     }
     for (let i = pitEntry; i < pitExit; i++) {
       vertices.push(
@@ -445,9 +447,17 @@ export function scenery(scene: T.Scene) {
   g.add(grid)
   grid.position.copy(start)
   grid.rotation.y = heading(0)
+  // A flat stripe at 5/64 m stays above the asphalt after bake quantization.
   for (let i = 0; i < 20; i++)
     for (let j = 0; j < 3; j++)
-      box(grid, (i + j) % 2 ? cream : ink, (i - 9.5) * 0.65, 0.075, j * 0.65, 0.65, 0.06, 0.65)
+      mesh(
+        grid,
+        new T.PlaneGeometry(0.65, 0.65).rotateX(-Math.PI / 2),
+        (i + j) % 2 ? cream : ink,
+        (i - 9.5) * 0.65,
+        0.078125,
+        (j - 1) * 0.65,
+      )
   // Gantry legs stand at the guardrail line, clear of the kerbs.
   for (const x of [-10.4, 10.4]) {
     box(grid, red, x, 2.6, 0, 0.62, 5.2, 0.7)

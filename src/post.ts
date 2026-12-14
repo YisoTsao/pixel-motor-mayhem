@@ -32,6 +32,7 @@ uniform mat4 cameraWorld;
 uniform vec3 skyTop;
 uniform vec3 skyHorizon;
 uniform float night;
+uniform vec3 sunDir;
 uniform float outlineWidth;
 uniform float saturation;
 uniform float halftone;
@@ -119,6 +120,22 @@ vec3 comicSky(vec2 uv) {
   float body = smoothstep(-w, 0.0, c.x);
   float under = step(0.5, c.y);
   vec3 cloud = mix(vec3(1.0, 0.98, 0.94), vec3(0.64, 0.62, 0.88), under);
+  if (night < 0.0) {
+    bool dusk = night < -1.5;
+    float dist = length(dir - sunDir);
+    float sunRadius = dusk ? .086 : .057;
+    float edge = max(fwidth(dist), .0006);
+    float disc = 1. - smoothstep(sunRadius-edge,sunRadius+edge,dist);
+    float glow = exp(-dist * (dusk ? 3.2 : 4.6));
+    vec3 mid = dusk ? vec3(.46,.055,.104) : vec3(.47,.38,.61);
+    sky = mix(mix(skyHorizon,mid,smoothstep(.0,.25,h)), skyTop,smoothstep(.17,.62,h));
+    sky += vec3(1.,.48,.12) * (glow + .65 * exp(-dist*12.));
+    sky = mix(sky,vec3(1.,.94,.62),disc);
+    vec3 shadow = dusk ? vec3(.115,.039,.106) : vec3(.48,.33,.52);
+    vec3 light = dusk ? vec3(.82,.22,.095) : vec3(1.,.74,.56);
+    cloud = mix(light,shadow,smoothstep(.3,.7,c.y)) + glow*vec3(.54,.23,.1);
+    body *= dusk ? .82 : .64;
+  }
   if (night > 0.0) {
     // Night: stars in a pixel grid, the moon and dark clouds with moonlit
     // tops instead of the white cumulus.
@@ -127,6 +144,17 @@ vec3 comicSky(vec2 uv) {
     float star = step(0.9965, fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453)) * smoothstep(0.04, 0.25, h);
     float twinkle = 0.65 + 0.35 * sin(time * 2.0 + cell.x * 1.7);
     sky += vec3(0.85, 0.9, 1.0) * star * twinkle;
+    if (night > 1.5) {
+      // Curtains are anchored to the world, continuous across the azimuth seam.
+      float a = azimuth * 6.2831853;
+      float phase = 5.0*a + time*.053 + 1.6*sin(3.0*a - time*.071);
+      float fold = sin(phase) + .34*sin(phase*2.0 + a);
+      float y = h - .155 - .057*fold;
+      float veil = smoothstep(-.03,.018,y) * exp(-max(y,0.)*11.);
+      float strands = .78 + .13*sin(81.*a + 9.*fold) + .09*sin(193.*a + time*.3);
+      sky += mix(vec3(.025,.72,.44),vec3(.37,.09,.65),smoothstep(.01,.17,y))*veil*strands;
+      body *= .24;
+    }
     vec3 moonDir = normalize(vec3(-0.45, 0.42, -0.78));
     float m = dot(dir, moonDir);
     sky += vec3(0.55, 0.62, 0.8) * smoothstep(0.96, 1.0, m) * 0.25;
@@ -135,7 +163,7 @@ vec3 comicSky(vec2 uv) {
   }
   sky = mix(sky, cloud, body);
   float rim = 1.0 - smoothstep(0.0, w * 1.5, abs(c.x));
-  return mix(sky, ink, rim);
+  return mix(sky, ink, night < 0.0 || night > 1.5 ? 0.0 : rim);
 }
 void main() {
   vec4 base = texture2D(tColor, vUv);
@@ -202,6 +230,8 @@ void main() {
   #include <colorspace_fragment>
 }`
 
+const skyModes = { day: 0, moon: 1, aurora: 2, dawn: -1, sunset: -2 }
+
 export class PixelPost {
   readonly target: T.WebGLRenderTarget
   private material: T.ShaderMaterial
@@ -217,8 +247,8 @@ export class PixelPost {
   /** Comic sky gradient, overhead and at the horizon. */
   readonly skyTop = new T.Color('#3088dc')
   readonly skyHorizon = new T.Color('#9fd3ee')
-  /** Night sky (stars, moon, dark clouds), 0 or 1. */
-  night = 0
+  skyMode: 'day' | 'moon' | 'aurora' | 'dawn' | 'sunset' = 'day'
+  readonly sunDir = new T.Vector3()
   /** Ink line offset in pixels (0 hides lines); Visual Lab parameter. */
   outlineWidth = 1
   /** Multiplies outlineWidth so lines keep their size at higher resolutions. */
@@ -257,6 +287,7 @@ export class PixelPost {
         skyTop: { value: this.skyTop },
         skyHorizon: { value: this.skyHorizon },
         night: { value: 0 },
+        sunDir: { value: this.sunDir },
         outlineWidth: { value: 1 },
         saturation: { value: 1.18 },
         halftone: { value: 0 },
@@ -297,7 +328,7 @@ export class PixelPost {
     u.far.value = cam.far
     u.ortho.value = (cam as T.OrthographicCamera).isOrthographicCamera === true
     u.comic.value = this.comic ? 1 : 0
-    u.night.value = this.night
+    u.night.value = skyModes[this.skyMode]
     u.rush.value = this.comic ? this.rush : 0
     u.time.value = this.time
     u.outlineWidth.value = this.outlineWidth * this.lineScale

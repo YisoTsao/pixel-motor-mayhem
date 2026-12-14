@@ -1,0 +1,13 @@
+Funked Up — Joth (garage)
+https://opengameart.org/content/funked-up
+
+Pixel Sprinter — Zane Little Music (race)
+https://opengameart.org/content/pixel-sprinter
+pixel-sprinter-compat.mp3 is an MP3 re-encode for browsers unable to decode the supplied Ogg file.
+
+Both pieces are dedicated under CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Original countdown, racing, UI and victory effects — Idris
+Commercial release permission for Pixel Motor Mayhem is recorded in
+assets/music/pixel-motor-mayhem-sfx/README_授權與使用.md.

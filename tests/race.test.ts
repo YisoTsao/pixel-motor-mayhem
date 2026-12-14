@@ -123,3 +123,34 @@ test('a gate driven past without scoring is reported as missed, then cleared onc
     world.free()
   }
 })
+
+test('after the finish the bot driver takes the car round without resets (spectating)', async () => {
+  const { Car, createWorld, dt } = await import('../src/physics')
+  const { Entry } = await import('../src/race')
+  const { heading, line, nearby } = await import('../src/track')
+  const w = createWorld(),
+    p = line[0]
+  const car = new Car(w, p.x, p.z, heading(0), (x, z) => (nearby(x, z).distance < 7 ? 'road' : 'grass'), 'V05')
+  const e = new Entry(car, 'You', 0)
+  let i = 0
+  for (; i < 60 * 300 && !e.finish; i++) {
+    car.step(e.drive())
+    w.step()
+    e.update((i + 1) * dt)
+  }
+  assert.ok(e.finish > 0, 'finished')
+  const resets = e.resets,
+    from = e.index
+  let moved = 0
+  for (let k = 0; k < 60 * 30; k++, i++) {
+    car.step(e.drive())
+    w.step()
+    const before = e.index
+    e.update((i + 1) * dt)
+    moved += (e.index - before + line.length) % line.length < line.length / 2 ? (e.index - before + line.length) % line.length : 0
+    if (e.needsRecovery(true, false, true)) e.reset([e])
+  }
+  assert.equal(e.resets, resets, 'no recovery on the cool-down lap')
+  assert.ok(moved > line.length * 0.5, `drove on ${moved} points from ${from}`)
+  w.free()
+})

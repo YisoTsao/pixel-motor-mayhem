@@ -4,6 +4,8 @@
 
 ## 1. 十二種車的造型設定（資產製作依據）
 
+> **2026-12-11 Vehicle Expansion V2.0（使用者決定）**：V04、V05、V06、V07、V11、V12 改由 V2.0 新車使用（Thunder Bull、Midnight Tofu、Alpine Fox、Neon Phantom、Hot Devil、Sugar Rush，規格見 `docs/vehicles/` 與 `tools/vehicles/blueprints/`）。下表與性能表中這六個 ID 的原規劃（Sidewinder、Big Iron、Cargo King、Dust Devil、Couch Comet、Wrench Wagon）**已被取代／延後**，內容保留供參考，日後若製作須另配 ID。V08–V10 不受影響。
+
 | ID／名稱／定位 | 外部輪廓與材質細節 | 塗裝／駕駛艙 | 操作特色 |
 |---|---|---|---|
 | V01 Cherry Bomb 櫻桃肌肉車（MVP） | 4.2×2.05×1.45 m；長引擎蓋、雙圓燈、水平鍍鉻格柵、短車尾、外擴後輪、車頂小白條，前低後高；雙排氣管、細尾翼 | 賽車紅／奶油雙條／午夜藍窗；圓形雙錶、奶油白三幅方向盤、紅皮革儀表台 | 極速及尾流優勢，泥地弱 |

@@ -64,7 +64,7 @@ if (world3d) {
       tunnel: inSpan(i, [tunnelSpan[0], tunnelSpan[1]]) && tunnelSpan[1] > 0,
       bank: roadSurface(s, 1) - roadSurface(s, 0),
       extra: sprint ? 0 : -leftEdge(i, pitOffset) - 7,
-      edge: sprint ? 7 * widthScale(i) + 3.2 : 11.6,
+      edge: sprint ? 7 * widthScale(i) + (site.shoulder ?? 3.2) : 11.6,
     })
   }
 } else samples.push({ x: 0, z: 0, y: 0, s: 0, bridge: false, tunnel: false, bank: 0, extra: 0, edge: 11.6 })

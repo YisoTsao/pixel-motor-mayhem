@@ -1,0 +1,114 @@
+{
+  "schema": "pmm.parts-v2/1",
+  "note": "Phase 1 spec for the V2.0 shared and exclusive parts. Existing parts (src/parts.ts, 52 ids in 13 slots) keep their ids, effects and prices. New slots are appended after 'decal' so performanceSlots = slots.slice(0, 10) stays valid. Old saves read new slots as stock (readProfile falls back to stock()). Letters already used: E I X G T S B R N W M L D. CAR_ART_010 rim ids R01-R08 are NOT used (R is the rear-part slot).",
+  "socketTypes": {
+    "wheel": "Each Wheel_xx spin node; rims and tyre looks attach here.",
+    "spoiler": "SpoilerSocket on the rear deck or roof edge. Replaces the car's stock wing when a non-stock spoiler is fitted.",
+    "exhaustTip": "ExhaustSocket_L/R; a tip style is placed on every tip of the socket, oriented along dir.",
+    "hood": "HoodAccessorySocket; one item, height limit per vehicle.",
+    "roof": "RoofAccessorySocket; one item, height limit per vehicle.",
+    "engineTop": "EngineSocket of exposed-engine cars (V11).",
+    "roofDecorV12": "RoofDecorSocket of V12 only.",
+    "body": "Whole-body kit swap (hood panel, bumpers, flares) authored per vehicle."
+  },
+  "newSlots": [
+    { "slot": "tireLook", "letter": "Y", "kind": "cosmetic", "socket": "wheel", "note": "Look only; grip comes from T01-T04 (user decision 2026-12-11)." },
+    { "slot": "spoiler", "letter": "P", "kind": "cosmetic", "socket": "spoiler", "note": "Hidden while R04 GT wing is fitted (R04 already draws a wing)." },
+    { "slot": "tips", "letter": "Z", "kind": "cosmetic", "socket": "exhaustTip" },
+    { "slot": "hood", "letter": "H", "kind": "cosmetic", "socket": "hood" },
+    { "slot": "roof", "letter": "U", "kind": "cosmetic", "socket": "roof" },
+    { "slot": "bodykit", "letter": "K", "kind": "cosmetic", "socket": "body", "note": "Exclusive per vehicle; compatibleVehicleIds always lists one car." }
+  ],
+  "parts": {
+    "M05": { "slot": "rims", "name": "Classic rims", "ref": "CAR_ART_009 Classic", "shape": "10 thin spokes, red cap" },
+    "M06": { "slot": "rims", "name": "Five-spoke rims", "ref": "CAR_ART_009 5-Spoke", "shape": "5 broad spokes, silver" },
+    "M07": { "slot": "rims", "name": "Mesh rims", "ref": "CAR_ART_009 Mesh", "shape": "cross-lace mesh, polished lip" },
+    "M08": { "slot": "rims", "name": "Rally rims", "ref": "CAR_ART_009 Rally", "shape": "flat dish with 6 round holes" },
+    "M09": { "slot": "rims", "name": "Turbine rims", "ref": "CAR_ART_009 Turbine", "shape": "4 curved fan blades" },
+    "M10": { "slot": "rims", "name": "Racing rims", "ref": "CAR_ART_009 Racing", "shape": "3 spokes, yellow" },
+    "Y01": { "slot": "tireLook", "name": "Stock tyres", "note": "Each car's own tyre (blueprint wheels.stockTire)." },
+    "Y02": { "slot": "tireLook", "name": "Slick look", "ref": "CAR_ART_009 Slick", "shape": "smooth tread, rounded shoulder" },
+    "Y03": { "slot": "tireLook", "name": "Street look", "ref": "CAR_ART_009 Street", "shape": "4 circumferential grooves + sipes" },
+    "Y04": { "slot": "tireLook", "name": "Rally look", "ref": "CAR_ART_009 Rally", "shape": "medium blocks, 2 rows" },
+    "Y05": { "slot": "tireLook", "name": "Off-road look", "ref": "CAR_ART_009 Off-road", "shape": "tall blocks over the shoulder" },
+    "Y06": { "slot": "tireLook", "name": "Whitewall look", "ref": "CAR_ART_009 Whitewall", "shape": "street tread, cream sidewall band" },
+    "P01": { "slot": "spoiler", "name": "Stock spoiler", "note": "Car's own wing or none." },
+    "P02": { "slot": "spoiler", "name": "Lip spoiler", "ref": "CAR_ART_009 Lip", "height": 0.08 },
+    "P03": { "slot": "spoiler", "name": "Sport wing", "ref": "CAR_ART_009 Sport", "height": 0.22 },
+    "P04": { "slot": "spoiler", "name": "GT wing", "ref": "CAR_ART_009 GT", "height": 0.32, "note": "Look only; R04 is the performance GT wing." },
+    "P05": { "slot": "spoiler", "name": "Race wing", "ref": "CAR_ART_009 Race", "height": 0.42 },
+    "Z01": { "slot": "tips", "name": "Stock tips" },
+    "Z02": { "slot": "tips", "name": "Single round", "ref": "CAR_ART_009 Single" },
+    "Z03": { "slot": "tips", "name": "Dual round", "ref": "CAR_ART_009 Dual Round", "note": "Two bores per tip position." },
+    "Z04": { "slot": "tips", "name": "Dual square", "ref": "CAR_ART_009 Dual Square" },
+    "Z05": { "slot": "tips", "name": "Burnt titanium", "ref": "CAR_ART_009 Burnt Titanium", "note": "Blue-gold heat gradient as vertex colours." },
+    "H01": { "slot": "hood", "name": "No scoop" },
+    "H02": { "slot": "hood", "name": "Low scoop", "ref": "CAR_ART_009 Low Scoop", "height": 0.08 },
+    "H03": { "slot": "hood", "name": "High scoop", "ref": "CAR_ART_009 High Scoop", "height": 0.2 },
+    "H04": { "slot": "hood", "name": "Triple scoop", "ref": "CAR_ART_009 Triple Scoop", "height": 0.14 },
+    "U01": { "slot": "roof", "name": "Clean roof", "note": "Removes the stock roof item (V06 rack) where the car has one." },
+    "U02": { "slot": "roof", "name": "Rally lights", "ref": "CAR_ART_009 Rally Light Bar", "height": 0.22, "lights": 4 },
+    "U03": { "slot": "roof", "name": "Roof rack", "ref": "CAR_ART_009 Roof Rack", "height": 0.16 },
+    "U04": { "slot": "roof", "name": "Luggage", "ref": "CAR_ART_009 Cargo Rack", "height": 0.38 },
+    "U05": { "slot": "roof", "name": "Surfboard", "ref": "CAR_ART_009 Surfboard Rack", "height": 0.2, "length": 2.2 },
+    "U06": { "slot": "roof", "name": "Rubber duck", "ref": "CAR_ART_009 Rubber Duck", "height": 0.3 },
+    "U07": { "slot": "roof", "name": "Lucky cat", "ref": "CAR_ART_009 Lucky Cat", "height": 0.3 },
+    "U08": { "slot": "roof", "name": "Shark fin", "ref": "CAR_ART_009 Shark Fin", "height": 0.28 },
+    "U09": { "slot": "roof", "name": "Party crown", "ref": "CAR_ART_009 Crown", "height": 0.22, "risk": "The race 'crown holder' marker (src/crown.ts) is also a gold crown. Use a different shape/colour (e.g. paper party crown, red/cream) and check both in one screenshot before shipping." },
+    "U10": { "slot": "roof", "name": "Pixel alien", "ref": "CAR_ART_009 Pixel Alien", "height": 0.3, "note": "Voxel figure; the one place blocky pixel geometry is intended." },
+    "K01": { "slot": "bodykit", "name": "Stock body" },
+    "K02": { "slot": "bodykit", "name": "Bull cowl hood", "compatibleVehicleIds": ["V04"], "detail": "Closed cowl-induction hood instead of the blower; frees HoodAccessorySocket." },
+    "K03": { "slot": "bodykit", "name": "Bull drag nose", "compatibleVehicleIds": ["V04"], "detail": "Chrome drag bumper, no splitter fins." },
+    "K04": { "slot": "bodykit", "name": "Tofu carbon hood", "compatibleVehicleIds": ["V05"], "detail": "Vented carbon hood, quick-release pins." },
+    "K05": { "slot": "bodykit", "name": "Tofu touge aero", "compatibleVehicleIds": ["V05"], "detail": "Front lip, side skirts, small over-fenders." },
+    "K06": { "slot": "bodykit", "name": "Fox bull bar", "compatibleVehicleIds": ["V06"], "detail": "Tubular bull bar carrying the four lamps." },
+    "K07": { "slot": "bodykit", "name": "Fox mud kit", "compatibleVehicleIds": ["V06"], "detail": "Mud flaps and a rear rally bumper with tow hook." },
+    "K08": { "slot": "bodykit", "name": "Phantom louvre deck", "compatibleVehicleIds": ["V07"], "detail": "Full rear louvre cover and lower wing." },
+    "K09": { "slot": "bodykit", "name": "Phantom wide skirts", "compatibleVehicleIds": ["V07"], "detail": "Extra-wide side skirts and front canards." },
+    "K10": { "slot": "bodykit", "name": "Devil velocity stacks", "compatibleVehicleIds": ["V11"], "detail": "Eight chrome stacks instead of the blower (EngineSocket)." },
+    "K11": { "slot": "bodykit", "name": "Devil cycle fenders", "compatibleVehicleIds": ["V11"], "detail": "Small cycle fenders over the front wheels; steer with the wheel." },
+    "K12": { "slot": "bodykit", "name": "Sugar closed shop", "compatibleVehicleIds": ["V12"], "detail": "Awning removed, service window shuttered (the detachable awning of the spec)." },
+    "K13": { "slot": "bodykit", "name": "Sugar sundae topper", "compatibleVehicleIds": ["V12"], "detail": "Sundae cup with wafer and two cherries instead of the cone (RoofDecorSocket)." }
+  },
+  "vehicleSockets": {
+    "note": "New cars: see tools/vehicles/blueprints/*.json sockets. Existing cars (no blueprint) get these, derived from src/kitModel.ts anchors.",
+    "V01": { "spoiler": { "pos": [0, 1.02, -1.9] }, "exhaustTip": "exhaustSockets('V01', part)", "hood": { "pos": [0, 1.0, 1.3], "maxHeight": 0.22 }, "roof": { "pos": [0, 1.44, -0.4], "maxHeight": 0.42 } },
+    "V02": { "spoiler": null, "exhaustTip": "exhaustSockets('V02', part)", "hood": { "pos": [0, 1.0, 1.2], "maxHeight": 0.22 }, "roof": { "pos": [0, 1.88, -0.5], "maxHeight": 0.3, "note": "on the roll-cage top" } },
+    "V03": { "spoiler": null, "exhaustTip": "exhaustSockets('V03', part)", "hood": null, "roof": null }
+  },
+  "compatibility": {
+    "rule": "A cosmetic part fits a car when the car has the part's socket type, the part's height is within the socket's maxHeight, and (for bodykit) the car is in compatibleVehicleIds. Performance parts (slots 0-9) fit every car; only their visuals follow the rules below.",
+    "maxHeight": { "V04": { "roof": 0.42 }, "V05": { "hood": 0.22, "roof": 0.42 }, "V06": { "hood": 0.22, "roof": 0.45 }, "V07": { "hood": 0.1, "roof": 0.3 }, "V11": { "roof": 0.3 }, "V12": { "hood": 0.1 } },
+    "visualRules": [
+      "Engine/intake visuals (E02-E04, I03, I04) sit on kitFrame.hood. Hidden on cars whose hood socket is occupied by a stock engine (V04 blower unless K02, V11). Mid-engine V07 (kitFrame.engineDeck) places them on the rear deck.",
+      "Exhaust performance parts X02-X04 move the pipes only on V01-V03 (existing behaviour). On V04+ they are performance only; the look comes from the tips slot at the car's own sockets, so V11 side headers and V12 side pipe stay where the master puts them.",
+      "R04 GT wing hides the spoiler slot visual; R02/R03 sit on kitFrame.tail as today.",
+      "Underglow L02-L04 uses kitFrame.half/nose/tail; V11 glow follows the body tub only.",
+      "Decals D02-D04 overlay the car's stock livery. D03 flames on V11 are replaced by D01 behaviour (the car already wears flames)."
+    ]
+  },
+  "paintsAppend": {
+    "note": "profile.ts paints/finishes are stored by index; existing 0-9 never change. Appended from CAR_ART_010 swatches that have no close existing match (sampled values). Closest existing matches kept as-is: Rally Red~Club red, Sunflower~Custard, Diecast Cream~Ivory, Turquoise~Seafoam, Indigo~Plum, Racing Orange~Tangerine.",
+    "10": { "name": "Arctic white", "hex": "#EBE6E0" },
+    "11": { "name": "Mint", "hex": "#7DC689" },
+    "12": { "name": "Rally blue", "hex": "#27679D" },
+    "13": { "name": "Charcoal", "hex": "#343434" },
+    "14": { "name": "Neon magenta", "hex": "#A32FA6", "source": "CAR_ART_004 body (game tone)" },
+    "15": { "name": "Bubblegum", "hex": "#E2617A", "source": "CAR_ART_006 body (game tone)" }
+  },
+  "secondPaint": {
+    "note": "New profile field paint2By: Partial<Record<VehicleId, number>> (index into the same paints list; undefined = the car's stock second colour). Only cars with a paint2 material in their blueprint show the second picker (V05, V06, V12). Unlocks are shared with the first paint, no new price.",
+    "vehicles": ["V05", "V06", "V12"]
+  },
+  "liveryAppend": {
+    "note": "Decal slot additions from CAR_ART_010 stripe examples; overlays on the stock livery, colour = the car's decal colour.",
+    "D05": { "slot": "decal", "name": "Diagonal rally", "ref": "CAR_ART_010 B" },
+    "D06": { "slot": "decal", "name": "Checker band", "ref": "CAR_ART_010 C" },
+    "D07": { "slot": "decal", "name": "Centre stripe", "ref": "CAR_ART_010 D" },
+    "D08": { "slot": "decal", "name": "Triple accent", "ref": "CAR_ART_010 E" }
+  },
+  "prices": {
+    "rule": "partPrice(): cosmetic slots 30 (unchanged). Proposed: bodykit 60 because each is a car-specific model. Needs a partPrice() change in Phase 6.",
+    "bodykit": 60
+  }
+}

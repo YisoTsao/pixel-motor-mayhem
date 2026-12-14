@@ -255,16 +255,19 @@ export class Car {
     this.wheelSlip.fill(0)
     this.compression.fill(-t.travel)
     for (let i = 0; i < 4; i++) {
+      // Per-axle wheel size and track (V2.0 hot rod); V01-V03 have neither.
+      const r = i < 2 ? (t.radiusFront ?? t.radius) : t.radius,
+        track = i < 2 ? (t.trackFront ?? t.track) : t.track
       const anchor = new V(
-        ((i % 2 ? 1 : -1) * t.track) / 2,
-        t.rest + t.radius - t.com - 9.81 / (2 * Math.PI * t.frequency) ** 2,
+        ((i % 2 ? 1 : -1) * track) / 2,
+        t.rest + r - t.com - 9.81 / (2 * Math.PI * t.frequency) ** 2,
         ((i < 2 ? 1 : -1) * t.base) / 2,
       )
         .applyQuaternion(rot)
         .add(pos)
       const hit = this.world.castRayAndGetNormal(
         new R.Ray(anchor, rayDir),
-        t.radius + t.rest + t.travel,
+        r + t.rest + t.travel,
         true,
         R.QueryFilterFlags.EXCLUDE_DYNAMIC | R.QueryFilterFlags.EXCLUDE_SENSORS,
       )
@@ -279,7 +282,7 @@ export class Car {
           .add(groundBody.linvel())
         pv.sub(platformVelocity)
       }
-      const x = clamp(t.rest + t.radius - hit.timeOfImpact, -t.travel, t.travel)
+      const x = clamp(t.rest + r - hit.timeOfImpact, -t.travel, t.travel)
       const load = clamp(k * x - c * pv.dot(up), 0, (2.5 * t.mass * 9.81) / 4)
       const surface = this.surface(point.x, point.z)
       this.compression[i] = x
@@ -457,7 +460,7 @@ export class Car {
         alpha *
         t.stiffnessScale *
         (1 + (stiffness - 1) * (1 - this.drift)) *
-        (1 - (w.i >= 2 ? 0.45 : 0) * this.drift * (1 - recovery))
+        (1 - (w.i >= 2 ? 0.45 * (t.driftRearRelease ?? 1) : 0) * this.drift * (1 - recovery))
       // Unload front lateral demand when it would amplify excess yaw. The rear
       // tires then supply a restoring moment without exceeding their grip circle.
       if (w.i < 2 && excessYaw * lat > 0 && v > 4) lat *= 1 - smooth(Math.abs(excessYaw) / 0.7)
@@ -466,7 +469,7 @@ export class Car {
         smooth(((Math.abs(this.slip) * 180) / Math.PI - 16) / 24) * (v > 3 && power > 0 ? 0.88 : 0)
       const driveShare = w.i < 2 ? frontDrive : 1
       const lon = (driveShare * driveBudget * t.mass * request * w.load) / Math.max(1, this.load),
-        limit = w.mu * w.load * (1 - this.drift * (w.i >= 2 ? 0.42 * (1 - recovery) : 0.1)),
+        limit = w.mu * w.load * (1 - this.drift * (w.i >= 2 ? 0.42 * (t.driftRearRelease ?? 1) * (1 - recovery) : 0.1)),
         // Arcade lateral budget: tires hold the line harder sideways than they
         // can push forward, fading out as a drift takes over.
         latScale = 1 + (arcade.lateralGrip - 1) * (1 - this.drift),
@@ -540,7 +543,7 @@ export class Car {
         const sideways = vel.dot(left),
           hold = Math.abs(v) * Math.tan((arcade.driftSlipDeg * Math.PI) / 180),
           excess = Math.sign(sideways) * Math.max(0, Math.abs(sideways) - hold),
-          removed = excess * (1 - Math.exp(-arcade.driftCarve * this.drift * dt))
+          removed = excess * (1 - Math.exp(-arcade.driftCarve * (t.driftCarve ?? 1) * this.drift * dt))
         const along = Math.sign(v) * Math.sqrt(Math.max(0, v * v + sideways * sideways - (sideways - removed) ** 2)) - v
         b.applyImpulse(left.clone().multiplyScalar(-removed * t.mass).addScaledVector(forward, along * t.mass * arcade.driftKeep), true)
       }

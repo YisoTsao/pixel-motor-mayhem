@@ -529,6 +529,101 @@ h1 {
   display: block;
   margin-top: 6px;
 }
+/* After the finish: the banner docks at the bottom with the car switcher. */
+.finish-banner.docked {
+  top: auto;
+  bottom: 10px;
+  transform: translate(-50%, 0);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  white-space: nowrap;
+}
+.finish-banner.docked h2 {
+  display: none;
+}
+.finish-banner.docked p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.finish-banner.docked small.finish-timer {
+  margin: 0;
+  font-size: 0.72rem;
+}
+.spectate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.finish-banner.docked .spectate {
+  margin: 0;
+}
+.spectate span {
+  display: grid;
+  min-width: 9em;
+  line-height: 1.15;
+}
+.spectate span small {
+  font-size: 0.72rem;
+  opacity: 0.75;
+}
+body.spectating .touch {
+  display: none !important;
+}
+@media (max-width: 900px), (max-height: 500px) {
+  /* Phones: one slim row, the timer drops (the button says what it does). */
+  .finish-banner.docked {
+    gap: 6px;
+    padding: 4px 8px;
+  }
+  .finish-banner.docked p,
+  .finish-banner.docked small.finish-timer {
+    display: none;
+  }
+  .finish-banner.docked .spectate span {
+    min-width: 7em;
+    font-size: 0.85rem;
+  }
+}
+/* Name tags over the cars (race HUD layer, never takes input). */
+.name-tags {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+.name-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 3px;
+  border-radius: 999px;
+  background: rgba(22, 28, 40, 0.72);
+  color: #fff6e4;
+  font: 700 12px/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+  will-change: transform;
+}
+.name-tag i {
+  font-style: normal;
+  min-width: 1.3em;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #f2b84b;
+  color: #1e2430;
+  text-align: center;
+}
+.name-tag.you i {
+  background: #e2573a;
+  color: #fff;
+}
 /* Results: token breakdown and standings. */
 .results {
   max-height: 92vh;
@@ -720,6 +815,35 @@ h1 {
 @keyframes hint-out {
   to {
     opacity: 0;
+  }
+}
+.race-guide {
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, var(--bottom));
+  transform: translateX(-50%);
+  display: grid;
+  gap: 2px;
+  max-width: min(75vw, 320px);
+  padding: 6px 12px;
+  border: 2px solid #e8b84d;
+  border-radius: 5px;
+  background: #162332;
+  color: #f5e6c8;
+  text-align: center;
+  line-height: 1.25;
+  pointer-events: none;
+}
+.race-guide small {
+  color: #ffd56a;
+  font-weight: 900;
+}
+body.touch-ui .race-guide {
+  max-width: min(54vw, 250px);
+}
+@media (orientation: portrait) {
+  body.touch-ui .race-guide {
+    bottom: max(155px, 24dvh);
   }
 }
 /* Touch gamepad (Mobile Analog Control V5.0): analog stick bottom left,

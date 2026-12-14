@@ -1,8 +1,137 @@
 # Pixel Motor Mayhem 專案狀態
 
-更新日期 2026-12-11。最新一輪見下方「本輪」；先前處理：美術方向改為**混合風格**（使用者 2026-12-09 核准）。第一步改渲染，第二步把 P0 基準車 Cherry Bomb 換成平滑倒角車體；第三步（使用者確認方向後）細修 Cherry、以同一腳本做 Mud Hound 與 Pocket Rocket，並把改裝件與車庫改成接近示意圖。上一輪（2026-12-07，手機操作與三車手感 v01-r2）的結果見 git `a299210` 之前的 PROJECT_STATE。
+更新日期 2026-12-14。最新一輪見下方「松林峰晨光與火山口暮色」；先前處理：美術方向改為**混合風格**（使用者 2026-12-09 核准）。第一步改渲染，第二步把 P0 基準車 Cherry Bomb 換成平滑倒角車體；第三步（使用者確認方向後）細修 Cherry、以同一腳本做 Mud Hound 與 Pocket Rocket，並把改裝件與車庫改成接近示意圖。上一輪（2026-12-07，手機操作與三車手感 v01-r2）的結果見 git `a299210` 之前的 PROJECT_STATE。
 
 提交前複驗：`node --import tsx --test tests/*.test.ts` 75 通過、2 略過、0 失敗；`npm run lint`、`npm run build`（含 typecheck）通過。Vite 顯示 bundle 大小警告。沿用下列截圖與效能紀錄；本次未重拍或重新量測。手機實機、Safari、美術與手感驗收仍待完成。
+
+## 松林峰晨光與火山口暮色（2026-12-14）
+
+- 保留 M11、M13 路線、三圈與維修區。松林峰加入晨光、兩款飄動熱氣球、旋轉風車、木燈與窗光，修正遠山懸空。火山口加入夕陽、石像門、火盆、熔岩火星及吊橋燈光。兩關更新車燈、隧道、水面反光和選單縮圖，與 M15 共用燈光工具。
+- Blender 5.2.3 執行 `npm run assets:pinewood`、`npm run assets:caldera`，分別 55 件／18,224 三角形、58 件／13,048 三角形，開邊與反向邊均為零。兩關各執行 `node --import ./tools/<site>-test-location.mjs --import tsx tools/bake-world.ts` 重烘。
+- `npm run lint`、`npm run build`、`npm run build:platform` 通過，仍有 Vite 大型 chunk 警告。`node --import tsx --test tests/*.test.ts` 94 通過、2 略過。兩關及 fjord 各跑 `npm run test:world -- <site>`，各 3 通過。松林峰與火山口共 17,292 次路面射線全命中。
+- 兩關各跑 `node --import ./tools/<site>-test-location.mjs --import tsx --test tests/pack.test.ts`，各 2 通過、1 略過。單一種子兩種車隊共 32 車次完賽。另追蹤松林峰混合車隊的 20 次重置，均在完賽後測試車怠速期間發生。
+- Chrome 實拍見 `screenshots/pinewood/light-4.png`、`screenshots/caldera/light-15.png`、`screenshots/caldera/light-116.png`。平台包模擬 iPhone 13 橫向觸控起跑見兩關各自的 `light-mobile.png`，另查松林峰 `light-m4.png` 及火山口 `light-m120.png`。
+- Chrome 單幀 draw calls／三角形，松林峰 high 508／612,014、模擬手機 low 330／392,748，火山口 high 490／649,590、模擬手機 low 300／420,254。未量測 FPS。下一步 pending 為實機手機、Safari、人工駕駛與 CrazyGames Portal 驗收。
+
+## M15 極光峽灣 Aurora Fjord（2026-12-13）
+
+- 參考 [挪威 Ørnevegen](https://www.visitnorway.com/places-to-go/fjord-norway/the-geirangerfjord/) 的折返彎與峽灣視野，自繪路線，未匯入地圖或第三方模型。選單及 `?track=fjord` 可直接進入。獨立單程成績，無進站，M14 仍隱藏。路線約 4.04 km，設計落差 230 m，平滑後 229.3 m，最大坡度 6.8%。修正 world-check 對單程賽道把隱藏回程計入長度與高差的問題。
+- 實跑 Blender 5.2.3 LTS 背景模式執行 `tools/blender_fjord.py`（可用 `npm run assets:fjord` 重建）。16 個封閉模型，共 3,316 三角形。原始套件 `art/environments/fjord-kit.blend` 按專案慣例忽略，產物在 public/assets。遊戲引擎組裝地形、動態纜車、天文台、村屋與旋轉燈塔。夜間使用雙束車燈投射、反光標線、路燈光暈與霧光，桌面加即時照明，手機以材質模擬降低負擔。
+- `node --import ./tools/fjord-test-location.mjs --import tsx tools/bake-world.ts` 產出 3,060 個散佈物件。`npm run test:world -- fjord` 3 項通過，13,464 次 Rapier 路面射線 0 漏失。`node --import ./tools/fjord-test-location.mjs --import tsx --test tests/pack.test.ts` 2 通過、1 略過，兩組 8 車皆完賽、0 重置，混合組 129.68–136.87 秒（含倒數）。證據見 reports/fjord-{geometry,pack,mixed-pack}.json。
+- `node --import tsx --test tests/*.test.ts` 94 通過、2 略過。`npm run lint`、`npm run build`、`npm run build:platform`、`git diff --check` 通過，Vite 仍有大分包警告。Chrome 在本機 CrazyGames 包由選單進場，另用 iPhone 13 橫向模擬進場。單幀桌面 high 441 draws／689,270 tris，模擬手機 low 256 draws／412,442 tris。只有 favicon.ico 回傳 404。截圖 `screenshots/fjord/{menu,grid,mobile,view6,view88,view206,view270,view526,view560,view571}.png`，沿途定點圖使用 raceWarp。
+- 下一步 pending：手動駕駛、實機手機 FPS 與 CrazyGames Portal 預覽。未對外發布。
+
+## 首次直接開賽與俱樂部導覽（2026-12-13）
+
+- 一般網頁版與 CrazyGames 版的首次遊玩都直接進 Motorville 大獎賽，手機首局跳過轉向提示。倒數結束、賽事可控後記錄 `pmm.hasDriven`，再次開啟預設顯示主選單。建置驗收使用的 `?menu` 指定頁面仍可用。
+- 移除俱樂部「製作名單」按鈕，授權資訊併入「操作說明」底部，並保留發行包內的授權檔。
+- `npm run build`、`npm run build:platform`、`npm run lint` 與 `git diff --check` 通過，全套測試 93 通過、2 略過。原生 Chrome 本機以新儲存環境驗證一般網頁版桌面與手機模擬直接開賽、寫入首次遊玩紀錄及再次開啟回主選單。桌面同時驗證俱樂部導覽及授權連結。
+- `npm run test:platform` 三個情境通過，截圖 `screenshots/crazygames/{desktop,mobile-portrait}.png`。本機首載桌面 5.36 秒／17.15 MB，手機直式模擬 4.17 秒／15.92 MB。未重測 FPS。
+- 新版 ZIP 725 檔、20.48 MB，`unzip -tq` 通過，位置 `/tmp/pmm-crazygames.AKQNUx/Pixel-Motor-Mayhem-Basic-Launch.zip`。Portal Preview 與手機實機仍待驗收。
+
+## Midnight Runner 與車庫／賽道音訊（2026-12-13）
+
+- V05 顯示名改為 Midnight Runner，車門號碼由 Blueprint 提供的 67 生成。沿用 V05 儲存 ID 與內部資產 slug。Blender 5.2.3 實際重建 GLB／Blend、重繪三級預覽與商店卡片，`npm run vehicles:validate -- midnight-tofu` 通過，三級三角面 14,384／7,139／2,813。舊美術備份在 `/tmp/pmm-v05-before.u0hWNZ/`。既有 `vehicles:blueprints` 全域命令把已整合的 V2 零件視為重複；本次直接執行目錄生成及 V05 專屬建置和資產驗證。
+- 車庫與商店循環播放 Joth 的〈Funked Up〉，比賽循環播放 Zane Little Music 的〈Pixel Sprinter〉。兩個使用者提供的原檔均與 OpenGameArt 官方下載逐位元一致，CC0。Ogg 載入或解碼失敗時使用由同曲轉出的 MP3。舊 Surf Shimmy 與授權檔移到 `/tmp/pmm-old-race-audio.pM6eb6/`；新來源和授權見遊戲 Credits、發行包授權檔與資產清單。
+- 採用 Idris 原創包的倒數、出發、介面點擊、氮氣、撞擊、最後一圈，以及第一名結算的 `victory_jingle.wav`。原包附本專案商用許可。
+- 本機 Chrome 確認車庫／賽道音樂切換、暫停停止與倒數音效。加速時鐘的完整測試賽實測 Ogg 封鎖後使用 MP3、最後一圈音效及第一名勝利曲。證據 `screenshots/crazygames-audio/{midnight-runner,victory}.png`。全套測試 93 通過、2 略過，lint、CrazyGames build 與 SDK 三情境測試通過。SDK 測試首載桌面 4.41 秒／17.15 MB，手機模擬 4.07 秒／15.92 MB。FPS、實機混音及 Portal Preview 待驗收。
+- 新版 ZIP 725 檔、20.48 MB，解壓 39.76 MB。`unzip -tq` 通過。位置 `/tmp/pmm-crazygames.NFLq3o/Pixel-Motor-Mayhem-Basic-Launch.zip`。
+
+## CrazyGames 首局提示與賽道音樂（2026-12-13）
+
+- CrazyGames 首次開啟仍零點擊進 Motorville 大獎賽。HUD 在起跑格提示三圈目標及加速／轉向，駕駛後依序提示甩尾充氮與氮氣操作。提示不鎖輸入，使用氮氣或比賽達 48 秒後收起。桌面和觸控各有自己的操作提示。
+- 加入 Kevin MacLeod 的〈Surf Shimmy〉（surf rock，CC BY 4.0）。官方 MP3 以 `lame --silent -b 96` 轉碼；`afinfo` 確認約 123 秒、96 kbps。到賽事可控且音訊啟用後才載入，循環播放、暫停後從原位置繼續。Club → Credits、`public/licenses/surf-shimmy.txt` 與資產清單已列出署名和來源。
+- `npm run build:platform`、`npm run lint`、`git diff --check` 通過；全套測試 93 通過、2 略過。原生 Chrome 發行版實測三段提示、氮氣後收起、MP3 解碼與循環、暫停及續播。最終 `npm run test:platform` 桌面、手機直式模擬、SDK 封鎖備援均通過。桌面 4.35 秒／17.12 MB，手機模擬 4.16 秒／15.90 MB。截圖 `screenshots/crazygames-onboarding/{drive,drift,boost}.png`，SDK 報告 `reports/platform-local.json`。FPS 未重測，Portal Preview、Safari 與手機實機音量／手感仍待驗收。
+- 新版 ZIP 705 檔，壓縮 18.65 MB，解壓 37.51 MB，`unzip -tq` 通過。位置 `/tmp/pmm-crazygames.ESMT7X/Pixel-Motor-Mayhem-Basic-Launch.zip`。待以新版更新 Portal Preview。
+
+## CrazyGames 存檔與 Basic Launch 規則複查（2026-12-13）
+
+- 本機 SDK 只驗證各瀏覽器自己的存檔讀寫。Portal Preview 用來確認 Data Module 啟用、平台設定和同一瀏覽器重載；跨瀏覽器驗收需使用同一真實 CrazyGames 帳號及同一個使用雲端存檔的遊戲頁。已修正技術文件的驗收範圍。
+- 本輪重新清點發行目錄，703 檔／36,029,274 bytes，根層 `index.html` 存在。沿用最新 SDK 測試、首載數據及截圖。本輪未重跑瀏覽器、未重拍或重新量測效能。正式送審仍待平台 Preview 驗收、目標裝置測試、上架封面與預覽影片、素材發行權確認及官方 QA。
+
+## CrazyGames Preview 回饋修正（2026-12-13）
+
+- 桌面車庫把性能數字與標籤放在上排，進度條使用整欄。1077×606 實測六條各 198 CSS px，預覽按鈕可換行。餘額保留硬幣圖示與數字，購買及獎勵文案移除幣種字樣。
+- M01 維修道出口鋪面截在主路肩外，移除穿越終點棋盤格的中心線，棋盤格改為平面標線。用 `node --import tsx tools/bake-track.ts` 重烘焙 105,876 頂點、9 塊標牌。俯視 WebGL 截圖確認主路中央的灰色鋪面楔形消失。
+- 賽事選單只顯示四張大獎賽地圖。月見峠也從紀錄板隱藏，發行版舊網址退回 M01。檢查點衝刺與王冠爭奪入口暫時移除，保留既有模式實作與存檔。未完成的王冠挑戰暫時隱藏，已完成的獎勵仍可領取。
+- `npm run build:platform`、`npm run lint`、`git diff --check` 通過。原有測試 93 通過、2 略過、0 失敗。直接用發行包實測車庫、賽事選單、終點渲染、月見峠舊網址與原生 ARM64 Chrome 的 `npm run test:platform`。桌面與手機模擬的 SDK 開賽／暫停／恢復和 Data Module 寫入、重載、刪除均通過，封鎖 SDK 的備援亦通過。首載桌面 4.25 秒／17.12 MB，手機直式模擬 4.14 秒／15.90 MB。本次未重測 FPS 或手機實機。
+- 證據 `screenshots/crazygames-ui/{garage,events,finish-after}.png` 與 `reports/platform-local.json`。新版 ZIP 703 檔、17.19 MB，`unzip -tq` 通過，位置 `/tmp/pmm-crazygames.1I7xlC/Pixel-Motor-Mayhem-Basic-Launch.zip`。待上傳新版至 Portal Preview 與實機驗收。
+
+## CrazyGames Basic Launch 發行準備（2026-12-13）
+
+- SDK v3 本機複驗：正式建置透過官方腳本初始化。以 `npm run build:platform`、`npm run lint` 和原生 ARM64 Chrome 的 `npm run test:platform` 驗證，桌面與手機直式模擬皆通過。新增以獨立測試鍵驗證 Data Module 寫入、重載讀回及刪除，各案例使用獨立瀏覽器。SDK 封鎖備援亦通過。首次可玩桌面 4.66 秒、17.13 MB，手機模擬 4.08 秒、15.90 MB。最新證據在 `reports/platform-local.json` 與 `screenshots/crazygames/`。未重測 FPS，Portal Preview 驗證存檔重載，真實帳號跨裝置同步待在 CrazyGames 遊戲頁驗證。
+
+- CrazyGames 正式建置的新玩家直接進 M01 大獎賽起跑格，沿用遊戲內倒數與控制提示，手機跳過轉向提示。進入可操控狀態後才儲存首次遊玩標記並送出 `gameplayStart`；一般重進回主選單。暫停及結算立即停止遊玩事件，恢復由賽事迴圈發送。Basic 與獎勵廣告開關分離，預設廣告關閉。SDK 讀取語系、裝置和儲存偏好；SDK 載入失敗時使用本機存檔並繼續開賽。
+- 發行建置移出模型檢視入口並 gzip 六台新車的 GLB，來源檔保留。驗證每個解壓結果與來源逐位元相同。整包 703 檔、36.03 MB 解壓大小，ZIP 17.20 MB，入口在根層，`unzip -tq` 通過。ZIP 位於 `/tmp/pmm-crazygames.5tHuve/Pixel-Motor-Mayhem-Basic-Launch.zip`。
+- 本機 QA 以 `python3 -m http.server 5186 --bind 127.0.0.1` 從子目錄提供打包版，使用原生 ARM64 Chrome 執行 `npm run test:platform`。桌面 1077×606 到首次 SDK 遊玩事件 4.36 秒、17.13 MB，手機直式模擬 390×844 為 4.02 秒、15.90 MB。流量為本機未額外加 HTTP 壓縮的同源回應。兩者均驗證零點擊進賽、輸入、暫停／恢復、SDK 靜音設定與存檔重進；封鎖 SDK 後以本機存檔的流程亦通過。報告 `reports/platform-local.json`，截圖 `screenshots/crazygames/{desktop,mobile-portrait}.png`。
+- `npm run build:platform`、`npm run build`（皆含 typecheck）、`npm run lint`、`git diff --check` 通過。直接以 `node --import tsx --test tests/*.test.ts` 重跑原本測試，93 通過、2 略過、0 失敗。Vite 保留 chunk 大小警告。未重新量測 FPS。
+- 待辦是 Developer Portal Preview、本機以外的真實帳號跨裝置存檔、Safari 及手機實機／Chromebook、手感與美術簽核、封面與影片、素材發行權與 M14 資料條款確認、正式送審。Portal 操作及英文上架文案見 `docs/TECH_ARCHITECTURE.md`「Developer Portal 送審」。
+
+## 工作區差異檢視（2026-12-13）
+
+- 保留六台新車、改裝、完賽觀戰、車名標籤及含新測量結果的 QA 報告。移除停用星芒後無法走到的渲染分支，移出未列入縮圖目錄的 `V01-Y01.webp`，還原十份僅 Node 版本欄位有差異的物理報告。清理前的報告 diff 與該縮圖備份在 `/tmp/pmm-diff-review.0dOSeT/`。
+- `npm test` 的 tsx CLI 在沙箱內無法建立 IPC。改以 `node --import tsx --test tests/*.test.ts` 執行，93 通過、2 略過、0 失敗。清理星芒分支後重跑 VFX 與賽事測試，14 通過。lint、typecheck、build 與 `git diff --check` 通過，Vite 仍有 chunk 大小警告。
+- 本次未重拍截圖或重測效能。手機實機、Safari、美術與手感驗收仍待完成。
+
+## 本輪（2026-12-12 續 2）：新車中空車室、完賽後觀戰、車名標籤、移除十字光芒
+
+- 新車車室：原本車身 loft 是實心、在腰線封頂，車內看起來被填滿。`tools/vehicles/factory/body.py` 新增 `cabin_cutter`（布林挖空車室，地板在座墊下 10 cm，前／後輪拱高於地板時改成輪拱上方的平台，輪拱內壁保留）；`parts.interior` 只剩座椅與深色地板（移除儀表台；方向盤保留給駕駛員握）。六台重建、驗證 PASS、預覽與卡片重繪；Lab 截圖確認。
+- 完賽後：玩家車改由 AI 繼續開（大獎賽；衝刺賽到終點後照舊煞停）；`◀ ▶`／←→／A D 切換觀看任一台車，Enter 或按鈕查看結算；比賽在全部完賽或冠軍完賽 30 秒後結束（移除原本 6 秒自動結算）。完賽車不再被「錯過檢查點」與「無進度」判定拉回，只保留翻車／卡住救援。觀看他車時第一人稱改為追尾視角；觸控駕駛按鈕隱藏；完賽橫幅 2.5 秒後收成底部一列。
+- 車名標籤：比賽中每台車上方顯示名次＋名字（自己為「你」），30–90 m 淡出，離鏡頭 7 m 內或正在觀看的車不顯示，位於 HUD 之下。
+- 十字光芒：來源是碰撞火花在撞擊點加的一顆四角星／爆星閃光（`src/vfx/sparks.ts`，貼圖 `sparks_atlas.png` 第 3、4 格），M01 車陣與護欄擦撞頻繁所以常出現。已移除，只保留火花線條。
+- 驗證：`npm test` 93 通過／0 失敗（新增完賽後 AI 繞行不觸發救援測試）；lint、typecheck、build 通過；`tools/vehicles/spectate-capture.mjs` 桌面與手機橫式頁面錯誤 0。
+
+## 本輪（2026-12-12 續）：Vehicle Expansion V2.0 — Phase 5–10 完成
+
+- Phase 5：V04、V06、V07、V11、V12 專屬模組，六台 art-final，驗證 PASS（三級三角面與修正見 `docs/vehicles/VEHICLE_QA_REPORT.md`）。
+- Phase 6：6 個新槽、53 個零件、K02–K13 車身套件（在 GLB 內）、相容規則 `src/partsV2.ts`，存檔與商店都檢查相容；476 張縮圖；`tests/partsV2.test.ts`。
+- Phase 7：六台 `ready`（可購買、出賽），AI 輪替 9 台且每場 8 台不重複；第二車漆 `paint2By`；商店新「加裝」群組、只列相容零件。車庫截圖桌面／手機直橫 0 錯誤。
+- Phase 8：9 台 × 5 圖單車 3 圈 45 組全部完賽、0 救援、排序一致；8 車混合車陣（含新車）四張 3D 圖通過。V06／V11 價格倒掛在五圖都成立（候選價見 `VEHICLE_BALANCE.md`，**未套用，待使用者決定**）。M14 V07 倒車脫困時傾斜 83°（未翻）記為待查。
+- Phase 9：AI 車距離 LOD（0–15／15–45／45+ m，2 m 遲滯），遊戲內 telemetry 驗證切換；三角面與 CPU 實測見 QA 報告；實機 FPS **blocked**（本機 Chrome 無 JIT／GPU）。
+- 驗證：`npm test` 92 通過／2 略過／0 失敗；`test:packs` 8/8；lint、typecheck、build 通過；`mobile-ui-check` 15 種尺寸 PASS（0 版面問題、0 頁面錯誤）。
+- 工具修正：`tools/mobile-ui-check.mjs` 不再把氮氣速度線 2D 圖層算成第二個 WebGL canvas（12-11 起的誤判）。
+- 未做：手感簽核、實機效能、價格決定、git 提交（使用者未要求）。
+
+## 本輪（2026-12-12）：Vehicle Expansion V2.0 — Phase 4 執行期整合與 Vehicle Quality Lab
+
+- 新車以 `lab` 狀態進入 `vehicles`（`src/vehicleCatalog.ts` 由 Blueprint 生成）；選單仍只有 V01–V03，`loadModel()` 預設只載入可選車輛，`?labCar=V05` 可在比賽中開 lab 車（只在該次工作階段）。
+- `src/model.ts` 支援 GLB 契約 v3：烘焙四類網格、`Wheel_xx > Steer > Spin` 轉向滾動分離、跳燈與方向盤樞軸、煞車燈、`poseWheels` 新舊車共用。`main.ts` 每影格煞車燈、夜間跳燈、車庫燈光按鈕開合跳燈；新車第一人稱用自己的儀表台。
+- 物理：選填 `driftRearRelease`／`driftCarve`；V01–V03 與 HEAD 9653f25 逐 tick 指紋相同（已寫入測試）。平地測試加速／極速／煞車順序符合評分；M01 機器人圈速新車在 V03（最快）到 V02（+13.2 %）範圍內（V12、V06、V11 重心下修後）；9 台翻車測試最大傾斜 0.6°、0 翻車。
+- Vehicle Quality Lab `dev/vehicle-lab/`：9 台、展示／駕駛／並排，母版並排、零件、LOD、wireframe、車燈、煞車、轉向、VFX；19 張截圖 0 錯誤。M01 白天、M14 夜間比賽截圖各 7 張 0 錯誤（`screenshots/vehicles/`）。
+- 驗證：`npm test` 84 通過／2 略過／0 失敗；lint、typecheck、build 通過。
+- 待決：依圈速調整價格（V06、V11 比 V04、V05 慢卻更貴，見 `docs/vehicles/VEHICLE_BALANCE.md`）。手感簽核 pending；FPS 數字來自無 JIT 的本機 Chrome，不作效能結論。
+
+## 本輪（2026-12-11 續 10）：Vehicle Expansion V2.0 — Phase 3 Midnight Tofu 正式美術
+
+- V05 依 CAR_ART_002 側視量測重做（推定比例尺；車頂 1.665 m、軸距 2.36 m、輪半徑 0.355 m），`tools/vehicles/factory/cars/midnight_tofu.py` 經 6 輪與母版並排比對修正：中央黑引擎蓋＋米白葉子板、凸起跳燈艙（關閉露米白燈面／開啟直立朝前）、收窄的車室與黑窗框、黑色加寬輪眉、包覆式保桿、三格尾燈（琥珀在外）、鴨尾、86 號牌、紅山徽章、棋盤、門縫與把手、後座。狀態 `art-final`。
+- 輪徑決定：與 V01、V02 同比例並排（Blender＋WebGL）後不做全域放大，各車照母版比例。
+- 數據：三級 14,571／7,210／2,993 三角面（預算內、不需減面）；`validate_asset.py` PASS；`tests/vehicleAssets.test.ts` PASS；WebGL（Chrome + Three.js，材質同 `src/model.ts`）7 張截圖、0 錯誤。`npm test` 81 通過；lint、typecheck 通過。
+- 新工具：`compare_master.py`、`factory/lineup.py`、`tools/vehicles/webgl/capture.mjs`；npm `vehicles:compare`、`vehicles:webgl`。
+- 未做：遊戲內車庫／賽道／第一人稱截圖（需 Phase 4 讓 `src/model.ts` 載入契約 v3）。證據 `art/vehicles/midnight-tofu/`、報告 `docs/vehicles/VEHICLE_QA_REPORT.md`。
+
+## 本輪（2026-12-11 續 9）：Vehicle Expansion V2.0 — Phase 2 Blender Vehicle Production Factory
+
+- 使用者決定：氮氣維持現制（不加每車參數）；新車價格採建議價（V04 300、V05 320、V06 400、V07 440、V11 360、V12 240），已寫入 Blueprint，程式在 Phase 7 套用。
+- `tools/vehicles/factory/`（Blender 5.2.3 背景模式，實際執行）：Blueprint 載入、截面 loft 車身（可切雙色區）、Boolean 輪拱（前輪井依最大轉向角加深）、開放式車室與玻璃、輪胎／輪框／座椅／方向盤／燈／尾翼／排氣／增壓器／懸吊／貼紙生成器、材質庫、socket 空節點、參數式 LOD0–2、自寫 GLB 契約 v3、預覽渲染（以 Blender glTF 匯入器讀回）。V05 有專屬模組（draft），其他 5 台用通用 blockout 證明工廠可讀全部 Blueprint。
+- 驗證：`tools/vehicles/validate_asset.py`（節點、輪心／socket ±5 mm、預算、材質、退化面、地面、尺寸、輪胎不穿車身含最大轉向角）＋ `tests/vehicleAssets.test.ts`（Three.js GLTFLoader）。`npm run vehicles:all` 1 分 46 秒：5 台 PASS、V11 blockout FAIL（通用保桿伸進巨大後輪，Phase 5 專屬模組處理），Three.js 測試 6/6。
+- V05 三級：14,245／7,326／2,952 三角面，皆在預算內且不需自動減面；GLB 1.05 MB（gzip 214 KB，cherry-smooth 185 KB）。跳燈開啟渲染確認鉸鏈正確。
+- 尚未：遊戲尚未載入新 GLB（Phase 4）；V05 外型未達正式品質（車頭過長、掀背像平頂、保桿過厚，Phase 3）。結果 `docs/vehicles/VEHICLE_QA_REPORT.md`。
+
+## 本輪（2026-12-11 續 8）：Vehicle Expansion V2.0 — Phase 1 Blueprint 與零件規格
+
+- 六台新車 Blueprint：`tools/vehicles/blueprints/*.json`（放 tools 以進版控）；共用零件與相容性 `tools/vehicles/parts_v2.json`：新槽 tireLook(Y)、spoiler(P)、tips(Z)、hood(H)、roof(U)、bodykit(K)，輪框 M05–M10，貼紙 D05–D08，車漆索引 10–15、第二車漆 `paint2By`（V05/V06/V12）。既有 52 零件與存檔格式不變。
+- `npx tsx tools/vehicles/blueprints.ts`：驗證 ID、幾何（輪胎不出車身、socket 在外框內、預算）、零件 ID 不重複，並把 1–99 分數換成 chassis 再以車庫公式算回（誤差 ≤ 0.5）。PASS。新車極速 39.6–43.8 m/s（現有 37–42）。
+- 側視比對母版後修正 4 台輪廓（`references/vehicles/master/crops/blueprint_compare.png`）。
+- 發現：氮氣有效時間被 3 秒硬上限與每秒耗能 30 卡住，「長效氮氣」需新增每車 `nitroSeconds`/`nitroDrain`；價格與強度不一致（Sugar Rush 300 弱於 V03，Midnight Tofu 280 強於 Thunder Bull 320），建議價見 `docs/vehicles/VEHICLE_BALANCE.md`（未套用）；U09 皇冠車頂件與比賽王冠標記易混淆。
+- 未改遊戲程式；文件在 `docs/vehicles/`（gitignore）。
+
+## 本輪（2026-12-11 續 7）：Vehicle Expansion V2.0 — Phase 0 盤點
+
+- 使用者提供六台新車（V04 Thunder Bull、V05 Midnight Tofu、V06 Alpine Fox、V07 Neon Phantom、V11 Hot Devil、V12 Sugar Rush）的 V2.0 規格；本輪只做 Phase 0：分析既有車輛架構與十張母版（`references/vehicles/master/CAR_ART_001–010.png`，規格寫的 `reference/` 路徑不存在）。
+- 新增 `tools/vehicles/crop_masters.py`＋`master_crops.json`：95 張視圖裁切與框線疊圖到 `references/vehicles/master/crops/`（gitignore，座標與原圖雜湊在 `crops.json`）。
+- 報告 `docs/vehicles/VEHICLE_AUDIT.md`、進度 `docs/vehicles/PROGRESS.md`（docs 為 gitignore，只在本機）。
+- 主要發現：程式與存檔無 ID 衝突，但 `docs/VEHICLE_DESIGN.md` 已把 V04–V12 規劃給其他車；CAR_ART_010 輪框編號 R01–R08 撞既有尾部零件 R01–R04；氮氣、煞車、甩尾目前沒有每車參數；GLB 只有 Body/Wheel 節點、無 LOD2、AI 一律 LOD1；Thunder Bull 與 V01 Cherry Bomb 外型高度相似。
+- 未改遊戲程式；未跑遊戲測試。使用者決定：沿用規格 ID（VEHICLE_DESIGN.md 同號規劃改標為被取代）、外觀輪胎獨立成槽（AUDIT §9）。
 
 ## 本輪（2026-12-11 續 6）：Racing VFX（RACING_VFX_SPEC V1.0）— 卡通雲團煙、動態輪痕、依零件的氮氣火焰、碰撞火花
 
