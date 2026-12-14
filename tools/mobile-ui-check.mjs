@@ -59,6 +59,16 @@ const audit = (page, label) =>
       if (touch && (r.width < 43.5 || r.height < 43.5))
         problems.push(label + ': "' + el.textContent.trim().slice(0, 24) + '" tap target ' + Math.round(r.width) + '×' + Math.round(r.height))
     }
+    // iOS Safari cannot scroll a scroller that has pointer-events: none, even
+    // when its children take touches (WebKit bug 183870). Chromium scrolls it,
+    // so test the style instead of a swipe.
+    for (const el of document.querySelectorAll('#ui *')) {
+      const cs = getComputedStyle(el)
+      const scrollsY = /(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 2
+      const scrollsX = /(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 2
+      if ((scrollsY || scrollsX) && cs.pointerEvents === 'none' && el.getBoundingClientRect().width)
+        problems.push(label + ': ' + el.tagName.toLowerCase() + '.' + [...el.classList].join('.') + ' scrolls with pointer-events: none (dead on iOS)')
+    }
     // Readable text: no visible control label under 12 CSS px.
     for (const el of document.querySelectorAll('.df-shell button, .df-stat dt, .df-stat dd')) {
       const r = el.getBoundingClientRect()
