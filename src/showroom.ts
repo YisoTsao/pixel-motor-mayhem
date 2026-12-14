@@ -15,27 +15,27 @@ export function showroom(scene: T.Scene) {
   const stage = new T.Group()
   stage.position.set(240, 0, 180)
   scene.add(stage)
-  box(stage, '#e4ccb0', 0, -0.14, 0, 22, 0.25, 16)
+  box(stage, '#e3cfae', 0, -0.14, 0, 22, 0.25, 16)
   for (let x = -5; x <= 5; x++)
     for (let z = -3; z <= 3; z++) {
-      if ((x + z) % 2 === 0) box(stage, '#a9b5a7', x * 2, -0.009, z * 2, 2, 0.02, 2)
+      if ((x + z) % 2 === 0) box(stage, '#93bdb0', x * 2, -0.009, z * 2, 2, 0.02, 2)
     }
   const back = -5.8
   for (const x of [-11, 11]) {
-    box(stage, '#c3b390', x, 3.2, 0.1, 0.22, 6.4, 12)
-    box(stage, '#5d938a', x * 0.986, 1.18, 0.1, 0.12, 2.36, 12)
+    box(stage, '#f0e2c6', x, 3.2, 0.1, 0.22, 6.4, 12)
+    box(stage, '#62b3aa', x * 0.986, 1.18, 0.1, 0.12, 2.36, 12)
     for (let i = 0; i < 4; i++)
-      box(stage, '#8ab7b7', x * 0.983, 3.6, -4.5 + i * 2.3, 0.1, 1.65, 2.1)
+      glow(stage, '#d9f3ef', x * 0.983, 3.6, -4.5 + i * 2.3, 0.1, 1.65, 2.1)
   }
 
-  box(stage, '#ddccaf', 0, 3.2, back, 22, 6.4, 0.3)
-  box(stage, '#4f908c', 0, 1.1, back + 0.2, 22, 2.2, 0.1)
+  box(stage, '#f5e8cc', 0, 3.2, back, 22, 6.4, 0.3)
+  box(stage, '#5fb2aa', 0, 1.1, back + 0.2, 22, 2.2, 0.1)
   box(stage, '#a43f35', 0, 2.26, back + 0.22, 22, 0.18, 0.16)
   for (let j = 0; j < 2; j++)
     for (let i = -8; i <= 8; i++)
       box(
         stage,
-        (i + j) % 2 ? '#354454' : '#e7d9bb',
+        (i + j) % 2 ? '#2f3e52' : '#fbf1dc',
         i * 0.54,
         4.98 + j * 0.54,
         back + 0.2,
@@ -96,8 +96,55 @@ export function showroom(scene: T.Scene) {
   }
   disc.name = 'Turntable'
   workshop(stage, back)
+  sunbeams(stage, back)
   batch(stage, true)
   return stage
+}
+
+/**
+ * Bright garage (2026-12-14, user mock-up): warm daylight shafts slanting in
+ * from the left windows and soft window patches on the floor and back wall.
+ * Additive, unlit and fog-free, so they only lift the picture.
+ */
+function sunbeams(stage: T.Group, back: number) {
+  const shaft = new T.MeshBasicMaterial({
+    color: '#fff1c8',
+    transparent: true,
+    opacity: 0.16,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    side: T.DoubleSide,
+    fog: false,
+  })
+  const patch = new T.MeshBasicMaterial({
+    color: '#fff4d8',
+    transparent: true,
+    opacity: 0.16,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+  })
+  for (let i = 0; i < 4; i++) {
+    const z = -4.5 + i * 2.3
+    // A slanted slab of light from the window down to the floor.
+    const beam = new T.Mesh(new T.PlaneGeometry(2.1, 7.2), shaft)
+    beam.position.set(-7.4, 2.4, z)
+    beam.rotation.set(0, Math.PI / 2, -0.78)
+    beam.renderOrder = 2
+    stage.add(beam)
+    const pool = new T.Mesh(new T.PlaneGeometry(2.6, 1.9).rotateX(-Math.PI / 2), patch)
+    pool.position.set(-4.6 + i * 0.35, 0.03, z + 0.2)
+    pool.renderOrder = 2
+    stage.add(pool)
+  }
+  // Window-light diamonds on the back wall, right of the door.
+  for (let i = 0; i < 3; i++) {
+    const p = new T.Mesh(new T.PlaneGeometry(1.4, 2.2), patch)
+    p.position.set(0.8 + i * 1.9, 1.6 + (i % 2) * 0.3, back + 0.17)
+    p.rotation.z = 0.35
+    p.renderOrder = 2
+    stage.add(p)
+  }
 }
 
 /** Unlit panel (neon tubes, light boxes, screens). */
@@ -159,7 +206,7 @@ function workshop(stage: T.Group, back: number) {
     [7.2, 3.6, 0.6],
     [-3.6, 5.2, 0.4],
   ])
-    mesh(stage, new T.CylinderGeometry(r, r, 0.02, 20), '#5d6a66', x, 0.0, z)
+    mesh(stage, new T.CylinderGeometry(r, r, 0.02, 20), '#c9b493', x, 0.0, z)
   box(stage, '#3a4248', 0, 0.0, 5.2, 1.6, 0.02, 0.5)
   for (let i = 0; i < 6; i++) box(stage, '#20262b', -0.65 + i * 0.26, 0.01, 5.2, 0.08, 0.02, 0.42)
 

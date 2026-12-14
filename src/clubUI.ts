@@ -4,7 +4,7 @@ import { coursePreview, type TrackId } from './track'
 export function clubMark() {
   const mark = document.createElement('div')
   mark.className = 'club-mark'
-  mark.innerHTML = '<span aria-hidden="true">PMM</span><strong>Motorville<br>Motor Club</strong>'
+  mark.innerHTML = '<span aria-hidden="true">DFZ</span><strong>Motorville<br>Motor Club</strong>'
   return mark
 }
 

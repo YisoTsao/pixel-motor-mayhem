@@ -1,4 +1,6 @@
-# Pixel Motor Mayhem
+# Driftfizz
+
+遊戲名稱 2026-12-14 起改為 Driftfizz（原名 Pixel Motor Mayhem）。程式內部的儲存鍵 `pmm.*`、套件名與資料夾名維持不變，以保留玩家存檔。
 
 Motorville 開發版。首次進入會在起跑格開始三秒倒數。可駕駛 Cherry Bomb，與七個使用相同 Rapier 車輛控制器的 Bot 進行三圈 Grand Prix，或從 Events 選擇 150 秒的 Crown Chase。本機保留完賽代幣、塗裝與最佳 GP 時間。完整產品的驗收進度在 PROJECT_STATE.md。
 

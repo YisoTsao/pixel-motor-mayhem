@@ -81,6 +81,7 @@ import { CheckpointRush } from './checkpoints'
 import { Crown, crownStart, crownGrid } from './crown'
 import { labOrigin, setupFixtures } from './fixtures'
 import { showroom } from './showroom'
+import { carnivalFrame } from './carnivalSet'
 import { contactShadow, useContactShadow } from './contactShadow'
 import { hideBakedSets, loadFairgrounds } from './baked'
 import { factoryNear, factoryReady, loadNatureKit, setFactoryKit } from './natureKit'
@@ -219,6 +220,15 @@ async function boot() {
   const sunOffset = new T.Vector3(-40, 72, 36).normalize().multiplyScalar(90)
   sun.position.copy(sunOffset)
   scene.add(sun, sun.target)
+  if (motorville) {
+    // Carnival daylight (2026-12-14): a clear, sunny noon over Motorville,
+    // a warmer sun and a light blue haze instead of the green one.
+    ;(scene.fog as T.FogExp2).color.set('#cfe6f0')
+    scene.background = new T.Color('#9fd3ee')
+    sun.color.set('#fff0cf')
+    sun.intensity = 2.3
+    hemisphere.color.set('#fff6e2')
+  }
   // Shadows around the camera focus: crisp in the pixel picture, soft in the
   // hybrid one (applyShadows picks the type); see quality.ts for sizes.
   renderer.shadowMap.type = T.PCFShadowMap
@@ -229,12 +239,15 @@ async function boot() {
   sun.shadow.normalBias = 0.04
   scene.add(fairgrounds)
   const garageScene = new T.Scene()
-  garageScene.background = new T.Color('#292c30')
-  garageScene.add(new T.HemisphereLight('#fff0d6', '#747a99', 1.70))
+  // Bright daylight garage (2026-12-14, user mock-up): warm sky fill, a
+  // sunny key and a cool fill keep the room light and airy.
+  garageScene.background = new T.Color('#f3e4c8')
+  garageScene.add(new T.HemisphereLight('#fff6e4', '#b9ab92', 2.2))
   const [keyLight] = (
     [
-      ['#fff0cb', 1.75, -5, 7, 5],
-      ['#e1f2ff', .90, 3, 4, -4],
+      ['#fff1cf', 2.15, -5, 7, 5],
+      ['#e8f5ff', 1.3, 3, 4, -4],
+      ['#ffe2b0', 0.8, -8, 5, -2],
     ] as const
   ).map(([color, intensity, x, y, z]) => {
     const light = new T.DirectionalLight(color, intensity)
@@ -726,7 +739,7 @@ async function boot() {
     viewer.reset()
     const { top, stage, sheet, actions } = shell('club-home')
     const title = document.createElement('h1')
-    title.innerHTML = 'Pixel Motor<br> Mayhem'
+    title.textContent = 'Driftfizz'
     const gear = iconButton(t('Settings'), 'gear', () => settings(home))
     gear.classList.add('top-icon')
     top.append(clubMark(), title, walletChip(), gear)
@@ -1516,7 +1529,7 @@ async function boot() {
     // Member card: club plate, the player's car and a race tally.
     const card = document.createElement('article')
     card.className = 'member-card'
-    card.innerHTML = '<span class="plate" aria-hidden="true">PMM</span><div><small></small><b></b><em></em></div><strong></strong>'
+    card.innerHTML = '<span class="plate" aria-hidden="true">DFZ</span><div><small></small><b></b><em></em></div><strong></strong>'
     card.querySelector('small')!.textContent = t('MOTORVILLE MOTOR CLUB')
     card.querySelector('b')!.textContent = t('Member card') + ' · ' + vehicle(profile.vehicle).name
     card.querySelector('em')!.textContent = t('Club member since day one')
@@ -1667,7 +1680,7 @@ async function boot() {
   function appendCredits(sheet: HTMLElement) {
     const note = document.createElement('p')
     note.className = 'credit-note'
-    note.textContent = t('Original vehicle, fairgrounds, music and sound design produced for Pixel Motor Mayhem.')
+    note.textContent = t('Original vehicle, fairgrounds, music and sound design produced for Driftfizz.')
     const nav = document.createElement('nav')
     nav.className = 'license-chips'
     for (const [id, label] of [
@@ -3006,7 +3019,7 @@ async function boot() {
     const boosting = lively && player.car.boosting
     post.comic = prefs.comic
     // Garage studio look: ambient occlusion in creases, never in a race.
-    post.ao = mode === 'home' && studioLook() ? 0.9 : 0
+    post.ao = mode === 'home' && studioLook() ? 0.55 : 0
     effects.comic = prefs.comic
     post.time = fxClock
     // Speed lines only while the nitro burns (near-top-speed lines read as
@@ -3023,6 +3036,7 @@ async function boot() {
     )
     if (world3d && mode !== 'home') worldFrame(camera, fxSeconds)
     if (fairScatter && mode !== 'home') fairScatter.update(camera.position)
+    if (motorville && mode !== 'home') carnivalFrame(fxSeconds)
     renderer.info.reset()
     post.render(mode === 'home' ? garageScene : scene, camera)
     if (mode === 'home') viewer.afterRender()

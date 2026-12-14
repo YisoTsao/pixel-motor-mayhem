@@ -413,8 +413,8 @@ const zh: Record<string, string> = {
   'Hold the crown for twenty seconds in one event.': '單場守住王冠二十秒。',
   // Credits and help
   'Motor club credits': '製作名單',
-  'Original vehicle, fairgrounds, music and sound design produced for Pixel Motor Mayhem.':
-    '車輛、場景、音樂與音效皆為 Pixel Motor Mayhem 原創製作。',
+  'Original vehicle, fairgrounds, music and sound design produced for Driftfizz.':
+    '車輛、場景、音樂與音效皆為 Driftfizz 原創製作。',
   'Open source libraries': '開源程式庫',
   'DRIVER BRIEFING': '車手簡報',
   'Driving controls': '駕駛操作',

@@ -1,8 +1,19 @@
 # Pixel Motor Mayhem 專案狀態
 
-更新日期 2026-12-14。最新一輪見下方「松林峰晨光與火山口暮色」；先前處理：美術方向改為**混合風格**（使用者 2026-12-09 核准）。第一步改渲染，第二步把 P0 基準車 Cherry Bomb 換成平滑倒角車體；第三步（使用者確認方向後）細修 Cherry、以同一腳本做 Mud Hound 與 Pocket Rocket，並把改裝件與車庫改成接近示意圖。上一輪（2026-12-07，手機操作與三車手感 v01-r2）的結果見 git `a299210` 之前的 PROJECT_STATE。
+更新日期 2026-12-14。最新一輪見下方「Driftfizz 更名、明亮車庫與嘉年華白天」；再前一輪為「松林峰晨光與火山口暮色」；先前處理：美術方向改為**混合風格**（使用者 2026-12-09 核准）。第一步改渲染，第二步把 P0 基準車 Cherry Bomb 換成平滑倒角車體；第三步（使用者確認方向後）細修 Cherry、以同一腳本做 Mud Hound 與 Pocket Rocket，並把改裝件與車庫改成接近示意圖。上一輪（2026-12-07，手機操作與三車手感 v01-r2）的結果見 git `a299210` 之前的 PROJECT_STATE。
 
 提交前複驗：`node --import tsx --test tests/*.test.ts` 75 通過、2 略過、0 失敗；`npm run lint`、`npm run build`（含 typecheck）通過。Vite 顯示 bundle 大小警告。沿用下列截圖與效能紀錄；本次未重拍或重新量測。手機實機、Safari、美術與手感驗收仍待完成。
+
+## Driftfizz 更名、明亮車庫與嘉年華白天（2026-12-14）
+
+- 遊戲顯示名稱改為 **Driftfizz**：網頁標題、載入畫面、車庫標題、Credits 文案，徽章由 PMM 改為 DFZ。儲存鍵 `pmm.*`、套件名、資料夾與授權檔原文不變，舊存檔不受影響。
+- 車庫依使用者示意圖調亮：暖色天光與主光增強、加一盞暖色補光，牆面、地磚改用奶油色與薄荷綠，側窗改成發光窗，加左窗斜射光束和地面、牆面光斑（加法混合、不寫深度），車庫 AO 0.9→0.55。
+- M01 摩托維爾嘉年華新增 `src/carnivalSet.ts`，依 ENV_ART_001 主視覺改成晴朗正午：起點紅色 MOTORVILLE 拱門（燈泡、棋盤旗、燈球，柱子只包在原門架腳的寬度內）、THUNDER LOOP 雲霄飛車和會跑的列車、加油站 GAS 立牌、加油棚與加油機、餐廳 DINER 霓虹立牌與露天座位、大帳篷、五個小吃攤、棕櫚樹、遊樂區廣場、燈柱和三角旗串、外圍護欄後的觀眾，以及繞場的 Driftfizz 飛船。摩天輪放大 1.3 倍並轉動，車廂保持水平，旋轉木馬也會轉。天空、霧色與陽光調成晴朗白天。
+- 新物件全是視覺物件，不加碰撞體，放在護欄外，或在起點門架橫梁上方。物理、路線與三圈規則不變。觸控裝置的觀眾減半。
+- `npm run lint`、`npm run build`、`npm run build:platform`、`git diff --check` 通過，仍有 Vite 大型 chunk 警告。`node --import tsx --test tests/*.test.ts` 94 通過、2 略過。測試只改到 reports/physics 的 Node 版本欄位，已還原。
+- 用 Chrome 和 `node tools/carnival-capture.mjs`（新工具）實拍。改前見 `screenshots/carnival/before/`，改後見 `screenshots/carnival/after/`（`garage.png`、`m01-*.png`、`south.png`、`wheel.png`、`gas.png`、`diner.png`、`start.png`），低畫質觸控見 `screenshots/carnival/after-low/m01-280.png`。
+- 單幀 draw calls／三角形：M01 high 視角 280 由改前約 97／315k（起跑格）變為 148／526k。low 視角 280 由 218／361k 變為 245／451k，`?touch=1` 時 240／405k。未量測 FPS。
+- 待辦：實機手機 FPS、Safari、人工駕駛觀感與使用者美術驗收。CrazyGames 上架名稱、封面與 ZIP 檔名仍是舊名，本輪未重包。
 
 ## 松林峰晨光與火山口暮色（2026-12-14）
 

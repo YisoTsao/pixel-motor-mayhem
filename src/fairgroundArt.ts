@@ -5,6 +5,7 @@ import { heading, line, nearby, trackPoint } from './track'
 import { libraryGround } from './world/libraryGround'
 import type { Dresser } from './props'
 import { dinerSite, grandstandSite } from './landmarks'
+import { addSpinner, carnivalSet, carnivalStats, plaza } from './carnivalSet'
 // Environment Art V7, Phase 4 (M01 Motorville, ENV_ART_001): the hybrid
 // picture's fairground set dressing. Only built when the material library
 // and the factory kit are loaded (props.ts dressTrack); the pixel picture
@@ -272,10 +273,25 @@ function terraces(d: Dresser) {
 
 /* ---------- Rides ---------- */
 
-/** Ferris wheel facing +z in local space, about 23 m tall. */
-function ferrisWheel(g: T.Object3D) {
+/**
+ * Parts that move (Ferris wheel rotor and cabins, carousel top): kept out of
+ * the static batch and handed to the live group in fairgroundArt.
+ */
+const moving: { object: T.Object3D; axis: 'y' | 'z'; speed: number; level?: T.Object3D[] }[] = []
+
+/** Ferris wheel facing +z in local space, about 23 m tall (built at 1.3x). */
+function ferrisWheel(frame: T.Object3D) {
   const R = 10,
-    hub = new T.Vector3(0, 12.4, 0)
+    hubY = 12.4
+  const g = frame
+  // The wheel turns about its hub: rings, spokes and cabin pivots live in
+  // `wheel` (hub at its origin); each cabin hangs level in its own group.
+  const rotor = new T.Group()
+  rotor.position.set(0, hubY, 0)
+  g.add(rotor)
+  const wheel = new T.Group()
+  rotor.add(wheel)
+  const hub = new T.Vector3(0, 12.4, 0)
   // Base deck and ticket booth.
   mesh(g, new T.BoxGeometry(15, 0.45, 7), cream, 0, 0.22, 0)
   mesh(g, new T.BoxGeometry(15.2, 0.16, 7.2), red, 0, 0.5, 0)
@@ -287,32 +303,54 @@ function ferrisWheel(g: T.Object3D) {
     strut(g, white, new T.Vector3(-3.4, 6, z), new T.Vector3(3.4, 6, z), 0.14, 6)
   }
   strut(g, '#9aa3a8', hub.clone().setZ(-2.1), hub.clone().setZ(2.1), 0.55, 12)
+  const o = new T.Vector3()
   for (const z of [-1.25, 1.25]) {
-    mesh(g, new T.TorusGeometry(R, 0.17, 6, 72), z > 0 ? red : white, hub.x, hub.y, z)
-    mesh(g, new T.TorusGeometry(R * 0.55, 0.11, 6, 48), gold, hub.x, hub.y, z)
+    mesh(wheel, new T.TorusGeometry(R, 0.17, 6, 72), z > 0 ? red : white, 0, 0, z)
+    mesh(wheel, new T.TorusGeometry(R * 0.55, 0.11, 6, 48), gold, 0, 0, z)
     for (let k = 0; k < 16; k++) {
       const a = (k / 16) * Math.PI * 2
-      strut(g, white, hub.clone().setZ(z), new T.Vector3(Math.cos(a) * R, hub.y + Math.sin(a) * R, z), 0.07, 4)
+      strut(wheel, white, o.clone().setZ(z), new T.Vector3(Math.cos(a) * R, Math.sin(a) * R, z), 0.07, 4)
     }
     // Star medallion on the hub.
-    mesh(g, new T.CylinderGeometry(1.5, 1.5, 0.12, 10), gold, hub.x, hub.y, z * 1.45).rotation.x = Math.PI / 2
+    mesh(wheel, new T.CylinderGeometry(1.5, 1.5, 0.12, 10), gold, 0, 0, z * 1.45).rotation.x = Math.PI / 2
+  }
+  // Marquee bulbs round the rim.
+  for (let k = 0; k < 48; k++) {
+    const a = (k / 48) * Math.PI * 2
+    const b = new T.Mesh(bulbGeometry, bulbMaterial)
+    b.position.set(Math.cos(a) * (R + 0.2), Math.sin(a) * (R + 0.2), 1.3)
+    wheel.add(b)
   }
   const cabins = [red, gold, teal, navy, '#e8692e', '#a64d67']
+  const level: T.Object3D[] = []
   for (let k = 0; k < 12; k++) {
     const a = (k / 12) * Math.PI * 2 + 0.13
-    const pivot = new T.Vector3(Math.cos(a) * R, hub.y + Math.sin(a) * R, 0)
-    strut(g, '#9aa3a8', pivot.clone().setZ(-1.3), pivot.clone().setZ(1.3), 0.06, 4)
+    const pivot = new T.Vector3(Math.cos(a) * R, Math.sin(a) * R, 0)
+    strut(wheel, '#9aa3a8', pivot.clone().setZ(-1.3), pivot.clone().setZ(1.3), 0.06, 4)
     const c = cabins[k % cabins.length]
-    mesh(g, new T.CylinderGeometry(0.72, 0.62, 1.05, 10), c, pivot.x, pivot.y - 1.25, 0)
-    mesh(g, new T.CylinderGeometry(0.66, 0.66, 0.12, 10), cream, pivot.x, pivot.y - 0.98, 0)
-    mesh(g, new T.ConeGeometry(0.86, 0.55, 10), c, pivot.x, pivot.y - 0.45, 0)
-    strut(g, '#9aa3a8', pivot, pivot.clone().setY(pivot.y - 0.5), 0.04, 4)
+    const cabin = new T.Group()
+    cabin.position.copy(pivot)
+    rotor.add(cabin)
+    level.push(cabin)
+    mesh(cabin, new T.CylinderGeometry(0.72, 0.62, 1.05, 10), c, 0, -1.25, 0)
+    mesh(cabin, new T.CylinderGeometry(0.66, 0.66, 0.12, 10), cream, 0, -0.98, 0)
+    mesh(cabin, new T.ConeGeometry(0.86, 0.55, 10), c, 0, -0.45, 0)
+    strut(cabin, '#9aa3a8', new T.Vector3(), new T.Vector3(0, -0.5, 0), 0.04, 4)
   }
+  // Cabins orbit with the wheel: they are re-parented beside it and follow
+  // its angle in carnivalFrame (see addSpinner keepLevel).
+  moving.push({ object: rotor, axis: 'z', speed: 0.12, level })
 }
+const bulbMaterial = new T.MeshBasicMaterial({ color: '#fff1b8' })
+const bulbGeometry = new T.IcosahedronGeometry(0.13, 0)
 
 /** Carousel with a striped canopy and horses on gilded poles, 7 m across. */
-function carousel(g: T.Object3D) {
-  mesh(g, new T.CylinderGeometry(6.3, 6.5, 0.55, 32), cream, 0, 0.28, 0)
+function carousel(base: T.Object3D) {
+  mesh(base, new T.CylinderGeometry(6.3, 6.5, 0.55, 32), cream, 0, 0.28, 0)
+  // Everything above the deck turns.
+  const g = new T.Group()
+  base.add(g)
+  moving.push({ object: g, axis: 'y', speed: 0.35 })
   mesh(g, new T.CylinderGeometry(6.35, 6.35, 0.16, 32), red, 0, 0.5, 0)
   mesh(g, new T.CylinderGeometry(1.25, 1.25, 4.4, 16), teal, 0, 2.75, 0)
   for (let k = 0; k < 8; k++) {
@@ -385,12 +423,16 @@ function rides(d: Dresser, group: T.Group) {
     holder.position.copy(g.position)
     holder.rotation.y = Math.atan2(look.x - best.x, look.z - best.z)
     group.add(holder)
+    plaza(holder, r + 3)
     build(holder)
     stats.rides.push([best.x, best.z])
     return true
   }
-  place(8, 42, ferrisWheel)
-  place(7.5, 38, carousel)
+  place(11, 36, (g) => {
+    g.scale.setScalar(1.3)
+    ferrisWheel(g)
+  })
+  place(7.5, 34, carousel)
 }
 
 /* ---------- Buildings ---------- */
@@ -533,7 +575,28 @@ export function fairgroundArt(
   d.art.parent?.add(ridesGroup)
   rides(d, ridesGroup)
   buildings(d, ridesGroup)
+  // Carnival daylight pass (carnivalSet.ts): arch, coaster, signs, crowds.
+  const live = new T.Group()
+  live.name = 'CarnivalLive'
+  d.art.parent?.add(live)
+  carnivalSet(d, ridesGroup, live)
+  for (const m of moving) {
+    // Out of the static batch, same place in the world.
+    live.attach(m.object)
+    const level = m.level ?? []
+    for (const cabin of level) batch(cabin as T.Group, true)
+    if (m.level) {
+      // Cabins keep only their orbit position: rotor spins the rest.
+      const frame = m.object.children.filter((c) => !level.includes(c))
+      const spokes = new T.Group()
+      for (const c of frame) spokes.add(c)
+      m.object.add(spokes)
+      batch(spokes, true)
+    } else batch(m.object as T.Group, true)
+    addSpinner(m.object, m.axis, m.speed, m.level)
+  }
+  moving.length = 0
   batch(ridesGroup, true)
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('telemetry'))
-    console.info('fairgroundArt', JSON.stringify(stats))
+    console.info('fairgroundArt', JSON.stringify({ ...stats, carnival: carnivalStats }))
 }
