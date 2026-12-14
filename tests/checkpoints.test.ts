@@ -7,11 +7,12 @@ import { CheckpointRush } from '../src/checkpoints'
 import { Entry } from '../src/race'
 import { Car, createWorld } from '../src/physics'
 import { trackSurface, trackPoint, heading, nearby } from '../src/track'
-import { setupFixtures } from '../src/fixtures'
+import { setupFixtures, setupLab } from '../src/fixtures'
 await R.init()
 test('CP reachable seeded gates award the first three only and close after three minutes', () => {
   const world = createWorld()
-  setupFixtures(new Scene(), world)
+  setupFixtures(world)
+  setupLab(new Scene(), world)
   const pack = Array.from({ length: 8 }, (_, i) => {
     const index = (300 - Math.floor(i / 2) * 2) % 300,
       offset = i % 2 ? 2 : -2,

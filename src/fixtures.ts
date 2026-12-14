@@ -4,7 +4,10 @@ import R from '@dimforge/rapier3d-compat'
 import * as T from 'three'
 import { box, batch } from './scenery'
 import { line, heading, pitPick, trackPoint } from './track'
-export const labOrigin = { x: 420, z: -180 }
+// The test-drive lab sits far outside every course (3D worlds span about
+// ±900 m; the physics ground plane spans ±4000 m), so no course terrain or
+// prop overlaps it. Test drives hide the course and show only this lab.
+export const labOrigin = { x: 2600, z: 2200 }
 export interface Fixture {
   center: T.Vector3
   size: T.Vector3
@@ -58,11 +61,15 @@ export function addCollider(world: RAPIER.World, f: Fixture) {
       .setRotation(f.rotation),
   )
 }
-export function setupFixtures(scene: T.Scene, world: RAPIER.World) {
+/** Test-drive lab on every course: a plain field, one road and two ramps. */
+export function setupLab(scene: T.Scene, world: RAPIER.World) {
   const g = new T.Group()
+  g.name = 'test-lab'
   scene.add(g)
   const items: Fixture[] = []
   const lab = labOrigin
+  // A wide plain field to the horizon: nothing else is drawn in a test drive.
+  box(g, '#9fb27f', lab.x, -0.14, lab.z + 200, 2400, 0.2, 2400)
   box(g, '#8d9d78', lab.x, -0.1, lab.z + 200, 110, 0.18, 570)
   box(g, '#56616a', lab.x, 0.013, lab.z + 205, 17, 0.026, 535)
   for (let i = 0; i <= 50; i++) {
@@ -91,6 +98,11 @@ export function setupFixtures(scene: T.Scene, world: RAPIER.World) {
     m.quaternion.copy(f.rotation)
     addCollider(world, f)
   }
+  batch(g)
+  return g
+}
+/** M01 (classic course) solids: diner, grandstand, trees, rails, pit. */
+export function setupFixtures(world: RAPIER.World) {
   const { x: dx, z: dz, yaw: da } = dinerSite
   addCollider(world, block(dx, 1.77, dz, 16, 3.54, 6.7, '', da))
   for (const end of [-8, 8])
@@ -158,5 +170,4 @@ export function setupFixtures(scene: T.Scene, world: RAPIER.World) {
   }
   const pitGarage = trackPoint(pitPick, -24)
   addCollider(world, block(pitGarage.x, 2, pitGarage.z, 16.8, 4, 5.2, '', heading(pitPick) + Math.PI / 2))
-  batch(g)
 }

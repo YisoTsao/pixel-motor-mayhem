@@ -17,7 +17,7 @@ import {
   pitExit,
   pitOffset,
   world3d, hidden, widthScale } from '../src/track'
-import { setupFixtures } from '../src/fixtures'
+import { setupFixtures, setupLab } from '../src/fixtures'
 import { dressTrack } from '../src/props'
 import { railOffsetAt } from '../src/guardrail'
 import { worldScenery } from '../src/world/scenery'
@@ -28,7 +28,8 @@ const scene = new Scene()
 // M11–M13 build their own terrain, road, rails and set pieces.
 if (world3d) worldScenery(scene, world)
 else {
-  setupFixtures(scene, world)
+  setupFixtures(world)
+  setupLab(scene, world)
   // Trackside props and far-field set pieces carry colliders too.
   dressTrack(scene, world)
 }

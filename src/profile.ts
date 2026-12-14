@@ -295,6 +295,22 @@ export function award(
   lastAward.unlocked = p.completed.filter((id) => !before.includes(id) && id !== 'debut')
   return tokens
 }
+/** Shop (V4.1): buys a finish without painting any car. False if short or invalid. */
+export function unlockPaint(p: Profile, index: number) {
+  if (!Number.isInteger(index) || index < 0 || index >= paints.length) return false
+  if (p.unlocked.includes(index)) return true
+  if (p.tokens < 30) return false
+  p.tokens -= 30
+  p.unlocked.push(index)
+  return true
+}
+/** Garage: paints an owned car with an owned finish (no purchase). */
+export function paintCar(p: Profile, id: VehicleId, index: number) {
+  if (!p.cars.includes(id) || !p.unlocked.includes(index)) return false
+  p.paintBy[id] = index
+  if (p.vehicle === id) p.paint = index
+  return true
+}
 export function equip(p: Profile, index: number) {
   if (!Number.isInteger(index) || index < 0 || index >= paints.length) return false
   if (!p.unlocked.includes(index)) {
@@ -330,6 +346,35 @@ export function selectVehicle(p: Profile, id: VehicleId) {
 }
 
 export const kitFor = (p: Profile, id: VehicleId): Kit => ({ ...(p.kits[id] ?? stock()) })
+
+/** Shop (V4.1): buys a car without making it the race car. */
+export function buyVehicle(p: Profile, id: VehicleId) {
+  if (!playableVehicles().includes(id)) return false
+  if (p.cars.includes(id)) return true
+  if (p.tokens < vehiclePrices[id]) return false
+  p.tokens -= vehiclePrices[id]
+  p.cars.push(id)
+  return true
+}
+/** Shop (V4.1): buys a part for the shared inventory without fitting it. */
+export function buyPart(p: Profile, part: Part) {
+  if (!(part in parts)) return false
+  if (part.endsWith('01') || p.parts.includes(part)) return true
+  if (p.tokens < partPrice(part)) return false
+  p.tokens -= partPrice(part)
+  p.parts.push(part)
+  return true
+}
+/** Garage: fits an owned part on an owned car (never buys). */
+export function installPart(p: Profile, id: VehicleId, part: Part) {
+  if (!(part in parts) || !p.cars.includes(id)) return false
+  if (!part.endsWith('01') && !p.parts.includes(part)) return false
+  if (!fits(part, id, kitFor(p, id))) return false
+  const kit = kitFor(p, id)
+  kit[parts[part].slot] = part
+  p.kits[id] = kit
+  return true
+}
 
 /** Buys (if needed) and fits a part on the current car. */
 export function fitPart(p: Profile, part: Part) {

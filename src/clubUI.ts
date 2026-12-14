@@ -4,7 +4,7 @@ import { coursePreview, type TrackId } from './track'
 export function clubMark() {
   const mark = document.createElement('div')
   mark.className = 'club-mark'
-  mark.innerHTML = '<span aria-hidden="true">DFZ</span><strong>Motorville<br>Motor Club</strong>'
+  mark.innerHTML = '<span aria-hidden="true">DF</span><strong>Driftfizz<br>Motor Club</strong>'
   return mark
 }
 
@@ -57,7 +57,7 @@ export function raceTime(seconds: number) {
 
 export function confirmPurchase(message: string, confirm: string, commit: () => void) {
   const modal = document.createElement('dialog')
-  modal.className = 'purchase-dialog'
+  modal.className = 'purchase-dialog df-skin'
   const p = document.createElement('p')
   p.textContent = message
   const form = document.createElement('form')

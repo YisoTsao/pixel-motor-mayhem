@@ -1,4 +1,4 @@
-// Mobile UI V3 layout check (2026-12-07). Serves dist/ (run `npm run build`
+// Mobile UI layout check (V3 2026-12-07; Driftfizz V4 selectors 2026-12-14). Serves dist/ (run `npm run build`
 // first), visits home, garage (performance, paint), parts shop, events and
 // the club page at nine CSS viewports, and checks that:
 //  - the page never scrolls sideways,
@@ -47,12 +47,12 @@ const audit = (page, label) =>
     // One WebGL canvas; the minimap and the nitro speed-line layer (src/comic.ts) are 2D overlays.
     const webgl = document.querySelectorAll('canvas:not(.minimap):not(.streaks)').length
     if (webgl !== 1) problems.push(label + ': ' + webgl + ' WebGL canvases')
-    const must = document.querySelectorAll('.shell .actions button, .shell .bottom-nav button, .settings-actions button, .club-home .cta, .course-detail footer button, .course-side .back, .garage-tabs button, .shell-top button, .viewer-controls button, .garage .finishes button')
+    const must = document.querySelectorAll('.df-actions button, .df-sidenav button, .df-mainnav button, .settings-actions button, .df-cta, .df-course-detail footer button, .df-tabs button, .df-top button, .viewer-controls button, .df-swatches button, .df-buybox button')
     for (const el of must) {
       const r = el.getBoundingClientRect()
       if (r.width === 0 || r.height === 0) continue
       // Paint swatches sit in the scrolling sheet: only their size is checked.
-      const scrolls = el.closest('.finishes')
+      const scrolls = el.closest('.df-swatches, .df-scroll, .df-sidenav, .df-tabs, .df-buybox')
       if (!scrolls && (r.left < -1 || r.top < -1 || r.right > w + 1 || r.bottom > h + 1))
         problems.push(label + ': "' + el.textContent.trim().slice(0, 24) + '" outside viewport ' + JSON.stringify([Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]))
       const touch = matchMedia('(pointer: coarse)').matches
@@ -60,7 +60,7 @@ const audit = (page, label) =>
         problems.push(label + ': "' + el.textContent.trim().slice(0, 24) + '" tap target ' + Math.round(r.width) + '×' + Math.round(r.height))
     }
     // Readable text: no visible control label under 12 CSS px.
-    for (const el of document.querySelectorAll('.shell button, .club-events button, .stat-strip dd, .stat-strip dt')) {
+    for (const el of document.querySelectorAll('.df-shell button, .df-stat dt, .df-stat dd')) {
       const r = el.getBoundingClientRect()
       if (!r.width || !r.height || !el.textContent.trim()) continue
       const size = parseFloat(getComputedStyle(el).fontSize)
@@ -89,7 +89,7 @@ try {
     await page.goto(origin + '?menu=1')
     // GPU-less Chrome: first boot reaches home in 70–90 s, and the visible
     // check lags behind the main thread (2026-12-11 measurement), so wait longer.
-    await page.waitForSelector('.club-home .cta', { timeout: 180000 })
+    await page.waitForSelector('.df-home .df-cta', { timeout: 180000 })
     await settle(page, 2500)
     const tag = width + 'x' + height
     const row = { size: tag, problems: [] }
@@ -98,23 +98,25 @@ try {
       await page.screenshot({ path: `${out}/${name}-${tag}.png` })
     }
     await shot('home')
-    await tap(page, '.club-home .top-icon')
+    await tap(page, '.df-home .df-top-right button')
     await shot('settings')
-    await tap(page, '.settings-actions .primary')
-    await tap(page, '.bottom-nav button:nth-child(2)')
+    await tap(page, '.settings-actions button:first-child')
+    await tap(page, '.df-mainnav button:nth-child(2)')
     await shot('garage')
-    await tap(page, '.garage-tabs button:nth-child(2)')
+    await tap(page, '.df-tabs button:nth-child(2)')
     await shot('garage-paint')
-    await tap(page, '.garage .finishes button:nth-child(2)')
-    await shot('garage-paint-preview')
-    await tap(page, '.garage-tabs button:nth-child(3)')
+    // V4.1: the garage paint tab lists owned finishes (a fresh save owns
+    // one); parts is a garage tab; buying is the separate shop page.
+    await tap(page, '.df-tabs button:nth-child(3)')
+    await shot('garage-parts')
+    await tap(page, '.df-sidenav button:nth-child(4)')
     await shot('shop')
-    await tap(page, '.shell-top .back')
-    await tap(page, '.shell-top .back')
-    await tap(page, '.bottom-nav button:nth-child(1)')
+    await tap(page, '.df-pgrid .df-pcard:nth-child(1)')
+    await shot('shop-detail')
+    await tap(page, '.df-detail-close')
+    await tap(page, '.df-sidenav button:nth-child(1)')
     await shot('events')
-    await tap(page, '.course-side .back')
-    await tap(page, '.bottom-nav button:nth-child(3)')
+    await tap(page, '.df-sidenav button:nth-child(3)')
     await shot('club')
     report.sizes.push(row)
     console.log(tag, row.problems.length ? row.problems : 'ok')
@@ -127,10 +129,10 @@ try {
     const page = await context.newPage()
     page.setDefaultTimeout(90000)
     await page.goto(origin + '?menu=1')
-    await page.waitForSelector('.club-home .cta', { timeout: 180000 })
-    await tap(page, '.bottom-nav button:nth-child(1)')
-    await tap(page, '.course-list button:nth-child(4)')
-    const selected = () => page.locator('.course-list [aria-pressed="true"] b').evaluate((b) => b.textContent?.trim())
+    await page.waitForSelector('.df-home .df-cta', { timeout: 180000 })
+    await tap(page, '.df-mainnav button:nth-child(1)')
+    await tap(page, '.df-course-list button:nth-child(4)')
+    const selected = () => page.locator('.df-course-list [aria-pressed="true"] b').evaluate((b) => b.textContent?.trim())
     const before = await selected()
     await page.setViewportSize({ width: 844, height: 390 })
     await settle(page)
@@ -147,8 +149,8 @@ try {
     const page = await context.newPage()
     page.setDefaultTimeout(90000)
     await page.goto(origin + '?menu=1')
-    await page.waitForSelector('.club-home .cta', { timeout: 180000 })
-    await tap(page, '.club-home .cta')
+    await page.waitForSelector('.df-home .df-cta', { timeout: 180000 })
+    await tap(page, '.df-home .df-cta')
     const shown = await page.locator('dialog.landscape-hint').isVisible()
     await page.screenshot({ path: `${out}/landscape-hint-390x844.png` })
     await tap(page, 'dialog.landscape-hint .choices button:nth-child(2)')

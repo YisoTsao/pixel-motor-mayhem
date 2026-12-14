@@ -5,6 +5,9 @@ import './density.css'
 import './simpleUI.css'
 import './americanUI.css'
 import './textFit.css'
+import './ui/driftfizz.css'
+import { dfIcon, type DfIconName } from './ui/dfIcons'
+import { BRAND, logoSVG } from './ui/brand'
 import { clubMark, confirmPurchase, courseImage, courseMap, raceTime } from './clubUI'
 import { GarageViewer } from './garageViewer'
 import partThumbnails from '../public/assets/parts/catalogue.json'
@@ -29,6 +32,11 @@ import {
   partPrice,
   selectVehicle,
   vehiclePrices,
+  buyVehicle,
+  buyPart,
+  unlockPaint,
+  installPart,
+  paintCar,
 } from './profile'
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
@@ -79,8 +87,10 @@ import { AutoQuality, tier as tierNamed, type Tier } from './quality'
 import { readPrefs, storePrefs } from './preferences'
 import { CheckpointRush } from './checkpoints'
 import { Crown, crownStart, crownGrid } from './crown'
-import { labOrigin, setupFixtures } from './fixtures'
+import { labOrigin, setupFixtures, setupLab } from './fixtures'
 import { showroom } from './showroom'
+import { garageLights, loadGarageV4, type GarageKit } from './garageV4'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { carnivalFrame } from './carnivalSet'
 import { contactShadow, useContactShadow } from './contactShadow'
 import { hideBakedSets, loadFairgrounds } from './baked'
@@ -160,6 +170,14 @@ async function boot() {
   const labParam = new URLSearchParams(location.search).get('labCar') as VehicleId | null
   const labCar = labParam && vehicleIds.includes(labParam) ? labParam : undefined
   const platformReady = track(platform.init(), 1)
+  // Driftfizz V4 garage kit (Blender GLB); `?legacyGarage` keeps the old room.
+  const legacyGarage = new URLSearchParams(location.search).has('legacyGarage')
+  const garageKitLoad: Promise<GarageKit | null> = legacyGarage
+    ? Promise.resolve(null)
+    : track(loadGarageV4(), 1).catch((error: unknown) => {
+        console.warn('garage-v4.glb failed, using the procedural garage', error)
+        return null
+      })
   const [, model, fairgrounds] = await Promise.all([
     track(R.init(), 2),
     track(loadModel(labCar ? [...playableVehicles(), labCar] : undefined), 3),
@@ -239,22 +257,35 @@ async function boot() {
   sun.shadow.normalBias = 0.04
   scene.add(fairgrounds)
   const garageScene = new T.Scene()
-  // Bright daylight garage (2026-12-14, user mock-up): warm sky fill, a
-  // sunny key and a cool fill keep the room light and airy.
-  garageScene.background = new T.Color('#f3e4c8')
-  garageScene.add(new T.HemisphereLight('#fff6e4', '#b9ab92', 2.2))
-  const [keyLight] = (
-    [
-      ['#fff1cf', 2.15, -5, 7, 5],
-      ['#e8f5ff', 1.3, 3, 4, -4],
-      ['#ffe2b0', 0.8, -8, 5, -2],
-    ] as const
-  ).map(([color, intensity, x, y, z]) => {
-    const light = new T.DirectionalLight(color, intensity)
-    light.position.set(x, y, z)
-    garageScene.add(light, light.target)
-    return light
-  })
+  const garageKit = await garageKitLoad
+  // V4 bright garage: skylight key, warm and cool fills; the legacy room keeps
+  // its 2026-12-14 rig.
+  const keyLight = garageKit
+    ? garageLights(garageScene)
+    : (() => {
+        garageScene.background = new T.Color('#f3e4c8')
+        garageScene.add(new T.HemisphereLight('#fff6e4', '#b9ab92', 2.2))
+        const [key] = (
+          [
+            ['#fff1cf', 2.15, -5, 7, 5],
+            ['#e8f5ff', 1.3, 3, 4, -4],
+            ['#ffe2b0', 0.8, -8, 5, -2],
+          ] as const
+        ).map(([color, intensity, x, y, z]) => {
+          const light = new T.DirectionalLight(color, intensity)
+          light.position.set(x, y, z)
+          garageScene.add(light, light.target)
+          return light
+        })
+        return key
+      })()
+  if (garageKit) {
+    // Soft room reflections for the glossy floor only: scene.environment
+    // would also tint every Lambert and Basic material (three r187).
+    const pmrem = new T.PMREMGenerator(renderer)
+    garageKit.setEnvironment(pmrem.fromScene(new RoomEnvironment(), 0.04).texture)
+    pmrem.dispose()
+  }
   // Studio garage: key-light shadows, a soft contact shadow and ambient
   // occlusion, on the tiers with real shadows (high, standard).
   // `?flatGarage` turns all three off for A/B comparison.
@@ -267,42 +298,29 @@ async function boot() {
   keyLight.shadow.camera.updateProjectionMatrix()
   keyLight.shadow.bias = -0.0005
   keyLight.shadow.normalBias = 0.02
-  const stage = showroom(garageScene)
+  const stage = garageKit ? new T.Group() : showroom(garageScene)
+  if (garageKit) {
+    stage.add(garageKit.root)
+    garageScene.add(stage)
+  }
   stage.position.set(0, 0, 0)
+  if (new URLSearchParams(location.search).has('debugGarage')) Object.assign(window, { __garageScene: garageScene })
   const viewer = new GarageViewer()
+  // V4 garage: frame the whole turntable and some of the room around it.
+  if (garageKit) viewer.base = 7.9
   const wireframe = new URLSearchParams(location.search).has('vehicleWire')
-  /**
-   * Club page frame shared by home, garage and shop (mobile UI V3, 2026-12-07):
-   * a top bar, the 3D stage (the viewer frames the car inside it), a scrolling
-   * sheet and a fixed action bar. CSS places the stage above the sheet on
-   * portrait phones and beside the panel in landscape and on desktop.
-   */
-  function shell(kind: string) {
-    document.body.classList.remove('showcase')
-    ui.innerHTML =
-      '<section class="poster club-panel shell ' + kind + '"><header class="shell-top"></header><div class="stage"></div><div class="sheet"></div><footer class="actions"></footer></section>'
-    const section = ui.querySelector<HTMLElement>('section')!
-    return {
-      section,
-      top: section.querySelector<HTMLElement>('.shell-top')!,
-      stage: section.querySelector<HTMLElement>('.stage')!,
-      sheet: section.querySelector<HTMLElement>('.sheet')!,
-      actions: section.querySelector<HTMLElement>('.actions')!,
-    }
-  }
-  /** Token balance chip for the top bar. */
-  function walletChip() {
-    const chip = document.createElement('span')
-    chip.className = 'wallet-chip'
-    chip.textContent = String(profile.tokens)
-    chip.setAttribute('aria-label', t('Balance {n}', { n: profile.tokens }))
-    return chip
-  }
-  function mountViewer(section: HTMLElement, label: string, interactive: boolean) {
+  function mountViewer(section: HTMLElement, label: string, interactive: boolean, subtitle?: string, preset: 'garage' | 'shop' = 'garage') {
+    if (preset === 'shop') viewer.preset(garageKit ? 9.6 : 8.6, 0.3, -0.62)
+    else viewer.preset(garageKit ? 7.9 : 7.1, 0.25, 0.57)
     const region = document.createElement('aside')
     region.className = 'club-viewer'
     const plate = document.createElement('b')
     plate.textContent = label
+    if (subtitle) {
+      const small = document.createElement('small')
+      small.textContent = subtitle
+      plate.append(small)
+    }
     region.append(plate)
     viewer.attach(region, renderer.domElement, interactive, display.lights ? () => {
       if (!display.lights) return false
@@ -362,7 +380,9 @@ async function boot() {
     rig.camera.far = 4200
     rig.camera.near = 0.12
     rig.camera.updateProjectionMatrix()
-  } else setupFixtures(scene, world)
+  } else setupFixtures(world)
+  const testLab = setupLab(scene, world)
+  testLab.visible = false
   if (!world3d) {
     // Trackside furniture and far-field set pieces on every course.
     const { dressTrack } = await import('./props')
@@ -682,7 +702,7 @@ async function boot() {
     // browsers still send after it is swallowed.
     let second: number | null = null, sx = 0, sy = 0, firedAt = -1e9
     const fire = () => {
-      if (!feedback.effect('ui_click', 0.24)) feedback.tone(340, 440, 0.055, 0.024)
+      feedback.chime(660, 0.07, 0.03)
       fn()
     }
     b.addEventListener('pointerdown', (e) => {
@@ -721,6 +741,215 @@ async function boot() {
     b.title = label
     return b
   }
+  // ===================================================================
+  // Driftfizz V4 pages (docs/redesign-v4/UI_LAYOUT_SPEC.md). Home, garage
+  // and parts use the shared Arcade Design System (src/ui/driftfizz.css);
+  // every value shown comes from the profile, the car catalogue or parts.ts.
+  // ===================================================================
+  /** V4 page frame: an empty grid section plus the 3D stage behind it. */
+  function dfShell(kind: string) {
+    document.body.classList.remove('showcase')
+    ui.innerHTML = '<section class="df-shell ' + kind + '"><div class="stage"></div></section>'
+    const section = ui.querySelector<HTMLElement>('section')!
+    return { section, stage: section.querySelector<HTMLElement>('.stage')! }
+  }
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string) => {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  /** Label in the player's language with an English caption (zh only). */
+  function dfLabel(key: string, en = key) {
+    const span = el('span', 'df-label')
+    span.append(el('b', '', t(key)))
+    if (lang() !== 'en') {
+      const small = el('small', 'df-en', en.toUpperCase())
+      small.setAttribute('aria-hidden', 'true')
+      span.append(small)
+    }
+    return span
+  }
+  /** UI03 CurrencyChip: the real token balance (no second currency). */
+  function dfChip() {
+    const chip = el('span', 'df-chip df-num')
+    chip.innerHTML = dfIcon('coin')
+    chip.append(String(profile.tokens.toLocaleString('en-US')))
+    chip.setAttribute('aria-label', t('Balance {n}', { n: profile.tokens }))
+    chip.setAttribute('role', 'status')
+    return chip
+  }
+  function dfIconButton(label: string, glyph: DfIconName, fn: () => void, round = false) {
+    const b = button('', fn)
+    b.className = 'df-iconbtn' + (round ? ' df-iconbtn--round' : '')
+    b.innerHTML = dfIcon(glyph)
+    b.setAttribute('aria-label', label)
+    b.title = label
+    return b
+  }
+  function dfTopRight(back: () => void) {
+    const right = el('div', 'df-top-right')
+    right.append(dfChip(), dfIconButton(t('Settings'), 'gear', () => settings(back)))
+    return right
+  }
+  /** Sub-page top bar: back, compact logo, page title, tokens, settings. */
+  function dfTop(section: HTMLElement, title: string, en: string, back: () => void) {
+    const top = el('header', 'df-top')
+    const brand = el('div', 'df-brand df-brand--compact')
+    brand.innerHTML = logoSVG({ tagline: true })
+    const heading = el('h1', 'df-pagetitle', t(title))
+    if (lang() !== 'en') heading.append(el('small', '', en.toUpperCase()))
+    else heading.append(el('small', '', en === title ? '' : en.toUpperCase()))
+    top.append(dfIconButton(t('Back'), 'back', back, true), brand, heading, dfTopRight(back))
+    section.prepend(top)
+    return top
+  }
+  const clubClaimable = () => challenges.filter((c) => profile.completed.includes(c.id) && !profile.claimed.includes(c.id)).length
+  /** UI10 MainNavigation: four separate arcade keys. */
+  function dfNav(host: HTMLElement, current: 'garage' | 'events' | 'club' | 'shop' | null) {
+    for (const [id, text, glyph, go] of [
+      ['events', 'Events', 'trophy', events],
+      ['garage', 'Garage', 'car', () => {
+        previewKit = null
+        previewPaint = null
+        shopPick = null
+        garageTab = 'stats'
+        garageView = profile.vehicle
+        garage()
+      }],
+      ['club', 'Club', 'club', records],
+      ['shop', 'Shop', 'shop', () => shop()],
+    ] as const) {
+      // Leaving a page drops any unconfirmed preview on the display car.
+      const link = button('', () => {
+        previewKit = null
+        go()
+      })
+      link.className = 'df-navbtn'
+      link.innerHTML = dfIcon(glyph)
+      link.append(dfLabel(text, text === 'Club' ? 'Motor club' : text))
+      link.setAttribute('aria-label', t(text))
+      if (id === current) link.setAttribute('aria-current', 'page')
+      const claimable = id === 'club' ? clubClaimable() : 0
+      if (claimable) {
+        const dot = el('span', 'df-dot', String(claimable))
+        dot.title = claimable + ' ' + t('awards to claim')
+        link.append(dot)
+      }
+      host.append(link)
+    }
+    return host
+  }
+  const dfStatIcons: Record<string, DfIconName> = {
+    'Top speed': 'speed',
+    Acceleration: 'accel',
+    Handling: 'handling',
+    Braking: 'brake',
+    'Off-road': 'offroad',
+    Turbo: 'nitro',
+  }
+  const statScore = (bar: number) => Math.max(1, Math.min(99, Math.round(bar * 100)))
+  /**
+   * UI12 StatBar / UI13 StatDelta: gold bar on a navy track and the 1–99
+   * score (same scale as before). With `next` the bar shows the previewed
+   * change (green gain, red loss); `compare` prints "now ▸ after (±d)".
+   */
+  function dfStats(rows: { label: string; bar: number }[], next?: { bar: number }[], compare = false) {
+    const list = el('dl', 'df-stats')
+    rows.forEach((row, i) => {
+      const now = statScore(row.bar),
+        after = next ? statScore(next[i].bar) : now
+      const item = el('div', 'df-stat' + (after > now ? ' gain' : after < now ? ' loss' : ''))
+      item.insertAdjacentHTML('afterbegin', dfIcon(dfStatIcons[row.label] ?? 'star'))
+      const dt = el('dt')
+      dt.append(dfLabel(row.label, row.label === 'Turbo' ? 'Nitro' : row.label))
+      const dd = el('dd'),
+        meter = el('span', 'df-meter'),
+        fill = el('i', 'fill'),
+        value = el('b', 'df-value')
+      meter.setAttribute('aria-hidden', 'true')
+      fill.style.width = Math.min(now, after) + '%'
+      meter.append(fill)
+      if (after !== now) {
+        const delta = el('i', after > now ? 'delta up' : 'delta down')
+        delta.style.left = Math.min(now, after) + '%'
+        delta.style.width = Math.abs(after - now) + '%'
+        meter.append(delta)
+      }
+      if (compare) {
+        value.textContent = now + ' ▸ ' + after
+        const d = after - now
+        const chip = el('span', 'df-delta ' + (d > 0 ? 'up' : d < 0 ? 'down' : 'same'), d ? (d > 0 ? '+' : '') + d : '—')
+        value.append(chip)
+      } else value.textContent = String(after)
+      dd.setAttribute('aria-label', t(row.label) + ' ' + (after !== now ? now + ' → ' : '') + after + ' / 100')
+      dd.append(meter, value)
+      item.append(dt, dd)
+      list.append(item)
+    })
+    return list
+  }
+  /**
+   * A4 car thumbnails: the real showroom model rendered with a fixed camera
+   * and light into a small offscreen target (cached per car and paint), so
+   * every card matches the car on the turntable.
+   */
+  const thumbs = new Map<string, string>()
+  const thumbScene = new T.Scene()
+  thumbScene.add(new T.HemisphereLight('#fff6e6', '#8a8070', 2.1))
+  const thumbKey = new T.DirectionalLight('#fff1d2', 2.2)
+  thumbKey.position.set(-3, 6, 5)
+  thumbScene.add(thumbKey)
+  const thumbCamera = new T.PerspectiveCamera(26, 1.6, 0.1, 60)
+  function carThumb(id: VehicleId) {
+    const paint = id === profile.vehicle ? profile.paint : (profile.paintBy[id] ?? 0)
+    const key = id + ':' + paint
+    const hit = thumbs.get(key)
+    if (hit) return hit
+    const car = showroomCar(id, paint)
+    const parent = car.root.parent,
+      { position, rotation, visible } = car.root,
+      saved = { p: position.clone(), r: rotation.y, v: visible }
+    car.applyKit(profile.kits[id] ?? stock())
+    thumbScene.add(car.root)
+    car.root.position.set(0, 0, 0)
+    car.root.rotation.y = 0.62
+    car.root.visible = true
+    const box = new T.Box3().setFromObject(car.root),
+      center = box.getCenter(new T.Vector3()),
+      radius = box.getSize(new T.Vector3()).length() / 2
+    const dir = new T.Vector3(0.18, 0.36, 1).normalize()
+    thumbCamera.position.copy(center).addScaledVector(dir, (radius / Math.tan(T.MathUtils.degToRad(13))) * 0.47)
+    thumbCamera.lookAt(center)
+    const w = 320,
+      h = 200
+    const target = new T.WebGLRenderTarget(w, h, { samples: 4 })
+    const clear = renderer.getClearColor(new T.Color()),
+      alpha = renderer.getClearAlpha()
+    renderer.setRenderTarget(target)
+    renderer.setClearColor(0x000000, 0)
+    renderer.clear()
+    renderer.render(thumbScene, thumbCamera)
+    const pixels = new Uint8Array(w * h * 4)
+    renderer.readRenderTargetPixels(target, 0, 0, w, h, pixels)
+    renderer.setRenderTarget(null)
+    renderer.setClearColor(clear, alpha)
+    target.dispose()
+    const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
+    const image = new ImageData(w, h)
+    for (let y = 0; y < h; y++) image.data.set(pixels.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4)
+    canvas.getContext('2d')!.putImageData(image, 0, 0)
+    const url = canvas.toDataURL('image/png')
+    thumbs.set(key, url)
+    parent?.add(car.root)
+    car.root.position.copy(saved.p)
+    car.root.rotation.y = saved.r
+    // Newly built showroom cars start visible: only the displayed one stays.
+    car.root.visible = saved.v && car === display
+    return url
+  }
   function home() {
     if (touring && mode !== 'home') {
       const url = new URL(location.href)
@@ -730,6 +959,7 @@ async function boot() {
       return
     }
     testing = false
+    labView(false)
     place()
     resetInput()
     mode = 'home'
@@ -737,32 +967,40 @@ async function boot() {
     comparing = false
     previewPaint = null
     viewer.reset()
-    const { top, stage, sheet, actions } = shell('club-home')
-    const title = document.createElement('h1')
-    title.textContent = 'Driftfizz'
-    const gear = iconButton(t('Settings'), 'gear', () => settings(home))
-    gear.classList.add('top-icon')
-    top.append(clubMark(), title, walletChip(), gear)
     display.root.visible = false
     display = showroomCar(profile.vehicle, profile.paint)
     if (display.lights) display.lights.visible = true
     garageView = profile.vehicle
-    // Simple UI (2026-12-09): the 3D garage is the hero; the sheet holds the
-    // current car (switchable between owned cars), three five-pip stats and
-    // one gold Quick race that names its course. Events, Garage and Club sit
-    // in one row below; the featured course card and Home tab are gone.
     const def = vehicle(profile.vehicle)
-    const card = document.createElement('article')
-    card.className = 'car-card'
-    const picker = document.createElement('div'),
-      name = document.createElement('h2'),
-      role = document.createElement('small')
-    picker.className = 'car-switch'
-    name.textContent = def.name
-    role.textContent = t(def.role)
+    const { section, stage } = dfShell('df-home')
+    // Logo (UI01), tokens and settings (UI02/UI03).
+    const bar = el('div', 'df-top-bar'),
+      brand = el('div', 'df-brand')
+    brand.innerHTML = logoSVG()
+    bar.append(brand, dfTopRight(home))
+    const left = el('div', 'df-home-left')
+    // UI05 Quick race: the real course and lap count of the race it starts.
+    const quick = button('', () => {
+      eventMode = 'GP'
+      start()
+    })
+    quick.className = 'df-btn df-btn--primary df-cta'
+    quick.innerHTML = dfIcon('flag', 'df-icon df-flag')
+    const label = el('span', 'df-label')
+    label.append(el('b', '', t('Quick race')))
+    if (lang() !== 'en') label.append(el('small', 'df-en', 'QUICK RACE'))
+    label.append(el('small', '', t(tracks[trackId].name) + ' · ' + t('{n} laps', { n: raceLaps })))
+    quick.append(label, el('span', 'df-chev', '»'))
+    quick.setAttribute('aria-label', t('Quick race') + ' · ' + t(tracks[trackId].name) + ' · ' + t('{n} laps', { n: raceLaps }))
+    left.append(quick, dfNav(el('nav', 'df-mainnav'), null))
+    // Current car card (small performance card of UI_ART_001), switchable.
+    const card = el('article', 'df-featured df-panel')
+    card.setAttribute('aria-label', t('Your car'))
+    const tag = el('span', 'df-ribbon-tag', '★ ' + t('Your car'))
+    const identity = el('div', 'df-identity')
+    const heading = el('div')
+    heading.append(el('h2', '', def.name), el('span', 'df-badge', lang() === 'en' ? def.role : t(def.role) + ' · ' + def.role))
     const owned = playableVehicles().filter((id) => profile.cars.includes(id))
-    const heading = document.createElement('div')
-    heading.append(name, role)
     if (owned.length > 1) {
       const step = (d: number) => () => {
         const id = owned[(owned.indexOf(profile.vehicle) + d + owned.length) % owned.length]
@@ -771,31 +1009,33 @@ async function boot() {
         applyPlayerCar()
         home()
       }
-      const prev = button('◀', step(-1)),
-        next = button('▶', step(1))
-      prev.setAttribute('aria-label', t('Previous car'))
-      next.setAttribute('aria-label', t('Next car'))
-      picker.append(prev, heading, next)
-    } else picker.append(heading)
-    card.append(picker, segStats(carStats(profile.vehicle, kitFor(profile, profile.vehicle)).slice(0, 3)))
-    const quick = button('', () => {
-      eventMode = 'GP'
-      start()
-    }, true)
-    quick.classList.add('cta')
-    const label = document.createElement('b'),
-      course = document.createElement('small')
-    label.textContent = t('Quick race')
-    course.textContent = t(tracks[trackId].name) + ' · ' + t('{n} laps', { n: raceLaps })
-    quick.append(label, course)
-    sheet.append(card, quick)
-    actions.className = 'bottom-nav home-links'
-    navLinks(actions, null)
-    mountViewer(stage, def.name + ' / ' + profile.vehicle, false)
+      identity.append(dfIconButton(t('Previous car'), 'prev', step(-1)), heading, dfIconButton(t('Next car'), 'next', step(1)))
+    } else identity.append(el('span'), heading, el('span'))
+    card.append(tag, identity, dfStats(carStats(profile.vehicle, kitFor(profile, profile.vehicle)).slice(0, 3)))
+    // Settings and tutorial (controls) as small square keys (credits removed 2026-12-14).
+    const minor = el('div', 'df-minor')
+    for (const [key, glyph, go] of [
+      ['Settings', 'gear', () => settings(home)],
+      ['Tutorial', 'book', help],
+    ] as const) {
+      const tile = button('', go)
+      tile.className = 'df-tile'
+      tile.innerHTML = dfIcon(glyph)
+      tile.append(dfLabel(key))
+      tile.setAttribute('aria-label', t(key))
+      minor.append(tile)
+    }
+    section.append(bar, el('div', 'df-spacer'), left, card, minor)
+    mountViewer(stage, def.name, false, t(def.role))
   }
   let garageView: VehicleId = profile.vehicle
   let previewPaint: number | null = null
   let garageTab: 'stats' | 'paint' = 'stats'
+  /**
+   * V4.1: the garage manages what the player owns (four tabs: stats, paint,
+   * parts, looks); buying lives in the shop page (shop()).
+   */
+  const garageTop = (section: HTMLElement) => dfTop(section, 'Garage', 'Car collection', home)
   /**
    * A label in the player's language with a small English caption under it
    * (garage mock-up, 2026-12-09); English players see the label once.
@@ -814,23 +1054,6 @@ async function boot() {
     }
     return el
   }
-  /** Back button; the word hides on short landscape phones (textFit.css). */
-  function backButton(go: () => void) {
-    const leave = button('', go)
-    leave.className = 'back'
-    leave.setAttribute('aria-label', t('Back'))
-    leave.innerHTML = '<i aria-hidden="true">◀</i> <span></span>'
-    leave.querySelector('span')!.textContent = t('Back')
-    return leave
-  }
-  /** Top bar for club pages: back, title with its English caption, tokens, settings. */
-  function garageTop(top: HTMLElement, title: string, back: () => void) {
-    const leave = backButton(back)
-    const heading = bilingual(document.createElement('h1'), title)
-    const gear = iconButton(t('Settings'), 'gear', () => settings(back))
-    gear.classList.add('top-icon')
-    top.append(leave, heading, walletChip(), gear)
-  }
   /** Opens the parts shop on the player's car, on a performance or a looks slot. */
   function openShop(looks = false) {
     previewPaint = null
@@ -841,37 +1064,17 @@ async function boot() {
     display = showroomCar(profile.vehicle, profile.paint)
     workbench()
   }
-  /** Main navigation along the bottom: events, garage, club and shop. */
-  function navLinks(host: HTMLElement, current: 'garage' | 'club' | 'shop' | null) {
-    host.className = 'bottom-nav home-links main-nav'
-    for (const [id, text, glyph, go] of [
-      ['events', 'Events', 'flag', events],
-      ['garage', 'Garage', 'car', () => {
-        garageTab = 'stats'
-        garageView = profile.vehicle
-        garage()
-      }],
-      ['club', 'Club', 'trophy', records],
-      ['shop', 'Shop', 'wrench', () => openShop()],
-    ] as const) {
-      const link = bilingual(button(t(text), go), text)
-      link.insertAdjacentHTML('afterbegin', icon(glyph))
-      if (id === current) link.setAttribute('aria-current', 'page')
-      host.append(link)
-    }
-  }
-  /** Garage tabs: performance, paint, then parts and looks (both open the shop page). */
+  /** UI11 tabs: performance, paint, then parts and looks (both open the parts page). */
   function garageTabs(active: 'stats' | 'paint' | 'parts' | 'looks') {
-    const nav = document.createElement('nav')
-    nav.className = 'garage-tabs'
+    const nav = el('nav', 'df-tabs')
     nav.setAttribute('role', 'tablist')
-    for (const [id, label] of [
-      ['stats', 'Stats'],
-      ['paint', 'Paint'],
-      ['parts', 'Parts'],
-      ['looks', 'Looks'],
+    for (const [id, label, glyph] of [
+      ['stats', 'Stats', 'stats'],
+      ['paint', 'Paint', 'paint'],
+      ['parts', 'Parts', 'parts'],
+      ['looks', 'Looks', 'looks'],
     ] as const) {
-      const tab = bilingual(button(t(label), () => {
+      const tab = button('', () => {
         if (id === active) return
         if (id === 'parts' || id === 'looks') {
           openShop(id === 'looks')
@@ -884,13 +1087,73 @@ async function boot() {
         if (id === 'stats') previewPaint = null
         garageTab = id
         garage()
-      }), label)
+      })
+      tab.className = 'df-tab'
+      tab.innerHTML = dfIcon(glyph)
+      tab.append(dfLabel(label))
       tab.setAttribute('role', 'tab')
+      tab.setAttribute('aria-label', t(label))
       tab.setAttribute('aria-selected', String(id === active))
       nav.append(tab)
     }
     return nav
   }
+  /** UI_ART_002 car collection strip: every car, real thumbnails and state. */
+  function collection(current: VehicleId) {
+    const box = el('section', 'df-collection df-panel')
+    // V4.1: the garage lists owned cars only; the last card opens the shop.
+    const order = playableVehicles().filter((id) => profile.cars.includes(id))
+    const owned = order.length,
+      total = playableVehicles().length
+    const head = el('h2', 'df-collection-head')
+    head.innerHTML = dfIcon('car')
+    head.append(t('My cars'))
+    head.append(el('small', 'df-num', (lang() !== 'en' ? 'MY CARS ' : '') + owned + ' / ' + total))
+    const strip = el('div', 'df-strip')
+    strip.setAttribute('role', 'listbox')
+    strip.setAttribute('aria-label', t('My cars'))
+    for (const id of order) {
+      const def = vehicle(id),
+        has = profile.cars.includes(id)
+      const card = button('', () => {
+        previewPaint = null
+        garageView = id
+        garage()
+      })
+      card.className = 'df-vcard' + (has ? '' : ' locked')
+      card.setAttribute('role', 'option')
+      card.setAttribute('aria-pressed', String(id === current))
+      card.setAttribute('aria-selected', String(id === current))
+      const img = el('img')
+      img.alt = ''
+      img.decoding = 'async'
+      img.src = carThumb(id)
+      card.append(img, el('b', '', def.name))
+      if (has) card.append(el('small', '', id === profile.vehicle ? t('Driving') : t('Owned')))
+      else {
+        const lock = el('span', 'df-vcard-lock')
+        lock.innerHTML = dfIcon('lock')
+        const price = el('small', 'df-num')
+        price.innerHTML = dfIcon('coin', 'df-icon df-coin-sm')
+        price.append(' ' + vehiclePrices[id])
+        card.append(lock, price)
+      }
+      card.setAttribute('aria-label', def.name + ' · ' + (has ? t('Owned') : t('Locked') + ' · ' + vehiclePrices[id]))
+      strip.append(card)
+    }
+    if (owned < total) {
+      const more = button('', () => shop('cars'))
+      more.className = 'df-vcard df-vcard--shop'
+      more.innerHTML = dfIcon('shop')
+      more.append(el('b', '', t('More cars')), el('small', '', t('{count} in the shop', { count: total - owned })))
+      more.setAttribute('aria-label', t('More cars') + ' · ' + t('{count} in the shop', { count: total - owned }))
+      strip.append(more)
+    }
+    const scrollBy = (d: number) => () => strip.scrollBy({ left: d * strip.clientWidth * 0.8, behavior: calmMotion.matches ? 'auto' : 'smooth' })
+    box.append(head, dfIconButton(t('Previous'), 'prev', scrollBy(-1)), strip, dfIconButton(t('Next'), 'next', scrollBy(1)))
+    return box
+  }
+  let collectionScroll = -1
   function garage() {
     const id = garageView,
       def = vehicle(id),
@@ -899,125 +1162,117 @@ async function boot() {
     if (!current) garageTab = 'stats'
     if (previewPaint !== null) garageTab = 'paint'
     // Keep the scroll only when the garage redraws itself (tab, car, paint).
-    const scroll = ui.querySelector('.garage .sheet')?.scrollTop ?? 0
-    const { section, top, stage, sheet, actions } = shell('garage')
-    garageTop(top, 'Garage', home)
-    sheet.innerHTML = '<nav class="picker"></nav>'
-    const order = playableVehicles(),
+    const scroll = ui.querySelector('.df-garage .df-scroll')?.scrollTop ?? 0
+    const stripScroll = ui.querySelector('.df-garage .df-strip')?.scrollLeft
+    const { section, stage } = dfShell('df-garage')
+    garageTop(section)
+    const side = dfNav(el('nav', 'df-sidenav'), 'garage')
+    side.setAttribute('aria-label', t('Main menu'))
+    const panel = el('article', 'df-main df-panel')
+    const order = playableVehicles().filter((v) => profile.cars.includes(v) || v === id),
       step = (d: number) => () => {
         previewPaint = null
         garageView = order[(order.indexOf(id) + d + order.length) % order.length]
         garage()
       }
-    const title = document.createElement('h2')
-    title.textContent = def.name
-    const prev = button('◀', step(-1)),
-      next = button('▶', step(1))
-    prev.setAttribute('aria-label', t('Previous car'))
-    next.setAttribute('aria-label', t('Next car'))
-    sheet.querySelector('.picker')!.append(prev, title, next)
-    // Class badge and a one-line description under the name (garage mock-up).
-    const meta = document.createElement('div')
-    meta.className = 'car-meta'
-    const badge = document.createElement('span')
-    badge.className = 'class-badge'
-    badge.textContent = lang() === 'en' ? def.role.toUpperCase() : t(def.role) + ' / ' + def.role.toUpperCase()
-    const line = document.createElement('p')
-    line.className = 'car-line'
-    line.textContent = t(def.blurb)
-    meta.append(badge, line)
-    sheet.append(meta)
-    if (current) sheet.append(garageTabs(garageTab))
+    // UI14 car identity: name, class badge, one-line description.
+    const identity = el('div', 'df-identity'),
+      heading = el('div')
+    heading.append(el('h2', '', def.name), el('span', 'df-badge', lang() === 'en' ? def.role : t(def.role) + ' · ' + def.role))
+    identity.append(dfIconButton(t('Previous car'), 'prev', step(-1)), heading, dfIconButton(t('Next car'), 'next', step(1)))
+    // Tabs sit at the top of the panel, where the parts and looks tabs keep them.
+    if (current) panel.append(garageTabs(garageTab))
+    panel.append(identity, el('p', 'df-blurb', t(def.blurb)))
+    const body = el('div', 'df-scroll'),
+      actions = el('div', 'df-actions')
+    panel.append(body, actions)
     // Showroom follows the car being browsed.
     display.root.visible = false
     display = showroomCar(id, current ? previewPaint ?? profile.paint : (profile.paintBy[id] ?? 0))
     mountViewer(stage, def.name + ' / ' + id, true)
-    if (garageTab === 'stats') {
-      // Six rated stats, 0–100 on continuous bars.
-      const stats = segStats(carStats(id, owned ? kitFor(profile, id) : stock()))
-      stats.classList.add('two')
-      sheet.append(stats)
+    if (garageTab === 'stats') body.append(dfStats(carStats(id, owned ? kitFor(profile, id) : stock())))
+    section.append(el('div', 'df-spacer'), side, panel, collection(id))
+    const strip = section.querySelector<HTMLElement>('.df-strip')!
+    if (stripScroll !== undefined) strip.scrollLeft = stripScroll
+    else if (collectionScroll < 0) {
+      // Scroll the strip only (scrollIntoView also moved the page on phones).
+      const card = strip.querySelector<HTMLElement>('[aria-pressed="true"]')
+      if (card) strip.scrollLeft = Math.max(0, card.offsetLeft - strip.offsetLeft - 8)
+    }
+    collectionScroll = 0
+    const drive = () => {
+      const b = button('', testDrive)
+      b.className = 'df-btn'
+      b.innerHTML = dfIcon('flag')
+      b.append(dfLabel('Test drive'))
+      b.setAttribute('aria-label', t('Test drive'))
+      return b
     }
     if (!owned) {
-      const buy = button(
-        t('Buy · {price}', { price: vehiclePrices[id] }),
-        () => {
-          confirmPurchase(
-            t('Spend {price} · balance after purchase {balance}', { price: vehiclePrices[id], balance: profile.tokens - vehiclePrices[id] }),
-            t('Buy · {price}', { price: vehiclePrices[id] }),
-            () => {
-              if (!storePurchase((draft) => selectVehicle(draft, id))) return
-              applyPlayerCar()
-              garage()
-            },
-          )
-        },
-        true,
-      )
-      buy.disabled = profile.tokens < vehiclePrices[id]
+      const price = vehiclePrices[id]
+      const buy = button('', () => {
+        confirmPurchase(
+          t('Spend {price} · balance after purchase {balance}', { price, balance: profile.tokens - price }),
+          t('Buy · {price}', { price }),
+          () => {
+            if (!storePurchase((draft) => selectVehicle(draft, id))) return
+            applyPlayerCar()
+            garage()
+          },
+        )
+      })
+      buy.className = 'df-btn df-btn--primary'
+      buy.innerHTML = dfIcon('coin')
+      buy.append(t('Buy · {price}', { price }))
+      buy.disabled = profile.tokens < price
+      if (buy.disabled) buy.title = t('Not enough tokens')
       actions.append(buy)
       return
     }
     if (!current) {
-      actions.append(
-        button(
-          t('Race this car'),
-          () => {
-            selectVehicle(profile, id)
-            const saved = saveProfile(profile)
-            applyPlayerCar()
-            garage()
-            if (!saved) ui.querySelector('.actions')!.append(t('Storage unavailable'))
-          },
-          true,
-        ),
-      )
+      const pick = button('', () => {
+        selectVehicle(profile, id)
+        const saved = saveProfile(profile)
+        applyPlayerCar()
+        garage()
+        if (!saved) ui.querySelector('.df-actions')!.append(t('Storage unavailable'))
+      })
+      pick.className = 'df-btn df-btn--primary'
+      pick.innerHTML = dfIcon('check')
+      pick.append(t('Race this car'))
+      actions.append(pick)
       return
     }
     if (garageTab === 'paint') {
       // Finish 0 is the car's own factory colour (no paint override).
       const swatch = (i: number) => paints[i] ?? def.paintMaterials[1]
-      const grid = document.createElement('div')
-      grid.className = 'finishes'
+      body.append(el('p', 'df-hint', t('Tap a colour to preview it on the car, then confirm.')))
+      const grid = el('div', 'df-swatches')
       finishes.forEach((name, i) => {
-        const unlocked = profile.unlocked.includes(i),
-          control = button('', () => {
-            previewPaint = i === profile.paint ? null : i
-            garage()
-          })
-        const label = document.createElement('b'),
-          state = document.createElement('small')
-        label.textContent = t(name)
-        state.textContent = i === profile.paint ? t('Fitted') : unlocked ? t('Owned') : '30'
-        control.append(label, state)
-        control.setAttribute('aria-label', t(name) + ' · ' + state.textContent)
-        control.title = t(name) + ' · ' + state.textContent
+        const unlocked = profile.unlocked.includes(i)
+        // V4.1: the garage shows owned finishes; the shop sells the rest.
+        if (!unlocked) return
+        const control = button('', () => {
+          previewPaint = i === profile.paint ? null : i
+          garage()
+        })
+        control.className = 'df-swatch' + (unlocked ? '' : ' locked')
+        const state = i === profile.paint ? t('Fitted') : unlocked ? t('Owned') : '30'
+        const chip = el('i')
+        chip.style.setProperty('--swatch', swatch(i))
+        control.append(chip, el('b', '', t(name)), el('small', '', state))
+        control.setAttribute('aria-label', t(name) + ' · ' + state)
+        control.title = t(name) + ' · ' + state
         control.setAttribute('aria-pressed', String(i === (previewPaint ?? profile.paint)))
-        control.style.setProperty('--swatch', swatch(i))
-        if (i === profile.paint) control.classList.add('current')
-        else if (!unlocked) control.classList.add('locked')
         grid.append(control)
       })
-      const hint = document.createElement('p')
-      hint.className = 'hint-line'
-      hint.textContent = t('Tap a colour to preview it on the car, then confirm.')
-      // Swatch picker caption: the colour on the car now and its state.
-      const shown = previewPaint ?? profile.paint,
-        caption = document.createElement('p')
-      caption.className = 'swatch-caption'
-      caption.innerHTML = '<i></i><b></b><small></small>'
-      caption.querySelector('i')!.style.setProperty('--swatch', swatch(shown))
-      caption.querySelector('b')!.textContent = t(finishes[shown])
-      caption.querySelector('small')!.textContent =
-        shown === profile.paint ? t('Fitted') : profile.unlocked.includes(shown) ? t('Owned') : '30'
-      sheet.append(hint, grid, caption)
-      if (current && def.art && def.art.paint2 !== def.art.paint) {
+      const lockedPaints = finishes.length - profile.unlocked.length
+      if (lockedPaints > 0) grid.append(shopLink(t('{count} more finishes', { count: lockedPaints }), () => shop('paint')))
+      body.append(grid)
+      if (def.art && def.art.paint2 !== def.art.paint) {
         // Two-tone cars (V05, V06, V12): second colour from the owned finishes, free.
-        const head = document.createElement('p')
-        head.className = 'hint-line'
-        head.textContent = t('Second colour')
-        const second = document.createElement('div')
-        second.className = 'finishes second'
+        body.append(el('h3', 'df-subhead', t('Second colour')))
+        const second = el('div', 'df-swatches')
         for (const i of profile.unlocked) {
           const chosen = (profile.paint2By[id] ?? 0) === i
           const control = button('', () => {
@@ -1025,42 +1280,49 @@ async function boot() {
             applyPlayerCar()
             garage()
           })
-          const label = document.createElement('b')
-          label.textContent = i ? t(finishes[i]) : t('Factory')
-          control.append(label)
+          control.className = 'df-swatch'
+          const chip = el('i')
+          chip.style.setProperty('--swatch', i ? paints[i]! : def.art.paint2)
+          control.append(chip, el('b', '', i ? t(finishes[i]) : t('Factory')))
           control.setAttribute('aria-pressed', String(chosen))
-          control.style.setProperty('--swatch', i ? paints[i]! : def.art.paint2)
-          if (chosen) control.classList.add('current')
           second.append(control)
         }
-        sheet.append(head, second)
+        body.append(second)
       }
       if (previewPaint !== null && previewPaint !== profile.paint) {
-        const paint = previewPaint, price = profile.unlocked.includes(paint) ? 0 : 30
-        const buy = button(price ? t('Buy · {price}', { price }) : t('Fit paint'), () => {
-          const commit = () => {
-            if (!storePurchase((draft) => equip(draft, paint))) return
-            previewPaint = null
-            applyPlayerCar()
-            garage()
-          }
-          if (price) confirmPurchase(t('Spend {price} · balance after purchase {balance}', { price, balance: profile.tokens - price }), buy.textContent!, commit)
-          else commit()
-        }, true)
+        const paint = previewPaint,
+          price = 0
+        const label = t('Fit paint')
+        const buy = button('', () => {
+          if (!storePurchase((draft) => paintCar(draft, id, paint))) return
+          previewPaint = null
+          applyPlayerCar()
+          garage()
+        })
+        buy.className = 'df-btn df-btn--primary'
+        buy.innerHTML = dfIcon(price ? 'coin' : 'paint')
+        buy.append(label)
         buy.disabled = profile.tokens < price
-        actions.append(buy, button(t('Cancel preview'), () => { previewPaint = null; garage() }))
+        const cancel = button(t('Cancel preview'), () => {
+          previewPaint = null
+          garage()
+        })
+        cancel.className = 'df-btn'
+        actions.append(buy, cancel)
       }
     }
     // No quick race here (2026-12-10): racing starts from Events or the home
-    // card; the garage keeps the test drive for the car being tuned.
-    const drive = bilingual(button(t('Test drive'), testDrive), 'Test drive')
-    drive.classList.add('drive')
-    drive.insertAdjacentHTML('afterbegin', icon('wheel'))
-    actions.append(drive)
-    const nav = document.createElement('nav')
-    navLinks(nav, 'garage')
-    section.append(nav)
-    sheet.scrollTop = scroll
+    // card; the garage keeps the test drive and opens the parts page.
+    actions.append(drive())
+    if (garageTab === 'stats') {
+      const tune = button('', () => openShop())
+      tune.className = 'df-btn df-btn--primary'
+      tune.innerHTML = dfIcon('wrench')
+      tune.append(dfLabel('Upgrade & tune'))
+      tune.setAttribute('aria-label', t('Upgrade & tune'))
+      actions.append(tune)
+    }
+    body.scrollTop = scroll
   }
   function storePurchase(update: (draft: typeof profile) => boolean) {
     const draft = structuredClone(profile)
@@ -1127,56 +1389,6 @@ async function boot() {
       return { ...row, bar: 0.4 + offset + 0.4 * ((row.value - min) / span) }
     })
   }
-  const statIcons: Record<string, IconName> = {
-    'Top speed': 'gauge',
-    Acceleration: 'accel',
-    Handling: 'wheel',
-    Braking: 'disc',
-    'Off-road': 'mountain',
-    Turbo: 'turbo',
-  }
-  /**
-   * Rated stat rows: icon, label with its English caption, one continuous
-   * bar and a 0–100 score (2026-12-10, replaces the ten-segment bars). Scores
-   * come from the 0–1 bars, so stock cars sit between 40 and 80. With `next`
-   * (parts shop preview) the bar shows the change: gold for a gain, hatched
-   * red for a loss, and the score shown is the previewed one.
-   */
-  function segStats(rows: { label: string; bar: number }[], next?: { bar: number }[]) {
-    const list = document.createElement('dl')
-    list.className = 'seg-stats'
-    const score = (bar: number) => Math.max(1, Math.min(99, Math.round(bar * 100)))
-    rows.forEach((row, i) => {
-      const now = score(row.bar),
-        after = next ? score(next[i].bar) : now
-      const item = document.createElement('div'),
-        dt = bilingual(document.createElement('dt'), row.label),
-        dd = document.createElement('dd'),
-        bar = document.createElement('span'),
-        fill = document.createElement('i'),
-        value = document.createElement('b')
-      dt.insertAdjacentHTML('afterbegin', icon(statIcons[row.label] ?? 'star'))
-      bar.className = 'meter'
-      bar.setAttribute('aria-hidden', 'true')
-      fill.className = 'fill'
-      fill.style.width = Math.min(now, after) + '%'
-      bar.append(fill)
-      if (after !== now) {
-        const delta = document.createElement('i')
-        delta.className = after > now ? 'delta up' : 'delta down'
-        delta.style.left = Math.min(now, after) + '%'
-        delta.style.width = Math.abs(after - now) + '%'
-        bar.append(delta)
-        item.className = after > now ? 'gain' : 'loss'
-      }
-      value.textContent = String(after)
-      dd.setAttribute('aria-label', t(row.label) + ' ' + after + ' / 100')
-      dd.append(bar, value)
-      item.append(dt, dd)
-      list.append(item)
-    })
-    return list
-  }
   const styleGroup: readonly Slot[] = slots.filter((slot) => !performanceSlots.includes(slot))
   const partGroups: readonly (readonly [string, readonly Slot[]])[] = [
     ['Power', ['engine', 'intake', 'exhaust', 'gearbox', 'nitro']],
@@ -1192,6 +1404,27 @@ async function boot() {
   const shopSlots = (list: readonly Slot[], fitted: Kit) =>
     list.filter((slot) => partsIn(slot).some((id) => !id.endsWith('01') && fits(id, profile.vehicle, fitted)))
   const partImages = new Map<string, HTMLImageElement>()
+  const slotIcons: Partial<Record<Slot, DfIconName>> = {
+    engine: 'parts',
+    intake: 'accel',
+    exhaust: 'wrench',
+    gearbox: 'gear',
+    nitro: 'nitro',
+    tires: 'handling',
+    suspension: 'offroad',
+    brakes: 'brake',
+    rear: 'carSide',
+    weight: 'stats',
+    rims: 'looks',
+    tireLook: 'handling',
+    neon: 'star',
+    decal: 'paint',
+    spoiler: 'carSide',
+    tips: 'wrench',
+    hood: 'car',
+    roof: 'car',
+    bodykit: 'car',
+  }
   function workbench() {
     const def = vehicle(profile.vehicle),
       fitted = practiceKit,
@@ -1199,24 +1432,17 @@ async function boot() {
     previewKit = { ...fitted, [shopSlot]: pick }
     comparing = false
     // Keep the scroll only when the shop redraws itself, not from the garage.
-    const scroll = ui.querySelector('.shop .sheet')?.scrollTop ?? 0
+    const scroll = ui.querySelector('.df-parts .df-plist')?.scrollTop ?? 0
     const active = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.shopFocus : undefined
-    const { top, stage, sheet, actions } = shell('shop')
-    garageTop(top, 'Parts shop', () => {
-      previewKit = null
-      shopPick = null
-      garageTab = 'stats'
-      garage()
-    })
-    sheet.innerHTML =
-      '<h2></h2><p class="wallet"></p><nav class="tabs"></nav><div class="items"></div><div class="compare-box"></div><div class="shop-tools"></div>'
-    const section = sheet
-    section.querySelector('h2')!.before(garageTabs(styleGroup.includes(shopSlot) ? 'looks' : 'parts'))
+    const looks = styleGroup.includes(shopSlot)
+    const { section, stage } = dfShell('df-parts')
+    garageTop(section)
+    const side = dfNav(el('nav', 'df-sidenav'), 'garage')
+    side.setAttribute('aria-label', t('Main menu'))
     mountViewer(stage, def.name + ' / ' + def.id, true)
-    section.querySelector('h2')!.textContent = def.name
-    section.querySelector('.wallet')!.textContent = t('Pick a part to preview it, then confirm.')
-    const tabs = section.querySelector('.tabs')!
-    // Four small groups instead of one ten-slot row (2026-12-09).
+    const panel = el('article', 'df-main df-panel')
+    panel.append(garageTabs(looks ? 'looks' : 'parts'))
+    // UI17 category chips (Power / Grip / Body / Looks / Add-ons).
     const categories = partGroups
       .map(([group, list]) => [group, shopSlots(list, fitted)] as const)
       .filter(([, list]) => list.length)
@@ -1227,57 +1453,58 @@ async function boot() {
       return workbench()
     }
     const activeGroup = categories.find(([, list]) => list.includes(shopSlot))![0]
+    const chips = el('div', 'df-chips')
+    chips.setAttribute('role', 'group')
+    chips.setAttribute('aria-label', t('Part groups'))
     for (const [group, list] of categories) {
-      const groupButton = button(t(group), () => {
+      const chip = button(t(group), () => {
         if (activeGroup === group) return
         shopSlot = list[0]
         shopPick = null
         workbench()
       })
-      groupButton.className = 'catalogue-group'
-      groupButton.setAttribute('aria-pressed', String(group === activeGroup))
-      tabs.append(groupButton)
+      chip.className = 'df-chipbtn'
+      chip.setAttribute('aria-pressed', String(group === activeGroup))
+      chips.append(chip)
     }
-    const slotBar = document.createElement('div')
-    slotBar.className = 'slot-bar'
-    tabs.append(slotBar)
+    panel.append(chips)
+    const bodyGrid = el('div', 'df-parts-body'),
+      slotNav = el('nav', 'df-slotnav'),
+      list = el('div', 'df-plist')
+    slotNav.setAttribute('aria-label', t('Part slots'))
     for (const slot of categories.find(([group]) => group === activeGroup)![1]) {
-        // The view stays where the player left it: picking a slot or a part
-        // only swaps the part (2026-12-11; the old per-slot camera jumps
-        // read as the view running away).
-        const tab = button(t(slotLabels[slot] ?? slot), () => {
-          shopSlot = slot
-          shopPick = null
-          workbench()
-        })
-        tab.className = 'tab' + (slot === shopSlot ? ' on' : '') + (fitted[slot].endsWith('01') ? '' : ' modded')
-        tab.dataset.shopFocus = slot
-        tab.setAttribute('aria-pressed', String(slot === shopSlot))
-        slotBar.append(tab)
+      // The view stays where the player left it (2026-12-11).
+      const tab = button('', () => {
+        shopSlot = slot
+        shopPick = null
+        workbench()
+      })
+      tab.className = 'df-tab' + (fitted[slot].endsWith('01') ? '' : ' modded')
+      tab.innerHTML = dfIcon(slotIcons[slot] ?? 'wrench')
+      tab.append(dfLabel(slotLabels[slot] ?? slot))
+      tab.dataset.shopFocus = slot
+      tab.setAttribute('aria-pressed', String(slot === shopSlot))
+      tab.setAttribute('aria-label', t(slotLabels[slot] ?? slot))
+      slotNav.append(tab)
     }
-    const items = section.querySelector('.items')!
-    for (const id of partsIn(shopSlot).filter((part) => fits(part, profile.vehicle, fitted))) {
+    // UI16 part rows: real thumbnail, name, note and state or price.
+    // V4.1: the garage lists parts the player owns; the rest sit in the shop.
+    const fitting = partsIn(shopSlot).filter((part) => fits(part, profile.vehicle, fitted))
+    const inShop = fitting.filter((part) => !part.endsWith('01') && !profile.parts.includes(part)).length
+    for (const id of fitting.filter((part) => part.endsWith('01') || profile.parts.includes(part))) {
       const info = parts[id],
         owned = id.endsWith('01') || profile.parts.includes(id),
-        card = button('', () => {
-          shopPick = id
-          workbench()
-        })
-      card.className = 'part-card' + (id === pick ? ' picked' : '') + (id === fitted[shopSlot] ? ' fitted' : '')
-      card.dataset.shopFocus = id
-      card.setAttribute('aria-pressed', String(id === pick))
-      const name = document.createElement('b'),
-        note = document.createElement('span'),
-        tag = document.createElement('em')
-      name.textContent = t(info.name)
-      note.textContent = t(info.note)
-      tag.textContent =
-        id === fitted[shopSlot] ? t('Fitted') : owned ? t('Owned') : String(partPrice(id))
-      if (!owned && profile.tokens < partPrice(id)) card.classList.add('short')
+        isFitted = id === fitted[shopSlot]
+      const row = button('', () => {
+        shopPick = id
+        workbench()
+      })
+      row.className = 'df-prow' + (id === pick ? ' picked' : '') + (isFitted ? ' fitted' : '')
+      row.dataset.shopFocus = id
+      row.setAttribute('aria-pressed', String(id === pick))
       const symbol = () => {
-        const element = document.createElement('span')
-        element.className = 'part-symbol'
-        element.innerHTML = icon(shopSlot === 'rims' || shopSlot === 'tires' ? 'drift' : shopSlot === 'brakes' ? 'brake' : 'turbo')
+        const element = el('span', 'part-symbol')
+        element.innerHTML = dfIcon(slotIcons[shopSlot] ?? 'wrench')
         return element
       }
       let thumbnail: HTMLElement = symbol()
@@ -1300,112 +1527,611 @@ async function boot() {
         }
         thumbnail = image
       }
-      // Compatibility: every catalogue part fits every car (parts.ts has no
-      // per-car limits); say so, and whether the 3D model shows it.
-      const fits = document.createElement('small')
-      fits.className = 'fits'
-      fits.textContent = t('Fits {car}', { car: def.name })
-      card.append(thumbnail, name, note, fits, tag)
-      items.append(card)
+      const text = el('div')
+      // Every catalogue part fits every car it is listed for (partsV2 fits()).
+      text.append(el('b', '', t(info.name)), el('span', '', t(info.note)))
+      const tag = el('em')
+      if (isFitted) {
+        const badge = el('span', 'df-badge df-badge--ok')
+        badge.innerHTML = dfIcon('check')
+        badge.append(t('Fitted'))
+        tag.append(badge)
+      } else if (owned) tag.append(el('span', 'df-badge', t('Owned')))
+      else {
+        const price = el('span', 'df-price df-num')
+        price.innerHTML = dfIcon('coin')
+        price.append(String(partPrice(id)))
+        tag.append(price)
+        if (profile.tokens < partPrice(id)) row.classList.add('short')
+      }
+      row.setAttribute(
+        'aria-label',
+        t(info.name) + ' · ' + (isFitted ? t('Fitted') : owned ? t('Owned') : partPrice(id)) + ' · ' + t('Fits {car}', { car: def.name }),
+      )
+      row.append(thumbnail, text, tag)
+      list.append(row)
     }
-    // Garage UI (2026-12-11): the changes the picked part makes and the full
-    // six-row panel, both always in view (the fold hid the stats).
+    if (inShop) {
+      const slot = shopSlot
+      list.append(shopLink(t('{count} more in the shop', { count: inShop }), () => shop(looks ? 'looks' : 'parts', slot)))
+    }
+    bodyGrid.append(slotNav, list)
+    panel.append(bodyGrid)
+    // UI13 performance comparison: all six rows, now ▸ after (±d).
     const before = carStats(profile.vehicle, fitted),
       after = carStats(profile.vehicle, previewKit)
-    const changes = document.createElement('ul')
-    changes.className = 'stat-changes'
-    // Same 1–99 score as the bars (segStats), so the line and the bar agree.
-    const score = (bar: number) => Math.max(1, Math.min(99, Math.round(bar * 100)))
+    const compare = el('section', 'df-compare df-panel')
+    const head = el('header', 'df-panel-head')
+    head.append(el('h2', '', t('Performance comparison')))
+    const legend = el('span', 'df-legend')
+    legend.innerHTML = '<span><i style="background:#3c5068"></i></span><span><i style="background:#ffc53d"></i></span>'
+    legend.children[0].append(t('Current'))
+    legend.children[1].append(t('Preview'))
+    head.append(legend)
+    compare.append(head, dfStats(before, pick === fitted[shopSlot] ? undefined : after, true))
+    // UI33 purchase summary: changed stats, price, balance check, confirm.
+    const buybox = el('section', 'df-buybox df-panel df-panel--cream')
+    const resultTitle = el('h3', 'df-result-title', t('Upgrade result'))
+    const result = el('div', 'df-result')
     before.forEach((row, k) => {
-      const a = score(row.bar),
-        b = score(after[k].bar),
+      const a = statScore(row.bar),
+        b = statScore(after[k].bar),
         d = b - a
       if (pick === fitted[shopSlot] || !d) return
-      const li = document.createElement('li')
-      li.className = d > 0 ? 'up' : 'down'
-      li.textContent = t(row.label) + '  ' + a + ' → ' + b + '  (' + (d > 0 ? '+' : '') + d + ')'
-      changes.append(li)
+      const cell = el('span', d > 0 ? 'up' : 'down')
+      cell.innerHTML = dfIcon(dfStatIcons[row.label] ?? 'star')
+      cell.append(t(row.label), el('b', 'df-num', (d > 0 ? '+' : '') + d))
+      result.append(cell)
     })
-    if (!changes.childElementCount) {
-      const li = document.createElement('li')
-      li.textContent = pick === fitted[shopSlot] ? t('Fitted setup') : t('No stat change')
-      changes.append(li)
-    }
-    const full = document.createElement('div')
-    full.className = 'all-stats'
-    full.append(pick === fitted[shopSlot] ? segStats(before) : segStats(before, after))
-    section.querySelector('.compare-box')!.append(changes, full)
-    section.querySelector('.compare-box .seg-stats')!.classList.add('two')
-    const footer = actions,
-      tools = section.querySelector<HTMLElement>('.shop-tools')!
+    // The hint names the part in view; the stat chips repeat the comparison
+    // panel, so the wide desktop layout hides them (CSS) and keeps the hint.
+    const changed = result.childElementCount > 0
+    result.prepend(
+      el(
+        'p',
+        'df-hint' + (changed ? ' df-hint--label' : ''),
+        (pick === fitted[shopSlot] ? t('Fitted setup') + ' · ' + t(slotLabels[shopSlot] ?? shopSlot) : t('Preview')) +
+          ' · ' +
+          t(parts[pick].name),
+      ),
+    )
+    if (!changed && pick !== fitted[shopSlot]) result.append(el('p', 'df-hint', t('No stat change')))
     const owned = pick.endsWith('01') || profile.parts.includes(pick),
       price = partPrice(pick)
-    const confirm = button(
+    const buy = el('div', 'df-buy')
+    if (!owned && pick !== fitted[shopSlot]) {
+      const tagPrice = el('span', 'df-price df-num')
+      tagPrice.innerHTML = dfIcon('coin')
+      tagPrice.append(String(price))
+      buy.append(tagPrice)
+    }
+    const confirm = button('', () => {
+      const commit = () => {
+        if (!storePurchase((draft) => installPart(draft, draft.vehicle, pick))) return
+        practiceKit = kitFor(profile, profile.vehicle)
+        shopPick = null
+        feedback.tone(520, 780, 0.09, 0.03)
+        workbench()
+      }
+      if (owned) commit()
+      else
+        confirmPurchase(
+          t('Spend {price} · balance after purchase {balance}', { price, balance: profile.tokens - price }),
+          t('Buy · {price}', { price }),
+          commit,
+        )
+    })
+    confirm.className = 'df-btn df-btn--primary'
+    confirm.innerHTML = dfIcon('wrench')
+    confirm.append(
       pick === fitted[shopSlot]
         ? t('Fitted')
         : owned
           ? t('Confirm · fit {part}', { part: t(parts[pick].name) })
           : t('Confirm · buy for {price}', { price }),
-      () => {
-        const commit = () => {
-          if (!storePurchase((draft) => fitPart(draft, pick))) return
-          practiceKit = kitFor(profile, profile.vehicle)
-          shopPick = null
-          feedback.tone(520, 780, 0.09, 0.03)
-          workbench()
-        }
-        if (owned) commit()
-        else confirmPurchase(
-          t('Spend {price} · balance after purchase {balance}', { price, balance: profile.tokens - price }),
-          t('Buy · {price}', { price }),
-          commit,
-        )
-      },
-      true,
     )
     confirm.disabled = pick === fitted[shopSlot] || (!owned && profile.tokens < price)
-    footer.append(confirm)
-    if (pick !== fitted[shopSlot]) {
-      const compare = button(t('Show fitted setup'), () => {
-        comparing = !comparing
-        compare.textContent = t(comparing ? 'Show preview' : 'Show fitted setup')
-        compare.setAttribute('aria-pressed', String(comparing))
-      })
-      compare.setAttribute('data-compare', '')
-      tools.append(compare)
-      footer.append(
-        button(t('Cancel preview'), () => {
-          shopPick = null
-          workbench()
-        }),
-      )
+    if (!owned && profile.tokens < price && pick !== fitted[shopSlot]) confirm.title = t('Not enough tokens')
+    buy.append(confirm)
+    const sub = el('div', 'df-subactions')
+    const small = (label: string, fn: () => void) => {
+      const b = button(label, fn)
+      b.className = 'df-btn'
+      return b
     }
-    tools.append(
-      button(t('Stock setup'), () => {
-        if (!storePurchase((draft) => {
-          for (const part of Object.values(stock())) fitPart(draft, part)
-          return true
-        })) return
+    if (pick !== fitted[shopSlot]) {
+      const cancel = small(t('Cancel preview'), () => {
+        shopPick = null
+        workbench()
+      })
+      const toggle = small(t('Show fitted setup'), () => {
+        comparing = !comparing
+        toggle.textContent = t(comparing ? 'Show preview' : 'Show fitted setup')
+        toggle.setAttribute('aria-pressed', String(comparing))
+      })
+      toggle.setAttribute('data-compare', '')
+      sub.append(cancel, toggle)
+    }
+    sub.append(
+      small(t('Stock setup'), () => {
+        if (
+          !storePurchase((draft) => {
+            for (const part of Object.values(stock())) fitPart(draft, part)
+            return true
+          })
+        )
+          return
         practiceKit = kitFor(profile, profile.vehicle)
         shopPick = null
         workbench()
       }),
+      small(t('Test drive'), testDrive),
     )
-    footer.append(button(t('Test drive'), testDrive))
-    sheet.scrollTop = scroll
+    buybox.append(resultTitle, result, buy, sub)
+    section.append(el('div', 'df-spacer'), side, panel, compare, buybox)
+    list.scrollTop = scroll
     if (active) section.querySelector<HTMLElement>('[data-shop-focus="' + active + '"]')?.focus({ preventScroll: true })
+  }
+  /** Garage → shop entry ("N more in the shop"). */
+  function shopLink(label: string, go: () => void) {
+    const b = button('', go)
+    b.className = 'df-shoplink'
+    b.innerHTML = dfIcon('shop')
+    b.append(el('span', '', label), el('b', '', t('Go to shop')))
+    return b
+  }
+  /**
+   * V4.1 Shop: the store for every car, part, finish and accessory. It reads
+   * the same catalogues, inventory and purchase path as the garage
+   * (storePurchase + buy* in profile.ts); previews only touch the display car
+   * (previewKit / showroomCar), never the save.
+   */
+  type ShopCat = 'featured' | 'cars' | 'parts' | 'paint' | 'looks'
+  type ShopItem = { kind: 'car'; id: VehicleId } | { kind: 'part'; id: Part } | { kind: 'paint'; id: number }
+  let shopCat: ShopCat = 'featured',
+    shopCar: VehicleId = profile.vehicle,
+    shopFilter: Slot | 'all' = 'all',
+    shopOwnedToo = true,
+    shopItem: ShopItem | null = null
+  const shopCats: readonly (readonly [ShopCat, string, DfIconName])[] = [
+    ['featured', 'Featured', 'star'],
+    ['cars', 'Cars', 'car'],
+    ['parts', 'Performance parts', 'parts'],
+    ['paint', 'Paint', 'paint'],
+    ['looks', 'Accessories', 'looks'],
+  ]
+  const sameItem = (a: ShopItem | null, b: ShopItem) => !!a && a.kind === b.kind && a.id === b.id
+  function itemInfo(item: ShopItem) {
+    if (item.kind === 'car') {
+      const def = vehicle(item.id)
+      return {
+        name: def.name,
+        note: t(def.blurb),
+        price: vehiclePrices[item.id],
+        owned: profile.cars.includes(item.id),
+        installed: profile.vehicle === item.id,
+        badge: lang() === 'en' ? def.role : t(def.role),
+      }
+    }
+    if (item.kind === 'paint')
+      return {
+        name: t(finishes[item.id]),
+        note: t('Body paint for any car you own.'),
+        price: 30,
+        owned: profile.unlocked.includes(item.id),
+        installed: (shopCar === profile.vehicle ? profile.paint : (profile.paintBy[shopCar] ?? 0)) === item.id,
+        badge: t('Paint'),
+      }
+    const info = parts[item.id]
+    return {
+      name: t(info.name),
+      note: t(info.note),
+      price: partPrice(item.id),
+      owned: profile.parts.includes(item.id),
+      installed: kitFor(profile, shopCar)[info.slot] === item.id,
+      badge: t(slotLabels[info.slot] ?? info.slot),
+    }
+  }
+  /** Cars a part can be fitted to (body kits and mounts limit some). */
+  const fitCars = (part: Part) => playableVehicles().filter((v) => fits(part, v))
+  function shopItems(cat: ShopCat): ShopItem[] {
+    const sellable = (slot: Slot) => partsIn(slot).filter((id) => !id.endsWith('01'))
+    const kit = kitFor(profile, shopCar)
+    if (cat === 'cars') return playableVehicles().map((id) => ({ kind: 'car', id }))
+    if (cat === 'paint') return finishes.map((_, id) => ({ kind: 'paint' as const, id })).filter((p) => p.id > 0)
+    if (cat === 'parts' || cat === 'looks') {
+      const group = cat === 'parts' ? performanceSlots : styleGroup
+      return group
+        .filter((slot) => shopFilter === 'all' || slot === shopFilter)
+        .flatMap((slot) => sellable(slot))
+        .filter((id) => fits(id, shopCar, kit) && (shopOwnedToo || !profile.parts.includes(id)))
+        .map((id) => ({ kind: 'part', id }))
+    }
+    // Featured, from real catalogue data: the cheapest cars still to buy,
+    // the performance parts with the biggest stat gain per token for the
+    // car in view, one finish and one accessory the player lacks.
+    const score = (id: Part) => {
+      const now = carStats(shopCar, kit),
+        next = carStats(shopCar, { ...kit, [parts[id].slot]: id })
+      return next.reduce((sum, row, i) => sum + statScore(row.bar) - statScore(now[i].bar), 0) / partPrice(id)
+    }
+    const cars = playableVehicles()
+      .filter((id) => !profile.cars.includes(id))
+      .sort((a, b) => vehiclePrices[a] - vehiclePrices[b])
+      .slice(0, 2)
+      .map((id) => ({ kind: 'car' as const, id }))
+    const perf = performanceSlots
+      .flatMap((slot) => sellable(slot))
+      .filter((id) => !profile.parts.includes(id) && fits(id, shopCar, kit))
+      .sort((a, b) => score(b) - score(a))
+      .slice(0, 3)
+      .map((id) => ({ kind: 'part' as const, id }))
+    const paint = finishes
+      .map((_, id) => id)
+      .filter((id) => id > 0 && !profile.unlocked.includes(id))
+      .slice(0, 1)
+      .map((id) => ({ kind: 'paint' as const, id }))
+    const look = styleGroup
+      .flatMap((slot) => sellable(slot))
+      .filter((id) => !profile.parts.includes(id) && fits(id, shopCar, kit))
+      .slice(0, 2)
+      .map((id) => ({ kind: 'part' as const, id }))
+    return [...cars, ...perf, ...paint, ...look]
+  }
+  function partThumb(car: VehicleId, id: Part) {
+    const symbol = () => {
+      const element = el('span', 'part-symbol')
+      element.innerHTML = dfIcon(slotIcons[parts[id].slot] ?? 'wrench')
+      return element
+    }
+    if (!(partThumbnails as Partial<Record<VehicleId, string[]>>)[car]?.includes(id)) return symbol()
+    const key = car + '-' + id
+    let image = partImages.get(key)
+    if (!image) {
+      image = document.createElement('img')
+      image.alt = ''
+      image.decoding = 'async'
+      image.src = import.meta.env.BASE_URL + 'assets/parts/' + key + '.webp'
+      const fresh = image
+      fresh.onerror = () => {
+        partImages.delete(key)
+        fresh.replaceWith(symbol())
+      }
+      partImages.set(key, image)
+    }
+    return image.cloneNode() as HTMLImageElement
+  }
+  function itemThumb(item: ShopItem) {
+    if (item.kind === 'car') {
+      const img = el('img')
+      img.alt = ''
+      img.decoding = 'async'
+      img.src = carThumb(item.id)
+      return img
+    }
+    if (item.kind === 'paint') {
+      const chip = el('i', 'df-pcard-swatch')
+      chip.style.setProperty('--swatch', paints[item.id] ?? '#c0392b')
+      return chip
+    }
+    return partThumb(shopCar, item.id)
+  }
+  /** Shows the item on the display car; the save is untouched. */
+  function previewItem(item: ShopItem | null) {
+    previewKit = null
+    previewPaint = null
+    const paintOf = (v: VehicleId) => (v === profile.vehicle ? profile.paint : (profile.paintBy[v] ?? 0))
+    let car = shopCar,
+      paint = paintOf(shopCar)
+    if (item?.kind === 'car') {
+      car = item.id
+      paint = paintOf(item.id)
+    } else if (item?.kind === 'paint') paint = item.id
+    else if (item?.kind === 'part') previewKit = { ...kitFor(profile, shopCar), [parts[item.id].slot]: item.id }
+    display.root.visible = false
+    display = showroomCar(car, paint)
+    return car
+  }
+  function shop(cat?: ShopCat, slot?: Slot) {
+    if (cat) {
+      shopCat = cat
+      shopItem = null
+      shopFilter = slot ?? 'all'
+    }
+    if (!profile.cars.includes(shopCar)) shopCar = profile.vehicle
+    shopPick = null
+    const gridScroll = ui.querySelector('.df-shop .df-pgrid')?.scrollTop ?? 0
+    const { section, stage } = dfShell('df-shop')
+    dfTop(section, 'Shop', 'Shop', home)
+    const side = dfNav(el('nav', 'df-sidenav'), 'shop')
+    side.setAttribute('aria-label', t('Main menu'))
+    const items = shopItems(shopCat)
+    if (shopItem && !items.some((i) => sameItem(shopItem, i))) shopItem = null
+    const shown = previewItem(shopItem)
+    mountViewer(stage, vehicle(shown).name, true, undefined, 'shop')
+    // Catalogue panel: categories, filters, product grid.
+    const panel = el('article', 'df-catalog df-panel')
+    const catNav = el('nav', 'df-shopcats')
+    catNav.setAttribute('role', 'tablist')
+    for (const [id, label, glyph] of shopCats) {
+      const tab = button('', () => {
+        if (id === shopCat) return
+        shop(id)
+      })
+      tab.className = 'df-shopcat'
+      tab.innerHTML = dfIcon(glyph)
+      tab.append(el('span', '', t(label)))
+      tab.setAttribute('role', 'tab')
+      tab.setAttribute('aria-selected', String(id === shopCat))
+      catNav.append(tab)
+    }
+    panel.append(catNav)
+    // Filters: car in view (compatibility and preview) and part slot.
+    if (shopCat !== 'cars') {
+      const filters = el('div', 'df-shopfilters')
+      const owned = playableVehicles().filter((v) => profile.cars.includes(v))
+      const carBox = el('label', 'df-select')
+      carBox.append(el('span', '', t('For')))
+      const select = el('select')
+      for (const v of owned) {
+        const option = el('option', '', vehicle(v).name)
+        option.value = v
+        option.selected = v === shopCar
+        select.append(option)
+      }
+      select.disabled = owned.length < 2
+      select.onchange = () => {
+        shopCar = select.value as VehicleId
+        shop()
+      }
+      carBox.append(select)
+      filters.append(carBox)
+      if (shopCat === 'parts' || shopCat === 'looks') {
+        const kit = kitFor(profile, shopCar)
+        const slotBox = el('label', 'df-select')
+        slotBox.append(el('span', '', t('Type')))
+        const pick = el('select')
+        const all = el('option', '', t('All'))
+        all.value = 'all'
+        pick.append(all)
+        for (const s of shopCat === 'parts' ? performanceSlots : styleGroup) {
+          if (!partsIn(s).some((id) => !id.endsWith('01') && fits(id, shopCar, kit))) continue
+          const option = el('option', '', t(slotLabels[s] ?? s))
+          option.value = s
+          option.selected = s === shopFilter
+          pick.append(option)
+        }
+        pick.onchange = () => {
+          shopFilter = pick.value as Slot | 'all'
+          shopItem = null
+          shop()
+        }
+        slotBox.append(pick)
+        const toggle = el('label', 'df-check')
+        const box = el('input')
+        box.type = 'checkbox'
+        box.checked = !shopOwnedToo
+        box.onchange = () => {
+          shopOwnedToo = !box.checked
+          shop()
+        }
+        toggle.append(box, el('span', '', t('Not owned only')))
+        filters.append(slotBox, toggle)
+      }
+      panel.append(filters)
+    }
+    const grid = el('div', 'df-pgrid')
+    grid.setAttribute('role', 'listbox')
+    grid.setAttribute('aria-label', t(shopCats.find(([id]) => id === shopCat)![1]))
+    for (const item of items) {
+      const info = itemInfo(item)
+      const card = button('', () => {
+        shopItem = sameItem(shopItem, item) ? null : item
+        shop()
+      })
+      card.className = 'df-pcard df-pcard--' + item.kind + (info.owned ? ' owned' : '') + (info.installed ? ' installed' : '')
+      card.setAttribute('role', 'option')
+      card.setAttribute('aria-selected', String(sameItem(shopItem, item)))
+      const thumb = el('span', 'df-pcard-thumb')
+      thumb.append(itemThumb(item))
+      const state = el('span', 'df-pcard-state')
+      if (info.installed) {
+        state.className += ' ok'
+        state.innerHTML = dfIcon('check')
+        state.append(t(item.kind === 'car' ? 'Racing' : 'Fitted'))
+      } else if (info.owned) state.append(t('Owned'))
+      else {
+        state.className += ' price df-num'
+        state.innerHTML = dfIcon('coin')
+        state.append(String(info.price))
+      }
+      const text = el('span', 'df-pcard-text')
+      text.append(el('small', '', info.badge), el('b', '', info.name), el('span', '', info.note))
+      card.append(thumb, text, state)
+      card.setAttribute('aria-label', info.name + ' · ' + (info.installed ? t('Fitted') : info.owned ? t('Owned') : info.price))
+      grid.append(card)
+    }
+    if (!items.length) grid.append(el('p', 'df-hint', shopCat === 'featured' ? t('You own everything in the featured list.') : t('Nothing to show with these filters.')))
+    panel.append(grid)
+    section.append(el('div', 'df-spacer'), side, panel, shopDetail(shopItem))
+    grid.scrollTop = gridScroll
+  }
+  /** Product detail: facts, stat preview and the purchase / use actions. */
+  function shopDetail(item: ShopItem | null) {
+    const box = el('aside', 'df-detail df-panel df-panel--cream')
+    if (!item) {
+      box.classList.add('empty')
+      box.append(
+        el('h3', 'df-detail-title', t('Pick an item')),
+        el('p', 'df-hint', t('Tap any card to preview it on the car. Previews never change your garage until you buy and fit.')),
+      )
+      const wallet = el('p', 'df-detail-wallet df-num')
+      wallet.innerHTML = dfIcon('coin')
+      wallet.append(t('Balance') + ' ' + profile.tokens)
+      box.append(wallet)
+      return box
+    }
+    const info = itemInfo(item)
+    const head = el('header')
+    const close = button('×', () => {
+      shopItem = null
+      shop()
+    })
+    close.className = 'df-detail-close'
+    close.setAttribute('aria-label', t('Close'))
+    head.append(close, el('small', 'df-badge', info.badge), el('h3', 'df-detail-title', info.name))
+    box.append(head, el('p', 'df-detail-note', info.note))
+    const facts = el('dl', 'df-detail-facts')
+    const fact = (k: string, v: string) => {
+      const row = el('div')
+      row.append(el('dt', '', t(k)), el('dd', '', v))
+      facts.append(row)
+    }
+    fact('Price', info.price + ' · ' + t('Balance') + ' ' + profile.tokens)
+    fact('Status', info.installed ? t(item.kind === 'car' ? 'Racing' : 'Fitted') : info.owned ? t('Owned') : t('Not owned'))
+    if (item.kind === 'part') {
+      const list = fitCars(item.id)
+      fact('Fits', list.length === playableVehicles().length ? t('Every car') : list.map((v) => vehicle(v).name).join(' · '))
+    } else if (item.kind === 'paint') fact('Fits', t('Every car'))
+    box.append(facts)
+    if (item.kind === 'car') box.append(dfStats(carStats(item.id, profile.kits[item.id] ?? stock())))
+    else if (item.kind === 'part' && performanceSlots.includes(parts[item.id].slot)) {
+      const kit = kitFor(profile, shopCar)
+      box.append(
+        el('p', 'df-detail-sub', t('On {car}: now ▸ with this part', { car: vehicle(shopCar).name })),
+        dfStats(carStats(shopCar, kit), carStats(shopCar, { ...kit, [parts[item.id].slot]: item.id }), true),
+      )
+    } else box.append(el('p', 'df-hint', t('Looks only: no change to performance. Shown on {car}.', { car: vehicle(shopCar).name })))
+    const actions = el('div', 'df-detail-actions')
+    if (!info.owned) {
+      const buy = button('', () => buyItem(item))
+      buy.className = 'df-btn df-btn--primary'
+      buy.innerHTML = dfIcon('coin')
+      buy.append(t('Buy · {price}', { price: info.price }))
+      buy.disabled = profile.tokens < info.price
+      if (buy.disabled) buy.title = t('Not enough tokens')
+      actions.append(buy)
+      if (buy.disabled) actions.append(el('p', 'df-hint', t('Not enough tokens')))
+    } else {
+      for (const [label, fn] of afterBuy(item)) {
+        const b = button(label, fn)
+        b.className = 'df-btn'
+        actions.append(b)
+      }
+    }
+    box.append(actions)
+    return box
+  }
+  /** Use-it actions for an owned item (also offered right after buying). */
+  function afterBuy(item: ShopItem): [string, () => void][] {
+    const toGarage: [string, () => void] = [
+      t('Go to garage'),
+      () => {
+        previewKit = null
+        garageTab = 'stats'
+        garageView = item.kind === 'car' ? item.id : shopCar
+        garage()
+      },
+    ]
+    if (item.kind === 'car')
+      return profile.vehicle === item.id
+        ? [toGarage]
+        : [
+            [
+              t('Race this car'),
+              () => {
+                if (!storePurchase((draft) => selectVehicle(draft, item.id))) return
+                applyPlayerCar()
+                shop()
+              },
+            ],
+            toGarage,
+          ]
+    const info = itemInfo(item)
+    if (info.installed) return [toGarage]
+    const car = vehicle(shopCar).name
+    if (item.kind === 'paint')
+      return [
+        [
+          t('Paint {car} now', { car }),
+          () => {
+            if (!storePurchase((draft) => paintCar(draft, shopCar, item.id))) return
+            applyPlayerCar()
+            shop()
+          },
+        ],
+        toGarage,
+      ]
+    return [
+      [
+        t('Fit to {car} now', { car }),
+        () => {
+          if (!storePurchase((draft) => installPart(draft, shopCar, item.id))) return
+          applyPlayerCar()
+          shop()
+        },
+      ],
+      toGarage,
+    ]
+  }
+  let buying = false
+  function buyItem(item: ShopItem) {
+    const info = itemInfo(item)
+    if (info.owned || buying) return
+    confirmPurchase(
+      t('Spend {price} · balance after purchase {balance}', { price: info.price, balance: profile.tokens - info.price }),
+      t('Buy · {price}', { price: info.price }),
+      () => {
+        // One purchase at a time; buy* charge only when not owned yet.
+        if (buying) return
+        buying = true
+        const ok = storePurchase((draft) =>
+          item.kind === 'car' ? buyVehicle(draft, item.id) : item.kind === 'part' ? buyPart(draft, item.id) : unlockPaint(draft, item.id),
+        )
+        buying = false
+        if (!ok) return
+        feedback.tone(520, 780, 0.09, 0.03)
+        shop()
+        purchaseDone(info.name, [...afterBuy(item), [t('Keep shopping'), () => {}]])
+      },
+    )
+  }
+  /** Bought: use it now, go to the garage, or keep shopping. */
+  function purchaseDone(name: string, choices: [string, () => void][]) {
+    const modal = document.createElement('dialog')
+    modal.className = 'purchase-dialog df-skin df-bought'
+    const title = el('h2', '', t('Purchased'))
+    const p = el('p', '', t('{item} is now in your garage.', { item: name }))
+    const row = el('div', 'choices')
+    choices.forEach(([label, fn], i) => {
+      const b = el('button', i === 0 ? 'primary' : '', label)
+      b.type = 'button'
+      b.onclick = () => {
+        modal.close()
+        modal.remove()
+        fn()
+      }
+      row.append(b)
+    })
+    modal.append(title, p, row)
+    modal.addEventListener('cancel', () => modal.remove())
+    document.body.append(modal)
+    modal.showModal()
   }
   let selectedCourse: (typeof visibleTrackIds)[number] = 'motorville'
   /** Keep the course preview intact while switching between events. */
   function events() {
-    ui.innerHTML = '<section class="poster club-events"><aside class="course-side"><header></header><div class="course-list"></div></aside><article class="course-detail"><header><small></small><h2></h2></header><figure></figure><div class="course-facts"></div><footer></footer></article></section>'
-    const section = ui.querySelector<HTMLElement>('section')!
-    const header = section.querySelector('.course-side header')!
-    const title = document.createElement('h2')
-    title.textContent = t('Choose an event')
-    const leave = backButton(home)
-    header.append(leave, clubMark(), title)
-    const list = section.querySelector('.course-list')!
+    // V4 events: course list panel + detail panel in the Driftfizz shell.
+    const { section } = dfShell('df-events')
+    dfTop(section, 'Events', 'Choose an event', home)
+    const side = dfNav(el('nav', 'df-sidenav'), 'events')
+    side.setAttribute('aria-label', t('Main menu'))
+    section.insertAdjacentHTML('beforeend', '<aside class="df-panel df-course-side"><h2 class="df-panel-head"></h2><div class="df-course-list df-scroll"></div></aside><article class="df-panel df-course-detail"><header><small class="df-badge"></small><h2></h2></header><figure></figure><div class="df-course-facts"></div><footer class="df-actions"></footer></article>')
+    const sideHead = section.querySelector('.df-course-side h2')!
+    sideHead.innerHTML = dfIcon('flag')
+    sideHead.append(dfLabel('Courses'))
+    section.insertBefore(side, section.querySelector('.df-course-side'))
+    const list = section.querySelector('.df-course-list')!
     const cards: { id: TrackId, card: HTMLButtonElement, best: HTMLElement }[] = []
     for (const id of visibleTrackIds) {
       const card = button('', () => {
@@ -1447,9 +2173,9 @@ async function boot() {
       }
       return image
     }
-    const facts = section.querySelector('.course-facts')!
+    const facts = section.querySelector('.df-course-facts')!
     const footer = section.querySelector('footer')!
-    const go = button(t('Start race'), () => {
+    const go = button('', () => {
         if (selectedCourse === trackId) {
           eventMode = 'GP'
           start()
@@ -1460,7 +2186,9 @@ async function boot() {
           location.assign(url)
         }
       }, true)
-    go.insertAdjacentHTML('afterbegin', icon('play'))
+    go.className = 'df-btn df-btn--primary df-go'
+    go.innerHTML = dfIcon('flag')
+    go.append(dfLabel('Start race'))
     footer.append(go)
     function refresh() {
       for (const { id, card, best } of cards) {
@@ -1471,8 +2199,8 @@ async function boot() {
       }
       const track = tracks[selectedCourse], map = coursePreview(selectedCourse)
       const best = selectedCourse === 'motorville' ? profile.best : profile.bests[selectedCourse]
-      section.querySelector('.course-detail small')!.textContent = track.code
-      section.querySelector('.course-detail h2')!.textContent = t(track.event)
+      section.querySelector('.df-course-detail small')!.textContent = track.code
+      section.querySelector('.df-course-detail h2')!.textContent = t(track.event)
       const image = detailImage(selectedCourse)
       if (figure.firstElementChild !== image) figure.replaceChildren(image)
       // Mode ribbon across the picture corner.
@@ -1484,14 +2212,14 @@ async function boot() {
       }
       // Fact tiles: icon, value and label (American club UI, 2026-12-09).
       const data = document.createElement('dl')
-      data.className = 'fact-tiles'
+      data.className = 'df-facts'
       for (const [glyph, label, value] of [
-        ['laps', 'Laps', downhill ? '1' : '3'] as const,
-        ['road', 'Length', (map.length / 1000).toFixed(2) + ' km'] as const,
-        ['clock', 'Personal best', best ? raceTime(best) : '—'] as const,
+        ['rotate', 'Laps', downhill ? '1' : '3'] as const,
+        ['flag', 'Length', (map.length / 1000).toFixed(2) + ' km'] as const,
+        ['trophy', 'Personal best', best ? raceTime(best) : '—'] as const,
       ]) {
         const tile = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd')
-        dt.innerHTML = icon(glyph) + '<span></span>'
+        dt.innerHTML = dfIcon(glyph) + '<span></span>'
         dt.querySelector('span')!.textContent = t(label)
         dd.textContent = value
         tile.append(dt, dd)
@@ -1500,6 +2228,9 @@ async function boot() {
       const description = document.createElement('p')
       description.textContent = t(downhill ? 'Descend 230 m to the lighthouse. No pit stops.' : 'Grand Prix · Three laps, two pit upgrades.')
       facts.replaceChildren(courseMap(map), data, description)
+      // Courses built from real map data credit their sources (ODbL / GSI terms).
+      if (track.code === 'M14')
+        facts.append(el('small', 'df-course-credit', t('M14 road data © OpenStreetMap contributors (ODbL). Elevation: Geospatial Information Authority of Japan (GSI).')))
     }
     refresh()
     list.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
@@ -1508,29 +2239,38 @@ async function boot() {
    * Club pages share one shell (American club UI, 2026-12-09): the player's
    * car stays on the turntable, the sheet holds enamel-sign sections.
    */
-  function clubShell(kind: string, title: string, back: () => void) {
+  function clubShell(kind: string, title: string, back: () => void, en = title) {
     display.root.visible = false
     display = showroomCar(profile.vehicle, profile.paint)
-    const parts = shell('club-sub ' + kind)
-    garageTop(parts.top, title, back)
-    mountViewer(parts.stage, vehicle(profile.vehicle).name + ' / ' + profile.vehicle, false)
-    return parts
+    const { section, stage } = dfShell('df-club df-' + kind)
+    dfTop(section, title, en, back)
+    const side = dfNav(el('nav', 'df-sidenav'), 'club')
+    side.setAttribute('aria-label', t('Main menu'))
+    const panel = el('article', 'df-main df-panel'),
+      sheet = el('div', 'df-scroll df-clubsheet')
+    panel.append(sheet)
+    section.append(el('div', 'df-spacer'), side, panel)
+    mountViewer(stage, vehicle(profile.vehicle).name, false, t(vehicle(profile.vehicle).role))
+    // Kept for callers that used to fill a footer: the V4 club pages have none.
+    return { section, sheet, actions: el('div') }
   }
-  /** Section heading as a small banner with an icon. */
-  function sectionBanner(name: IconName, key: string) {
-    const h = bilingual(document.createElement('h3'), key)
-    h.className = 'club-banner'
-    h.insertAdjacentHTML('afterbegin', icon(name))
+  /** Section heading as a red ribbon with an icon (UI06 SectionTitle). */
+  function sectionBanner(name: DfIconName, key: string) {
+    const h = el('h3', 'df-sectionhead')
+    const ribbon = el('span', 'df-ribbon', t(key))
+    if (lang() !== 'en') ribbon.append(el('span', 'df-en', key.toUpperCase()))
+    h.innerHTML = dfIcon(name)
+    h.append(ribbon)
     return h
   }
   function records() {
-    const { section, sheet, actions } = clubShell('club-records', 'Club', home)
+    const { sheet, actions } = clubShell('club-records', 'Club', home, 'Motor club')
     const secs = (n: number) => (n ? t('{n} s', { n: n.toFixed(2) }) : '—')
     // Member card: club plate, the player's car and a race tally.
     const card = document.createElement('article')
     card.className = 'member-card'
     card.innerHTML = '<span class="plate" aria-hidden="true">DFZ</span><div><small></small><b></b><em></em></div><strong></strong>'
-    card.querySelector('small')!.textContent = t('MOTORVILLE MOTOR CLUB')
+    card.querySelector('small')!.textContent = BRAND.club.toUpperCase()
     card.querySelector('b')!.textContent = t('Member card') + ' · ' + vehicle(profile.vehicle).name
     card.querySelector('em')!.textContent = t('Club member since day one')
     card.querySelector('strong')!.textContent = '#' + String(profile.races).padStart(3, '0')
@@ -1541,14 +2281,14 @@ async function boot() {
     for (const [glyph, key, value] of [
       ['flag', 'Races', String(profile.races)],
       ['trophy', 'Wins', String(profile.wins)],
-      ['medal', 'Win rate', rate],
-      ['clock', 'GP best', profile.best ? raceTime(profile.best) : '—'],
-      ['laps', 'Fastest lap', secs(profile.lapBest)],
-      ['crown', 'Crown hold', profile.crownBest ? t('{n} s', { n: profile.crownBest.toFixed(1) }) : '—'],
+      ['star', 'Win rate', rate],
+      ['speed', 'GP best', profile.best ? raceTime(profile.best) : '—'],
+      ['rotate', 'Fastest lap', secs(profile.lapBest)],
+      ['club', 'Crown hold', profile.crownBest ? t('{n} s', { n: profile.crownBest.toFixed(1) }) : '—'],
     ] as const) {
       const plaque = document.createElement('div')
       plaque.className = 'plaque'
-      plaque.innerHTML = icon(glyph) + '<b></b>'
+      plaque.innerHTML = dfIcon(glyph) + '<b></b>'
       plaque.querySelector('b')!.textContent = value
       plaque.append(bilingual(document.createElement('span'), key))
       plaques.append(plaque)
@@ -1588,11 +2328,13 @@ async function boot() {
     links.className = 'club-links link-cards'
     const claimable = challenges.filter((c) => profile.completed.includes(c.id) && !profile.claimed.includes(c.id)).length
     for (const [glyph, key, go] of [
-      ['medal', 'Challenges', challengeList],
+      ['star', 'Challenges', challengeList],
       ['book', 'Controls', help],
     ] as const) {
-      const link = bilingual(button(t(key), go), key)
-      link.insertAdjacentHTML('afterbegin', icon(glyph))
+      const link = button('', go)
+      link.className = 'df-tile'
+      link.innerHTML = dfIcon(glyph)
+      link.append(dfLabel(key))
       if (key === 'Challenges' && claimable) {
         const dot = document.createElement('em')
         dot.className = 'badge-count'
@@ -1605,15 +2347,22 @@ async function boot() {
     sheet.append(card, sectionBanner('trophy', 'Club log'), plaques, sectionBanner('star', 'Collection'), collection,
       sectionBanner('flag', 'Course records'), board, links)
     actions.remove()
-    const nav = document.createElement('nav')
-    navLinks(nav, 'club')
-    section.append(nav)
   }
   let closeSettings: (() => void) | undefined
   function settings(back: () => void) {
-    ui.replaceChildren()
-    const mount = document.createElement('div')
-    ui.append(mount)
+    // V4 settings (UI_ART_006): cream sheet on the left, garage on the right.
+    if (mode === 'home') {
+      display.root.visible = false
+      display = showroomCar(profile.vehicle, profile.paint)
+    }
+    const { section, stage } = dfShell('df-settings')
+    const top = el('header', 'df-top')
+    const brand = el('div', 'df-brand df-brand--compact')
+    brand.innerHTML = logoSVG()
+    top.append(dfIconButton(t('Back'), 'back', () => closeSettings?.(), true), brand)
+    const mount = el('div', 'df-sheet df-panel df-panel--cream')
+    section.append(top, mount)
+    if (mode === 'home') mountViewer(stage, vehicle(profile.vehicle).name, false, t(vehicle(profile.vehicle).role))
     const unmount = settingsPanel(
       mount,
       prefs,
@@ -1636,7 +2385,7 @@ async function boot() {
     }
   }
   function challengeList() {
-    const { sheet, actions } = clubShell('club-awards', 'Club awards', records)
+    const { sheet, actions } = clubShell('club-awards', 'Club awards', records, 'Challenges')
     actions.remove()
     const list = document.createElement('div')
     list.className = 'award-list'
@@ -1647,7 +2396,7 @@ async function boot() {
         text = document.createElement('p'),
         state = document.createElement('div')
       row.className = 'award'
-      row.insertAdjacentHTML('afterbegin', icon('medal'))
+      row.insertAdjacentHTML('afterbegin', dfIcon('trophy'))
       name.textContent = t(ch.title)
       text.textContent = t(ch.text)
       state.className = 'award-state'
@@ -1662,55 +2411,23 @@ async function boot() {
             if (claim(profile, ch.id)) {
               const ok = saveProfile(profile)
               challengeList()
-              if (!ok) ui.querySelector('.sheet')!.append(t('Storage unavailable'))
+              if (!ok) ui.querySelector('.df-clubsheet')!.append(t('Storage unavailable'))
             }
           }, true),
         )
       } else {
-        state.innerHTML = '<span class="token-chip"></span>'
-        state.querySelector('span')!.textContent = String(ch.tokens)
+        state.innerHTML = '<span class="df-price">' + dfIcon('coin') + '<b></b></span>'
+        state.querySelector('b')!.textContent = String(ch.tokens)
       }
       const body = document.createElement('div')
       body.append(name, text)
       row.append(body, state)
       list.append(row)
     }
-    sheet.append(sectionBanner('medal', 'Club awards'), list)
-  }
-  function appendCredits(sheet: HTMLElement) {
-    const note = document.createElement('p')
-    note.className = 'credit-note'
-    note.textContent = t('Original vehicle, fairgrounds, music and sound design produced for Driftfizz.')
-    const nav = document.createElement('nav')
-    nav.className = 'license-chips'
-    for (const [id, label] of [
-      ['three', 'Three.js'],
-      ['rapier', 'Rapier'],
-      ['react', 'React'],
-      ['react-dom', 'React DOM'],
-      ['pixel-motor-mayhem-audio', 'Funked Up · Pixel Sprinter · Game SFX'],
-    ]) {
-      const link = document.createElement('a')
-      link.textContent = label
-      link.href = import.meta.env.BASE_URL + 'licenses/' + id + '.txt'
-      link.target = '_blank'
-      link.rel = 'noopener'
-      nav.append(link)
-    }
-    // M14 follows real roads: OpenStreetMap (ODbL) and GSI elevation.
-    const map = document.createElement('p')
-    map.className = 'credit-note'
-    map.textContent = t('M14 road data © OpenStreetMap contributors (ODbL). Elevation: Geospatial Information Authority of Japan (GSI).')
-    const mapLink = document.createElement('a')
-    mapLink.textContent = t('Map data')
-    mapLink.href = import.meta.env.BASE_URL + 'licenses/map-data.txt'
-    mapLink.target = '_blank'
-    mapLink.rel = 'noopener'
-    nav.append(mapLink)
-    sheet.append(sectionBanner('star', 'Motor club credits'), note, map, sectionBanner('book', 'Libraries'), nav)
+    sheet.append(sectionBanner('star', 'Club awards'), list)
   }
   function help() {
-    const { sheet, actions } = clubShell('club-help', 'Controls', records)
+    const { sheet, actions } = clubShell('club-help', 'Controls', records, 'Tutorial')
     actions.remove()
     const keys = document.createElement('dl')
     keys.className = 'keycaps'
@@ -1739,18 +2456,39 @@ async function boot() {
     touchNote.className = 'credit-note'
     touchNote.textContent = t('Touch: the left stick steers; pedals and turbo sit on the right.')
     sheet.append(sectionBanner('book', 'Keyboard'), keys, touchNote)
-    appendCredits(sheet)
   }
   const recording = new LabRecording()
   let returnFromDrive = garage
+  /**
+   * Test drives show only the lab: every course object in the scene is
+   * hidden (lights and car bodies stay) and restored when the drive ends.
+   */
+  let labHidden: T.Object3D[] = []
+  function labView(on: boolean) {
+    if (!on) {
+      for (const o of labHidden) o.visible = true
+      labHidden = []
+      testLab.visible = false
+      return
+    }
+    if (labHidden.length) return
+    const cars = new Set<T.Object3D>(models.map((m) => m.root))
+    for (const o of scene.children)
+      if (o !== testLab && o.visible && !(o instanceof T.Light) && !cars.has(o) && o !== sun.target && o !== headBeam?.target) {
+        o.visible = false
+        labHidden.push(o)
+      }
+    testLab.visible = true
+  }
   function testDrive() {
-    if (mode === 'home') returnFromDrive = ui.querySelector('.shop') ? workbench : garage
+    if (mode === 'home') returnFromDrive = ui.querySelector('.shop, .df-parts') ? workbench : garage
     previewPaint = null
     previewKit = null
     recording.reset()
     sound()
     place()
     testing = true
+    labView(true)
     for (const slot of slots) player.car.install(practiceKit[slot])
     elapsedLab = 0
     brakeFrom = null
@@ -1832,6 +2570,7 @@ async function boot() {
     if (!intro && !landscapeAsked && mode === 'home') return suggestLandscape(start)
     firstRaceGuide = intro ? 'drive' : 'done'
     testing = false
+    labView(false)
     eventId = crypto.randomUUID()
     firstFinish = 0
     sound()
@@ -1850,7 +2589,7 @@ async function boot() {
     resetInput()
     mode = 'grid'
     count = 3
-    if (!feedback.effect('countdown_3', 0.38)) feedback.tone(365, 365, 0.15)
+    feedback.chime(523, 0.24, 0.07)
     gasFrom = -1
     perfectStart = false
     time = 0
@@ -1962,8 +2701,8 @@ async function boot() {
     resetInput()
     clock.remainder = 0
     ui.innerHTML =
-      '<section class="poster center modal" role="dialog" aria-modal="true"><small>' +
-      t('MOTORVILLE MOTOR CLUB') +
+      '<section class="poster center modal df-skin" role="dialog" aria-modal="true"><small>' +
+      t('DRIFTFIZZ MOTOR CLUB') +
       '</small><h2>' +
       t('Race paused') +
       '</h2><div class="modal-actions"></div></section>'
@@ -2151,7 +2890,7 @@ async function boot() {
     const saved = saveProfile(profile)
     const secs = raceTime
     const section = document.createElement('section')
-    section.className = 'poster center results club-results'
+    section.className = 'poster center results club-results df-skin'
     const add = (tag: string, text: string, className = '') => {
       const el = document.createElement(tag)
       el.textContent = text
@@ -2576,8 +3315,7 @@ async function boot() {
         if (!feedback.effect('countdown_go', 0.43)) feedback.tone(660, 880, 0.28)
         if (perfectStart) feedback.tone(880, 1320, 0.2)
       } else if (Math.ceil(count) !== last) {
-        if (!feedback.effect(last === 3 ? 'countdown_2' : 'countdown_1', 0.38))
-          feedback.tone(365, 365, 0.15)
+        feedback.chime(523, 0.24, 0.07)
       }
     }
     if (!active) return
@@ -2609,7 +3347,7 @@ async function boot() {
       return
     }
     if (raceLaps > 1 && player.lap === raceLaps && previousLap < raceLaps)
-      feedback.effect('final_lap', 0.38)
+      for (const [i, hz] of [659, 784, 988].entries()) feedback.chime(hz, 0.3, 0.06, i * 0.11)
     const position = racePlace(entries, player)
     if (position >= 7) fellBehind = true
     if (fellBehind && position <= 3) comeback = true
@@ -2728,7 +3466,12 @@ async function boot() {
     }
     display.root.visible = homeView
     stage.visible = homeView
-    if (homeView) return viewer.frame(stage, display.root, frameMs, calmMotion.matches)
+    if (homeView) {
+      const camera = viewer.frame(stage, display.root, frameMs, calmMotion.matches)
+      // The V4 turntable deck and lamp ring turn with the car.
+      if (garageKit) for (const t of garageKit.turntable) t.rotation.y = display.root.rotation.y
+      return camera
+    }
     if (viewed && !spectating()) viewed = 0
     const followed = entries[viewed] ?? player,
       // Only the player's car has a cockpit interior: other cars use the chase view.
@@ -2753,7 +3496,7 @@ async function boot() {
       }
     }
     backdrop.update(used)
-    if (backdrop.group.userData.hidden) backdrop.group.visible = false
+    if (backdrop.group.userData.hidden || testing) backdrop.group.visible = false
     if (nightRig) nightRig.update(models[0].root, (k) => entries[k]?.car.braking ?? 0)
     if (headBeam || beamDecal) {
       const root = models[0].root
@@ -2917,6 +3660,15 @@ async function boot() {
     if (requestedMenu === 'garage') garage()
     if (requestedMenu === 'parts') workbench()
     if (requestedMenu === 'events') events()
+    if (requestedMenu === 'paint') {
+      garageTab = 'paint'
+      garage()
+    }
+    if (requestedMenu === 'looks') openShop(true)
+    if (requestedMenu === 'shop') shop()
+    if (requestedMenu === 'settings') settings(home)
+    if (requestedMenu === 'club') records()
+    if (requestedMenu === 'help') help()
   }
   platform.loaded()
   // iOS only resumes Web Audio inside touchend / click handlers, so keep

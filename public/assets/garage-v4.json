@@ -1,0 +1,51 @@
+{
+ "generator": "tools/garage_v4/build.py",
+ "blender": "5.2.3 LTS",
+ "props": {
+  "GAR01": 1560,
+  "GAR02": 2098,
+  "GAR03": 2652,
+  "GAR13": 66,
+  "GAR06": 1688,
+  "GAR10": 1614,
+  "GAR05": 816,
+  "GAR11": 1498,
+  "GAR08": 366,
+  "GAR07": 3320,
+  "GAR09": 198,
+  "GAR04": 768,
+  "GAR12": 1884
+ },
+ "groups": {
+  "GarageLit": 15544,
+  "GarageFloor": 1560,
+  "GarageGlow": 52,
+  "GarageGlowAdd": 28,
+  "TurntableLit": 1008,
+  "TurntableGlow": 336
+ },
+ "trianglesTotal": 18528,
+ "bounds": {
+  "x": [
+   -9.0,
+   9.0
+  ],
+  "z": [
+   -6.3,
+   9.0
+  ],
+  "wallHeight": 4.4,
+  "ridge": 7.0
+ },
+ "turntable": {
+  "center": [
+   0,
+   0,
+   0.35
+  ],
+  "radius": 3.3,
+  "deckTop": 0.375
+ },
+ "atlas": "art-source/garage-v4/garage-atlas.png (512\u00d7512, nearest)",
+ "glbBytes": 1312924
+}

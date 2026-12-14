@@ -6,8 +6,8 @@ const tracks = {
 } as const
 type Track = keyof typeof tracks
 type MusicScene = Track | 'menu' | 'results'
-const raceEffects = ['countdown_3', 'countdown_2', 'countdown_1', 'countdown_go', 'crash_thud', 'nitro_boost', 'final_lap', 'victory_jingle'] as const
-type Effect = (typeof raceEffects)[number] | 'ui_click'
+const raceEffects = ['countdown_go', 'crash_thud', 'nitro_boost', 'victory_jingle'] as const
+type Effect = (typeof raceEffects)[number]
 export class Feedback {
   audio: AudioContext
   master: GainNode
@@ -82,6 +82,36 @@ export class Feedback {
       g.disconnect()
     }
   }
+  /** Soft sine bell with a short attack: replaces the square-wave chip clips. */
+  chime(hz: number, duration = 0.2, level = 0.05, delay = 0) {
+    if (!this.enabled || this.audio.state !== 'running') return
+    const now = this.audio.currentTime + delay,
+      o = this.audio.createOscillator(),
+      h = this.audio.createOscillator(),
+      hg = this.audio.createGain(),
+      g = this.audio.createGain()
+    o.type = 'sine'
+    h.type = 'sine'
+    o.frequency.setValueAtTime(hz, now)
+    h.frequency.setValueAtTime(hz * 2, now)
+    hg.gain.value = 0.18
+    g.gain.setValueAtTime(0.0001, now)
+    g.gain.exponentialRampToValueAtTime(level, now + 0.012)
+    g.gain.exponentialRampToValueAtTime(0.0001, now + duration)
+    o.connect(g)
+    h.connect(hg).connect(g)
+    g.connect(this.master)
+    o.start(now)
+    h.start(now)
+    o.stop(now + duration)
+    h.stop(now + duration)
+    o.onended = () => {
+      o.disconnect()
+      h.disconnect()
+      hg.disconnect()
+      g.disconnect()
+    }
+  }
   private loadClip(path: string) {
     const cached = this.clips.get(path)
     if (cached) return cached
@@ -103,7 +133,6 @@ export class Feedback {
     return 'pixel-motor-mayhem-sfx/' + name + '.wav'
   }
   async prepareRace() {
-    await this.loadClip(this.effectPath('ui_click'))
     for (const name of raceEffects) await this.loadClip(this.effectPath(name))
   }
   effect(name: Effect, level: number) {

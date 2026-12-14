@@ -74,3 +74,45 @@ test('garage: buy a car, keep paint per car, buy and fit parts, survive a reload
   assert.equal(tampered.vehicle, 'V01')
   assert.equal(kitFor(tampered, 'V01').engine, 'E01')
 })
+test('V4.1 shop: buying charges once and never equips; the garage installs owned items only', async () => {
+  const { buyVehicle, buyPart, unlockPaint, installPart, paintCar, vehiclePrices, partPrice } = await import('../src/profile')
+  const p = newProfile()
+  p.tokens = 500
+  // Car: bought into the inventory, race car unchanged; a second buy is free.
+  assert.ok(buyVehicle(p, 'V02'))
+  assert.equal(p.tokens, 500 - vehiclePrices.V02)
+  assert.deepEqual(p.cars, ['V01', 'V02'])
+  assert.equal(p.vehicle, 'V01')
+  assert.ok(buyVehicle(p, 'V02'))
+  assert.equal(p.tokens, 500 - vehiclePrices.V02)
+  // Part: inventory only, no kit change, no double charge.
+  const before = p.tokens
+  assert.equal(installPart(p, 'V01', 'E02'), false, 'cannot install an unowned part')
+  assert.ok(buyPart(p, 'E02'))
+  assert.equal(p.tokens, before - partPrice('E02'))
+  assert.ok(!('V01' in p.kits))
+  assert.ok(buyPart(p, 'E02'))
+  assert.equal(p.tokens, before - partPrice('E02'))
+  // Shared inventory: the bought part fits on both owned cars.
+  assert.ok(installPart(p, 'V01', 'E02'))
+  assert.ok(installPart(p, 'V02', 'E02'))
+  assert.equal(p.kits.V01?.engine, 'E02')
+  assert.equal(p.kits.V02?.engine, 'E02')
+  assert.equal(installPart(p, 'V03', 'E02'), false, 'cannot install on an unowned car')
+  // Paint: unlock only, then the garage applies it per car.
+  const t0 = p.tokens
+  assert.equal(paintCar(p, 'V02', 3), false)
+  assert.ok(unlockPaint(p, 3))
+  assert.ok(unlockPaint(p, 3))
+  assert.equal(p.tokens, t0 - 30)
+  assert.equal(p.paint, 0)
+  assert.ok(paintCar(p, 'V02', 3))
+  assert.equal(p.paintBy.V02, 3)
+  assert.equal(p.paint, 0, 'painting another car leaves the race car alone')
+  // Short on tokens: nothing changes.
+  const poor = newProfile()
+  assert.equal(buyVehicle(poor, 'V02'), false)
+  assert.equal(buyPart(poor, 'E04'), false)
+  assert.equal(unlockPaint(poor, 5), false)
+  assert.deepEqual(poor, newProfile())
+})

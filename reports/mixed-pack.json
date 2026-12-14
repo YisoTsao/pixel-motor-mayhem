@@ -3,7 +3,7 @@
     "seed": 0,
     "drivers": [
       {
-        "resets": 1,
+        "resets": 0,
         "name": "0",
         "lap": 4,
         "finish": 74.95,
@@ -32,7 +32,7 @@
         },
         "vehicle": "V01",
         "pitLap": 0,
-        "index": 0
+        "index": 75
       },
       {
         "resets": 0,
@@ -224,7 +224,7 @@
         },
         "vehicle": "V07",
         "pitLap": 0,
-        "index": 74
+        "index": 91
       },
       {
         "resets": 0,
@@ -256,7 +256,7 @@
         },
         "vehicle": "V11",
         "pitLap": 2,
-        "index": 23
+        "index": 24
       }
     ]
   }

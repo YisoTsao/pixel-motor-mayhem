@@ -6,7 +6,7 @@ import { Car, createWorld, dt, idle, type ChassisId } from '../src/physics'
 import { gridVehicle } from '../src/vehicles'
 import { motorville, trackId, roadHeight, route, trackSurface, nearby, bounds, world3d } from '../src/track'
 import { Scene } from 'three'
-import { setupFixtures } from '../src/fixtures'
+import { setupFixtures, setupLab } from '../src/fixtures'
 import { Entry } from '../src/race'
 import { dressTrack } from '../src/props'
 import { worldScenery } from '../src/world/scenery'
@@ -15,7 +15,8 @@ function runPack(seed: number, grid: (i: number) => ChassisId = () => 'V01') {
   const world = createWorld()
   if (world3d) worldScenery(new Scene(), world)
   else {
-    setupFixtures(new Scene(), world)
+    setupFixtures(world)
+    setupLab(new Scene(), world)
     dressTrack(new Scene(), world)
   }
   const pack = Array.from({ length: 8 }, (_, i) => {
@@ -89,7 +90,8 @@ test(
     const sessions = []
     for (let seed = 0; seed < 3; seed++) {
       const w = createWorld()
-      setupFixtures(new Scene(), w)
+      setupFixtures(w)
+      setupLab(new Scene(), w)
       const pack = Array.from({ length: 8 }, (_, i) => {
         const t = 0.04 + seed / 60 + i / 8,
           p = route.getPointAt(t),

@@ -1,8 +1,15 @@
-import { useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { controlKeys, defaults, type Preferences } from './preferences'
-import { t } from './i18n'
+import { lang, t } from './i18n'
+import { dfIcon, type DfIconName } from './ui/dfIcons'
 
+/**
+ * Settings (Driftfizz V4, UI_ART_006): cream panel, a category column that
+ * jumps to each group, red ribbon headings and the shared arcade controls
+ * (UI23–UI27). Every control is the existing preference with its existing
+ * effect; nothing here is new game logic. `element` is the panel sheet.
+ */
 export function settingsPanel(
   element: HTMLElement,
   prefs: Preferences,
@@ -10,207 +17,234 @@ export function settingsPanel(
   onBack: () => void,
 ) {
   const root = createRoot(element)
+  const en = (key: string) => (lang() === 'en' ? null : <small className="df-en">{key.toUpperCase()}</small>)
+  const Icon = ({ name }: { name: DfIconName }) => <span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: dfIcon(name) }} />
+  function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+    return (
+      <fieldset className="df-setgroup" id={'df-set-' + id}>
+        <legend>
+          <span className="df-ribbon">
+            {t(title)}
+            {lang() === 'en' ? null : <span className="df-en">{title}</span>}
+          </span>
+        </legend>
+        <div className="df-setrows">{children}</div>
+      </fieldset>
+    )
+  }
+  function Select(props: {
+    label: string
+    value: string
+    disabled?: boolean
+    options: [string, string][]
+    onPick: (v: string) => void
+  }) {
+    return (
+      <label className="df-setrow">
+        <span>{t(props.label)}</span>
+        <span className="df-select">
+          <select aria-label={t(props.label)} value={props.value} disabled={props.disabled} onChange={(e) => props.onPick(e.target.value)}>
+            {props.options.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </span>
+      </label>
+    )
+  }
+  function Check(props: { label: string; checked: boolean; onToggle: (v: boolean) => void }) {
+    return (
+      <label className="df-check df-setrow">
+        <input type="checkbox" checked={props.checked} onChange={(e) => props.onToggle(e.target.checked)} />
+        {t(props.label)}
+      </label>
+    )
+  }
   function Settings() {
     const [state, setState] = useState({ ...prefs }),
-      [saved, setSaved] = useState(true)
+      [saved, setSaved] = useState(true),
+      [active, setActive] = useState('graphics'),
+      list = useRef<HTMLDivElement>(null)
     function apply(p: Preferences) {
       setState(p)
       setSaved(onChange(p))
     }
+    const jump = (id: string) => {
+      setActive(id)
+      const target = element.querySelector<HTMLElement>('#df-set-' + id)
+      if (target && list.current) list.current.scrollTo({ top: target.offsetTop - list.current.offsetTop - 18, behavior: 'smooth' })
+      target?.querySelector<HTMLElement>('select, input, button')?.focus({ preventScroll: true })
+    }
+    const categories: [string, string, DfIconName][] = [
+      ['graphics', 'Graphics', 'monitor'],
+      ['interface', 'Interface', 'grid4'],
+      ['audio', 'Audio', 'sound'],
+      ['controls', 'Controls', 'gamepad'],
+      ['language', 'Language', 'globe'],
+    ]
     return (
-      <section className="poster settings">
-        <small>{t('MOTORVILLE CLUB OFFICE')}</small>
-        <h2>{t('Settings')}</h2>
-        <fieldset>
-          <legend>{t('Picture')}</legend>
-          <label>
-            {t('Pixel resolution')}{' '}
-            <select
+      <>
+        <h2 className="df-title">
+          {t('Settings')}
+          {lang() === 'en' ? null : <small>· SETTINGS ·</small>}
+        </h2>
+        <nav className="df-catnav" aria-label={t('Settings')}>
+          {categories.map(([id, label, glyph]) => (
+            <button
+              key={id}
+              type="button"
+              className="df-navbtn"
+              aria-current={active === id ? 'page' : undefined}
+              aria-label={t(label)}
+              onClick={() => jump(id)}
+            >
+              <Icon name={glyph} />
+              <span className="df-label">
+                <b>{t(label)}</b>
+                {en(label)}
+              </span>
+            </button>
+          ))}
+        </nav>
+        <div className="df-setgroups" ref={list}>
+          <Group id="graphics" title="Graphics">
+            <Select
+              label="Pixel resolution"
               value={state.quality}
-              onChange={(e) =>
-                apply({ ...state, quality: e.target.value as Preferences['quality'] })
-              }
-            >
-              <option value="auto">{t('Device default')}</option>
-              <option value="low">{t('Low')}</option>
-              <option value="standard">{t('Standard')}</option>
-              <option value="high">{t('High')}</option>
-            </select>
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={state.effects}
-              onChange={(e) => apply({ ...state, effects: e.target.checked })}
-            />{' '}
-            {t('Driving effects')}
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={state.outlines}
-              onChange={(e) => apply({ ...state, outlines: e.target.checked })}
-            />{' '}
-            {t('Ink outlines')}
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={state.comic}
-              onChange={(e) => apply({ ...state, comic: e.target.checked })}
-            />{' '}
-            {t('Comic art style')}
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={state.pixel}
-              onChange={(e) => apply({ ...state, pixel: e.target.checked })}
-            />{' '}
-            {t('Pixel picture')}
-          </label>
-        </fieldset>
-        <fieldset>
-          <legend>{t('Interface')}</legend>
-          <label>
-            {t('Menu size')}{' '}
-            <select
-              aria-label="Menu size"
+              options={[
+                ['auto', t('Device default')],
+                ['low', t('Low')],
+                ['standard', t('Standard')],
+                ['high', t('High')],
+              ]}
+              onPick={(v) => apply({ ...state, quality: v as Preferences['quality'] })}
+            />
+            <Check label="Driving effects" checked={state.effects} onToggle={(v) => apply({ ...state, effects: v })} />
+            <Check label="Ink outlines" checked={state.outlines} onToggle={(v) => apply({ ...state, outlines: v })} />
+            <Check label="Comic art style" checked={state.comic} onToggle={(v) => apply({ ...state, comic: v })} />
+            <Check label="Pixel picture" checked={state.pixel} onToggle={(v) => apply({ ...state, pixel: v })} />
+          </Group>
+          <Group id="interface" title="Interface">
+            <Select
+              label="Menu size"
               value={state.uiScale}
-              onChange={(e) => apply({ ...state, uiScale: e.target.value as Preferences['uiScale'] })}
-            >
-              <option value="auto">{t('Automatic')}</option>
-              <option value="small">{t('Small')}</option>
-              <option value="compact">{t('Compact')}</option>
-              <option value="standard">{t('Standard')}</option>
-              <option value="large">{t('Large')}</option>
-            </select>
-          </label>
-          <label>
-            {t('Race HUD size')}{' '}
-            <select
-              aria-label="Race HUD size"
+              options={[
+                ['auto', t('Automatic')],
+                ['small', t('Small')],
+                ['compact', t('Compact')],
+                ['standard', t('Standard')],
+                ['large', t('Large')],
+              ]}
+              onPick={(v) => apply({ ...state, uiScale: v as Preferences['uiScale'] })}
+            />
+            <Select
+              label="Race HUD size"
               value={state.hudScale}
-              onChange={(e) => apply({ ...state, hudScale: e.target.value as Preferences['hudScale'] })}
-            >
-              <option value="auto">{t('Automatic')}</option>
-              <option value="small">{t('Small')}</option>
-              <option value="standard">{t('Standard')}</option>
-              <option value="large">{t('Large')}</option>
-            </select>
-          </label>
-          <p className="note">{t('Menu and HUD sizes never change the 3D view, the camera or the driving.')}</p>
-        </fieldset>
-        <fieldset>
-          <legend>{t('Language')}</legend>
-          <label>
-            {t('Language')}{' '}
-            <select
-              aria-label="Language"
-              value={state.language}
-              onChange={(e) =>
-                apply({ ...state, language: e.target.value as Preferences['language'] })
-              }
-            >
-              <option value="auto">{t('Automatic')}</option>
-              <option value="en">English</option>
-              <option value="zh-TW">繁體中文</option>
-            </select>
-          </label>
-        </fieldset>
-        <fieldset>
-          <legend>{t('Audio')}</legend>
-          {(['sound', 'music'] as const).map((k) => (
-            <label key={k}>
-              <input
-                type="checkbox"
-                checked={state[k]}
-                onChange={(e) => apply({ ...state, [k]: e.target.checked })}
-              />{' '}
-              {t(k === 'sound' ? 'Sound' : 'Club music')}
-            </label>
-          ))}
-        </fieldset>
-        <fieldset className="control-settings">
-          <legend>{t('Controls')}</legend>
-          <label>
-            {t('Throttle')}{' '}
-            <select
-              aria-label={t('Throttle')}
+              options={[
+                ['auto', t('Automatic')],
+                ['small', t('Small')],
+                ['standard', t('Standard')],
+                ['large', t('Large')],
+              ]}
+              onPick={(v) => apply({ ...state, hudScale: v as Preferences['hudScale'] })}
+            />
+            <p className="df-note">ⓘ {t('Menu and HUD sizes never change the 3D view, the camera or the driving.')}</p>
+          </Group>
+          <Group id="audio" title="Audio">
+            <Check label="Sound" checked={state.sound} onToggle={(v) => apply({ ...state, sound: v })} />
+            <Check label="Club music" checked={state.music} onToggle={(v) => apply({ ...state, music: v })} />
+          </Group>
+          <Group id="controls" title="Controls">
+            <Select
+              label="Throttle"
               value={state.autoThrottle ? 'auto' : 'manual'}
-              onChange={(e) => apply({ ...state, autoThrottle: e.target.value === 'auto' })}
-            >
-              <option value="auto">{t('Auto accelerate')}</option>
-              <option value="manual">{t('Manual throttle')}</option>
-            </select>
-          </label>
-          <label>
-            {t('Touch steering')}{' '}
-            <select
-              aria-label={t('Touch steering')}
+              options={[
+                ['auto', t('Auto accelerate')],
+                ['manual', t('Manual throttle')],
+              ]}
+              onPick={(v) => apply({ ...state, autoThrottle: v === 'auto' })}
+            />
+            <Select
+              label="Touch steering"
               value={state.touchSteer}
-              onChange={(e) => apply({ ...state, touchSteer: e.target.value as Preferences['touchSteer'] })}
-            >
-              <option value="joystick">{t('Analog stick')}</option>
-              <option value="buttons">{t('Arrow buttons')}</option>
-            </select>
-          </label>
-          <label>
-            {t('Stick type')}{' '}
-            <select
-              aria-label={t('Stick type')}
-              disabled={state.touchSteer !== 'joystick'}
+              options={[
+                ['joystick', t('Analog stick')],
+                ['buttons', t('Arrow buttons')],
+              ]}
+              onPick={(v) => apply({ ...state, touchSteer: v as Preferences['touchSteer'] })}
+            />
+            <Select
+              label="Stick type"
               value={state.stickType}
-              onChange={(e) => apply({ ...state, stickType: e.target.value as Preferences['stickType'] })}
+              disabled={state.touchSteer !== 'joystick'}
+              options={[
+                ['floating', t('Floating')],
+                ['fixed', t('Fixed')],
+              ]}
+              onPick={(v) => apply({ ...state, stickType: v as Preferences['stickType'] })}
+            />
+            {(
+              [
+                ['steerSensitivity', 'Steering sensitivity', 0.6, 1.6, 0.05],
+                ['touchScale', 'Control size', 0.8, 1.3, 0.05],
+                ['touchOpacity', 'Control opacity', 0.35, 1, 0.05],
+              ] as const
+            ).map(([key, label, min, max, step]) => (
+              <label key={key} className="df-slider df-setrow">
+                <span>{t(label)}</span>
+                <input
+                  type="range"
+                  aria-label={t(label)}
+                  min={min}
+                  max={max}
+                  step={step}
+                  value={state[key]}
+                  style={{ ['--pct' as string]: ((state[key] - min) / (max - min)) * 100 + '%' }}
+                  onChange={(e) => apply({ ...state, [key]: Number(e.target.value) })}
+                />
+                <output>{Math.round(state[key] * 100)}%</output>
+              </label>
+            ))}
+            <Check label="High-speed steering assist" checked={state.steerAssist} onToggle={(v) => apply({ ...state, steerAssist: v })} />
+            <button
+              type="button"
+              className="df-btn df-btn--cream df-setrow"
+              onClick={() => apply({ ...state, ...Object.fromEntries(controlKeys.map((k) => [k, defaults[k]])) })}
             >
-              <option value="floating">{t('Floating')}</option>
-              <option value="fixed">{t('Fixed')}</option>
-            </select>
-          </label>
-          {(
-            [
-              ['steerSensitivity', 'Steering sensitivity', 0.6, 1.6, 0.05],
-              ['touchScale', 'Control size', 0.8, 1.3, 0.05],
-              ['touchOpacity', 'Control opacity', 0.35, 1, 0.05],
-            ] as const
-          ).map(([key, label, min, max, step]) => (
-            <label key={key} className="range">
-              {t(label)}{' '}
-              <input
-                type="range"
-                aria-label={t(label)}
-                min={min}
-                max={max}
-                step={step}
-                value={state[key]}
-                onChange={(e) => apply({ ...state, [key]: Number(e.target.value) })}
-              />
-              <output>{Math.round(state[key] * 100)}%</output>
-            </label>
-          ))}
-          <label>
-            <input
-              type="checkbox"
-              checked={state.steerAssist}
-              onChange={(e) => apply({ ...state, steerAssist: e.target.checked })}
-            />{' '}
-            {t('High-speed steering assist')}
-          </label>
-          <button
-            type="button"
-            onClick={() => apply({ ...state, ...Object.fromEntries(controlKeys.map((k) => [k, defaults[k]])) })}
-          >
-            {t('Reset controls')}
-          </button>
-        </fieldset>
-        {!saved && <p role="alert">{t('Storage unavailable. These settings apply for this session.')}</p>}
-        <footer className="settings-actions">
-          <button className="primary" onClick={onBack}>
+              {t('Reset controls')}
+            </button>
+          </Group>
+          <Group id="language" title="Language">
+            <Select
+              label="Language"
+              value={state.language}
+              options={[
+                ['auto', t('Automatic')],
+                ['en', 'English'],
+                ['zh-TW', '繁體中文'],
+              ]}
+              onPick={(v) => apply({ ...state, language: v as Preferences['language'] })}
+            />
+          </Group>
+        </div>
+        {!saved && (
+          <p className="df-alert" role="alert">
+            {t('Storage unavailable. These settings apply for this session.')}
+          </p>
+        )}
+        <footer className="df-footer settings-actions">
+          <button type="button" className="df-btn" onClick={onBack}>
+            <Icon name="back" />
             {t('Back')}
           </button>
-          <button onClick={() => apply({ ...defaults })}>{t('Defaults')}</button>
+          <button type="button" className="df-btn" onClick={() => apply({ ...defaults })}>
+            <Icon name="rotate" />
+            {t('Defaults')}
+          </button>
         </footer>
-      </section>
+      </>
     )
   }
   root.render(<Settings />)

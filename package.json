@@ -53,7 +53,11 @@
     "vehicles:all": "npm run vehicles:blueprints && npm run vehicles:build -- V04 V05 V06 V07 V11 V12 && npm run vehicles:render && npm run vehicles:validate && tsx --test tests/vehicleAssets.test.ts",
     "vehicles:webgl": "node tools/vehicles/webgl/capture.mjs",
     "vehicles:compare": "python3 tools/vehicles/compare_master.py",
-    "vehicles:physics": "tsx tools/vehicles/physics-report.ts"
+    "vehicles:physics": "tsx tools/vehicles/physics-report.ts",
+    "assets:garage-v4": "python3 tools/garage_v4/atlas.py && ${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender} --background --factory-startup --python-exit-code 1 --python tools/garage_v4/build.py --",
+    "capture:v4": "node tools/v4-capture.mjs",
+    "capture:v4-race": "node tools/v4-race-capture.mjs",
+    "perf:v4": "node tools/v4-perf.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

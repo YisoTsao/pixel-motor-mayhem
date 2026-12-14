@@ -1,8 +1,57 @@
 # Pixel Motor Mayhem 專案狀態
 
-更新日期 2026-12-14。最新一輪見下方「Driftfizz 更名、明亮車庫與嘉年華白天」；再前一輪為「松林峰晨光與火山口暮色」；先前處理：美術方向改為**混合風格**（使用者 2026-12-09 核准）。第一步改渲染，第二步把 P0 基準車 Cherry Bomb 換成平滑倒角車體；第三步（使用者確認方向後）細修 Cherry、以同一腳本做 Mud Hound 與 Pocket Rocket，並把改裝件與車庫改成接近示意圖。上一輪（2026-12-07，手機操作與三車手感 v01-r2）的結果見 git `a299210` 之前的 PROJECT_STATE。
+更新日期 2026-12-14。最新一輪見下方「Driftfizz V4 美術與 UI 改版」；再前一輪為「Driftfizz 更名、明亮車庫與嘉年華白天」；先前處理：美術方向改為**混合風格**（使用者 2026-12-09 核准）。第一步改渲染，第二步把 P0 基準車 Cherry Bomb 換成平滑倒角車體；第三步（使用者確認方向後）細修 Cherry、以同一腳本做 Mud Hound 與 Pocket Rocket，並把改裝件與車庫改成接近示意圖。上一輪（2026-12-07，手機操作與三車手感 v01-r2）的結果見 git `a299210` 之前的 PROJECT_STATE。
 
 提交前複驗：`node --import tsx --test tests/*.test.ts` 75 通過、2 略過、0 失敗；`npm run lint`、`npm run build`（含 typecheck）通過。Vite 顯示 bundle 大小警告。沿用下列截圖與效能紀錄；本次未重拍或重新量測。手機實機、Safari、美術與手感驗收仍待完成。
+
+## V4.1 車庫與商店分離（2026-12-14）
+
+- 車庫只管理已擁有的車、塗裝與零件；商店改為獨立頁面（五分類商品目錄、詳細面板、購買結果對話框）。上一輪「車庫／商店共用四分頁」的做法已被取代。細節見 `docs/redesign-v4/PROGRESS.md`。
+- 驗證：`tsc` 通過、`npm test` 95/0、`vite build` 成功、mobile-ui-check 15 尺寸 0 問題、Playwright 購買流程 4 尺寸 × 17 項全過。
+- M14 已決定不上架（使用者 2026-12-14），其出處文字不需處理。
+
+## 賽道真實資料查核（2026-12-14）
+
+- M11 Pinewood Summit：虛構賽道，地形為程序噪聲（`src/world/sites/pinewood.ts`，依概念圖 references/scenes/Pinewood Summit Mountain Circuit Map.png），不需地圖出處。M12 Harbor、M13 Caldera 同樣依概念圖原創；M15 Aurora Fjord 為「受挪威 Ørnevegen 啟發」的原創彎道，未使用地圖資料。
+- 唯一使用真實資料的是 M14 Moonlit Pass／月見峠：群馬縣榛名山東側（榛名湖南岸道路接縣道 33 號渋川松井田線至伊香保），道路幾何取自 OpenStreetMap，海拔取自國土地理院 DEM10B。全長 10.6 km、12 個髮夾彎，海拔 1096 m → 725 m。用快取原始資料離線重跑 `tools/haruna_route.py`，輸出與 `moonlitRoute.json` 逐位元相同。遊戲化調整：髮夾彎頂點放寬到最小半徑 16 m、沿路海拔平滑、路寬加寬；路以外的地形、湖、建築皆為程序生成，不是真實地形。
+- M14 目前不在賽道清單中（`visibleTrackIds` 排除，正式版 `?track=moonlit` 也無效），但 `moonlit-world.bin`／`moonlit-kit` 仍隨 dist 發佈。賽道資訊在 M14 顯示一行小字出處（`.df-course-credit`）；因 M14 隱藏，畫面上尚無法實際看到（pending：M14 開放時驗證）。
+
+## 試駕場、製作名單與車庫分頁統一（2026-12-14）
+
+- 試駕場：從 Motorville 場景中搬出，改為所有賽道共用的獨立試駕場（`setupLab()`，labOrigin 移到 x 2600 / z 2200，遠離所有 3D 世界 ±900 m 範圍）。試駕時隱藏整個賽道場景與遠景（燈光與車身保留），只顯示平坦草地、一條直路與兩個坡道；結束試駕或開賽時還原。修正原本試駕看到漂浮樹木、淺藍地面的問題。`setupFixtures(world)` 只剩 M01 碰撞體，測試同步改呼叫。
+- 製作名單：移除首頁「製作名單」方塊與教學頁的製作名單、函式庫授權連結、地圖資料連結。`public/licenses/*.txt` 授權檔仍隨版本發佈。注意：M14 使用 OpenStreetMap（ODbL）與日本國土地理院資料，兩者授權都要求在可見處標示出處；目前遊戲內已無標示，上架前需決定標示位置（pending）。
+- 車庫分頁：性能、塗裝、零件改裝、外觀四個分頁視為同一頁。頁面標題與側欄高亮依進入方式（車庫或商店）決定，切換分頁時維持不變；零件頁也加上側欄；分頁列固定在面板頂端，兩種版面位置一致。返回鍵一律回首頁。
+- 「我的車輛」：標題改為面板內的一列，不再跨在邊框上；短螢幕（≤720px 高）縮小車卡並隱藏車輛簡介，讓六項性能完整顯示。零件頁比較面板在 ≤1360px 寬時隱藏圖例與英文小字，讓數值條有足夠寬度。
+- 驗證：`tsc` 通過；`npm test` 94/0；`vite build` 成功；截圖 `references/redesign-v4/review/fix2/`；Playwright 流程檢查：車庫→零件→塗裝、商店→性能→外觀，標題與側欄皆維持不變；試駕→首頁→快速比賽，賽道場景正常還原。
+
+## 車庫／零件頁版面修正與音效精簡（2026-12-14）
+
+- 已完成：分頁標籤不再斷字（「零件改裝」原本斷成三行；窄分頁改用 container query 縮小圖示與字級）；「我的車輛」標籤不再壓到車卡；短螢幕（≤820px 高）車庫六項性能改為兩欄，不需捲動即可全部看見，車名牌不再被車輛列遮住。
+- 零件頁（桌面寬版）：改裝清單佔滿左欄全高；性能比較移到右下，與購買框並排；購買框改成窄欄，顯示目前檢視的零件（「目前裝配 · 引擎 · 原廠引擎」／「預覽 · 渦輪引擎」），重複的數值小卡與價格標籤在寬版隱藏（比較面板已顯示）。手機直式與橫式版面不變。
+- 移除車輛檢視右上角「更多」按鈕（只保留正面／側面／車尾／自動旋轉）。
+- 移除 pixel-motor-mayhem-sfx 中方波 8-bit 感的 10 個音效（countdown_1/2/3、countdown_3_2_1_go、final_lap、pickup_coin、horn、ui_click、ui_confirm、ui_back；以波形方波度量判定）。倒數、最後一圈與 UI 點擊改用程式內柔和正弦音 `Feedback.chime()`。保留 countdown_go、crash_thud、nitro_boost、victory_jingle、checkpoint、race_start_sting、ui_hover。
+- 驗證：`tsc --noEmit` 通過；`npm test` 94 pass / 0 fail；`vite build` 成功。截圖：`references/redesign-v4/review/fix-before/`、`fix-after/`（1288×659、1440×900、1920×1080、390×844、844×390）。
+- Pending：新音色的實機聽感簽核（未實際試聽）；victory_jingle 有部分方波段落，是否也替換待決定。
+
+## Driftfizz V4 美術與 UI 改版（2026-12-14）
+
+依 `docs/redesign-v4/` 規格與六張母版執行 Phase 0–6。詳細見 `docs/redesign-v4/PROGRESS.md`、`VISUAL_QA_REPORT.md`、`AUDIT.md`。
+
+**已完成**
+- Blender 車庫 `public/assets/garage-v4.glb`（GAR01–GAR13，18,528 三角形，單一 512² 圖集），由 `npm run assets:garage-v4` 以 Blender 5.2.3 實際產生；`src/garageV4.ts` 載入並接燈光。`?legacyGarage` 可切回舊車庫。
+- 共用 UI：`src/ui/driftfizz.css`、`dfIcons.ts`、`brand.ts`；元件預覽 `uikit.html`。
+- 首頁、車庫（含塗裝／外觀）、零件、設定、賽事、俱樂部、挑戰、操作說明改用 V4 外殼；暫停、結算、購買確認套 `df-skin`。
+- 載入畫面、標題、暫停面板、會員卡的舊品牌字串改為 Driftfizz；新增 favicon；Barlow Condensed（OFL）授權列入製作名單。
+- 移除不再使用的舊外殼函式（`shell`、`garageTop`、`navLinks`、`segStats`、`walletChip`、`backButton`）；`tools/mobile-ui-check.mjs` 改 V4 選擇器。
+- 物理、車輛 ID、賽道 ID、存檔鍵、升級／塗裝／代幣邏輯、AI、觸控、音訊、CrazyGames SDK 未修改。母版中的鑽石、等級、星級、假價格未實作。
+
+**實測**
+- `npm run typecheck`、`npm run lint`、`npm run build` 通過；`npm test` 96 項：94 通過、2 略過、0 失敗（物理報告除 Node 版本字串外數值不變）。
+- `node tools/v4-capture.mjs`：9 頁 × 5 尺寸 = 45 張，0 頁面錯誤，0 橫向溢出 → `references/redesign-v4/review/final/`。
+- `node tools/mobile-ui-check.mjs`（5 尺寸）：PASS。
+- `node tools/v4-perf.mjs`（1920×1080 首頁，本機 Chrome）：V4 60 FPS、31 draw calls、81,762 三角形；舊車庫 60.2 FPS、39 draw calls、261,128 三角形。
+
+**未驗收**：手機實機與 CrazyGames iframe；購買確認未截圖；部分舊截圖工具仍用舊選擇器；3D 光暈與物件密度低於母版。
 
 ## Driftfizz 更名、明亮車庫與嘉年華白天（2026-12-14）
 

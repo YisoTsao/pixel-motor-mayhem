@@ -9,16 +9,31 @@ export class GarageViewer {
   private readonly contacts = new Map<number, [number, number]>()
   private yaw = 0.57
   private pitch = 0.25
+  /** Default camera distance (the V4 garage frames the whole turntable). */
+  base = 7.1
   private zoom = 7.1
   private focus = new T.Vector3(0, 0.75, 0)
   private spin = true
   private photo?: () => void
   private readonly height = new WeakMap<T.Object3D, number>()
 
+  private presetPitch = 0.25
+  private presetYaw = 0.57
+  /**
+   * Camera preset per page (V4.1): the garage frames the turntable, the shop
+   * steps back for a wider three-quarter view. Same scene, same renderer.
+   */
+  preset(base: number, pitch: number, yaw: number) {
+    if (this.base === base && this.presetPitch === pitch && this.presetYaw === yaw) return
+    this.base = base
+    this.presetPitch = pitch
+    this.presetYaw = yaw
+    this.reset(this.spin)
+  }
   reset(spin = true) {
-    this.yaw = 0.57
-    this.pitch = 0.25
-    this.zoom = 7.1
+    this.yaw = this.presetYaw
+    this.pitch = this.presetPitch
+    this.zoom = this.base
     this.spin = spin
     this.focus.set(0, 0.75, 0)
   }
@@ -49,9 +64,9 @@ export class GarageViewer {
       }
       if (kind) b.className = kind
       controls.append(b)
-      // Compact layouts fold every view tool behind "More" so the turntable
-      // stays clear; dragging still turns the car (simple UI, 2026-12-09).
-      if (label !== 'More') b.dataset.more = ''
+      // Only the first four view tools show; the rest stay hidden (the "More"
+      // fold-out was removed 2026-12-14). Dragging still turns the car.
+      b.dataset.more = ''
       return b
     }
     // Auto-rotate shows its state; any manual move stops it (2026-12-07).
@@ -68,12 +83,6 @@ export class GarageViewer {
     control('Zoom in', () => this.changeZoom(-0.7), 'zoom')
     control('Zoom out', () => this.changeZoom(0.7), 'zoom')
     control('Reset view', () => this.reset())
-    const more = control('More', () => {
-      const open = controls.classList.toggle('open')
-      more.setAttribute('aria-expanded', String(open))
-    }, 'more')
-    more.setAttribute('aria-expanded', 'false')
-    more.setAttribute('aria-label', t('More view tools'))
     if (toggleLights)
       control('Lights', () => {
         const enabled = toggleLights()
@@ -170,7 +179,7 @@ export class GarageViewer {
   }
   private changeZoom(delta: number) {
     this.spin = false
-    this.zoom = clamp(this.zoom + delta, 4.7, 10)
+    this.zoom = clamp(this.zoom + delta, 4.7, Math.max(10, this.base + 3))
   }
   frame(stage: T.Group, root: T.Group, dt: number, reduced: boolean) {
     const rect = this.region?.isConnected ? this.region.getBoundingClientRect() : undefined
