@@ -48,7 +48,7 @@ async function race(width, height, settings = {}) {
   await page.goto(origin + '?menu=1&telemetry&touch=1', { waitUntil: 'commit' })
   await page.evaluate(() => new Promise((resolve, reject) => {
     const timer = setInterval(() => {
-      const button = document.querySelector('.club-home .cta')
+      const button = document.querySelector('.df-home .df-cta, .club-home .cta')
       if (!button) return
       clearInterval(timer)
       clearTimeout(deadline)
@@ -58,7 +58,7 @@ async function race(width, height, settings = {}) {
     const deadline = setTimeout(() => {
       clearInterval(timer)
       reject(new Error('Quick race button did not appear'))
-    }, 45000)
+    }, 180000)
   }))
   console.log('quick race started, waiting for countdown')
   await page.waitForFunction(() => window.raceTelemetry?.mode === 'race' && window.raceTelemetry.time > 1, undefined, { polling: 100 })

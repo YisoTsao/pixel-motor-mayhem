@@ -21,7 +21,6 @@ import {
   saveProfile,
   award,
   lastAward,
-  equip,
   equip2,
   finishes,
   paints,

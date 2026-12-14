@@ -1498,6 +1498,12 @@
   display: grid;
   align-content: start;
   gap: 10px;
+  /* Short landscape phones: five categories are taller than the sheet. */
+  grid-auto-rows: max-content;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
 }
 .df-catnav .df-navbtn {
   min-height: 64px;
@@ -1826,6 +1832,12 @@
   #ui > .df-shell {
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* iOS Safari never scrolls a scroller that has pointer-events: none, even
+       when its children take touches (WebKit bug 183870), so portrait pages
+       could not be swiped at all on an iPhone. The shell takes touches here;
+       the car viewer behind it is covered by the spacer row anyway. */
+    pointer-events: auto;
+    -webkit-overflow-scrolling: touch;
   }
   .df-shell .stage .club-viewer {
     inset: 8% 0 52% 0;
@@ -2116,6 +2128,7 @@
     grid-auto-flow: column;
     grid-auto-columns: minmax(96px, 1fr);
     overflow-x: auto;
+    overflow-y: hidden;
   }
   .df-catnav .df-navbtn {
     grid-template-columns: 1fr;
@@ -3459,8 +3472,9 @@
   border-color: var(--ui-gold);
 }
 .df-swatches .df-shoplink {
-  grid-column: span 2;
-  min-height: 84px;
+  /* A full row: two 64 px columns squeezed the label to one glyph per line. */
+  grid-column: 1 / -1;
+  min-height: 52px;
 }
 .df-vcard--shop {
   align-content: center;
