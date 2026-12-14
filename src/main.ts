@@ -324,13 +324,14 @@ async function boot() {
       hemisphere.intensity = ambient
       sun.color.set(moonColour)
       sun.intensity = moonlight
-      sunOffset.set(-34, 70, -60).normalize().multiplyScalar(90)
-      post.night = 1
+      sunOffset.fromArray(site.night.direction ?? [-34, 70, -60]).normalize().multiplyScalar(90)
+      post.sunDir.copy(sunOffset).normalize()
+      post.skyMode = site.night.sky ?? 'moon'
       // Night Environment Rendering Profile (world/nightProfile.ts):
       // desktop or mobile budget for real lights, reflections and fog.
       const { NightRig, nightProfile } = await import('./world/nightProfile')
       const profile = nightProfile()
-      nightRig = new NightRig(scene, profile)
+      nightRig = new NightRig(scene, profile, site.night.sky ? headlights / 1.3 : 0)
       if (headlights > 0) {
         if (profile.headlightSpot) {
           headBeam = new T.SpotLight('#ffe7b8', 34 * headlights, 90, 0.5, 0.55, 1)
@@ -339,7 +340,7 @@ async function boot() {
         }
         // The beam on the road: the cel bands leave a grazing spot light
         // almost black on asphalt, so the road gets an additive light cone.
-        beamDecal = headlightDecal(headlights * profile.beam)
+        if (!nightRig.projectedBeam) beamDecal = headlightDecal(headlights * profile.beam)
         if (beamDecal) scene.add(beamDecal)
       }
     }
@@ -557,6 +558,14 @@ async function boot() {
   if (nightRig) {
     for (const m of models) {
       nightRig.attachTail(m.root, m.shell)
+      if (nightRig.projectedBeam && m !== models[0]) {
+        const spill = headlightDecal(.26 * nightRig.projectedBeam)
+        if (spill) {
+          spill.matrixAutoUpdate = true
+          spill.scale.set(.9, 1, .65)
+          m.root.add(spill)
+        }
+      }
       // Pop-up lamps (V2.0 cars) open for the night.
       m.setLamps?.(true)
     }
@@ -1454,7 +1463,8 @@ async function boot() {
       const image = detailImage(selectedCourse)
       if (figure.firstElementChild !== image) figure.replaceChildren(image)
       // Mode ribbon across the picture corner.
-      figure.dataset.mode = t('Grand Prix')
+      const downhill = selectedCourse === 'fjord'
+      figure.dataset.mode = t(downhill ? 'Downhill' : 'Grand Prix')
       for (const index of [-1, 1]) {
         const adjacent = visibleTrackIds[visibleTrackIds.indexOf(selectedCourse) + index]
         if (adjacent) detailImage(adjacent)
@@ -1463,7 +1473,7 @@ async function boot() {
       const data = document.createElement('dl')
       data.className = 'fact-tiles'
       for (const [glyph, label, value] of [
-        ['laps', 'Laps', String(raceLaps)] as const,
+        ['laps', 'Laps', downhill ? '1' : '3'] as const,
         ['road', 'Length', (map.length / 1000).toFixed(2) + ' km'] as const,
         ['clock', 'Personal best', best ? raceTime(best) : '—'] as const,
       ]) {
@@ -1475,7 +1485,7 @@ async function boot() {
         data.append(tile)
       }
       const description = document.createElement('p')
-      description.textContent = t('Grand Prix · Three laps, two pit upgrades.')
+      description.textContent = t(downhill ? 'Descend 230 m to the lighthouse. No pit stops.' : 'Grand Prix · Three laps, two pit upgrades.')
       facts.replaceChildren(courseMap(map), data, description)
     }
     refresh()
@@ -2887,7 +2897,7 @@ async function boot() {
   } catch {
     /* Session-only mode */
   }
-  if (firstVisit && requestedMenu === null) start(true)
+  if (firstVisit && requestedMenu === null && !sprint) start(true)
   else if (touring) start()
   else {
     home()

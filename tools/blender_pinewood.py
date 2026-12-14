@@ -39,9 +39,9 @@ def cabin():
              (w / 2 + 0.3, -d / 2, 3.7), (-w / 2 - 0.3, -d / 2, 3.7)], 'roof_red', under='planks')
     p.decal((0, -d / 2, 1.5), (0, -1, 0), 1.2, 2.1, 'door')
     for x in (-2.6, 2.6):
-        p.decal((x, -d / 2, 2.0), (0, -1, 0), 1.4, 1.2, 'window')
+        p.decal((x, -d / 2, 2.0), (0, -1, 0), 1.4, 1.2, 'window_lit')
     for y in (-1.2, 1.2):
-        p.decal((w / 2, y, 2.0), (1, 0, 0), 1.3, 1.1, 'window')
+        p.decal((w / 2, y, 2.0), (1, 0, 0), 1.3, 1.1, 'window_lit')
     return p.finish()
 
 
@@ -61,12 +61,12 @@ def store():
         p.box(x, -d / 2 - 2.2, 0.2, 0.22, 0.22, 2.9, 'planks')
     p.decal((0, -d / 2 - 0.3, 1.5), (0, -1, 0), 1.6, 2.4, 'door')
     for x in (-3.1, 3.1):
-        p.decal((x, -d / 2 - 0.3, 1.7), (0, -1, 0), 2.4, 1.8, 'window')
+        p.decal((x, -d / 2 - 0.3, 1.7), (0, -1, 0), 2.4, 1.8, 'window_lit')
     for x in (-2.8, 2.8):
-        p.decal((x, -d / 2 - 0.3, 5.0), (0, -1, 0), 1.4, 1.3, 'window')
+        p.decal((x, -d / 2 - 0.3, 5.0), (0, -1, 0), 1.4, 1.3, 'window_lit')
     for y in (-2, 2):
-        p.decal((w / 2, y, 2.0), (1, 0, 0), 1.4, 1.3, 'window')
-        p.decal((-w / 2, y, 2.0), (-1, 0, 0), 1.4, 1.3, 'window')
+        p.decal((w / 2, y, 2.0), (1, 0, 0), 1.4, 1.3, 'window_lit')
+        p.decal((-w / 2, y, 2.0), (-1, 0, 0), 1.4, 1.3, 'window_lit')
     return p.finish()
 
 
@@ -87,9 +87,9 @@ def barn():
     loft = [(-d / 2, z - 0.2)] + [(y * d / 2 / hy, zz - 0.3) for y, zz in prof[1:4]] + [(d / 2, z - 0.2)]
     p.prism([(-w / 2, y, zz) for y, zz in loft], [(w / 2, y, zz) for y, zz in loft], 'barn')
     p.decal((w / 2, 0, 1.9), (1, 0, 0), 3.4, 3.4, 'door')
-    p.decal((w / 2, 0, 5.4), (1, 0, 0), 1.2, 1.2, 'window')
+    p.decal((w / 2, 0, 5.4), (1, 0, 0), 1.2, 1.2, 'window_lit')
     for x in (-3, 3):
-        p.decal((x, -d / 2, 2.4), (0, -1, 0), 1.4, 1.2, 'window')
+        p.decal((x, -d / 2, 2.4), (0, -1, 0), 1.4, 1.2, 'window_lit')
     return p.finish()
 
 
@@ -119,7 +119,7 @@ def gas_station():
     p.box(0, 6, 3.7, 9.6, 5.2, 0.5, 'roof_red')
     p.decal((0, 6 - 2.3, 1.4), (0, -1, 0), 1.4, 2.4, 'door')
     for x in (-2.8, 2.8):
-        p.decal((x, 6 - 2.3, 1.8), (0, -1, 0), 2.6, 1.8, 'window')
+        p.decal((x, 6 - 2.3, 1.8), (0, -1, 0), 2.6, 1.8, 'window_lit')
     # Sign pole with a lit price box.
     p.box(10.5, -5.5, 0.1, 0.4, 0.4, 8.5, 'steel')
     p.box(10.5, -5.5, 8.6, 3.2, 0.6, 2.4, 'band')
@@ -144,7 +144,7 @@ def lookout_tower():
     p.box(0, 0, h + 0.4, 4.2, 4.2, 1.1, 'white_wood')
     for nrm in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0)):
         c = Vector(nrm) * 2.1 + Vector((0, 0, h + 2.4))
-        p.decal(c, nrm, 3.6, 1.6, 'window')
+        p.decal(c, nrm, 3.6, 1.6, 'window_lit')
     for sx in (-1, 1):
         for sy in (-1, 1):
             p.box(sx * 1.95, sy * 1.95, h + 1.5, 0.3, 0.3, 1.9, 'white_wood')
@@ -240,6 +240,75 @@ def tunnel_portal():
 
 
 # ---------------------------------------------------------------- kit
+def balloon(name, fabric):
+    """Sewn gores, contrasting equator, burner, rigging and wicker basket."""
+    p = Part(name)
+    p.box(0, 0, 0, 3, 3, 2, 'planks')
+    p.box(0, 0, 1.85, 3.25, 3.25, .3, 'timber')
+    for x in (-1, 1):
+        for y in (-1, 1):
+            p.beam((1.35*x, 1.35*y, 2), (2*x, 2*y, 7), .14, .14, 'rope')
+    p.cylinder(0, 0, 3.9, 4.6, .7, .9, 8, 'steel')
+    p.cylinder(0, 0, 4.6, 6.6, .6, .18, 8, 'lamp')
+    prev = None
+    for k, (z, r) in enumerate([(6, 2.6), (9, 4.3), (13, 7.8), (17, 9.6), (20, 10),
+                                 (23, 9.7), (27, 7.9), (30, 4.8), (31, 1.25)]):
+        ring = []
+        for i in range(32):
+            a = i * math.pi / 16
+            radius = r * (1 if i % 2 else .962)
+            ring.append((radius*math.cos(a), radius*math.sin(a), z))
+        if prev is None:
+            p.face(list(reversed(ring)), 'timber')
+        else:
+            for i in range(32):
+                j = (i + 1) % 32
+                tile = 'checker' if k == 4 else fabric if (i//2) % 2 or k in (1, 8) else 'white_wood'
+                p.face([prev[i], prev[j], ring[j], ring[i]], tile)
+        prev = ring
+    p.face(prev, fabric)
+    return p.finish()
+
+
+def windmill():
+    p = Part('summit_mill')
+    for a, b, r, s, tile in [(-6, 3, 6, 5.5, 'stone'), (3, 15, 5.5, 3.7, 'plaster'),
+                             (15, 16, 4.8, 4.8, 'logs'), (16, 21, 4.8, .3, 'roof_red')]:
+        p.cylinder(0, 0, a, b, r, s, 12, tile)
+    p.box(0, -5.45, .2, 2.4, .35, 3.5, 'door')
+    for i in range(8):
+        a = i*math.pi/4
+        p.box(4.85*math.sin(a), -4.85*math.cos(a), 6, 1.3, .46, 1.8, 'window_lit', rot=a)
+    p.limb((0, 0, 13), (0, -6, 13), .7, .65, 10, 'timber')
+    return p.finish()
+
+
+def sails():
+    p = Part('mill_sails')
+    for i in range(4):
+        a = i * math.pi/2
+        def pos(radius, width):
+            return (radius*math.cos(a)-width*math.sin(a), 0, radius*math.sin(a)+width*math.cos(a))
+        p.beam(pos(0, 0), pos(11, 0), .36, .36, 'logs')
+        p.sheet([pos(3, .15), pos(11, .15), pos(11, 2.25), pos(3, 1.2)], 'sail')
+        for r in (4, 6, 8, 10.7):
+            p.beam(pos(r, 0), pos(r, .94+r*.13), .24, .14, 'roof_red' if r > 10 else 'timber')
+    p.limb((0, .45, 0), (0, -.75, 0), 1, .82, 12, 'roof_red')
+    return p.finish()
+
+
+def lantern():
+    p = Part('fir_lantern')
+    p.cylinder(0, 0, -3, 1.2, .52, .43, 8, 'stone')
+    p.box(0, 0, 1, .42, .42, 6.5, 'logs')
+    p.box(0, -1.35, 7, .42, 3.7, .4, 'logs')
+    p.beam((0, 0, 5.3), (0, -1.65, 7), .27, .27, 'logs')
+    p.cylinder(0, -2.8, 6.5, 7, 1, .23, 8, 'roof_green')
+    p.cylinder(0, -2.8, 5.4, 6.5, .45, .72, 8, 'lamp')
+    p.cylinder(0, -2.8, 5.22, 5.4, .55, .55, 8, 'timber')
+    return p.finish()
+
+
 def build_all():
     objs = []
     pines = [
@@ -271,6 +340,8 @@ def build_all():
     objs.append(mountain('mountain_peak', 260, 230, 41, snow_line=0.62))
     objs.append(mountain('mountain_ridge', 300, 150, 42, ridge=0.8, snow_line=0.8, sharp=1.1))
     objs.append(mountain('mountain_spur', 90, 55, 43, snow_line=9, sharp=0.9, res=20))
+    objs += [balloon('dawn_red', 'vermilion'), balloon('dawn_blue', 'container_blue'),
+             windmill(), sails(), lantern()]
     objs += rails()
     objs.append(bridge())
     objs.append(tunnel_portal())

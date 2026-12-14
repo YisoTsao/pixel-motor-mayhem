@@ -1,8 +1,25 @@
 # Pixel Motor Mayhem 專案狀態
 
-更新日期 2026-12-11。最新一輪見下方「本輪」；先前處理：美術方向改為**混合風格**（使用者 2026-12-09 核准）。第一步改渲染，第二步把 P0 基準車 Cherry Bomb 換成平滑倒角車體；第三步（使用者確認方向後）細修 Cherry、以同一腳本做 Mud Hound 與 Pocket Rocket，並把改裝件與車庫改成接近示意圖。上一輪（2026-12-07，手機操作與三車手感 v01-r2）的結果見 git `a299210` 之前的 PROJECT_STATE。
+更新日期 2026-12-14。最新一輪見下方「松林峰晨光與火山口暮色」；先前處理：美術方向改為**混合風格**（使用者 2026-12-09 核准）。第一步改渲染，第二步把 P0 基準車 Cherry Bomb 換成平滑倒角車體；第三步（使用者確認方向後）細修 Cherry、以同一腳本做 Mud Hound 與 Pocket Rocket，並把改裝件與車庫改成接近示意圖。上一輪（2026-12-07，手機操作與三車手感 v01-r2）的結果見 git `a299210` 之前的 PROJECT_STATE。
 
 提交前複驗：`node --import tsx --test tests/*.test.ts` 75 通過、2 略過、0 失敗；`npm run lint`、`npm run build`（含 typecheck）通過。Vite 顯示 bundle 大小警告。沿用下列截圖與效能紀錄；本次未重拍或重新量測。手機實機、Safari、美術與手感驗收仍待完成。
+
+## 松林峰晨光與火山口暮色（2026-12-14）
+
+- 保留 M11、M13 路線、三圈與維修區。松林峰加入晨光、兩款飄動熱氣球、旋轉風車、木燈與窗光，修正遠山懸空。火山口加入夕陽、石像門、火盆、熔岩火星及吊橋燈光。兩關更新車燈、隧道、水面反光和選單縮圖，與 M15 共用燈光工具。
+- Blender 5.2.3 執行 `npm run assets:pinewood`、`npm run assets:caldera`，分別 55 件／18,224 三角形、58 件／13,048 三角形，開邊與反向邊均為零。兩關各執行 `node --import ./tools/<site>-test-location.mjs --import tsx tools/bake-world.ts` 重烘。
+- `npm run lint`、`npm run build`、`npm run build:platform` 通過，仍有 Vite 大型 chunk 警告。`node --import tsx --test tests/*.test.ts` 94 通過、2 略過。兩關及 fjord 各跑 `npm run test:world -- <site>`，各 3 通過。松林峰與火山口共 17,292 次路面射線全命中。
+- 兩關各跑 `node --import ./tools/<site>-test-location.mjs --import tsx --test tests/pack.test.ts`，各 2 通過、1 略過。單一種子兩種車隊共 32 車次完賽。另追蹤松林峰混合車隊的 20 次重置，均在完賽後測試車怠速期間發生。
+- Chrome 實拍見 `screenshots/pinewood/light-4.png`、`screenshots/caldera/light-15.png`、`screenshots/caldera/light-116.png`。平台包模擬 iPhone 13 橫向觸控起跑見兩關各自的 `light-mobile.png`，另查松林峰 `light-m4.png` 及火山口 `light-m120.png`。
+- Chrome 單幀 draw calls／三角形，松林峰 high 508／612,014、模擬手機 low 330／392,748，火山口 high 490／649,590、模擬手機 low 300／420,254。未量測 FPS。下一步 pending 為實機手機、Safari、人工駕駛與 CrazyGames Portal 驗收。
+
+## M15 極光峽灣 Aurora Fjord（2026-12-13）
+
+- 參考 [挪威 Ørnevegen](https://www.visitnorway.com/places-to-go/fjord-norway/the-geirangerfjord/) 的折返彎與峽灣視野，自繪路線，未匯入地圖或第三方模型。選單及 `?track=fjord` 可直接進入。獨立單程成績，無進站，M14 仍隱藏。路線約 4.04 km，設計落差 230 m，平滑後 229.3 m，最大坡度 6.8%。修正 world-check 對單程賽道把隱藏回程計入長度與高差的問題。
+- 實跑 Blender 5.2.3 LTS 背景模式執行 `tools/blender_fjord.py`（可用 `npm run assets:fjord` 重建）。16 個封閉模型，共 3,316 三角形。原始套件 `art/environments/fjord-kit.blend` 按專案慣例忽略，產物在 public/assets。遊戲引擎組裝地形、動態纜車、天文台、村屋與旋轉燈塔。夜間使用雙束車燈投射、反光標線、路燈光暈與霧光，桌面加即時照明，手機以材質模擬降低負擔。
+- `node --import ./tools/fjord-test-location.mjs --import tsx tools/bake-world.ts` 產出 3,060 個散佈物件。`npm run test:world -- fjord` 3 項通過，13,464 次 Rapier 路面射線 0 漏失。`node --import ./tools/fjord-test-location.mjs --import tsx --test tests/pack.test.ts` 2 通過、1 略過，兩組 8 車皆完賽、0 重置，混合組 129.68–136.87 秒（含倒數）。證據見 reports/fjord-{geometry,pack,mixed-pack}.json。
+- `node --import tsx --test tests/*.test.ts` 94 通過、2 略過。`npm run lint`、`npm run build`、`npm run build:platform`、`git diff --check` 通過，Vite 仍有大分包警告。Chrome 在本機 CrazyGames 包由選單進場，另用 iPhone 13 橫向模擬進場。單幀桌面 high 441 draws／689,270 tris，模擬手機 low 256 draws／412,442 tris。只有 favicon.ico 回傳 404。截圖 `screenshots/fjord/{menu,grid,mobile,view6,view88,view206,view270,view526,view560,view571}.png`，沿途定點圖使用 raceWarp。
+- 下一步 pending：手動駕駛、實機手機 FPS 與 CrazyGames Portal 預覽。未對外發布。
 
 ## 首次直接開賽與俱樂部導覽（2026-12-13）
 

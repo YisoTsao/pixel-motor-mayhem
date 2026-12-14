@@ -99,5 +99,12 @@ export const pinewoodSite: SiteDef = {
     return [0.5, dirt, rock, snow, sand, gravel]
   },
   tiles: { grass: ['grass', 'grass2'], dirt: 'dirt', rock: ['rock', 'moss'], alt: 'snow', sand: 'sand', gravel: 'gravel' },
-  look: { sky: '#9fd0ee', fog: '#b9d9ea', fogDensity: 0.00125, skyTop: '#2f86d6', skyHorizon: '#cfe8f2' },
+  look: { sky: '#fbba86', fog: '#c6a8b5', fogDensity: 0.00172, skyTop: '#263f85', skyHorizon: '#ffc786' },
+  night: {
+    sky: 'dawn', direction: [-1, .32, .21],
+    glow: [['lamp', 2.1], ['window_lit', 1.1]],
+    hemisphere: ['#afc6f5', '#69597a', 1.48],
+    moon: ['#ffcb8b', 2.05],
+    headlights: .76,
+  },
 }

@@ -85,9 +85,9 @@ const palettes: Record<TrackId, Layer[]> = {
     {
       radius: 3700,
       follow: 1,
-      color: '#a9c0dc',
-      base: 380,
-      lift: 620,
+      color: '#9785a2',
+      base: 120,
+      lift: 820,
       step: 24,
       shape: 'peaks',
       seed: 131,
@@ -113,6 +113,7 @@ const palettes: Record<TrackId, Layer[]> = {
   caldera: [],
   // M14 Moonlit Pass: night ranges in silhouette, and the lights of the
   // towns on the plain far below the pass.
+  fjord: [{ radius: 3400, follow: 1, color: '#182449', base: 80, lift: 560, step: 18, shape: 'peaks', seed: 315 }],
   moonlit: [
     {
       radius: 3700,
@@ -349,7 +350,7 @@ export class Backdrop {
   /** `smooth`: hybrid-picture ridges without pixel steps (M01, V7). */
   constructor(track: TrackId, smooth = false) {
     this.rings = palettes[track].map((layer) => {
-      const mesh = ring(layer, smooth)
+      const mesh = ring(layer, smooth || track === 'pinewood')
       this.group.add(mesh)
       return { mesh, follow: layer.follow }
     })

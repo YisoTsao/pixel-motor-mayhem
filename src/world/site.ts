@@ -77,6 +77,8 @@ export interface SiteDef {
    * field covers the rest. Long point-to-point courses (M14) set it.
    */
   corridor?: number
+  /** Flat shoulder beyond the asphalt, including clearance for roadside lamps. */
+  shoulder?: number
   /** Far-field terrain half size, m. */
   farRadius: number
   /** Sea level when the course is on the coast (an ocean plane is drawn). */
@@ -110,6 +112,8 @@ export interface SiteDef {
    * the light rig main.ts uses instead of the day sun.
    */
   night?: {
+    sky?: 'dawn' | 'sunset' | 'aurora'
+    direction?: [number, number, number]
     glow: [string, number][]
     /** Hemisphere sky and ground colours and intensity. */
     hemisphere: [string, string, number]

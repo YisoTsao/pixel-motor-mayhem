@@ -69,8 +69,9 @@ async function boot() {
     hemi.intensity = site.night.hemisphere[2]
     sun.color.set(site.night.moon[0])
     sun.intensity = site.night.moon[1]
-    sunOffset.set(-34, 70, -60).normalize().multiplyScalar(90)
-    post.night = 1
+    sunOffset.fromArray(site.night.direction ?? [-34, 70, -60]).normalize().multiplyScalar(90)
+    post.sunDir.copy(sunOffset).normalize()
+    post.skyMode = site.night.sky ?? 'moon'
   }
   const world = createWorld()
   const t0 = performance.now()
@@ -147,6 +148,7 @@ async function boot() {
       fixed('Waterfall', at(1, 22), [-720, 34, 70], [-596, 14, 44]),
       fixed('Overview', 0, [0, 950, 980], [0, 0, -260]),
     ],
+    fjord: [fixed('Northern shore', 0, [-510, 305, -215], [-160, 200, -320])],
     moonlit: [
       fixed('Master: hairpin ladder', at(2, 30), [-60, 150, -40], [-260, 60, 10]),
       { name: 'Hairpin ladder', index: at(2, 14), back: 12, up: 5, side: 3, ahead: 10 },

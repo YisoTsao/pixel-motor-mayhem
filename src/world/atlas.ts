@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { trackId } from '../track'
 import { platform } from '../platform'
 import { readPrefs } from '../preferences'
 // Pixel atlas sampling for the 3D courses (docs/PIXEL_TEXTURE_SPEC.md). One
@@ -69,6 +70,7 @@ export const atlasUniforms = {
   pwBeamPos: { value: new T.Vector3() },
   pwBeamDir: { value: new T.Vector3(0, 0, 1) },
   pwBeamOn: { value: 0 },
+  pwTwin: { value: 0 },
   pwReflect: { value: Array.from({ length: 4 }, () => new T.Vector3()) },
 }
 
@@ -303,6 +305,7 @@ uniform vec3 pwReflect[4];
 uniform vec3 pwBeamPos;
 uniform vec3 pwBeamDir;
 uniform float pwBeamOn;
+uniform float pwTwin;
 ${withSizes(common)}`,
     )
     if (kind === 'mesh')
@@ -349,12 +352,28 @@ if (pwBeamOn > 0.0) {
   float bdist = length(bd.xz);
   float cone = smoothstep(0.86, 0.985, dot(bd.xz / max(bdist, 0.001), pwBeamDir.xz))
     * (1.0 - smoothstep(30.0, 85.0, bdist)) * smoothstep(1.0, 4.0, bdist) * pwBeamOn;
+  // Project the two dipped beams onto the actual road, banks and barriers.
+  if (pwTwin > 0.0) {
+    float ahead = dot(bd.xz,pwBeamDir.xz);
+    float side = abs(dot(bd.xz,vec2(pwBeamDir.z,-pwBeamDir.x)));
+    float spread = .52 + .25*max(ahead,0.);
+    float off = (side - .76 - .035*ahead)/spread;
+    float falloff = smoothstep(0.,3.,ahead) * (1.-smoothstep(8.,43.,ahead));
+    float cutoff = 1.-smoothstep(.1,1.3,bd.y - ahead*pwBeamDir.y);
+    totalEmissiveRadiance += vec3(.52,.46,.33)*exp(-off*off)*falloff*cutoff*pwTwin;
+  }
   for (int i = 0; i < 4; i++) {
     vec3 r = pwReflect[i];
     if (r.z > 0.0 && abs(vTile.x - r.x) < 0.25 && abs(vTile.y - r.y) < 0.25) totalEmissiveRadiance += diffuseColor.rgb * r.z * cone;
   }
 }`,
       )
+    // Only the hot cracks of the caldera's crust should emit in twilight.
+    if (kind === 'terrain' && trackId === 'caldera')
+      fragment = fragment.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float heat = smoothstep(.12,.45,diffuseColor.r-diffuseColor.g)*smoothstep(.35,.85,vMat.w);
+        totalEmissiveRadiance += heat*vec3(1.,.17,.018);
+      `)
     // Glowing surfaces (lava) light themselves from their own texels.
     if (glow > 0)
       fragment = fragment.replace(

@@ -153,6 +153,7 @@ export class NightRig {
   constructor(
     scene: T.Scene,
     readonly profile: NightProfile,
+    readonly projectedBeam = 0,
   ) {
     for (let k = 0; k < profile.lampLights; k++) {
       const light = new T.PointLight('#ffb866', profile.lampIntensity, 22, 1.6)
@@ -163,6 +164,7 @@ export class NightRig {
     }
     installReflectiveTiles(profile.reflect)
     atlasUniforms.pwBeamOn.value = 1
+    atlasUniforms.pwTwin.value = projectedBeam
   }
   /**
    * Two red glow cards behind a car's tail lights (the voxel lamp faces
@@ -185,6 +187,15 @@ export class NightRig {
       c.userData.noShadow = true
       group.add(c)
     }
+    if (atlasUniforms.pwTwin.value) {
+      const lens = new T.MeshBasicMaterial({map, color:'#fff4c4', transparent:true, blending:T.AdditiveBlending, depthWrite:false})
+      for (const sign of [-1,1]) {
+        const lamp = new T.Mesh(geo, lens)
+        lamp.position.set(mid.x + sign * size.x * .32, box.min.y + size.y * .42, box.max.z + .04)
+        lamp.userData.noShadow = true
+        group.add(lamp)
+      }
+    }
     group.name = 'TailGlow'
     root.add(group)
     this.tails.push(mat)
@@ -193,18 +204,27 @@ export class NightRig {
     player.updateMatrixWorld()
     this.from.set(0, 1.2, 1.9).applyMatrix4(player.matrixWorld)
     this.ahead.set(0, 1.2, 12).applyMatrix4(player.matrixWorld).sub(this.from)
-    this.ahead.y = 0
+    if (!atlasUniforms.pwTwin.value) this.ahead.y = 0
     this.ahead.normalize()
     atlasUniforms.pwBeamPos.value.copy(this.from)
     atlasUniforms.pwBeamDir.value.copy(this.ahead)
-    // Nearest lamps to the player get the real lights.
+    // Fixed small light budget. Find the closest sources without sorting
+    // every lamp or allocating temporary objects every frame.
     if (this.lights.length && lampHeads.length) {
       const p = player.position
-      const best = lampHeads
-        .map((h, k) => ({ k, d: (h.x - p.x) ** 2 + (h.z - p.z) ** 2 }))
-        .sort((a, b) => a.d - b.d)
-        .slice(0, this.lights.length)
-      best.forEach(({ k }, j) => this.lights[j].position.copy(lampHeads[k]))
+      for (let i = 0; i < this.lights.length; i++) {
+        const light = this.lights[i]
+        let distance = Infinity
+        candidates: for (const head of lampHeads) {
+          const d = head.distanceToSquared(p)
+          if (d >= distance) continue
+          for (let j = 0; j < i; j++)
+            if (head.equals(this.lights[j].position)) continue candidates
+          distance = d
+          light.position.copy(head)
+        }
+        light.intensity = distance < Infinity ? this.profile.lampIntensity : 0
+      }
     }
     this.tails.forEach((mat, k) => {
       mat.opacity = 0.45 + 0.55 * Math.min(1, braking(k) * 1.5)

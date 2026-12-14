@@ -5,7 +5,7 @@
 import { spawn, execFileSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { launchGameBrowser } from './browser.mjs'
-const ids = (process.argv[2] || 'motorville,pinewood,harbor,caldera,moonlit').split(',')
+const ids = (process.argv[2] || 'motorville,pinewood,harbor,caldera,fjord,moonlit').split(',')
 const out = process.env.CARDS_OUT || 'public/assets/courses'
 mkdirSync(out, { recursive: true })
 const port = 5297

@@ -9,6 +9,26 @@ import type { RiverDef } from './site'
 
 const D = 16 / 64
 export const waterMaterial = atlasMaterial({ emissive: new T.Color('#0b2b3a') })
+// Glints break up the low sun's reflection on the lake and open sea.
+// The atlas shader provides world position, camera and the shared water clock.
+if (site.night?.direction) {
+  const direction = new T.Vector3(...site.night.direction).normalize()
+  const install = waterMaterial.onBeforeCompile
+  waterMaterial.onBeforeCompile = function(shader, renderer) {
+    install.call(this, shader, renderer)
+    shader.uniforms.waterSun = {value:direction}
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 waterSun;\nuniform float pwTime;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        vec3 sight = normalize(vPwWorld - cameraPosition);
+        float ripples = pwNoise(vPwWorld.xz * vec2(.15,1.15) + vec2(pwTime*.19,pwTime*.58));
+        float glint = dot(normalize(sight.xz + vec2(.0001)), normalize(waterSun.xz));
+        float path = smoothstep(.94,1.,glint) * smoothstep(.32,.82,ripples);
+        totalEmissiveRadiance += vec3(.91,.34,.095)*path*abs(vPwNormal.y);
+      `)
+  }
+  waterMaterial.customProgramCacheKey = () => 'sunlit-water'
+}
 export const lavaMaterial = atlasMaterial({ emissive: new T.Color('#2a0800') }, 0.9)
 
 interface Vert {
