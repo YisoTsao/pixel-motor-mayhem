@@ -920,9 +920,6 @@
 .df-top-bar {
   display: contents;
 }
-.df-spacer {
-  display: none;
-}
 .df-home {
   display: grid;
   grid-template-columns: minmax(300px, 29vw) minmax(250px, 19vw) 1fr;
@@ -1832,15 +1829,10 @@
   #ui > .df-shell {
     overflow-y: auto;
     overscroll-behavior: contain;
-    /* iOS Safari never scrolls a scroller that has pointer-events: none, even
-       when its children take touches (WebKit bug 183870), so portrait pages
-       could not be swiped at all on an iPhone. The shell takes touches here;
-       the car viewer behind it is covered by the spacer row anyway. */
+    /* The shell itself needs pointer events for scrolling in iOS Safari
+       (WebKit bug 183870). */
     pointer-events: auto;
     -webkit-overflow-scrolling: touch;
-  }
-  .df-shell .stage .club-viewer {
-    inset: 8% 0 52% 0;
   }
   .df-shell .club-viewer > b {
     bottom: 4px;
@@ -1893,16 +1885,11 @@
   .df-home .df-top-right {
     margin-left: auto;
   }
-  .df-home .df-spacer {
-    flex: none;
-    height: 34vh;
-    height: 34dvh;
-  }
   .df-home .df-home-left {
     display: contents;
   }
   .df-featured {
-    order: 3;
+    order: 5;
     margin: 0;
     padding: 18px 14px 12px;
   }
@@ -1910,7 +1897,7 @@
     margin-top: 8px;
   }
   .df-home .df-cta {
-    order: 4;
+    order: 1;
     min-height: 68px;
   }
   .df-home .df-cta .df-flag {
@@ -1921,7 +1908,7 @@
     font-size: 28px;
   }
   .df-home .df-mainnav {
-    order: 5;
+    order: 2;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
   }
@@ -1966,15 +1953,8 @@
     flex-direction: column;
     gap: 12px;
   }
-  .df-garage .df-spacer,
-  .df-club .df-spacer,
-  .df-parts .df-spacer {
-    flex: none;
-    height: 34vh;
-    height: 34dvh;
-  }
   .df-sidenav {
-    order: 9;
+    order: -2;
     grid-template-columns: repeat(4, 1fr);
     width: auto;
     gap: 8px;
@@ -2113,11 +2093,6 @@
   }
   .df-buybox .df-buy {
     min-width: 0;
-  }
-  .df-parts .stage .club-viewer,
-  .df-garage .stage .club-viewer,
-  .df-club .stage .club-viewer {
-    inset: 8% 0 54% 0;
   }
   /* settings: full width cards, category nav as a scroll row */
   .df-settings .df-sheet {
@@ -2956,7 +2931,7 @@
     flex-direction: column;
   }
   .df-events .df-sidenav {
-    order: 9;
+    order: -2;
   }
   .df-events .df-course-list {
     grid-auto-flow: column;
@@ -3852,15 +3827,6 @@
     flex-direction: column;
     gap: 12px;
   }
-  .df-shop .df-spacer {
-    display: block;
-    flex: none;
-    height: 30vh;
-    height: 30dvh;
-  }
-  .df-shop .stage .club-viewer {
-    inset: 8% 0 62% 0;
-  }
   .df-catalog {
     overflow: visible;
     flex: none;
@@ -3880,7 +3846,7 @@
     order: 5;
   }
   .df-shop .df-sidenav {
-    order: 9;
+    order: -2;
   }
   :root .df-sidenav {
     width: auto;
@@ -4027,19 +3993,6 @@
     font-size: 13px;
   }
 }
-@media (orientation: portrait) and (max-width: 900px) {
-  /* Room under the content so the bottom nav scrolls clear of the sheet. */
-  .df-shop:has(.df-detail:not(.empty)) {
-    padding-bottom: calc(58vh + 8px);
-    padding-bottom: calc(58dvh + 8px);
-  }
-}
-@media (orientation: portrait) and (max-width: 900px) {
-  .df-detail {
-    justify-self: stretch;
-    align-self: auto;
-  }
-}
 /* Top bar keys keep their 44 px target on 320 px phones. */
 .df-top > .df-iconbtn {
   flex: none;
@@ -4111,5 +4064,291 @@
   .df-garage,
   .df-parts {
     grid-template-rows: auto minmax(0, 1fr);
+  }
+}
+
+/* Compact screens use the same panels and controls as the desktop shell. */
+@media (orientation: portrait) and (max-width: 900px) {
+  #ui > .df-shell {
+    --df-pad: 10px;
+    gap: 10px;
+  }
+  .df-shell > :is(.df-top, .df-top-bar) {
+    order: -3;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+  }
+  .df-shell .df-top-right {
+    gap: 6px;
+  }
+  .df-home .df-brand {
+    width: min(46vw, 240px);
+  }
+  .df-shell .df-sidenav {
+    flex: none;
+    gap: 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .df-shell .df-sidenav .df-navbtn {
+    min-height: 48px;
+  }
+  .df-shell .df-sidenav .df-icon {
+    width: 20px;
+    height: 20px;
+  }
+  .df-shell .stage {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    flex: 0 0 clamp(108px, 22dvh, 270px);
+  }
+  .df-shell .stage .club-viewer {
+    inset: 0;
+    touch-action: pan-y;
+  }
+  .df-home {
+    align-items: stretch;
+  }
+  .df-home .stage {
+    flex-basis: clamp(120px, 28dvh, 320px);
+  }
+  :is(.df-events, .df-club, .df-settings) .stage {
+    display: none;
+  }
+  .df-home .club-viewer > b {
+    display: none;
+  }
+  .df-home :is(.df-cta, .df-mainnav, .df-featured, .df-minor) {
+    flex: none;
+  }
+  .df-home .df-cta {
+    min-height: 64px;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .df-home .df-cta .df-label .df-en {
+    display: none;
+  }
+  .df-home .df-cta .df-flag {
+    width: 38px;
+    height: 30px;
+  }
+  .df-home .df-mainnav {
+    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .df-home .df-mainnav .df-navbtn {
+    min-height: 50px;
+  }
+  .df-home .df-mainnav .df-icon {
+    width: 26px;
+    height: 26px;
+  }
+  .df-home .df-featured {
+    margin-top: 10px;
+  }
+  .df-garage .df-actions,
+  .df-parts .df-buybox {
+    position: static;
+  }
+  .df-garage .df-main {
+    align-self: stretch;
+    gap: 8px;
+  }
+  .df-garage .df-main > :is(.df-scroll, .df-blurb) {
+    order: 1;
+  }
+  .df-garage .df-actions {
+    gap: 6px;
+  }
+  .df-garage .df-actions > .df-btn {
+    flex: 1 1 105px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 4px 8px;
+    gap: 6px;
+    font-size: 16px;
+  }
+  .df-garage .df-collection {
+    order: 1;
+  }
+  .df-parts .df-buybox {
+    order: 1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .df-parts .df-prow {
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+  }
+  .df-parts .df-prow :is(img, .part-symbol) {
+    width: 52px;
+  }
+  .df-events .df-course-side {
+    flex: none;
+  }
+  .df-events .df-course-list {
+    grid-auto-columns: clamp(136px, 45vw, 220px);
+    scroll-snap-type: x proximity;
+    padding: 4px;
+  }
+  .df-events .df-course-list > button {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    align-content: start;
+    scroll-snap-align: start;
+  }
+  .df-events .df-course-list > button img {
+    grid-area: auto;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+  .df-events .df-course-detail {
+    grid-template-rows: auto;
+    gap: 8px;
+  }
+  .df-events .df-course-detail footer {
+    grid-row: 2;
+    position: static;
+  }
+  .df-events .df-course-detail figure {
+    max-height: 34dvh;
+  }
+  .df-settings .df-sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .df-shop .df-detail:not(.empty) {
+    max-height: min(72%, calc(var(--app-h) - 64px));
+  }
+  .df-detail-close {
+    min-width: 44px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .df-shell .df-sidenav,
+  .df-settings .df-catnav {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .df-shell .df-sidenav .df-navbtn {
+    min-height: 44px;
+    grid-template-columns: 1fr;
+    gap: 1px;
+  }
+  .df-home .df-home-left {
+    overscroll-behavior: contain;
+    padding: 2px 4px 5px;
+  }
+  .df-home .df-home-left > * {
+    flex-shrink: 0;
+  }
+  .df-club {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .df-club .stage {
+    display: none;
+  }
+  .df-shop {
+    grid-template-columns: auto minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+  .df-shop .df-detail {
+    align-self: stretch;
+    width: 100%;
+  }
+  .df-shop:has(.df-detail:not(.empty)) .stage {
+    display: none;
+  }
+  .df-events .df-course-detail {
+    min-width: 0;
+    overflow-y: auto;
+    grid-template-rows: auto minmax(60px, 1fr) auto;
+    gap: 6px;
+  }
+  .df-settings .df-sheet {
+    grid-template-columns: minmax(100px, 24%) minmax(0, 1fr);
+  }
+}
+
+@media (orientation: portrait) and (max-width: 900px) {
+  .df-shell .df-top .df-brand--compact {
+    width: min(36vw, 170px);
+    min-width: 0;
+  }
+  .df-shop .df-select select {
+    min-height: 44px;
+    max-width: 100%;
+  }
+  .df-shop .df-select {
+    min-width: 0;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .df-shop .df-shopcat {
+    min-height: 44px;
+  }
+  .df-parts {
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 38%);
+  }
+  .df-parts > :is(.df-main, .df-sidenav) {
+    grid-row: 2 / 4;
+  }
+  .df-parts .df-buybox {
+    position: static;
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .df-parts .stage {
+    position: relative;
+    grid-area: 2 / 3;
+    inset: auto;
+  }
+  .df-parts .stage .club-viewer {
+    inset: 0 0 45%;
+  }
+  .df-parts .df-compare {
+    display: block;
+    grid-area: 2 / 3;
+    align-self: end;
+    max-height: 45%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 340px) {
+  .df-settings h2.df-title {
+    grid-column: 1;
+    font-size: 22px;
+  }
+  .df-settings h2.df-title::after,
+  .df-settings h2.df-title small {
+    display: none;
+  }
+  .df-settings .df-setgroups {
+    grid-area: 1 / 2 / 4;
+  }
+  .df-settings .df-footer {
+    grid-column: 1;
+    position: static;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .df-settings .df-footer .df-btn {
+    flex: 1 1 auto;
+    min-width: 44px;
+    padding: 4px;
+    font-size: 13px;
+  }
+  .df-settings .df-footer .df-icon {
+    display: none;
   }
 }

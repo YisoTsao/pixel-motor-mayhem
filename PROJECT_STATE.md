@@ -1,8 +1,15 @@
 # Pixel Motor Mayhem 專案狀態
 
-更新日期 2026-12-14。最新一輪見下方「Driftfizz V4 美術與 UI 改版」；再前一輪為「Driftfizz 更名、明亮車庫與嘉年華白天」；先前處理：美術方向改為**混合風格**（使用者 2026-12-09 核准）。第一步改渲染，第二步把 P0 基準車 Cherry Bomb 換成平滑倒角車體；第三步（使用者確認方向後）細修 Cherry、以同一腳本做 Mud Hound 與 Pocket Rocket，並把改裝件與車庫改成接近示意圖。上一輪（2026-12-07，手機操作與三車手感 v01-r2）的結果見 git `a299210` 之前的 PROJECT_STATE。
+更新日期 2026-12-14。最新一輪見下方「手機 UI 排版」；再前一輪為「Driftfizz 更名、明亮車庫與嘉年華白天」；先前處理：美術方向改為**混合風格**（使用者 2026-12-09 核准）。第一步改渲染，第二步把 P0 基準車 Cherry Bomb 換成平滑倒角車體；第三步（使用者確認方向後）細修 Cherry、以同一腳本做 Mud Hound 與 Pocket Rocket，並把改裝件與車庫改成接近示意圖。上一輪（2026-12-07，手機操作與三車手感 v01-r2）的結果見 git `a299210` 之前的 PROJECT_STATE。
 
 提交前複驗：`node --import tsx --test tests/*.test.ts` 75 通過、2 略過、0 失敗；`npm run lint`、`npm run build`（含 typecheck）通過。Vite 顯示 bundle 大小警告。沿用下列截圖與效能紀錄；本次未重拍或重新量測。手機實機、Safari、美術與手感驗收仍待完成。
+
+## 手機 UI 排版（2026-12-14）
+
+- 直向首頁將車輛預覽、快速開賽與四個入口排進主要閱讀順序。車庫、零件、商店、賽事與俱樂部共用頁首導覽。車庫先顯示試駕與改裝操作，賽事使用可橫滑的賽道卡並將開賽按鈕放在預覽上方。車庫、零件、商店於同頁更新時保留捲動位置。
+- 橫向讓選單、賽道、零件比較與購買面板有各自的版面及捲動區。俱樂部改用完整內容欄。載入卡、比賽儀表、觸控區、暫停／購買對話框和成績頁依可用高度及安全區排版。
+- `npm run build`（含型別檢查）通過，Vite 仍有分包大小提示。`node --import tsx --test tests/*.test.ts` 95 通過、2 略過、0 失敗。`npm run lint`、`git diff --check` 通過。
+- Chrome 模擬初測 390×844、820×1180、667×375、844×390、760×260 與 1280×720 無排版檢查問題。依 320×568 截圖修正首頁按鈕文字與車庫操作位置後，320×568 與 760×260 複驗通過。390×844 轉成 844×390 後保留選定賽道。直式可選擇繼續開賽，煞車按住及取消皆正常，844×390 暫停對話框可開啟。`tools/mobile-ui-check.mjs` 窄版複驗報告見 `reports/mobile-layout-compact.json`。截圖見 `screenshots/mobile-layout/` 與 `screenshots/mobile-layout-compact/`。完賽成績頁、超矮橫向賽中畫面、實機 iOS Safari、Android、手感與 FPS／frame time 量測 pending。
 
 ## V4.1 車庫與商店分離（2026-12-14）
 

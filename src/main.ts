@@ -1024,7 +1024,7 @@ async function boot() {
       tile.setAttribute('aria-label', t(key))
       minor.append(tile)
     }
-    section.append(bar, el('div', 'df-spacer'), left, card, minor)
+    section.append(bar, left, card, minor)
     mountViewer(stage, def.name, false, t(def.role))
   }
   let garageView: VehicleId = profile.vehicle
@@ -1163,6 +1163,7 @@ async function boot() {
     // Keep the scroll only when the garage redraws itself (tab, car, paint).
     const scroll = ui.querySelector('.df-garage .df-scroll')?.scrollTop ?? 0
     const stripScroll = ui.querySelector('.df-garage .df-strip')?.scrollLeft
+    const pageScroll = ui.querySelector('.df-garage')?.scrollTop ?? 0
     const { section, stage } = dfShell('df-garage')
     garageTop(section)
     const side = dfNav(el('nav', 'df-sidenav'), 'garage')
@@ -1190,7 +1191,7 @@ async function boot() {
     display = showroomCar(id, current ? previewPaint ?? profile.paint : (profile.paintBy[id] ?? 0))
     mountViewer(stage, def.name + ' / ' + id, true)
     if (garageTab === 'stats') body.append(dfStats(carStats(id, owned ? kitFor(profile, id) : stock())))
-    section.append(el('div', 'df-spacer'), side, panel, collection(id))
+    section.append(side, panel, collection(id))
     const strip = section.querySelector<HTMLElement>('.df-strip')!
     if (stripScroll !== undefined) strip.scrollLeft = stripScroll
     else if (collectionScroll < 0) {
@@ -1322,6 +1323,7 @@ async function boot() {
       actions.append(tune)
     }
     body.scrollTop = scroll
+    section.scrollTop = pageScroll
   }
   function storePurchase(update: (draft: typeof profile) => boolean) {
     const draft = structuredClone(profile)
@@ -1434,6 +1436,7 @@ async function boot() {
     const scroll = ui.querySelector('.df-parts .df-plist')?.scrollTop ?? 0
     const active = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.shopFocus : undefined
     const looks = styleGroup.includes(shopSlot)
+    const pageScroll = ui.querySelector('.df-parts')?.scrollTop ?? 0
     const { section, stage } = dfShell('df-parts')
     garageTop(section)
     const side = dfNav(el('nav', 'df-sidenav'), 'garage')
@@ -1667,8 +1670,9 @@ async function boot() {
       small(t('Test drive'), testDrive),
     )
     buybox.append(resultTitle, result, buy, sub)
-    section.append(el('div', 'df-spacer'), side, panel, compare, buybox)
+    section.append(side, panel, compare, buybox)
     list.scrollTop = scroll
+    section.scrollTop = pageScroll
     if (active) section.querySelector<HTMLElement>('[data-shop-focus="' + active + '"]')?.focus({ preventScroll: true })
   }
   /** Garage → shop entry ("N more in the shop"). */
@@ -1840,6 +1844,7 @@ async function boot() {
     if (!profile.cars.includes(shopCar)) shopCar = profile.vehicle
     shopPick = null
     const gridScroll = ui.querySelector('.df-shop .df-pgrid')?.scrollTop ?? 0
+    const pageScroll = ui.querySelector('.df-shop')?.scrollTop ?? 0
     const { section, stage } = dfShell('df-shop')
     dfTop(section, 'Shop', 'Shop', home)
     const side = dfNav(el('nav', 'df-sidenav'), 'shop')
@@ -1952,8 +1957,9 @@ async function boot() {
     }
     if (!items.length) grid.append(el('p', 'df-hint', shopCat === 'featured' ? t('You own everything in the featured list.') : t('Nothing to show with these filters.')))
     panel.append(grid)
-    section.append(el('div', 'df-spacer'), side, panel, shopDetail(shopItem))
+    section.append(side, panel, shopDetail(shopItem))
     grid.scrollTop = gridScroll
+    section.scrollTop = pageScroll
   }
   /** Product detail: facts, stat preview and the purchase / use actions. */
   function shopDetail(item: ShopItem | null) {
@@ -2232,7 +2238,12 @@ async function boot() {
         facts.append(el('small', 'df-course-credit', t('M14 road data © OpenStreetMap contributors (ODbL). Elevation: Geospatial Information Authority of Japan (GSI).')))
     }
     refresh()
-    list.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+    const selected = list.querySelector('[aria-pressed="true"]')
+    if (selected) {
+      const card = selected.getBoundingClientRect()
+      const rail = list.getBoundingClientRect()
+      list.scrollBy({ left: card.left - rail.left, top: card.top - rail.top })
+    }
   }
   /**
    * Club pages share one shell (American club UI, 2026-12-09): the player's
@@ -2248,7 +2259,7 @@ async function boot() {
     const panel = el('article', 'df-main df-panel'),
       sheet = el('div', 'df-scroll df-clubsheet')
     panel.append(sheet)
-    section.append(el('div', 'df-spacer'), side, panel)
+    section.append(side, panel)
     mountViewer(stage, vehicle(profile.vehicle).name, false, t(vehicle(profile.vehicle).role))
     // Kept for callers that used to fill a footer: the V4 club pages have none.
     return { section, sheet, actions: el('div') }

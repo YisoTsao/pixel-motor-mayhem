@@ -16,7 +16,7 @@ import { launchGameBrowser } from './browser.mjs'
 const sizes = (process.env.SIZES || '320x568,375x667,390x664,390x844,430x932,820x1180,667x375,844x390,932x430,760x300,760x260,1180x820,1280x720,1366x768,1920x1080')
   .split(',')
   .map((s) => s.split('x').map(Number))
-const port = 5298
+const port = Number(process.env.PORT || 5298)
 const origin = 'http://127.0.0.1:' + port + '/'
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { stdio: 'ignore' })
 for (let i = 0; i < 100; i++) {
@@ -44,6 +44,16 @@ const audit = (page, label) =>
     const w = innerWidth,
       h = innerHeight
     if (document.documentElement.scrollWidth > w + 1) problems.push(label + ': page scrolls sideways (' + document.documentElement.scrollWidth + ' > ' + w + ')')
+    if (w < h && w <= 900) {
+      const shell = document.querySelector('.df-shell')
+      const nav = shell?.querySelector('.df-sidenav, .df-mainnav')
+      if (shell?.scrollTop < 1 && nav && nav.getBoundingClientRect().bottom > h)
+        problems.push(label + ': primary navigation below the first viewport')
+      const stage = shell?.querySelector('.stage')
+      const next = shell?.querySelector('.df-cta, .df-main, .df-catalog')
+      if (stage?.getBoundingClientRect().height && next && stage.getBoundingClientRect().bottom > next.getBoundingClientRect().top + 1)
+        problems.push(label + ': preview overlaps the controls below it (' + Math.round(stage.getBoundingClientRect().bottom) + ' > ' + Math.round(next.getBoundingClientRect().top) + ')')
+    }
     // One WebGL canvas; the minimap and the nitro speed-line layer (src/comic.ts) are 2D overlays.
     const webgl = document.querySelectorAll('canvas:not(.minimap):not(.streaks)').length
     if (webgl !== 1) problems.push(label + ': ' + webgl + ' WebGL canvases')
@@ -51,8 +61,9 @@ const audit = (page, label) =>
     for (const el of must) {
       const r = el.getBoundingClientRect()
       if (r.width === 0 || r.height === 0) continue
-      // Paint swatches sit in the scrolling sheet: only their size is checked.
-      const scrolls = el.closest('.df-swatches, .df-scroll, .df-sidenav, .df-tabs, .df-buybox')
+      // Header controls can scroll out of view with the portrait catalogue.
+      const scrolledHeader = el.closest('.df-top') && el.closest('.df-shell')?.scrollTop > 1
+      const scrolls = scrolledHeader || el.closest('.df-swatches, .df-scroll, .df-sidenav, .df-tabs, .df-buybox')
       if (!scrolls && (r.left < -1 || r.top < -1 || r.right > w + 1 || r.bottom > h + 1))
         problems.push(label + ': "' + el.textContent.trim().slice(0, 24) + '" outside viewport ' + JSON.stringify([Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]))
       const touch = matchMedia('(pointer: coarse)').matches
@@ -96,7 +107,7 @@ try {
     const page = await context.newPage()
     page.on('pageerror', (e) => report.errors.push(width + 'x' + height + ': ' + e.message))
     page.setDefaultTimeout(90000)
-    await page.goto(origin + '?menu=1')
+    await page.goto(origin + '?menu=1', { waitUntil: 'domcontentloaded' })
     // GPU-less Chrome: first boot reaches home in 70–90 s, and the visible
     // check lags behind the main thread (2026-12-11 measurement), so wait longer.
     await page.waitForSelector('.df-home .df-cta', { timeout: 180000 })
@@ -138,7 +149,7 @@ try {
     await context.addInitScript(() => localStorage.setItem('pmm.settings', JSON.stringify({ language: 'zh-TW', quality: 'low', music: false })))
     const page = await context.newPage()
     page.setDefaultTimeout(90000)
-    await page.goto(origin + '?menu=1')
+    await page.goto(origin + '?menu=1', { waitUntil: 'domcontentloaded' })
     await page.waitForSelector('.df-home .df-cta', { timeout: 180000 })
     await tap(page, '.df-mainnav button:nth-child(1)')
     await tap(page, '.df-course-list button:nth-child(4)')
@@ -158,7 +169,7 @@ try {
     await context.addInitScript(() => localStorage.setItem('pmm.settings', JSON.stringify({ language: 'zh-TW', quality: 'low', music: false })))
     const page = await context.newPage()
     page.setDefaultTimeout(90000)
-    await page.goto(origin + '?menu=1')
+    await page.goto(origin + '?menu=1', { waitUntil: 'domcontentloaded' })
     await page.waitForSelector('.df-home .df-cta', { timeout: 180000 })
     await tap(page, '.df-home .df-cta')
     const shown = await page.locator('dialog.landscape-hint').isVisible()
@@ -182,13 +193,16 @@ try {
     await page.setViewportSize({ width: 844, height: 390 })
     await settle(page, 1500)
     await page.screenshot({ path: `${out}/race-844x390.png` })
+    await tap(page, '.pause-button')
+    report.landscapeHint.pauseVisible = await page.locator('.poster.modal').isVisible()
+    await page.screenshot({ path: `${out}/pause-844x390.png` })
     await context.close()
   }
 } finally {
-  writeFileSync('reports/mobile-ui.json', JSON.stringify(report, null, 2) + '\n')
+  writeFileSync(process.env.REPORT || 'reports/mobile-ui.json', JSON.stringify(report, null, 2) + '\n')
   await browser.close()
   server.kill()
 }
-const failed = report.sizes.some((r) => r.problems.length) || !report.rotation?.kept || !report.landscapeHint?.shown || !report.landscapeHint?.released || report.errors.length
+const failed = report.sizes.some((r) => r.problems.length) || !report.rotation?.kept || !report.landscapeHint?.shown || !report.landscapeHint?.held || !report.landscapeHint?.released || !report.landscapeHint?.pauseVisible || report.errors.length
 console.log(failed ? 'FAIL' : 'PASS', report.errors)
 process.exitCode = failed ? 1 : 0

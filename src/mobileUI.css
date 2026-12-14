@@ -709,3 +709,53 @@ body.showcase .shell .stage {
     animation: none;
   }
 }
+
+/* Keep modal actions and results reachable inside the safe area. */
+@media (orientation: portrait) and (max-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  :root :is(.poster.center.modal, dialog.purchase-dialog, .club-results.poster) {
+    max-width: calc(100% - var(--sa-left) - var(--sa-right) - 24px);
+    max-height: calc(var(--app-h) - var(--sa-top) - var(--sa-bottom) - 24px);
+    left: calc(50% + (var(--sa-left) - var(--sa-right)) / 2);
+    top: calc(50% + (var(--sa-top) - var(--sa-bottom)) / 2);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .club-results footer > button {
+    flex: 1 1 110px;
+    min-height: 44px;
+  }
+  body.touch-ui .touch {
+    --pad: max(52px, min(calc(clamp(54px, min(17dvh, 19vw), 84px) * var(--touch-scale, 1)), 19vw, 21dvh));
+  }
+}
+
+@media (orientation: portrait) and (max-width: 900px) {
+  .club-results .result-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.touch-ui .touch .steer {
+    gap: 6px;
+  }
+  body.touch-ui .touch .pedals {
+    gap: 6px 8px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  body.touch-ui #ui > .speed {
+    top: calc(var(--top) + 52px);
+    bottom: auto;
+    transform: scale(0.82) skewX(-8deg);
+    transform-origin: top right;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 340px) {
+  body.touch-ui #ui > .speed {
+    top: var(--top);
+    right: calc(var(--right) + 154px);
+  }
+  body.touch-ui .pit-cards {
+    top: calc(var(--top) + 78px);
+  }
+}
