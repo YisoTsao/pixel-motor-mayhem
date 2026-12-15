@@ -37,6 +37,14 @@ const tap = async (page, selector) => {
   await page.locator(selector).first().click()
   await settle(page)
 }
+/** Open main section n (1 events, 2 garage, 3 club, 4 shop). Phone portrait
+ * hides the tab bar (round 5), so go back home and use the main menu. */
+const goSection = async (page, n) => {
+  const side = page.locator(`.df-shell .df-sidenav button:nth-child(${n})`).first()
+  if (await side.isVisible().catch(() => false)) return tap(page, `.df-shell .df-sidenav button:nth-child(${n})`)
+  await tap(page, '.df-shell .df-top .df-iconbtn--round')
+  await tap(page, `.df-mainnav button:nth-child(${n})`)
+}
 /** Layout problems on the current page. */
 const audit = (page, label) =>
   page.evaluate((label) => {
@@ -145,14 +153,14 @@ try {
     // one); parts is a garage tab; buying is the separate shop page.
     await tap(page, '.df-tabs button:nth-child(3)')
     await shot('garage-parts')
-    await tap(page, '.df-sidenav button:nth-child(4)')
+    await goSection(page, 4)
     await shot('shop')
     await tap(page, '.df-pgrid .df-pcard:nth-child(1)')
     await shot('shop-detail')
     await tap(page, '.df-detail-close')
-    await tap(page, '.df-sidenav button:nth-child(1)')
+    await goSection(page, 1)
     await shot('events')
-    await tap(page, '.df-sidenav button:nth-child(3)')
+    await goSection(page, 3)
     await shot('club')
     report.sizes.push(row)
     console.log(tag, row.problems.length ? row.problems : 'ok')
