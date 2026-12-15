@@ -77,9 +77,14 @@ export class GarageViewer {
     control('Front', () => this.angle(0))
     control('Side', () => this.angle(Math.PI / 2))
     control('Rear', () => this.angle(Math.PI))
-    const rotate = control('Rotate', () => {
-      this.spin = !this.spin
-    })
+    // Phones show only this key (phoneTidy.css); dragging turns the car.
+    const rotate = control(
+      'Rotate',
+      () => {
+        this.spin = !this.spin
+      },
+      'spin',
+    )
     control('Zoom in', () => this.changeZoom(-0.7), 'zoom')
     control('Zoom out', () => this.changeZoom(0.7), 'zoom')
     control('Reset view', () => this.reset())
@@ -124,15 +129,17 @@ export class GarageViewer {
       }
     })
     // Showcase: hide the page panels so the car fills the screen.
-    const showcase = control('Showcase', () => {
-      const on = document.body.classList.toggle('showcase')
-      showcase.textContent = t(on ? 'Exit showcase' : 'Showcase')
-    }, 'showcase-toggle')
+    const showcase = control(
+      'Showcase',
+      () => {
+        const on = document.body.classList.toggle('showcase')
+        showcase.textContent = t(on ? 'Exit showcase' : 'Showcase')
+      },
+      'showcase-toggle',
+    )
     sync()
     region.onpointerdown = (e) => {
       if ((e.target as Element).closest('button') || e.button !== 0) return
-      this.spin = false
-      sync()
       region.setPointerCapture(e.pointerId)
       this.contacts.set(e.pointerId, [e.clientX, e.clientY])
     }
@@ -140,6 +147,12 @@ export class GarageViewer {
       const start = this.contacts.get(e.pointerId)
       if (!start) return
       const next: [number, number] = [e.clientX, e.clientY]
+      // A tap (or a page scroll that starts on the car) keeps the turntable
+      // spinning; a real drag takes over and stops it.
+      if (this.spin && Math.hypot(next[0] - start[0], next[1] - start[1]) > 4) {
+        this.spin = false
+        sync()
+      } else if (this.spin) return
       if (this.contacts.size === 2) {
         for (const [id, [x, y]] of this.contacts)
           if (id !== e.pointerId)

@@ -917,14 +917,59 @@ async function boot() {
     car.applyKit(profile.kits[id] ?? stock())
     thumbScene.add(car.root)
     car.root.position.set(0, 0, 0)
-    car.root.rotation.y = 0.62
+    car.root.rotation.y = 0
     car.root.visible = true
+    car.root.updateMatrixWorld(true)
+    // The car's own box (before the three-quarter turn), so the corners
+    // below hug the body instead of a looser world-aligned box.
+    const local = new T.Box3().setFromObject(car.root)
+    car.root.rotation.y = 0.62
+    car.root.updateMatrixWorld(true)
     const box = new T.Box3().setFromObject(car.root),
       center = box.getCenter(new T.Vector3()),
       radius = box.getSize(new T.Vector3()).length() / 2
     const dir = new T.Vector3(0.18, 0.36, 1).normalize()
-    thumbCamera.position.copy(center).addScaledVector(dir, (radius / Math.tan(T.MathUtils.degToRad(13))) * 0.47)
-    thumbCamera.lookAt(center)
+    // Fit the whole car in the frame: project the box corners, centre them
+    // and step back until they sit inside the margin. The old fixed distance
+    // cut the front bumper and wheels off longer cars.
+    const corners = Array.from(
+      { length: 8 },
+      (_, i) =>
+        new T.Vector3(
+          i & 1 ? local.max.x : local.min.x,
+          i & 2 ? local.max.y : local.min.y,
+          i & 4 ? local.max.z : local.min.z,
+        ).applyAxisAngle(new T.Vector3(0, 1, 0), 0.62),
+    )
+    const aim = center.clone(),
+      half = Math.tan(T.MathUtils.degToRad(thumbCamera.fov / 2)),
+      right = new T.Vector3(),
+      up = new T.Vector3(),
+      p = new T.Vector3()
+    let distance = (radius / Math.tan(T.MathUtils.degToRad(13))) * 0.47
+    for (let pass = 0; pass < 6; pass++) {
+      thumbCamera.position.copy(aim).addScaledVector(dir, distance)
+      thumbCamera.lookAt(aim)
+      thumbCamera.updateMatrixWorld()
+      let x0 = Infinity,
+        x1 = -Infinity,
+        y0 = Infinity,
+        y1 = -Infinity
+      for (const c of corners) {
+        p.copy(c).project(thumbCamera)
+        x0 = Math.min(x0, p.x)
+        x1 = Math.max(x1, p.x)
+        y0 = Math.min(y0, p.y)
+        y1 = Math.max(y1, p.y)
+      }
+      right.setFromMatrixColumn(thumbCamera.matrixWorld, 0)
+      up.setFromMatrixColumn(thumbCamera.matrixWorld, 1)
+      const tall = distance * half
+      aim.addScaledVector(right, ((x0 + x1) / 2) * tall * thumbCamera.aspect).addScaledVector(up, ((y0 + y1) / 2) * tall)
+      distance *= Math.max((x1 - x0) / 2, (y1 - y0) / 2) / 0.9
+    }
+    thumbCamera.position.copy(aim).addScaledVector(dir, distance)
+    thumbCamera.lookAt(aim)
     const w = 320,
       h = 200
     const target = new T.WebGLRenderTarget(w, h, { samples: 4 })
