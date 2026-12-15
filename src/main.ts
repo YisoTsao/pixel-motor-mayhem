@@ -757,6 +757,42 @@ async function boot() {
     section.addEventListener('scroll', () => section.classList.toggle('df-scrolled', section.scrollTop > 4), { passive: true })
     return { section, stage: section.querySelector<HTMLElement>('.stage')! }
   }
+  // Phone portrait (round 6): garage, parts and shop keep the top bar, the car
+  // stage and the detail sheet outside the scrolling part. iOS WebKit clips
+  // position:fixed children of a scroller, so the scrolling content moves into
+  // its own .df-body box instead and nothing fixed sits inside a scroller.
+  const dfPortrait = window.matchMedia('(orientation: portrait) and (max-width: 900px)')
+  const dfBodyPages = ['df-garage', 'df-parts', 'df-shop']
+  const dfBodyKeep = (node: Element) => node.matches('.df-top, .stage, .df-detail, .df-sheet-dim')
+  function dfBodyWrap(section: HTMLElement) {
+    if (!dfBodyPages.some((c) => section.classList.contains(c))) return
+    const current = section.querySelector<HTMLElement>(':scope > .df-body')
+    if (dfPortrait.matches && !current) {
+      const body = el('div', 'df-body')
+      body.addEventListener('scroll', () => section.classList.toggle('df-scrolled', body.scrollTop > 4), { passive: true })
+      for (const child of [...section.children]) if (!dfBodyKeep(child)) body.append(child)
+      const detail = section.querySelector(':scope > .df-detail')
+      section.insertBefore(body, detail)
+    } else if (!dfPortrait.matches && current) {
+      current.replaceWith(...current.children)
+    }
+  }
+  dfPortrait.addEventListener('change', () => {
+    const section = ui.querySelector<HTMLElement>(':scope > .df-shell')
+    if (section) dfBodyWrap(section)
+  })
+  /** The page's own scroll offset, read before a redraw (body box or section). */
+  function dfPageScroll(kind: string) {
+    const old = ui.querySelector<HTMLElement>(':scope > .' + kind)
+    return old?.querySelector<HTMLElement>(':scope > .df-body')?.scrollTop ?? old?.scrollTop ?? 0
+  }
+  /** Wraps the page for phone portrait, then puts the scroll back. */
+  function dfPageDone(section: HTMLElement, pageScroll: number) {
+    dfBodyWrap(section)
+    const body = section.querySelector<HTMLElement>(':scope > .df-body')
+    if (body) body.scrollTop = pageScroll
+    else section.scrollTop = pageScroll
+  }
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string) => {
     const node = document.createElement(tag)
     if (className) node.className = className
@@ -1213,7 +1249,7 @@ async function boot() {
     // Keep the scroll only when the garage redraws itself (tab, car, paint).
     const scroll = ui.querySelector('.df-garage .df-scroll')?.scrollTop ?? 0
     const stripScroll = ui.querySelector('.df-garage .df-strip')?.scrollLeft
-    const pageScroll = ui.querySelector('.df-garage')?.scrollTop ?? 0
+    const pageScroll = dfPageScroll('df-garage')
     const { section, stage } = dfShell('df-garage')
     garageTop(section)
     const side = dfNav(el('nav', 'df-sidenav'), 'garage')
@@ -1373,7 +1409,7 @@ async function boot() {
       actions.append(tune)
     }
     body.scrollTop = scroll
-    section.scrollTop = pageScroll
+    dfPageDone(section, pageScroll)
   }
   function storePurchase(update: (draft: typeof profile) => boolean) {
     const draft = structuredClone(profile)
@@ -1486,7 +1522,7 @@ async function boot() {
     const scroll = ui.querySelector('.df-parts .df-plist')?.scrollTop ?? 0
     const active = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.shopFocus : undefined
     const looks = styleGroup.includes(shopSlot)
-    const pageScroll = ui.querySelector('.df-parts')?.scrollTop ?? 0
+    const pageScroll = dfPageScroll('df-parts')
     const { section, stage } = dfShell('df-parts')
     garageTop(section)
     const side = dfNav(el('nav', 'df-sidenav'), 'garage')
@@ -1722,7 +1758,7 @@ async function boot() {
     buybox.append(resultTitle, result, buy, sub)
     section.append(side, panel, compare, buybox)
     list.scrollTop = scroll
-    section.scrollTop = pageScroll
+    dfPageDone(section, pageScroll)
     if (active) section.querySelector<HTMLElement>('[data-shop-focus="' + active + '"]')?.focus({ preventScroll: true })
   }
   /** Garage → shop entry ("N more in the shop"). */
@@ -1894,7 +1930,7 @@ async function boot() {
     if (!profile.cars.includes(shopCar)) shopCar = profile.vehicle
     shopPick = null
     const gridScroll = ui.querySelector('.df-shop .df-pgrid')?.scrollTop ?? 0
-    const pageScroll = ui.querySelector('.df-shop')?.scrollTop ?? 0
+    const pageScroll = dfPageScroll('df-shop')
     const { section, stage } = dfShell('df-shop')
     dfTop(section, 'Shop', 'Shop', home)
     const side = dfNav(el('nav', 'df-sidenav'), 'shop')
@@ -1943,31 +1979,34 @@ async function boot() {
       select.disabled = owned.length < 2
       select.onchange = () => {
         shopCar = select.value as VehicleId
+        shopFilter = 'all'
         shop()
       }
       carBox.append(select)
       filters.append(carBox)
       if (shopCat === 'parts' || shopCat === 'looks') {
         const kit = kitFor(profile, shopCar)
-        const slotBox = el('label', 'df-select')
-        slotBox.append(el('span', '', t('Type')))
-        const pick = el('select')
-        const all = el('option', '', t('All'))
-        all.value = 'all'
-        pick.append(all)
+        // Round 6: the type is a row of small pills (no dropdown).
+        const slotBox = el('div', 'df-typepills')
+        slotBox.setAttribute('role', 'radiogroup')
+        slotBox.setAttribute('aria-label', t('Type'))
+        slotBox.append(el('span', 'df-typepills-label', t('Type')))
+        const slots: (Slot | 'all')[] = ['all']
         for (const s of shopCat === 'parts' ? performanceSlots : styleGroup) {
-          if (!partsIn(s).some((id) => !id.endsWith('01') && fits(id, shopCar, kit))) continue
-          const option = el('option', '', t(slotLabels[s] ?? s))
-          option.value = s
-          option.selected = s === shopFilter
-          pick.append(option)
+          if (partsIn(s).some((id) => !id.endsWith('01') && fits(id, shopCar, kit))) slots.push(s)
         }
-        pick.onchange = () => {
-          shopFilter = pick.value as Slot | 'all'
-          shopItem = null
-          shop()
+        for (const s of slots) {
+          const pill = button(s === 'all' ? t('All') : t(slotLabels[s] ?? s), () => {
+            if (shopFilter === s) return
+            shopFilter = s
+            shopItem = null
+            shop()
+          })
+          pill.className = 'df-typepill'
+          pill.setAttribute('role', 'radio')
+          pill.setAttribute('aria-checked', String(s === shopFilter))
+          slotBox.append(pill)
         }
-        slotBox.append(pick)
         const toggle = el('label', 'df-check')
         const box = el('input')
         box.type = 'checkbox'
@@ -2023,9 +2062,18 @@ async function boot() {
     }
     if (!items.length) grid.append(el('p', 'df-hint', shopCat === 'featured' ? t('You own everything in the featured list.') : t('Nothing to show with these filters.')))
     panel.append(grid)
-    section.append(side, panel, shopDetail(shopItem))
+    // Phone: a dim layer behind the product sheet; tapping it closes the sheet
+    // and the page under it cannot scroll while the sheet is open.
+    const dim = el('div', 'df-sheet-dim')
+    dim.setAttribute('aria-hidden', 'true')
+    dim.addEventListener('click', () => {
+      shopItem = null
+      shop()
+    })
+    section.classList.toggle('df-sheet-open', shopItem !== null)
+    section.append(side, panel, dim, shopDetail(shopItem))
     grid.scrollTop = gridScroll
-    section.scrollTop = pageScroll
+    dfPageDone(section, pageScroll)
   }
   /** Product detail: facts, stat preview and the purchase / use actions. */
   function shopDetail(item: ShopItem | null) {

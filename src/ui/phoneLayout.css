@@ -154,13 +154,13 @@
 
   /* Parts: the panel fills the column instead of growing to fit the
      scroll rows inside it. */
-  :root .df-parts > .df-main {
+  :root .df-parts .df-main {
     align-self: stretch;
     width: auto;
     max-width: 100%;
     min-width: 0;
   }
-  :root .df-parts > .df-main > * {
+  :root .df-parts .df-main > * {
     min-width: 0;
   }
 
@@ -218,7 +218,7 @@
   :root .df-parts > .df-sidenav {
     grid-area: 2 / 1 / 5 / 2;
   }
-  :root .df-parts > .df-main {
+  :root .df-parts .df-main {
     grid-area: 2 / 2 / 5 / 3;
     align-self: stretch;
     height: auto;
@@ -229,10 +229,10 @@
     min-height: 0;
     overflow: hidden;
   }
-  :root .df-parts > .df-main > :is(.df-tabs, .df-chips) {
+  :root .df-parts .df-main > :is(.df-tabs, .df-chips) {
     flex: none;
   }
-  :root .df-parts > .df-main > .df-parts-body {
+  :root .df-parts .df-main > .df-parts-body {
     flex: 1 1 0;
   }
   :root .df-parts .df-plist {
@@ -387,11 +387,11 @@
 /* ≤340 tall: tabs, groups and slots leave little room, so the whole parts
    panel scrolls instead of only the list. */
 @media (orientation: landscape) and (max-height: 340px) {
-  :root .df-parts > .df-main {
+  :root .df-parts .df-main {
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  :root .df-parts > .df-main > .df-parts-body,
+  :root .df-parts .df-main > .df-parts-body,
   :root .df-parts .df-plist {
     flex: none;
     overflow: visible;
@@ -414,7 +414,7 @@
   :root #ui > .df-shell:is(.df-garage, .df-shop, .df-parts, .df-events, .df-club) {
     padding-bottom: calc(var(--df-tabbar, 66px) + var(--df-sa-b, 0px) + 10px);
   }
-  :root .df-shell > .df-sidenav {
+  :root .df-shell .df-sidenav {
     position: fixed;
     left: 0;
     right: 0;
@@ -433,7 +433,7 @@
     box-shadow: 0 -6px 18px rgb(14 26 40 / 0.4);
     pointer-events: auto;
   }
-  :root .df-shell > .df-sidenav .df-navbtn {
+  :root .df-shell .df-sidenav .df-navbtn {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -442,14 +442,14 @@
     padding: 4px 2px;
     gap: 2px;
   }
-  :root .df-shell > .df-sidenav .df-navbtn .df-icon {
+  :root .df-shell .df-sidenav .df-navbtn .df-icon {
     width: 26px;
     height: 26px;
   }
-  :root .df-shell > .df-sidenav .df-navbtn b {
+  :root .df-shell .df-sidenav .df-navbtn b {
     font-size: 15px;
   }
-  :root .df-shell > .df-sidenav .df-navbtn .df-en {
+  :root .df-shell .df-sidenav .df-navbtn .df-en {
     display: none;
   }
   /* A product sheet sits above the tab bar. */
@@ -471,29 +471,29 @@
     flex: 1 1 0;
     min-height: 170px;
   }
-  :root .df-garage > .df-main {
+  :root .df-garage .df-main {
     display: flex;
     flex-direction: column;
     gap: 8px;
     padding: 10px 12px 12px;
   }
-  :root .df-garage > .df-main > .df-tabs {
+  :root .df-garage .df-main > .df-tabs {
     order: 0;
   }
-  :root .df-garage > .df-main > .df-identity {
+  :root .df-garage .df-main > .df-identity {
     order: 1;
   }
-  :root .df-garage > .df-main > .df-blurb {
+  :root .df-garage .df-main > .df-blurb {
     order: 2;
     margin: -2px 0 0;
     text-align: center;
     font-size: 14px;
     line-height: 1.35;
   }
-  :root .df-garage > .df-main > .df-scroll {
+  :root .df-garage .df-main > .df-scroll {
     order: 3;
   }
-  :root .df-garage > .df-main > .df-actions {
+  :root .df-garage .df-main > .df-actions {
     order: 4;
     /* Stays above the tab bar when the paint list makes the page scroll
        (the sticky edge is the shell's padding edge, already above the bar). */
@@ -507,14 +507,14 @@
     background: linear-gradient(180deg, transparent, var(--ui-navy) 6px);
     border-radius: 0 0 var(--df-radius) var(--df-radius);
   }
-  :root .df-garage > .df-main > .df-actions > .df-btn {
+  :root .df-garage .df-main > .df-actions > .df-btn {
     flex: 1 1 0;
     min-width: 0;
     min-height: 52px;
     padding: 4px 8px;
     font-size: 19px;
   }
-  :root .df-garage > .df-main > .df-actions .df-en {
+  :root .df-garage .df-main > .df-actions .df-en {
     display: none;
   }
   :root .df-garage .df-identity {
@@ -638,7 +638,7 @@
   :root .df-garage .stage {
     min-height: 120px;
   }
-  :root .df-garage > .df-main {
+  :root .df-garage .df-main {
     gap: 6px;
     padding: 8px 10px 10px;
   }
@@ -664,18 +664,18 @@
   :root .df-garage .df-stat .df-value {
     font-size: 19px;
   }
-  :root .df-garage > .df-main > .df-actions {
+  :root .df-garage .df-main > .df-actions {
     margin: 0 -10px -10px;
     padding: 6px 10px 10px;
   }
-  :root .df-garage > .df-main > .df-actions > .df-btn {
+  :root .df-garage .df-main > .df-actions > .df-btn {
     min-height: 46px;
     font-size: 17px;
   }
-  :root .df-shell > .df-sidenav .df-navbtn {
+  :root .df-shell .df-sidenav .df-navbtn {
     min-height: 48px;
   }
-  :root .df-shell > .df-sidenav .df-navbtn .df-icon {
+  :root .df-shell .df-sidenav .df-navbtn .df-icon {
     width: 22px;
     height: 22px;
   }

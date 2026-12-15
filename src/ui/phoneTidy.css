@@ -22,7 +22,8 @@
   :root #ui > .df-shell *:not(.club-viewer, .club-viewer *) {
     touch-action: pan-y;
   }
-  :root #ui > .df-shell > :not(.stage, .df-sidenav) {
+  :root #ui > .df-shell > :not(.stage, .df-sidenav),
+  :root #ui > .df-shell > .df-body > * {
     min-width: 0;
   }
 
@@ -154,7 +155,7 @@
   }
 
   /* Parts: groups as underlined words, slots as small pills. */
-  :root #ui > .df-parts > .df-main {
+  :root #ui > .df-parts .df-main {
     gap: 10px;
   }
   :root #ui > .df-parts .df-chips {
@@ -589,7 +590,7 @@
   }
   /* Content no longer shows in the strip between a sticky buy row and the
      tab bar: the bar fades upward over it. */
-  :root #ui > .df-shell > .df-sidenav::before {
+  :root #ui > .df-shell .df-sidenav::before {
     content: '';
     position: absolute;
     left: 0;
@@ -795,7 +796,7 @@
   }
 
   /* No tab bar. */
-  :root #ui > .df-shell > .df-sidenav {
+  :root #ui > .df-shell .df-sidenav {
     display: none;
   }
   :root #ui > .df-shell:is(.df-garage, .df-shop, .df-parts, .df-club) {
@@ -874,13 +875,13 @@
     box-shadow: 0 3px 10px rgb(14 26 40 / 0.45);
   }
   /* Panels span the width under the car. */
-  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop) > :is(.df-main, .df-catalog) {
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop) :is(.df-main, .df-catalog) {
     width: auto;
     max-width: none;
     margin-inline: 0;
   }
   /* The garage keys stay at the bottom of the screen. */
-  :root #ui > .df-garage > .df-main > .df-actions {
+  :root #ui > .df-garage .df-main > .df-actions {
     bottom: calc(-10px - var(--df-sa-b, 0px));
     padding-bottom: calc(12px + var(--df-sa-b, 0px));
   }
@@ -991,5 +992,406 @@
   }
   :root #ui > .df-settings .df-setgroup {
     scroll-margin-top: calc(12px + var(--df-sa-t, 0px));
+  }
+}
+
+/* ---------- Round 6 (Yiso, 2026-12-15): real phones, Safari safe areas ----------
+   On an iPhone the back key and the settings key went missing: the fixed top
+   bar and car stage lived inside the scrolling page, and iOS WebKit clips
+   fixed children of a scroller. Garage, parts and shop now hold the bar, the
+   stage and the product sheet directly on a non-scrolling page, and only the
+   .df-body box under the car scrolls (built in main.ts, dfBodyWrap). Nothing
+   uses position:fixed any more; every edge uses the safe-area insets. */
+@media (orientation: portrait) and (max-width: 900px) {
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop) {
+    top: 0;
+    padding: 0;
+    overflow: hidden;
+    background: none;
+    border-top: 0;
+    /* The page itself never scrolls; .df-body does. */
+    -webkit-overflow-scrolling: auto;
+  }
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop) > .stage {
+    position: absolute;
+  }
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop) > .df-body {
+    position: absolute;
+    top: var(--df-car-h);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px calc(10px + var(--df-sa-r, 0px)) calc(12px + var(--df-sa-b, 0px)) calc(10px + var(--df-sa-l, 0px));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    background: linear-gradient(180deg, #1b2b41, var(--ui-navy-deep, #142033) 70%);
+    border-top: 3px solid var(--ui-gold, #ffc53d);
+    pointer-events: auto;
+  }
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop) > .df-body > * {
+    flex: none;
+  }
+  /* Top bar: absolute on the page, clear of the notch and status bar. */
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop, .df-events) > .df-top {
+    position: absolute;
+    top: max(8px, calc(6px + var(--df-sa-t, 0px)));
+    left: calc(8px + var(--df-sa-l, 0px));
+    right: calc(8px + var(--df-sa-r, 0px));
+    z-index: 20;
+    gap: 8px;
+  }
+  /* The settings key is back next to the tokens (round 5 hid it). */
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop) > .df-top .df-top-right > .df-iconbtn,
+  :root #ui > .df-shell.df-events > .df-top .df-top-right {
+    display: flex;
+  }
+  :root #ui > .df-shell.df-events > .df-top .df-top-right > .df-chip {
+    display: none;
+  }
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop, .df-events) > .df-top .df-top-right {
+    gap: 8px;
+    margin-left: auto;
+  }
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop, .df-events) > .df-top .df-iconbtn {
+    width: 44px;
+    height: 44px;
+    box-shadow: 0 3px 10px rgb(14 26 40 / 0.45);
+  }
+  /* The garage keys stick to the bottom of the scrolling box. */
+  :root #ui > .df-garage .df-main > .df-actions {
+    bottom: calc(-12px - var(--df-sa-b, 0px));
+    padding-bottom: calc(12px + var(--df-sa-b, 0px));
+  }
+  /* Events: the course name leaves room for back on the left and settings
+     on the right. */
+  :root #ui > .df-events .df-course-detail header {
+    padding-right: 52px;
+  }
+}
+
+/* ----- Round 6: shop filters on every screen ----- */
+/* Type as a row of small pills; wraps onto a second line when needed. */
+:root .df-typepills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+:root .df-typepills-label {
+  margin-right: 2px;
+}
+:root .df-typepill {
+  min-height: 30px;
+  padding: 3px 11px;
+  color: var(--ui-cream-light, #fff6e0);
+  background: rgb(255 255 255 / 0.06);
+  border: 2px solid var(--ui-navy-line, #3a4e66);
+  border-radius: 999px;
+  font: 800 13px/1 var(--df-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+:root .df-typepill[aria-checked='true'] {
+  color: var(--ui-navy, #1c2a3b);
+  background: linear-gradient(180deg, var(--ui-gold-light, #ffe08a), var(--ui-gold, #ffc53d));
+  border-color: var(--ui-gold, #ffc53d);
+}
+:root .df-typepill:focus-visible {
+  outline: 3px solid var(--ui-gold-light, #ffe08a);
+  outline-offset: 2px;
+}
+/* "Not owned only": a box that fills with gold when on, no tick mark. */
+:root .df-shopfilters .df-check {
+  cursor: pointer;
+}
+:root .df-shopfilters .df-check input {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  border: 2px solid var(--ui-gold, #ffc53d);
+  border-radius: 5px;
+  box-shadow: none;
+  cursor: pointer;
+}
+:root .df-shopfilters .df-check input::after {
+  content: none;
+  display: none;
+}
+:root .df-shopfilters .df-check input::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--ui-gold, #ffc53d);
+  transform: scale(0);
+  transition: transform 90ms ease-out;
+}
+:root .df-shopfilters .df-check input:checked {
+  background: rgb(255 197 61 / 0.18);
+}
+:root .df-shopfilters .df-check input:checked::before {
+  transform: scale(1);
+}
+:root .df-shopfilters .df-check input:focus-visible {
+  outline: 3px solid var(--ui-gold-light, #ffe08a);
+  outline-offset: 2px;
+}
+:root .df-sheet-dim {
+  display: none;
+}
+
+/* ----- Round 6: phone portrait shop, smaller cards and sheet ----- */
+@media (orientation: portrait) and (max-width: 900px) {
+  :root #ui > .df-shop .df-shopfilters {
+    gap: 8px 12px;
+  }
+  :root #ui > .df-shop .df-shopfilters .df-select select {
+    min-height: 34px;
+    font-size: 13px;
+  }
+  /* The pills are a little taller for touch, still small to the eye. */
+  :root #ui > .df-shop .df-typepill {
+    min-height: 32px;
+    padding: 4px 12px;
+  }
+  :root #ui > .df-shop .df-pgrid {
+    gap: 8px;
+  }
+  :root #ui > .df-shop .df-pcard {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      'thumb text state'
+      'thumb text cta';
+    column-gap: 10px;
+    row-gap: 4px;
+    align-items: center;
+    min-height: 0;
+    padding: 6px 8px 6px 6px;
+    border-radius: 8px;
+  }
+  :root #ui > .df-shop .df-pcard-thumb {
+    align-self: center;
+    width: 56px;
+    height: 56px;
+    min-height: 0;
+    border-radius: 6px;
+  }
+  :root #ui > .df-shop .df-pcard-text {
+    align-self: center;
+    gap: 1px;
+  }
+  :root #ui > .df-shop .df-pcard-text small {
+    padding: 1px 6px;
+    font-size: 10px;
+  }
+  :root #ui > .df-shop .df-pcard-text b {
+    font-size: 15px;
+  }
+  :root #ui > .df-shop .df-pcard-text span {
+    font-size: 11px;
+  }
+  :root #ui > .df-shop .df-pcard-state {
+    justify-self: end;
+    font-size: 13px;
+  }
+  :root #ui > .df-shop .df-pcard-state .df-icon {
+    width: 16px;
+    height: 16px;
+  }
+  :root #ui > .df-shop .df-pcard-cta {
+    justify-self: end;
+    min-height: 28px;
+    padding: 2px 10px;
+    border-width: 2px;
+    border-radius: 999px;
+    box-shadow: 0 2px 0 var(--ui-gold-deep, #c88a12);
+    font-size: 13px;
+  }
+  :root #ui > .df-shop .df-pcard-cta .df-icon {
+    width: 15px;
+    height: 15px;
+  }
+  /* Car cards keep a wider thumbnail so the car is not squashed. */
+  :root #ui > .df-shop .df-pcard--car {
+    grid-template-columns: 84px minmax(0, 1fr) auto;
+  }
+  :root #ui > .df-shop .df-pcard--car .df-pcard-thumb {
+    width: 84px;
+  }
+
+  /* The product sheet: smaller, over a dim layer, page frozen behind it. */
+  :root #ui > .df-shop > .df-sheet-dim {
+    position: absolute;
+    inset: 0;
+    z-index: 24;
+    background: rgb(10 18 30 / 0.55);
+    pointer-events: auto;
+    touch-action: none;
+  }
+  :root #ui > .df-shop.df-sheet-open > .df-sheet-dim {
+    display: block;
+  }
+  :root #ui > .df-shop.df-sheet-open > .df-body {
+    overflow: hidden;
+    touch-action: none;
+  }
+  :root #ui > .df-shop > .df-detail {
+    position: absolute;
+    left: calc(12px + var(--df-sa-l, 0px));
+    right: calc(12px + var(--df-sa-r, 0px));
+    bottom: calc(10px + var(--df-sa-b, 0px));
+    z-index: 25;
+    gap: 6px;
+    max-width: 440px;
+    max-height: min(62%, calc(100% - var(--df-car-h) + 40px));
+    margin-inline: auto;
+    padding: 10px 12px 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    border-radius: 12px;
+  }
+  :root #ui > .df-shop > .df-detail .df-detail-title {
+    padding-right: 36px;
+    font-size: 18px;
+  }
+  :root #ui > .df-shop > .df-detail .df-detail-note,
+  :root #ui > .df-shop > .df-detail .df-detail-sub {
+    font-size: 12px;
+  }
+  :root #ui > .df-shop > .df-detail .df-detail-facts {
+    gap: 2px;
+    font-size: 12px;
+  }
+  :root #ui > .df-shop > .df-detail .df-stat {
+    padding-block: 2px;
+  }
+  :root #ui > .df-shop > .df-detail .df-detail-actions .df-btn {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+/* ----- Round 6: phone landscape, every page fills the screen evenly -----
+   Short and wide: the logo goes (the page title stays), panels run the full
+   height instead of leaving a band of empty floor below, lists use the
+   width (two columns) and the product detail is only as tall as it needs. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root #ui > .df-shell:not(.df-home) > .df-top .df-brand {
+    display: none;
+  }
+  :root #ui > .df-shell:not(.df-home) > .df-top {
+    gap: 8px;
+  }
+  /* Notch side: keep the side keys clear of the cut-out. */
+  :root #ui > .df-shell {
+    padding-left: calc(8px + var(--df-sa-l, 0px));
+    padding-right: calc(8px + var(--df-sa-r, 0px));
+  }
+
+  /* Garage: the panel uses the full column height, keys at the bottom. */
+  :root #ui > .df-garage .df-main {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+  :root #ui > .df-garage .df-main > .df-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  :root #ui > .df-garage .df-main > .df-actions {
+    margin-top: auto;
+  }
+  :root #ui > .df-garage .df-stats {
+    row-gap: 6px;
+  }
+
+  /* Controls: keys in two columns, so the list fills the width. */
+  :root #ui > .df-club .keycaps {
+    grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+  :root #ui > .df-club .keycaps dd {
+    font-size: 15px;
+  }
+
+  /* Shop: compact product rows, two to a line; the detail fits its content. */
+  :root #ui > .df-shop .df-pgrid {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 6px;
+  }
+  :root #ui > .df-shop .df-pcard {
+    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      'thumb text'
+      'thumb state';
+    column-gap: 8px;
+    row-gap: 2px;
+    align-items: center;
+    padding: 5px 6px;
+  }
+  :root #ui > .df-shop .df-pcard-thumb {
+    grid-area: thumb;
+    width: 44px;
+    height: 44px;
+    border-radius: 6px;
+  }
+  :root #ui > .df-shop .df-pcard--car {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  :root #ui > .df-shop .df-pcard--car .df-pcard-thumb {
+    width: 64px;
+  }
+  :root #ui > .df-shop .df-pcard-text {
+    grid-area: text;
+    gap: 0;
+    min-width: 0;
+  }
+  :root #ui > .df-shop .df-pcard-text small {
+    font-size: 10px;
+  }
+  :root #ui > .df-shop .df-pcard-text b {
+    overflow: hidden;
+    font-size: 14px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  :root #ui > .df-shop .df-pcard-state {
+    grid-area: state;
+    justify-self: start;
+    font-size: 12px;
+  }
+  :root #ui > .df-shop .df-shopfilters {
+    gap: 6px 10px;
+  }
+  :root #ui > .df-shop .df-typepill {
+    min-height: 30px;
+    padding: 3px 10px;
+    font-size: 12px;
+  }
+  :root #ui > .df-shop .df-detail {
+    align-self: start;
+    max-height: 100%;
+    gap: 6px;
   }
 }
