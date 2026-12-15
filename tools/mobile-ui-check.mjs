@@ -54,6 +54,21 @@ const audit = (page, label) =>
       if (stage?.getBoundingClientRect().height && next && stage.getBoundingClientRect().bottom > next.getBoundingClientRect().top + 1)
         problems.push(label + ': preview overlaps the controls below it (' + Math.round(stage.getBoundingClientRect().bottom) + ' > ' + Math.round(next.getBoundingClientRect().top) + ')')
     }
+    // Panels stay inside the screen width (a scroll row inside a panel
+    // must not widen the panel; the shell clips it, so the page does not
+    // scroll sideways and the check above misses it).
+    for (const el of document.querySelectorAll('.df-shell > :is(.df-panel, .df-main, .df-sidenav, .df-mainnav, .df-catalog)')) {
+      const r = el.getBoundingClientRect()
+      if (r.width && (r.left < -1 || r.right > w + 1)) problems.push(label + ': ' + el.className.split(' ')[0] + ' wider than the screen ' + JSON.stringify([Math.round(r.left), Math.round(r.right)]))
+    }
+    // Course rows: the name, length and best stay inside their card.
+    for (const row of document.querySelectorAll('.df-course-list > button')) {
+      const r = row.getBoundingClientRect()
+      for (const t of row.querySelectorAll('b, small, em')) {
+        const q = t.getBoundingClientRect()
+        if (q.height && (q.bottom > r.bottom + 1 || q.right > r.right + 1)) problems.push(label + ': course row text overflows "' + t.textContent.trim().slice(0, 12) + '"')
+      }
+    }
     // One WebGL canvas; the minimap and the nitro speed-line layer (src/comic.ts) are 2D overlays.
     const webgl = document.querySelectorAll('canvas:not(.minimap):not(.streaks)').length
     if (webgl !== 1) problems.push(label + ': ' + webgl + ' WebGL canvases')
