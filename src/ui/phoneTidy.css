@@ -131,7 +131,7 @@
   :root #ui > .df-shell .df-tabs > .df-tab {
     flex-direction: row;
     gap: 5px;
-    min-height: 40px;
+    min-height: 44px;
     padding: 2px 4px;
     border-color: transparent;
     background: transparent;
@@ -564,8 +564,8 @@
     align-items: center;
     gap: 6px;
     min-width: 0;
-    min-height: 36px;
-    padding: 4px 12px 4px 8px;
+    min-height: 44px;
+    padding: 4px 14px 4px 10px;
     font-size: 13px;
   }
   :root #ui > .df-shell .stage .viewer-controls button.spin::before {
@@ -577,5 +577,195 @@
   }
   :root #ui > .df-shell .stage .viewer-controls button.spin[aria-pressed='true']::before {
     background: currentColor;
+  }
+}
+
+/* ---------- Round 4: phone fit, checked at 360–430 wide and 667–932 landscape ---------- */
+@media (orientation: portrait) and (max-width: 900px) {
+  /* The spin key sat under the panel at the stage's bottom edge; it now
+     sits at the stage's top-right corner, always in view. */
+  :root #ui > .df-shell .stage .viewer-controls {
+    inset: 8px calc(8px + var(--df-sa-r, 0px)) auto auto;
+  }
+  /* Content no longer shows in the strip between a sticky buy row and the
+     tab bar: the bar fades upward over it. */
+  :root #ui > .df-shell > .df-sidenav::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 3px);
+    height: 12px;
+    background: linear-gradient(180deg, rgb(20 32 51 / 0), rgb(20 32 51 / 0.92));
+    pointer-events: none;
+  }
+  /* Shop: one compact row per product, so three or four show at once. */
+  :root #ui > .df-shop .df-pcard {
+    grid-template-columns: 84px minmax(0, 1fr) auto;
+    column-gap: 10px;
+    row-gap: 4px;
+    padding: 6px;
+  }
+  :root #ui > .df-shop .df-pcard-thumb {
+    min-height: 68px;
+  }
+  :root #ui > .df-shop .df-pcard-text b {
+    font-size: 17px;
+  }
+  :root #ui > .df-shop .df-pcard-text span {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    font-size: 12px;
+  }
+  :root #ui > .df-shop .df-pcard-cta {
+    min-height: 44px;
+    font-size: 15px;
+  }
+  /* Events: a shorter preview and one row of facts leave room for more
+     courses above the start key. */
+  :root #ui > .df-events .df-course-detail figure {
+    aspect-ratio: 21 / 9;
+  }
+  :root #ui > .df-events .df-course-detail .df-facts > div {
+    padding: 4px 6px;
+  }
+  :root #ui > .df-events .df-course-detail .df-facts dd {
+    font-size: 17px;
+  }
+  /* Club: the member card and the six plaques take half the height. */
+  :root #ui > .df-club .member-card {
+    gap: 10px;
+    padding: 8px 10px;
+  }
+  :root #ui > .df-club .member-card .plate {
+    width: 48px;
+    height: 34px;
+    font-size: 17px;
+  }
+  :root #ui > .df-club .member-card b {
+    font-size: 18px;
+  }
+  :root #ui > .df-club .member-card em {
+    font-size: 12px;
+  }
+  :root #ui > .df-club .member-card strong {
+    padding: 2px 6px;
+    font-size: 17px;
+  }
+  :root #ui > .df-club .plaques {
+    gap: 6px;
+  }
+  :root #ui > .df-club .plaque {
+    padding: 6px 4px;
+  }
+  :root #ui > .df-club .plaque .df-icon {
+    width: 22px;
+    height: 22px;
+  }
+  :root #ui > .df-club .plaque > b {
+    font-size: 20px;
+  }
+  :root #ui > .df-club .plaque > span {
+    font-size: 13px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Settings: no big title; the five category keys are 44 px rows in a
+     narrower column, so all five fit beside the groups. */
+  :root #ui > .df-settings .df-sheet {
+    grid-template-columns: 116px minmax(0, 1fr);
+  }
+  :root #ui > .df-settings .df-sheet .df-title {
+    display: none;
+  }
+  :root #ui > .df-settings .df-catnav {
+    grid-auto-flow: row;
+    grid-auto-rows: 44px;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 4px;
+  }
+  :root #ui > .df-settings .df-catnav .df-navbtn {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    min-height: 44px;
+    height: 44px;
+    padding: 2px 8px;
+  }
+  :root #ui > .df-settings .df-catnav .df-navbtn .df-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+  :root #ui > .df-settings .df-catnav .df-navbtn :is(small, .df-en) {
+    display: none;
+  }
+  :root #ui > .df-settings .df-footer .df-btn {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+  :root #ui > .df-settings .df-footer .df-btn .df-en {
+    display: none;
+  }
+  /* Garage: stats in two columns and single-line 44 px action keys, so all
+     six stats and both keys fit. */
+  :root #ui > .df-garage .df-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10px;
+    row-gap: 2px;
+  }
+  :root #ui > .df-garage .df-main > .df-actions .df-btn {
+    min-height: 44px;
+    height: auto;
+    padding-block: 4px;
+    white-space: nowrap;
+  }
+  :root #ui > .df-garage .df-main > .df-actions .df-btn :is(.df-en, small) {
+    display: none;
+  }
+  :root #ui > .df-garage .df-main > .df-actions {
+    height: auto;
+  }
+  /* Club: smaller member card and all six plaques in one row. */
+  :root #ui > .df-club .member-card {
+    gap: 10px;
+    padding: 6px 12px;
+  }
+  :root #ui > .df-club .member-card .plate {
+    width: 48px;
+    height: 34px;
+    font-size: 17px;
+  }
+  :root #ui > .df-club .member-card b {
+    font-size: 18px;
+  }
+  :root #ui > .df-club .member-card em {
+    font-size: 12px;
+  }
+  :root #ui > .df-club .plaques {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+  :root #ui > .df-club .plaque {
+    padding: 6px 2px;
+  }
+  :root #ui > .df-club .plaque .df-icon {
+    width: 20px;
+    height: 20px;
+  }
+  :root #ui > .df-club .plaque > b {
+    font-size: 17px;
+  }
+  :root #ui > .df-club .plaque > span {
+    font-size: 12px;
+  }
+  :root #ui > .df-club .plaque > span small {
+    display: none;
   }
 }
