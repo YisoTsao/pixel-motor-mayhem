@@ -7,6 +7,7 @@ import './americanUI.css'
 import './textFit.css'
 import './ui/driftfizz.css'
 import './ui/phoneLayout.css'
+import './ui/phoneTidy.css'
 import { dfIcon, type DfIconName } from './ui/dfIcons'
 import { BRAND, logoSVG } from './ui/brand'
 import { clubMark, confirmPurchase, courseImage, courseMap, raceTime } from './clubUI'
@@ -752,6 +753,8 @@ async function boot() {
     document.body.classList.remove('showcase')
     ui.innerHTML = '<section class="df-shell ' + kind + '"><div class="stage"></div></section>'
     const section = ui.querySelector<HTMLElement>('section')!
+    // Phone portrait: the sticky top bar gets its navy strip once the page moves.
+    section.addEventListener('scroll', () => section.classList.toggle('df-scrolled', section.scrollTop > 4), { passive: true })
     return { section, stage: section.querySelector<HTMLElement>('.stage')! }
   }
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string) => {

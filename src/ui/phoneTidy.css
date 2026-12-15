@@ -1,0 +1,373 @@
+/* Phone portrait tidy-up (2026-12-15, Yiso's screenshots). Loaded after
+   phoneLayout.css.
+   - Sub-pages scroll up and down only: no row scrolls sideways and the page
+     never pans left or right.
+   - The top bar (back, tokens, settings) stays at the top while the page
+     scrolls; it gains a navy strip once the page has moved (main.ts sets
+     .df-scrolled on the shell).
+   - Events: the picked course first, then a plain list, start key fixed
+     above the tab bar.
+   - Garage, parts and shop: lighter tab rows with more room between them. */
+@media (orientation: portrait) and (max-width: 900px) {
+  :root {
+    /* Fixed start key on the events page (key + gap). */
+    --df-gobar: 66px;
+  }
+
+  /* ---------- Vertical scrolling only ---------- */
+  :root #ui > .df-shell {
+    overflow-x: hidden;
+    touch-action: pan-y;
+  }
+  :root #ui > .df-shell *:not(.club-viewer, .club-viewer *) {
+    touch-action: pan-y;
+  }
+  :root #ui > .df-shell > :not(.stage, .df-sidenav) {
+    min-width: 0;
+  }
+
+  /* ---------- Top bar stays put ---------- */
+  :root #ui > .df-shell > .df-top {
+    position: sticky;
+    top: 0;
+    z-index: 16;
+    margin: calc(-1 * (var(--df-pad) + var(--df-sa-t)))
+      calc(-1 * (var(--df-pad) + var(--df-sa-r))) -6px calc(-1 * (var(--df-pad) + var(--df-sa-l)));
+    padding: calc(var(--df-pad) + var(--df-sa-t)) calc(var(--df-pad) + var(--df-sa-r)) 6px
+      calc(var(--df-pad) + var(--df-sa-l));
+    max-width: none;
+    border-bottom: 3px solid transparent;
+    transition:
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      box-shadow 0.18s ease;
+  }
+  :root #ui > .df-shell.df-scrolled > .df-top {
+    background-color: var(--ui-navy-deep, #142033);
+    border-bottom-color: var(--ui-gold, #ffc53d);
+    box-shadow: 0 6px 16px rgb(14 26 40 / 0.4);
+  }
+
+  /* ---------- Rows that used to scroll sideways now fit ---------- */
+  :root #ui > .df-shell .df-shopcats,
+  :root #ui > .df-parts .df-chips {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: none;
+    gap: 6px;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  :root #ui > .df-parts .df-slotnav {
+    display: grid;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+    grid-auto-columns: auto;
+    gap: 6px;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  :root #ui > .df-shell :is(.df-shopcats, .df-chips, .df-slotnav) > * {
+    min-width: 0;
+  }
+  /* Settings: the five category keys share one row. */
+  :root #ui > .df-settings .df-catnav {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: none;
+    gap: 4px;
+    overflow: visible;
+  }
+  :root #ui > .df-settings .df-catnav .df-navbtn {
+    min-width: 0;
+    padding: 4px 2px;
+  }
+  :root #ui > .df-settings .df-catnav .df-navbtn b {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ---------- Garage family: one light tab row ---------- */
+  :root #ui > .df-shell .df-tabs {
+    gap: 4px;
+    padding: 3px;
+    background: var(--ui-navy-deep, #142033);
+    border-radius: 10px;
+  }
+  :root #ui > .df-shell .df-tabs > .df-tab {
+    flex-direction: row;
+    gap: 5px;
+    min-height: 40px;
+    padding: 2px 4px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+  :root #ui > .df-shell .df-tabs > .df-tab .df-icon {
+    width: 18px;
+    height: 18px;
+  }
+  :root #ui > .df-shell .df-tabs > .df-tab b {
+    font-size: 15px;
+  }
+  :root #ui > .df-shell .df-tabs > .df-tab .df-en {
+    display: none;
+  }
+  :root #ui > .df-shell .df-tabs > .df-tab[aria-selected='true'] {
+    background: linear-gradient(180deg, var(--ui-gold-light, #ffe08a), var(--ui-gold, #ffc53d));
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  /* Parts: groups as underlined words, slots as small pills. */
+  :root #ui > .df-parts > .df-main {
+    gap: 10px;
+  }
+  :root #ui > .df-parts .df-chips {
+    gap: 0;
+    border-bottom: 2px solid var(--ui-navy-line, #3a4e66);
+  }
+  :root #ui > .df-parts .df-chips .df-chipbtn {
+    min-height: 38px;
+    padding: 2px 0;
+    color: var(--ui-cream-light, #fff6e0);
+    background: none;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    box-shadow: none;
+    margin-bottom: -2px;
+    font-size: 15px;
+    opacity: 0.7;
+  }
+  :root #ui > .df-parts .df-chips .df-chipbtn[aria-pressed='true'] {
+    color: var(--ui-gold, #ffc53d);
+    border-bottom-color: var(--ui-gold, #ffc53d);
+    opacity: 1;
+  }
+  :root #ui > .df-parts .df-slotnav .df-tab {
+    flex-direction: row;
+    justify-content: center;
+    gap: 4px;
+    min-height: 36px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    box-shadow: none;
+  }
+  :root #ui > .df-parts .df-slotnav .df-tab .df-icon {
+    width: 16px;
+    height: 16px;
+  }
+  :root #ui > .df-parts .df-slotnav .df-tab b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 14px;
+  }
+  :root #ui > .df-parts .df-slotnav .df-tab .df-en {
+    display: none;
+  }
+  :root #ui > .df-parts .df-plist {
+    gap: 8px;
+    overflow: visible;
+  }
+
+  /* Shop: category keys share one row. */
+  :root #ui > .df-shop .df-shopcats .df-shopcat {
+    min-height: 48px;
+    padding: 4px 2px;
+    font-size: 13px;
+  }
+  :root #ui > .df-shop .df-shopcats .df-shopcat span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :root #ui > .df-shop .df-catalog {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* ---------- Events ---------- */
+  :root #ui > .df-shell.df-events {
+    padding-bottom: calc(var(--df-tabbar, 66px) + var(--df-gobar) + var(--df-sa-b, 0px) + 14px);
+  }
+  /* The picked course: name, picture, facts. */
+  :root #ui > .df-events > .df-course-detail {
+    order: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: auto;
+    min-height: auto;
+    padding: 10px;
+    overflow: visible;
+  }
+  :root #ui > .df-events > .df-course-detail > * {
+    flex: none;
+    grid-row: auto;
+  }
+  :root #ui > .df-events .df-course-detail header {
+    order: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  :root #ui > .df-events .df-course-detail h2 {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 22px;
+    line-height: 1.15;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  :root #ui > .df-events .df-course-detail figure {
+    order: 2;
+    position: relative;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    aspect-ratio: 16 / 9;
+    border-width: 3px;
+  }
+  :root #ui > .df-events .df-course-detail figure img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  :root #ui > .df-events .df-course-detail figure::before {
+    top: 8px;
+    padding: 4px 14px 4px 12px;
+    font-size: 16px;
+  }
+  :root #ui > .df-events .df-course-detail .df-course-facts {
+    order: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  :root #ui > .df-events .df-course-detail .df-course-facts > svg {
+    display: none;
+  }
+  :root #ui > .df-events .df-course-detail .df-facts {
+    gap: 6px;
+  }
+  :root #ui > .df-events .df-course-detail .df-facts > div {
+    min-width: 0;
+    padding: 6px 8px;
+  }
+  :root #ui > .df-events .df-course-detail .df-facts dt {
+    gap: 4px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  :root #ui > .df-events .df-course-detail .df-facts dt .df-icon {
+    width: 16px;
+    height: 16px;
+  }
+  :root #ui > .df-events .df-course-detail .df-facts dd {
+    margin-top: 2px;
+    font-size: 20px;
+    white-space: nowrap;
+  }
+  :root #ui > .df-events .df-course-detail .df-course-facts p {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  /* Start key: always in reach, just above the tab bar. */
+  :root #ui > .df-events .df-course-detail footer {
+    position: fixed;
+    left: calc(10px + var(--df-sa-l, 0px));
+    right: calc(10px + var(--df-sa-r, 0px));
+    bottom: calc(var(--df-tabbar, 66px) + var(--df-sa-b, 0px) + 8px);
+    z-index: 14;
+    display: block;
+    margin: 0;
+  }
+  :root #ui > .df-events .df-course-detail .df-go {
+    width: 100%;
+    min-width: 0;
+    min-height: 56px;
+    font-size: 22px;
+    box-shadow:
+      0 4px 0 var(--ui-navy, #1c2a3b),
+      0 8px 18px rgb(14 26 40 / 0.4);
+  }
+  /* Course list: one row per course. */
+  :root #ui > .df-events > .df-course-side {
+    order: 2;
+    flex: none;
+    gap: 8px;
+    padding: 10px;
+  }
+  :root #ui > .df-events .df-course-side .df-panel-head .df-icon {
+    width: 24px;
+    height: 24px;
+  }
+  :root #ui > .df-events .df-course-list {
+    display: grid;
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-columns: auto;
+    gap: 6px;
+    padding: 0;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  :root #ui > .df-events .df-course-list > button {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    justify-items: start;
+    align-content: center;
+    column-gap: 10px;
+    row-gap: 2px;
+    height: auto;
+    min-height: 56px;
+    padding: 5px 10px 5px 5px;
+    border-width: 2px;
+    box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
+  }
+  :root #ui > .df-events .df-course-list > button img {
+    grid-row: 1 / 3;
+    grid-column: 1;
+    width: 76px;
+    height: 44px;
+    aspect-ratio: auto;
+    border-radius: 6px;
+  }
+  :root #ui > .df-events .df-course-list > button b {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: 100%;
+    font-size: 15px;
+  }
+  :root #ui > .df-events .df-course-list > button small {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 12px;
+  }
+  :root #ui > .df-events .df-course-list > button em {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    justify-self: end;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  :root #ui > .df-events .df-course-list > button em.none {
+    font-size: 12px;
+  }
+  :root #ui > .df-events .df-course-list > button[aria-pressed='true'] {
+    box-shadow:
+      0 0 0 2px var(--ui-navy, #1c2a3b),
+      0 3px 0 2px var(--ui-navy, #1c2a3b);
+  }
+}
