@@ -4352,3 +4352,79 @@
     display: none;
   }
 }
+
+/* ===================================================================== */
+/* Home fits one screen on phones (2026-12-15)                            */
+/* ===================================================================== */
+/* Portrait: logo bar, car, quick race, 2×2 navigation, small keys. The
+   current-car card is gone and the shell never scrolls: the car stage takes
+   whatever height is left. */
+@media (orientation: portrait) and (max-width: 900px) {
+  #ui > .df-shell.df-home {
+    overflow: hidden;
+  }
+  .df-home .df-featured {
+    display: none;
+  }
+  .df-home .stage {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .df-home .df-minor {
+    gap: 10px;
+  }
+  .df-home .df-minor .df-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    max-width: none;
+    flex: 0 1 140px;
+    min-height: 44px;
+    gap: 8px;
+    padding: 2px 12px;
+  }
+  .df-home .df-minor .df-tile .df-icon {
+    width: 22px;
+    height: 22px;
+  }
+  .df-home .df-minor .df-tile .df-en {
+    display: none;
+  }
+}
+/* Landscape phones: the menu column runs the full height (quick race on
+   top, the four keys share the rest), never scrolls. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .df-home {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .df-home .df-home-left {
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-height: none;
+    overflow: hidden;
+  }
+  .df-home .df-cta {
+    flex: 1 1 0;
+    min-height: 52px;
+    max-height: 120px;
+  }
+  .df-home .df-mainnav {
+    flex: 2 1 0;
+    min-height: 0;
+    grid-template-rows: 1fr 1fr;
+  }
+  .df-home .df-mainnav .df-navbtn {
+    min-height: 44px;
+    height: 100%;
+  }
+}
+
+/* iOS Safari keeps fixed boxes out of the home-indicator strip (and the
+   landscape notch side) and paints the page colour there. On the home page
+   that colour is the garage floor, so the strip reads as part of the scene. */
+html:has(#ui > .df-shell.df-home) {
+  background: #dcc39a;
+}
