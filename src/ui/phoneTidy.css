@@ -1087,7 +1087,9 @@
   min-width: 0;
 }
 :root .df-typepills-label {
+  flex: none;
   margin-right: 2px;
+  white-space: nowrap;
 }
 :root .df-typepill {
   min-height: 30px;
