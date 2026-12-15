@@ -86,7 +86,7 @@ const audit = (page, label) =>
       if (r.width === 0 || r.height === 0) continue
       // Header controls can scroll out of view with the portrait catalogue.
       const scrolledHeader = el.closest('.df-top') && el.closest('.df-shell')?.scrollTop > 1
-      const scrolls = scrolledHeader || el.closest('.df-swatches, .df-scroll, .df-sidenav, .df-tabs, .df-buybox')
+      const scrolls = scrolledHeader || el.closest('.df-swatches, .df-scroll, .df-sidenav, .df-tabs, .df-buybox, .df-body, .df-typepills')
       if (!scrolls && (r.left < -1 || r.top < -1 || r.right > w + 1 || r.bottom > h + 1))
         problems.push(label + ': "' + el.textContent.trim().slice(0, 24) + '" outside viewport ' + JSON.stringify([Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]))
       const touch = matchMedia('(pointer: coarse)').matches
@@ -102,6 +102,19 @@ const audit = (page, label) =>
       const scrollsX = /(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 2
       if ((scrollsY || scrollsX) && cs.pointerEvents === 'none' && el.getBoundingClientRect().width)
         problems.push(label + ': ' + el.tagName.toLowerCase() + '.' + [...el.classList].join('.') + ' scrolls with pointer-events: none (dead on iOS)')
+    }
+    // iOS WebKit clips a position:fixed box that sits inside a scroller, so
+    // the back and settings keys vanished on a real iPhone (round 6) while
+    // Chromium still showed them. Nothing fixed may live inside a scroller.
+    for (const el of document.querySelectorAll('#ui *')) {
+      if (getComputedStyle(el).position !== 'fixed' || !el.getBoundingClientRect().width) continue
+      for (let up = el.parentElement; up && up.id !== 'ui'; up = up.parentElement) {
+        const cs = getComputedStyle(up)
+        if (/(auto|scroll)/.test(cs.overflowY + cs.overflowX)) {
+          problems.push(label + ': ' + el.tagName.toLowerCase() + '.' + [...el.classList].join('.') + ' is fixed inside scroller ' + up.tagName.toLowerCase() + '.' + [...up.classList].join('.') + ' (clipped on iOS)')
+          break
+        }
+      }
     }
     // Readable text: no visible control label under 12 CSS px.
     for (const el of document.querySelectorAll('.df-shell button, .df-stat dt, .df-stat dd')) {

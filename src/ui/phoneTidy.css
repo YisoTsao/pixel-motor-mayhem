@@ -1082,6 +1082,8 @@
   align-items: center;
   gap: 6px;
   flex: 1 1 100%;
+  /* The car picker and "not owned only" share the first line. */
+  order: 2;
   min-width: 0;
 }
 :root .df-typepills-label {
@@ -1336,7 +1338,7 @@
 
   /* Shop: compact product rows, two to a line; the detail fits its content. */
   :root #ui > .df-shop .df-pgrid {
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
     gap: 6px;
   }
   :root #ui > .df-shop .df-pcard {
@@ -1384,7 +1386,20 @@
   :root #ui > .df-shop .df-shopfilters {
     gap: 6px 10px;
   }
+  /* One row of pills that slides sideways, so the list keeps its height. */
+  :root #ui > .df-shop .df-typepills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
+    scrollbar-width: none;
+    padding-bottom: 1px;
+  }
+  :root #ui > .df-shop .df-typepills::-webkit-scrollbar {
+    display: none;
+  }
   :root #ui > .df-shop .df-typepill {
+    flex: none;
     min-height: 30px;
     padding: 3px 10px;
     font-size: 12px;
