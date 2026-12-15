@@ -673,38 +673,45 @@
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  /* Settings: no big title; the five category keys are 44 px rows in a
-     narrower column, so all five fit beside the groups. */
+  /* Settings: no big title; the five category keys sit two to a row
+     (icon over label, 44 px tall), so all five fit beside the groups. */
   :root #ui > .df-settings .df-sheet {
-    grid-template-columns: 116px minmax(0, 1fr);
+    grid-template-columns: 124px minmax(0, 1fr);
   }
   :root #ui > .df-settings .df-sheet .df-title {
     display: none;
   }
   :root #ui > .df-settings .df-catnav {
     grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: 44px;
-    grid-template-columns: minmax(0, 1fr);
+    grid-auto-columns: auto;
     align-content: start;
     gap: 4px;
   }
   :root #ui > .df-settings .df-catnav .df-navbtn {
     display: flex;
-    flex-direction: row;
+    flex-direction: column;
     align-items: center;
-    justify-content: flex-start;
-    gap: 6px;
+    justify-content: center;
+    gap: 1px;
     min-height: 44px;
     height: 44px;
-    padding: 2px 8px;
+    padding: 2px;
   }
   :root #ui > .df-settings .df-catnav .df-navbtn .df-icon {
     flex: none;
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
+  }
+  :root #ui > .df-settings .df-catnav .df-navbtn b {
+    font-size: 11px;
   }
   :root #ui > .df-settings .df-catnav .df-navbtn :is(small, .df-en) {
     display: none;
+  }
+  :root #ui > .df-settings .df-footer {
+    padding-block: 6px;
   }
   :root #ui > .df-settings .df-footer .df-btn {
     min-height: 44px;
