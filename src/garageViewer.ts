@@ -2,6 +2,12 @@ import * as T from 'three'
 import { t } from './i18n'
 
 const clamp = T.MathUtils.clamp
+/** Phone layouts (same queries as phoneLayout.css): the car only turns. */
+const phoneQuery =
+  typeof matchMedia === 'function'
+    ? matchMedia('(orientation: portrait) and (max-width: 900px), (orientation: landscape) and (max-height: 500px)')
+    : undefined
+const phoneView = () => phoneQuery?.matches ?? false
 export class GarageViewer {
   readonly camera = new T.PerspectiveCamera(38, 1, 0.08, 70)
   private region?: HTMLElement
@@ -153,7 +159,10 @@ export class GarageViewer {
         this.spin = false
         sync()
       } else if (this.spin) return
+      // Phones turn the car left and right only: no tilt, no pinch zoom.
+      const phone = phoneView()
       if (this.contacts.size === 2) {
+        if (phone) return
         for (const [id, [x, y]] of this.contacts)
           if (id !== e.pointerId)
             this.changeZoom(
@@ -162,7 +171,7 @@ export class GarageViewer {
             )
       } else {
         this.yaw -= (next[0] - start[0]) * 0.009
-        this.pitch = clamp(this.pitch + (next[1] - start[1]) * 0.007, 0.06, 0.63)
+        if (!phone) this.pitch = clamp(this.pitch + (next[1] - start[1]) * 0.007, 0.06, 0.63)
       }
       this.contacts.set(e.pointerId, next)
     }
@@ -173,6 +182,7 @@ export class GarageViewer {
     region.addEventListener(
       'wheel',
       (e) => {
+        if (phoneView()) return
         e.preventDefault()
         this.changeZoom(clamp(e.deltaY * 0.003, -0.6, 0.6))
       },

@@ -776,3 +776,220 @@
     display: none;
   }
 }
+
+/* ---------- Round 5 (Yiso, 2026-12-15): phone portrait, one job per page ----------
+   - No bottom tab bar on any sub-page; every page has its own way back.
+   - Settings, events, garage, parts and shop drop the top bar; garage, parts
+     and shop keep a floating back key and the token chip, events keeps the
+     back key, settings goes back with its own Back key at the bottom.
+   - Garage, parts and shop: the car sits in a fixed area at the top; only
+     the panel below scrolls, so nothing covers the car.
+   - Club pages: the top bar stays put and only the panel scrolls, full
+     width. Settings gets the club-style navy backdrop instead of the garage. */
+@media (orientation: portrait) and (max-width: 900px) {
+  :root {
+    --df-car-h: clamp(220px, 38svh, 340px);
+  }
+  :root #ui > .df-shell:is(.df-parts, .df-shop) {
+    --df-car-h: clamp(180px, 31svh, 290px);
+  }
+
+  /* No tab bar. */
+  :root #ui > .df-shell > .df-sidenav {
+    display: none;
+  }
+  :root #ui > .df-shell:is(.df-garage, .df-shop, .df-parts, .df-club) {
+    padding-bottom: calc(10px + var(--df-sa-b, 0px));
+  }
+
+  /* ----- Garage, parts, shop: fixed car on top, panel scrolls below ----- */
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop) {
+    top: var(--df-car-h);
+    padding-top: 10px;
+    background: linear-gradient(180deg, #1b2b41, var(--ui-navy-deep, #142033) 70%);
+    border-top: 3px solid var(--ui-gold, #ffc53d);
+    overscroll-behavior: contain;
+  }
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop) > .stage {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    flex: none;
+    width: auto;
+    height: var(--df-car-h);
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+  }
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop) > .stage .club-viewer {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    /* Only turning left and right on the car; no page scroll from it. */
+    touch-action: none;
+  }
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop) > .stage .viewer-controls {
+    inset: auto calc(8px + var(--df-sa-r, 0px)) 10px auto;
+  }
+  /* Floating back key (left) and token chip (right) over the car. */
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop, .df-events) > .df-top {
+    position: fixed;
+    top: calc(8px + var(--df-sa-t, 0px));
+    left: calc(8px + var(--df-sa-l, 0px));
+    right: calc(8px + var(--df-sa-r, 0px));
+    z-index: 18;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    pointer-events: none;
+  }
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop, .df-events) > .df-top > * {
+    pointer-events: auto;
+  }
+  :root
+    #ui
+    > .df-shell:is(.df-garage, .df-parts, .df-shop, .df-events)
+    > .df-top
+    > :is(.df-brand, .df-pagetitle),
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop) > .df-top .df-top-right > .df-iconbtn,
+  :root #ui > .df-shell.df-events > .df-top .df-top-right {
+    display: none;
+  }
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop, .df-events) > .df-top .df-iconbtn--round {
+    width: 44px;
+    height: 44px;
+    box-shadow: 0 3px 10px rgb(14 26 40 / 0.45);
+  }
+  /* Panels span the width under the car. */
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop) > :is(.df-main, .df-catalog) {
+    width: auto;
+    max-width: none;
+    margin-inline: 0;
+  }
+  /* The garage keys stay at the bottom of the screen. */
+  :root #ui > .df-garage > .df-main > .df-actions {
+    bottom: calc(-10px - var(--df-sa-b, 0px));
+    padding-bottom: calc(12px + var(--df-sa-b, 0px));
+  }
+  /* Product sheet: above the bottom edge, never over the car. */
+  :root #ui > .df-shop .df-detail {
+    bottom: calc(8px + var(--df-sa-b, 0px));
+    max-height: calc(100dvh - var(--df-car-h) - 18px);
+  }
+
+  /* ----- Events: pick a course, nothing else ----- */
+  :root #ui > .df-shell.df-events {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: hidden;
+    padding-top: calc(8px + var(--df-sa-t, 0px));
+    padding-bottom: calc(var(--df-gobar) + var(--df-sa-b, 0px) + 12px);
+  }
+  :root #ui > .df-events > .df-course-detail {
+    flex: none;
+  }
+  /* Room for the floating back key beside the course name. */
+  :root #ui > .df-events .df-course-detail header {
+    min-height: 44px;
+    padding-left: 48px;
+  }
+  :root #ui > .df-events .df-course-detail figure {
+    aspect-ratio: 5 / 2;
+  }
+  :root #ui > .df-events > .df-course-side {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+  :root #ui > .df-events .df-course-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 2px;
+  }
+  :root #ui > .df-events .df-course-list > button {
+    grid-template-columns: 60px minmax(0, 1fr) auto;
+    min-height: 46px;
+    padding: 4px 8px 4px 4px;
+  }
+  :root #ui > .df-events .df-course-list > button img {
+    width: 60px;
+    height: 36px;
+  }
+  :root #ui > .df-events .df-course-list > button b {
+    font-size: 13px;
+  }
+  :root #ui > .df-events .df-course-list > button small {
+    font-size: 11px;
+  }
+  :root #ui > .df-events .df-course-list > button em {
+    font-size: 13px;
+  }
+  :root #ui > .df-events .df-course-list > button em.none {
+    font-size: 11px;
+  }
+  :root #ui > .df-events .df-course-detail footer {
+    bottom: calc(8px + var(--df-sa-b, 0px));
+  }
+
+  /* ----- Club pages: fixed top bar, only the panel scrolls ----- */
+  :root #ui > .df-shell.df-club {
+    display: flex;
+    flex-direction: column;
+    overflow-y: hidden;
+  }
+  :root #ui > .df-shell.df-club > .df-top {
+    flex: none;
+  }
+  :root #ui > .df-shell.df-club > .df-main {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    align-self: stretch;
+    width: auto;
+    max-width: none;
+    min-height: 0;
+    margin-inline: 0;
+    overflow: hidden;
+  }
+  :root #ui > .df-shell.df-club > .df-main > .df-scroll {
+    flex: 1 1 auto;
+    width: auto;
+    max-width: none;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* ----- Settings: no top bar, navy backdrop ----- */
+  :root #ui > .df-shell.df-settings {
+    padding-top: calc(10px + var(--df-sa-t, 0px));
+    background-color: #132339;
+    background-image:
+      radial-gradient(120% 50% at 50% -6%, rgb(255 197 61 / 0.22), transparent 62%),
+      linear-gradient(180deg, #1b2d47, #101c2e);
+  }
+  :root #ui > .df-shell.df-settings > .df-top {
+    display: none;
+  }
+  :root #ui > .df-settings .df-setgroup {
+    scroll-margin-top: calc(12px + var(--df-sa-t, 0px));
+  }
+}
