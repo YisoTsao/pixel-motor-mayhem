@@ -2,7 +2,8 @@
    phones held upright (≤900 wide); landscape = short landscape (≤500 tall). */
 
 /* ---------- Shared: scroll rows that fill when they fit ---------- */
-@media (orientation: portrait) and (max-width: 900px), (orientation: landscape) and (max-height: 500px) {
+@media (orientation: portrait) and (max-width: 900px),
+  (orientation: landscape) and (max-height: 500px) {
   /* Category and slot rows: equal widths when they fit, scroll when not,
      with a soft edge so a cut chip reads as "more" instead of broken. */
   :root .df-shopcats,
@@ -68,7 +69,10 @@
     min-width: 0;
     max-width: calc(100% - 16px);
     padding: 3px 30px;
-    background-size: 22px 100%, 22px 100%, auto;
+    background-size:
+      22px 100%,
+      22px 100%,
+      auto;
     font-size: 15px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -100,7 +104,8 @@
     gap: 6px;
     width: auto;
     margin: 0 calc(-1 * var(--df-pad, 10px)) calc(-1 * var(--df-pad, 10px));
-    padding: 8px calc(var(--df-pad, 10px) + var(--df-sa-r, 0px)) calc(8px + var(--df-sa-b, 0px)) calc(var(--df-pad, 10px) + var(--df-sa-l, 0px));
+    padding: 8px calc(var(--df-pad, 10px) + var(--df-sa-r, 0px)) calc(8px + var(--df-sa-b, 0px))
+      calc(var(--df-pad, 10px) + var(--df-sa-l, 0px));
     border-radius: 14px 14px 0 0;
     box-shadow: 0 -6px 18px rgb(14 26 40 / 0.35);
   }
@@ -379,7 +384,6 @@
   }
 }
 
-
 /* ≤340 tall: tabs, groups and slots leave little room, so the whole parts
    panel scrolls instead of only the list. */
 @media (orientation: landscape) and (max-height: 340px) {
@@ -391,5 +395,295 @@
   :root .df-parts .df-plist {
     flex: none;
     overflow: visible;
+  }
+}
+
+/* ===================================================================== */
+/* Phone portrait: garage and shop after Yiso's reference (2026-12-15)    */
+/* ===================================================================== */
+/* The four main pages share a fixed bottom tab bar (the selected page in
+   gold). The garage shows the car large, then one panel: tabs, name,
+   description, stats, two actions; the "my cars" strip is gone (the arrows
+   switch cars, the shop sells more). The shop lists one product per row
+   with its price and a buy key. */
+@media (orientation: portrait) and (max-width: 900px) {
+  :root {
+    /* Bottom tab bar height above the safe area (key + padding + border). */
+    --df-tabbar: 69px;
+  }
+  :root #ui > .df-shell:is(.df-garage, .df-shop, .df-parts, .df-events, .df-club) {
+    padding-bottom: calc(var(--df-tabbar, 66px) + var(--df-sa-b, 0px) + 10px);
+  }
+  :root .df-shell > .df-sidenav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 15;
+    order: 99;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    width: auto;
+    margin: 0;
+    padding: 6px calc(8px + var(--df-sa-r, 0px)) calc(6px + var(--df-sa-b, 0px))
+      calc(8px + var(--df-sa-l, 0px));
+    background: linear-gradient(180deg, #24364d, var(--ui-navy-deep, #142033));
+    border-top: 3px solid var(--ui-gold, #ffc53d);
+    box-shadow: 0 -6px 18px rgb(14 26 40 / 0.4);
+    pointer-events: auto;
+  }
+  :root .df-shell > .df-sidenav .df-navbtn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 54px;
+    padding: 4px 2px;
+    gap: 2px;
+  }
+  :root .df-shell > .df-sidenav .df-navbtn .df-icon {
+    width: 26px;
+    height: 26px;
+  }
+  :root .df-shell > .df-sidenav .df-navbtn b {
+    font-size: 15px;
+  }
+  :root .df-shell > .df-sidenav .df-navbtn .df-en {
+    display: none;
+  }
+  /* A product sheet sits above the tab bar. */
+  :root .df-shop .df-detail {
+    bottom: calc(var(--df-tabbar, 66px) + var(--df-sa-b, 0px) + 8px);
+    max-height: calc(100% - var(--df-tabbar, 66px) - 90px);
+  }
+
+  /* ---------- Garage ---------- */
+  :root .df-garage .club-viewer > b,
+  :root .df-parts .club-viewer > b,
+  :root .df-shop .club-viewer > b {
+    display: none;
+  }
+  :root .df-garage .df-collection {
+    display: none;
+  }
+  :root .df-garage .stage {
+    flex: 1 1 0;
+    min-height: 170px;
+  }
+  :root .df-garage > .df-main {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px 12px;
+  }
+  :root .df-garage > .df-main > .df-tabs {
+    order: 0;
+  }
+  :root .df-garage > .df-main > .df-identity {
+    order: 1;
+  }
+  :root .df-garage > .df-main > .df-blurb {
+    order: 2;
+    margin: -2px 0 0;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  :root .df-garage > .df-main > .df-scroll {
+    order: 3;
+  }
+  :root .df-garage > .df-main > .df-actions {
+    order: 4;
+    /* Stays above the tab bar when the paint list makes the page scroll
+       (the sticky edge is the shell's padding edge, already above the bar). */
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    gap: 10px;
+    margin: 2px -12px -12px;
+    padding: 6px 12px 12px;
+    background: linear-gradient(180deg, transparent, var(--ui-navy) 6px);
+    border-radius: 0 0 var(--df-radius) var(--df-radius);
+  }
+  :root .df-garage > .df-main > .df-actions > .df-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 52px;
+    padding: 4px 8px;
+    font-size: 19px;
+  }
+  :root .df-garage > .df-main > .df-actions .df-en {
+    display: none;
+  }
+  :root .df-garage .df-identity {
+    gap: 8px;
+  }
+  :root .df-garage .df-identity h2 {
+    font-size: 26px;
+  }
+
+  /* ---------- Shop ---------- */
+  :root .df-shop .stage {
+    flex: 0 0 auto;
+    height: clamp(150px, 28vh, 260px);
+    min-height: 0;
+  }
+  :root .df-shopcats {
+    grid-auto-columns: minmax(56px, 1fr);
+  }
+  :root .df-shopcats .df-shopcat {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 54px;
+    padding: 4px 2px;
+  }
+  :root .df-shopcats .df-shopcat .df-icon {
+    display: block;
+    width: 22px;
+    height: 22px;
+  }
+  :root .df-catalog--featured .df-shopfilters {
+    display: none;
+  }
+  :root .df-shop .df-shop-banner {
+    display: grid;
+    gap: 2px;
+    padding: 8px 14px;
+    color: var(--ui-cream-light, #fff6e0);
+    background:
+      repeating-conic-gradient(rgb(255 255 255 / 0.1) 0 25%, transparent 0 50%) right / 20px 20px
+        no-repeat,
+      linear-gradient(90deg, #24364d 60%, #33506f);
+    border: 2px solid var(--ui-cream-shadow, #d8c39a);
+    border-radius: 10px;
+  }
+  :root .df-shop .df-shop-banner b {
+    font: italic 900 20px/1.1 var(--df-body);
+  }
+  :root .df-shop .df-shop-banner small {
+    color: var(--ui-gold-light, #ffe08a);
+    font: 700 12px/1.2 var(--df-body);
+  }
+  :root .df-shop .df-pgrid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    overflow: visible;
+  }
+  :root .df-shop .df-pcard {
+    grid-template-columns: 112px minmax(0, 1fr) auto;
+    grid-template-rows: 1fr auto;
+    grid-template-areas:
+      'thumb text text'
+      'thumb state cta';
+    column-gap: 12px;
+    row-gap: 6px;
+    align-items: center;
+    padding: 8px;
+  }
+  :root .df-shop .df-pcard-thumb {
+    grid-area: thumb;
+    align-self: stretch;
+    height: auto;
+    min-height: 96px;
+  }
+  :root .df-shop .df-pcard-text {
+    grid-area: text;
+    align-self: start;
+  }
+  :root .df-shop .df-pcard-text small {
+    justify-self: start;
+    padding: 2px 8px;
+    color: var(--ui-navy, #1c2a3b);
+    background: var(--ui-gold, #ffc53d);
+    border-radius: 999px;
+    font-size: 12px;
+    text-transform: none;
+  }
+  :root .df-shop .df-pcard-text b {
+    font: italic 900 19px/1.15 var(--df-body);
+  }
+  :root .df-shop .df-pcard-text span {
+    font-size: 13px;
+  }
+  :root .df-shop .df-pcard-state {
+    grid-area: state;
+  }
+  :root .df-shop .df-pcard-cta {
+    grid-area: cta;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 40px;
+    padding: 4px 12px;
+    color: var(--ui-navy, #1c2a3b);
+    background: linear-gradient(180deg, var(--ui-gold-light, #ffe08a), var(--ui-gold, #ffc53d));
+    border: 2px solid var(--ui-navy, #1c2a3b);
+    border-radius: 8px;
+    box-shadow: 0 3px 0 var(--ui-gold-deep, #c88a12);
+    font: 900 16px/1 var(--df-body);
+  }
+  :root .df-shop .df-pcard-cta .df-icon {
+    width: 20px;
+    height: 20px;
+  }
+}
+/* Short portrait (iPhone Safari with its bars, 390×664): the garage still
+   fits one screen without scrolling. */
+@media (orientation: portrait) and (max-width: 900px) and (max-height: 760px) {
+  :root {
+    --df-tabbar: 63px;
+  }
+  :root .df-garage .stage {
+    min-height: 120px;
+  }
+  :root .df-garage > .df-main {
+    gap: 6px;
+    padding: 8px 10px 10px;
+  }
+  :root .df-garage .df-tab {
+    min-height: 44px;
+    flex-direction: row;
+    gap: 6px;
+  }
+  :root .df-garage .df-tab .df-icon {
+    width: 20px;
+    height: 20px;
+  }
+  :root .df-garage .df-identity h2 {
+    font-size: 23px;
+  }
+  :root .df-garage .df-identity .df-iconbtn {
+    width: 40px;
+    height: 40px;
+  }
+  :root .df-garage .df-stats {
+    gap: 3px;
+  }
+  :root .df-garage .df-stat .df-value {
+    font-size: 19px;
+  }
+  :root .df-garage > .df-main > .df-actions {
+    margin: 0 -10px -10px;
+    padding: 6px 10px 10px;
+  }
+  :root .df-garage > .df-main > .df-actions > .df-btn {
+    min-height: 46px;
+    font-size: 17px;
+  }
+  :root .df-shell > .df-sidenav .df-navbtn {
+    min-height: 48px;
+  }
+  :root .df-shell > .df-sidenav .df-navbtn .df-icon {
+    width: 22px;
+    height: 22px;
+  }
+}
+/* Outside phone portrait: no banner, no row buy key. */
+@media not ((orientation: portrait) and (max-width: 900px)) {
+  .df-shop-banner,
+  .df-pcard-cta {
+    display: none;
   }
 }

@@ -76,6 +76,7 @@ import type { Kit } from './profile'
 import { compareRaceOrder, Entry, racePlace } from './race'
 import { updateDraft } from './drafting'
 import { platform } from './platform'
+import { installFullBleed } from './fullBleed'
 import { Feedback } from './feedback'
 import { DrivingEffects } from './effects'
 import { fromCar, fxCar } from './vfx/types'
@@ -1700,7 +1701,7 @@ async function boot() {
   const shopCats: readonly (readonly [ShopCat, string, DfIconName])[] = [
     ['featured', 'Featured', 'star'],
     ['cars', 'Cars', 'car'],
-    ['parts', 'Performance parts', 'parts'],
+    ['parts', 'Parts', 'parts'],
     ['paint', 'Paint', 'paint'],
     ['looks', 'Accessories', 'looks'],
   ]
@@ -1871,6 +1872,13 @@ async function boot() {
       catNav.append(tab)
     }
     panel.append(catNav)
+    panel.classList.add('df-catalog--' + shopCat)
+    if (shopCat === 'featured') {
+      // Phone portrait banner over the picks (hidden on wider layouts).
+      const banner = el('header', 'df-shop-banner')
+      banner.append(el('b', '', t('Recommended')), el('small', '', t('Popular cars and upgrades, picked for you')))
+      panel.append(banner)
+    }
     // Filters: car in view (compatibility and preview) and part slot.
     if (shopCat !== 'cars') {
       const filters = el('div', 'df-shopfilters')
@@ -1953,6 +1961,15 @@ async function boot() {
       const text = el('span', 'df-pcard-text')
       text.append(el('small', '', info.badge), el('b', '', info.name), el('span', '', info.note))
       card.append(thumb, text, state)
+      // Phone portrait rows show a buy key; the tap opens the product sheet,
+      // which confirms the purchase (the card itself is the button).
+      if (!info.owned) {
+        const cta = el('span', 'df-pcard-cta')
+        cta.innerHTML = dfIcon('shop')
+        cta.append(t('Buy'))
+        cta.setAttribute('aria-hidden', 'true')
+        card.append(cta)
+      }
       card.setAttribute('aria-label', info.name + ' · ' + (info.installed ? t('Fitted') : info.owned ? t('Owned') : info.price))
       grid.append(card)
     }
@@ -3642,6 +3659,8 @@ async function boot() {
   // The renderer is resized, never rebuilt, so selections survive rotation.
   // Density (comfortable / compact / ultra) follows the usable size,
   // orientation and safe area; see src/uiDensity.ts.
+  // Fill the notch side in landscape where CSS cannot (src/fullBleed.ts).
+  installFullBleed()
   const syncViewport = () => applyDensity(prefs.uiScale, prefs.hudScale)
   let viewportFrame = 0
   const onViewport = () => {
