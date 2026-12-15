@@ -71,7 +71,8 @@
     "shown": true,
     "raceStarted": true,
     "held": true,
-    "released": true
+    "released": true,
+    "pauseVisible": true
   },
   "errors": []
 }
