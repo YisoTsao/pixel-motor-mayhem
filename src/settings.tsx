@@ -74,7 +74,12 @@ export function settingsPanel(
     const jump = (id: string) => {
       setActive(id)
       const target = element.querySelector<HTMLElement>('#df-set-' + id)
-      if (target && list.current) list.current.scrollTo({ top: target.offsetTop - list.current.offsetTop - 18, behavior: 'smooth' })
+      const box = list.current
+      if (target && box) {
+        // Phone portrait: the groups do not scroll on their own, the page does.
+        if (box.scrollHeight > box.clientHeight + 1) box.scrollTo({ top: target.offsetTop - box.offsetTop - 18, behavior: 'smooth' })
+        else target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
       target?.querySelector<HTMLElement>('select, input, button')?.focus({ preventScroll: true })
     }
     const categories: [string, string, DfIconName][] = [

@@ -91,6 +91,36 @@
     white-space: nowrap;
   }
 
+  /* The sheet grows with its content and the page scrolls. Before, the
+     flex column squeezed the sheet to the screen height: the category keys
+     sat on top of the first group and the groups spilled past the sheet. */
+  :root #ui > .df-settings .df-sheet {
+    flex: none;
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+    align-content: start;
+    min-height: auto;
+  }
+  :root #ui > .df-settings .df-setgroups {
+    overflow: visible;
+  }
+  /* Category keys scroll the page; stop each group below the top bar. */
+  :root #ui > .df-settings .df-setgroup {
+    scroll-margin-top: calc(84px + var(--df-sa-t, 0px));
+  }
+  /* Back and Defaults stay at the bottom on a cream strip, so the groups
+     scroll under them instead of showing through. */
+  :root #ui > .df-settings .df-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 0 -12px -14px;
+    padding: 10px 12px calc(10px + var(--df-sa-b, 0px));
+    border-top: 3px solid var(--ui-navy);
+    border-radius: 0 0 8px 8px;
+    background: var(--ui-cream);
+  }
+
   /* ---------- Garage family: one light tab row ---------- */
   :root #ui > .df-shell .df-tabs {
     gap: 4px;
@@ -262,8 +292,10 @@
   :root #ui > .df-events .df-course-detail .df-facts > div {
     min-width: 0;
     padding: 6px 8px;
+    text-align: center;
   }
   :root #ui > .df-events .df-course-detail .df-facts dt {
+    justify-content: center;
     gap: 4px;
     font-size: 12px;
     white-space: nowrap;
