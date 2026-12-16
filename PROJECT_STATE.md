@@ -1,8 +1,31 @@
 # Pixel Motor Mayhem 專案狀態
 
-更新日期 2026-12-16。最新一輪見下方「全裝置版面：手機、平板、桌機（第七輪）」；前一輪為「手機實機頂部按鈕、商店縮小、橫式重排（第六輪）」；再前一輪為「手機直式：一頁一件事（第五輪）」；再前一輪為「手機直式與橫式全面貼合（第四輪）」；再前一輪為「手機直式：只能上下捲動、頂部列固定、賽事改版」。最新一輪見下方「手機 UI 排版」；再前一輪為「Driftfizz 更名、明亮車庫與嘉年華白天」；先前處理：美術方向改為**混合風格**（使用者 2026-12-09 核准）。第一步改渲染，第二步把 P0 基準車 Cherry Bomb 換成平滑倒角車體；第三步（使用者確認方向後）細修 Cherry、以同一腳本做 Mud Hound 與 Pocket Rocket，並把改裝件與車庫改成接近示意圖。上一輪（2026-12-07，手機操作與三車手感 v01-r2）的結果見 git `a299210` 之前的 PROJECT_STATE。
+更新日期 2026-12-16。最新一輪見下方「Driftfizz V4.2 手機版面與操作」；前一輪為「全裝置版面：手機、平板、桌機（第七輪）」；前一輪為「手機實機頂部按鈕、商店縮小、橫式重排（第六輪）」；再前一輪為「手機直式：一頁一件事（第五輪）」；再前一輪為「手機直式與橫式全面貼合（第四輪）」；再前一輪為「手機直式：只能上下捲動、頂部列固定、賽事改版」。最新一輪見下方「手機 UI 排版」；再前一輪為「Driftfizz 更名、明亮車庫與嘉年華白天」；先前處理：美術方向改為**混合風格**（使用者 2026-12-09 核准）。第一步改渲染，第二步把 P0 基準車 Cherry Bomb 換成平滑倒角車體；第三步（使用者確認方向後）細修 Cherry、以同一腳本做 Mud Hound 與 Pocket Rocket，並把改裝件與車庫改成接近示意圖。上一輪（2026-12-07，手機操作與三車手感 v01-r2）的結果見 git `a299210` 之前的 PROJECT_STATE。
 
 提交前複驗：`node --import tsx --test tests/*.test.ts` 75 通過、2 略過、0 失敗；`npm run lint`、`npm run build`（含 typecheck）通過。Vite 顯示 bundle 大小警告。沿用下列截圖與效能紀錄；本次未重拍或重新量測。手機實機、Safari、美術與手感驗收仍待完成。
+
+## Driftfizz V4.2 手機版面與操作（2026-12-16）
+
+分支 `claude/ui-layout-all-devices`，已 commit 並推送，尚未部署。規格與驗收表見 `docs/redesign-v4/`（RESPONSIVE_UI_SPEC、UI_LAYOUT_SPEC、UI_COMPONENT_LIST、PROGRESS、VISUAL_QA_REPORT 的 V4.2 節）。
+
+完成：
+- 手機與直式平板改用單一外框 `src/ui/gameShell.css`，取代並刪除 `src/ui/phoneLayout.css`。所有主要頁面都有固定導覽，每頁只有一個捲動區，操作列不再蓋住內容。
+- 零件類型改用底部抽屜（`src/ui/bottomSheet.ts`）；預覽只列有變動的性能，六項在抽屜。
+- 商店各分類改用合適的卡片；塗裝與配件有統一購買列；預覽不寫存檔。
+- 手機直式、橫式各有相機設定，車輛轉任何角度都完整入鏡；預覽可縮放。
+- 桌面版面不變。遊戲規則、車輛、改裝資料、代幣、存檔格式與 CrazyGames SDK 未改。
+- 修正儲存失敗時車庫與商店頁的錯誤訊息會中斷的問題。
+
+驗證（實際執行，本機）：
+- `npm run lint`、`npm run build`、`npm run build:platform` 通過。
+- `npm test`：99 項，97 通過、2 略過、0 失敗（改寫的 reports/physics 已還原）；之後只改過 CSS 與 tools。
+- `npm run test:mobile-v42`：15 種尺寸與全部功能檢查 PASS；英文版面與 WebKit 2370 版面 PASS。
+- `npm run test:mobile-ui`：PASS。`tools/platform-check.mjs`：桌面、手機、SDK 被擋三種都通過（更新了腳本的舊首頁選擇器）。
+- 截圖：`references/redesign-v4/review/mobile-v42/`（不進版控）。
+
+未完成／未驗證：真實 iPhone Safari、Android、CrazyGames 正式站；手機效能未量測；使用者所說的四張問題截圖沒有收到，以自行重現的畫面對照。
+
+下一步：使用者用實機驗收直式與橫式；確認後再部署。
 
 ## 全裝置版面：手機、平板、桌機（第七輪，2026-12-16）
 

@@ -1,0 +1,144 @@
+{
+  "status": "implemented",
+  "references": [
+    {
+      "id": "UI_ART_001_HOME",
+      "path": "references/redesign-v4/master/UI_ART_001_HOME.png"
+    },
+    {
+      "id": "UI_ART_002_GARAGE",
+      "path": "references/redesign-v4/master/UI_ART_002_GARAGE.png"
+    },
+    {
+      "id": "UI_ART_003_PARTS",
+      "path": "references/redesign-v4/master/UI_ART_003_PARTS.png"
+    },
+    {
+      "id": "UI_ART_006_SETTINGS",
+      "path": "references/redesign-v4/master/UI_ART_006_SETTINGS.png"
+    },
+    {
+      "id": "UI_ART_011_COMPONENTS",
+      "path": "references/redesign-v4/master/UI_ART_011_COMPONENTS.png"
+    },
+    {
+      "id": "UI_ART_012_ENVIRONMENT",
+      "path": "references/redesign-v4/master/UI_ART_012_ENVIRONMENT.png"
+    }
+  ],
+  "productionAssets": [
+    {
+      "id": "GARAGE_V4",
+      "file": "public/assets/garage-v4.glb",
+      "bytes": 1312924,
+      "triangles": 18528,
+      "source": "art-source/garage-v4/garage-v4.blend",
+      "generator": "tools/garage_v4/build.py",
+      "atlas": "art-source/garage-v4/garage-atlas.png (512×512, tools/garage_v4/atlas.py)",
+      "blender": "5.2.3 LTS",
+      "build": "npm run assets:garage-v4",
+      "preview": "art-source/garage-v4/preview.png (Cycles CPU 48 spp)",
+      "materials": {
+        "GarageLit": 15544,
+        "GarageFloor": 1560,
+        "GarageGlow": 52,
+        "GarageGlowAdd": 28,
+        "TurntableLit": 1008,
+        "TurntableGlow": 336
+      },
+      "runtime": "src/garageV4.ts",
+      "props": [
+        {
+          "id": "GAR01",
+          "name": "地板（0.6 m 棋盤地磚）",
+          "triangles": 1560
+        },
+        {
+          "id": "GAR02",
+          "name": "牆面（白磚＋薄荷綠護牆、紅飾條、側窗）",
+          "triangles": 2098
+        },
+        {
+          "id": "GAR03",
+          "name": "屋頂（天窗、紅色桁架、繫梁、檁條）",
+          "triangles": 2652
+        },
+        {
+          "id": "GAR04",
+          "name": "招牌與海報",
+          "triangles": 768
+        },
+        {
+          "id": "GAR05",
+          "name": "工具板與扳手",
+          "triangles": 816
+        },
+        {
+          "id": "GAR06",
+          "name": "工作台",
+          "triangles": 1688
+        },
+        {
+          "id": "GAR07",
+          "name": "紅色工具櫃",
+          "triangles": 3320
+        },
+        {
+          "id": "GAR08",
+          "name": "獎盃架",
+          "triangles": 366
+        },
+        {
+          "id": "GAR09",
+          "name": "盆栽",
+          "triangles": 198
+        },
+        {
+          "id": "GAR10",
+          "name": "街機與點唱機",
+          "triangles": 1614
+        },
+        {
+          "id": "GAR11",
+          "name": "輪胎、木箱、角錐、油桶",
+          "triangles": 1498
+        },
+        {
+          "id": "GAR12",
+          "name": "霓虹、旗幟、吊燈",
+          "triangles": 1884
+        },
+        {
+          "id": "GAR13",
+          "name": "橫幅",
+          "triangles": 66
+        }
+      ]
+    },
+    {
+      "id": "BRAND_LOGO",
+      "file": "src/ui/brand.ts",
+      "type": "inline SVG"
+    },
+    {
+      "id": "FAVICON",
+      "file": "public/favicon.svg",
+      "type": "SVG"
+    },
+    {
+      "id": "PIXEL_ICONS",
+      "file": "src/ui/dfIcons.ts",
+      "type": "inline SVG, 16×16 grid, 35 icons"
+    },
+    {
+      "id": "FONT_DISPLAY",
+      "file": "src/fonts/barlow-condensed-black-italic.woff",
+      "license": "SIL OFL 1.1 (src/fonts/OFL.txt, public/licenses/barlow-condensed.txt)"
+    },
+    {
+      "id": "FONT_CONDENSED",
+      "file": "src/fonts/barlow-condensed-bold.woff",
+      "license": "SIL OFL 1.1"
+    }
+  ]
+}

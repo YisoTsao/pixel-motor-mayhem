@@ -52,7 +52,7 @@ async function check(name, options, { touch = false, blocked = false } = {}) {
     await page.goto(target.href, { waitUntil: 'commit' })
     await page.waitForFunction(() => window.raceTelemetry?.mode === 'race', null, { polling: 150 })
     console.log(`${name}: reached gameplay`)
-    assert.equal(await page.locator('.landscape-hint, .club-home').count(), 0)
+    assert.equal(await page.locator('.landscape-hint, .df-home').count(), 0)
     assert.equal(await page.locator('.race-guide small').textContent(), 'Finish 3 laps')
     if (!blocked) {
       result.environment = await page.evaluate(() => window.CrazyGames.SDK.environment)
@@ -97,7 +97,7 @@ async function check(name, options, { touch = false, blocked = false } = {}) {
     await page.reload({ waitUntil: 'commit' })
     await page.waitForFunction(() => Boolean(window.raceTelemetry), null, { polling: 150 })
     assert.equal(await page.evaluate(() => window.raceTelemetry.mode), 'home')
-    await page.locator('.club-home .cta').waitFor()
+    await page.locator('.df-home .df-cta').waitFor()
     if (!blocked) {
       result.dataRoundTrip = await page.evaluate((key) => {
         const data = window.CrazyGames.SDK.data
