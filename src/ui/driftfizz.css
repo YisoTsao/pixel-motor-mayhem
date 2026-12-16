@@ -1769,7 +1769,7 @@
     grid-template-columns: auto minmax(430px, 40vw) 1fr;
   }
 }
-@media (max-height: 820px) and (min-width: 1000px) {
+@media (orientation: landscape) and (min-height: 501px) and (max-height: 820px) {
   .df-navbtn {
     min-height: 58px;
     padding-top: 4px;
@@ -1822,7 +1822,7 @@
 /* ===================================================================== */
 /* Portrait phones (UI_COMPONENT_LIST §3)                                 */
 /* ===================================================================== */
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1199px) {
   :root {
     --df-pad: 12px;
   }
@@ -2925,7 +2925,7 @@
   inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
 }
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1199px) {
   .df-events {
     display: flex;
     flex-direction: column;
@@ -2977,16 +2977,16 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-.df-course-detail .df-course-facts svg {
+.df-course-detail .df-course-facts > svg {
   padding: 8px;
 }
-.df-course-detail .df-course-facts svg path {
+.df-course-detail .df-course-facts > svg path {
   fill: none;
   stroke: var(--ui-cream-light);
   stroke-width: 4;
   stroke-linejoin: round;
 }
-.df-course-detail .df-course-facts svg circle {
+.df-course-detail .df-course-facts > svg circle {
   fill: var(--ui-gold);
 }
 .df-club-help .df-main,
@@ -3198,7 +3198,7 @@
 :root .df-collection .df-strip {
   padding: 6px 4px 10px;
 }
-@media (min-width: 901px) and (min-height: 501px) {
+@media (min-height: 501px) and (orientation: landscape), (min-width: 1200px) and (min-height: 501px) {
   /* Parts: the part list takes the whole left column; the comparison moves
      to the bottom right beside the buy box, so neither looks empty. */
   .df-parts {
@@ -3262,12 +3262,12 @@
     inset: 8% 0 36% 46%;
   }
 }
-@media (min-width: 901px) and (max-width: 1360px) and (min-height: 501px) {
+@media (orientation: landscape) and (max-width: 1360px) and (min-height: 501px) {
   .df-parts {
     grid-template-columns: auto minmax(430px, 40vw) minmax(0, 1fr) clamp(240px, 19vw, 320px);
   }
 }
-@media (min-width: 1000px) and (min-height: 501px) and (max-height: 820px) {
+@media (orientation: landscape) and (min-height: 501px) and (max-height: 820px) {
   /* Garage: six stats in two columns so all fit without scrolling. */
   .df-garage .df-main .df-stats {
     grid-template-columns: 1fr 1fr;
@@ -3329,7 +3329,7 @@
     inset: 8% 0 44% 46%;
   }
 }
-@media (min-width: 901px) and (min-height: 501px) {
+@media (min-height: 501px) and (orientation: landscape), (min-width: 1200px) and (min-height: 501px) {
   /* Narrow comparison panel: label column shrinks to the word, the bar keeps
      the room (the panel sits between the parts list and the buy box). */
   .df-parts .df-compare .df-stat {
@@ -3340,7 +3340,7 @@
     padding-inline: 14px;
   }
 }
-@media (min-width: 901px) and (max-width: 1360px) and (min-height: 501px) {
+@media (orientation: landscape) and (max-width: 1360px) and (min-height: 501px) {
   .df-parts .df-compare .df-stat dt .df-en {
     display: none;
   }
@@ -3348,7 +3348,7 @@
     display: none;
   }
 }
-@media (min-width: 1000px) and (min-height: 501px) and (max-height: 720px) {
+@media (orientation: landscape) and (min-height: 501px) and (max-height: 720px) {
   /* Short screens: the car strip shrinks so all six garage stats still fit. */
   .df-garage .df-blurb {
     display: none;
@@ -3387,7 +3387,7 @@
 /* V4.1 Garage & Shop (2026-12-14)                                        */
 /* ===================================================================== */
 /* Lighter side navigation: one border, smaller keys, gold selection. */
-@media (min-width: 901px) and (min-height: 501px) {
+@media (min-height: 501px) and (orientation: landscape), (min-width: 1200px) and (min-height: 501px) {
 :root .df-sidenav .df-navbtn {
     min-height: 52px;
     padding: 4px 8px;
@@ -3810,7 +3810,7 @@
 :root dialog.df-bought .choices button {
   min-height: 48px;
 }
-@media (max-height: 820px) and (min-width: 1000px) {
+@media (orientation: landscape) and (min-height: 501px) and (max-height: 820px) {
   .df-pcard-thumb {
     height: 66px;
   }
@@ -3821,7 +3821,7 @@
     max-height: 70%;
   }
 }
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1199px) {
   .df-shop {
     display: flex;
     flex-direction: column;
@@ -3916,7 +3916,7 @@
 .df-select select {
   padding-right: 28px;
 }
-@media (min-width: 901px) and (min-height: 501px) {
+@media (min-height: 501px) and (orientation: landscape), (min-width: 1200px) and (min-height: 501px) {
   :root .df-sidenav {
     width: clamp(128px, 9vw, 150px);
     gap: 8px;
@@ -3925,7 +3925,7 @@
 :root .df-sidenav .df-navbtn b {
   white-space: nowrap;
 }
-@media (min-width: 901px) and (min-height: 501px) {
+@media (min-height: 501px) and (orientation: landscape), (min-width: 1200px) and (min-height: 501px) {
   /* The catalogue panel ends with its content (no tall empty panel). */
   .df-catalog {
     align-self: start;
@@ -3970,7 +3970,7 @@
   border: 0;
   font: 900 28px/1 var(--df-body);
 }
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1199px) {
   .df-pgrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -4068,7 +4068,7 @@
 }
 
 /* Compact screens use the same panels and controls as the desktop shell. */
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1199px) {
   #ui > .df-shell {
     --df-pad: 10px;
     gap: 10px;
@@ -4272,7 +4272,7 @@
   }
 }
 
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1199px) {
   .df-shell .df-top .df-brand--compact {
     width: min(36vw, 170px);
     min-width: 0;
@@ -4359,7 +4359,7 @@
 /* Portrait: logo bar, car, quick race, 2×2 navigation, small keys. The
    current-car card is gone and the shell never scrolls: the car stage takes
    whatever height is left. */
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1199px) {
   #ui > .df-shell.df-home {
     overflow: hidden;
   }

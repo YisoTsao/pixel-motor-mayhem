@@ -8,7 +8,7 @@
    - Events: the picked course first, then a plain list, start key fixed
      above the tab bar.
    - Garage, parts and shop: lighter tab rows with more room between them. */
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1199px) {
   :root {
     /* Fixed start key on the events page (key + gap). */
     --df-gobar: 66px;
@@ -552,7 +552,7 @@
 
 /* Phones, both ways round: the turntable keeps only its auto-rotate key
    (on: gold, off: navy). Dragging sideways still turns the car. */
-@media (orientation: portrait) and (max-width: 900px),
+@media (orientation: portrait) and (max-width: 1199px),
   (orientation: landscape) and (max-height: 500px) {
   :root #ui > .df-shell .stage .viewer-controls {
     display: flex;
@@ -582,7 +582,7 @@
 }
 
 /* ---------- Round 4: phone fit, checked at 360–430 wide and 667–932 landscape ---------- */
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1199px) {
   /* The spin key sat under the panel at the stage's bottom edge; it now
      sits at the stage's top-right corner, always in view. */
   :root #ui > .df-shell .stage .viewer-controls {
@@ -787,7 +787,7 @@
      the panel below scrolls, so nothing covers the car.
    - Club pages: the top bar stays put and only the panel scrolls, full
      width. Settings gets the club-style navy backdrop instead of the garage. */
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1199px) {
   :root {
     --df-car-h: clamp(220px, 38svh, 340px);
   }
@@ -1002,7 +1002,7 @@
    stage and the product sheet directly on a non-scrolling page, and only the
    .df-body box under the car scrolls (built in main.ts, dfBodyWrap). Nothing
    uses position:fixed any more; every edge uses the safe-area insets. */
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1199px) {
   :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop) {
     top: 0;
     padding: 0;
@@ -1158,7 +1158,7 @@
 }
 
 /* ----- Round 6: phone portrait shop, smaller cards and sheet ----- */
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1199px) {
   :root #ui > .df-shop .df-shopfilters {
     gap: 8px 12px;
   }

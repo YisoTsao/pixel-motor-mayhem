@@ -8,6 +8,7 @@ import './textFit.css'
 import './ui/driftfizz.css'
 import './ui/phoneLayout.css'
 import './ui/phoneTidy.css'
+import './ui/deviceLayout.css'
 import { dfIcon, type DfIconName } from './ui/dfIcons'
 import { BRAND, logoSVG } from './ui/brand'
 import { clubMark, confirmPurchase, courseImage, courseMap, raceTime } from './clubUI'
@@ -761,7 +762,7 @@ async function boot() {
   // stage and the detail sheet outside the scrolling part. iOS WebKit clips
   // position:fixed children of a scroller, so the scrolling content moves into
   // its own .df-body box instead and nothing fixed sits inside a scroller.
-  const dfPortrait = window.matchMedia('(orientation: portrait) and (max-width: 900px)')
+  const dfPortrait = window.matchMedia('(orientation: portrait) and (max-width: 1199px)')
   const dfBodyPages = ['df-garage', 'df-parts', 'df-shop']
   const dfBodyKeep = (node: Element) => node.matches('.df-top, .stage, .df-detail, .df-sheet-dim')
   function dfBodyWrap(section: HTMLElement) {
@@ -2576,10 +2577,23 @@ async function boot() {
       dd.textContent = t(key)
       keys.append(dt, dd)
     }
-    const touchNote = document.createElement('p')
-    touchNote.className = 'credit-note'
-    touchNote.textContent = t('Touch: the left stick steers; pedals and turbo sit on the right.')
-    sheet.append(sectionBanner('book', 'Keyboard'), keys, touchNote)
+    // Touch devices read their own controls first; the keyboard list follows.
+    const touchKeys = el('dl', 'touchkeys')
+    for (const [glyph, key, text] of [
+      ['handling', 'Steer', 'Left thumb: slide the stick left or right.'],
+      ['accel', 'Accelerate', 'Automatic by default; switch to a pedal in Settings.'],
+      ['brake', 'Brake / reverse', 'Right thumb: the big pedal.'],
+      ['rotate', 'Drift', 'Right thumb: hold it while you steer.'],
+      ['nitro', 'Turbo', 'Right thumb: the key above the pedals.'],
+    ] as const) {
+      const row = el('div')
+      row.innerHTML = dfIcon(glyph)
+      row.append(el('dt', '', t(key)), el('dd', '', t(text)))
+      touchKeys.append(row)
+    }
+    const touchPart = [sectionBanner('gamepad', 'Touch controls'), touchKeys],
+      keyPart = [sectionBanner('book', 'Keyboard'), keys]
+    sheet.append(...(touch ? [...touchPart, ...keyPart] : [...keyPart, ...touchPart]))
   }
   const recording = new LabRecording()
   let returnFromDrive = garage

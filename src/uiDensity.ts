@@ -62,6 +62,23 @@ export function hudScaleValue(setting: HudScale, density: Density) {
   return setting === 'auto' ? autoHud[density] : hudFor[setting]
 }
 
+/**
+ * Size of the menu panels (CSS zoom, --df-zoom). Panels are drawn for a
+ * 390-wide phone or a 1440x860 window; a portrait tablet or a large monitor
+ * has room to spare, so type, keys and spacing grow together there. The 3D
+ * stage, the race HUD and phones are never scaled.
+ */
+export function panelZoom(v: Viewport, setting: UiScale, touch: boolean) {
+  const w = v.width - v.inset.left - v.inset.right,
+    h = v.height - v.inset.top - v.inset.bottom
+  const landscape = v.width > v.height
+  if (landscape ? h <= 500 : w < 600) return 1
+  const room = landscape ? Math.min(w / 1440, h / 860, 1.7) : Math.min(w / 600, h / 870, 1.45)
+  const zoom = Math.max(1, room) * (setting === 'auto' ? 1 : scaleFor[setting])
+  // Keys are 44 px at 1: touch screens never go below that.
+  return Math.round(Math.max(touch ? 1 : 0.88, zoom) * 100) / 100
+}
+
 let probe: HTMLElement | undefined
 /** Safe-area insets as the browser resolves env(safe-area-inset-*). */
 function safeArea() {
@@ -107,6 +124,7 @@ export function applyDensity(ui: UiScale, hud: HudScale): Density {
   root.style.setProperty('--app-height', v.height + 'px')
   root.style.setProperty('--app-width', v.width + 'px')
   root.style.setProperty('--ui-scale', String(uiScaleValue(ui, density)))
+  root.style.setProperty('--df-zoom', String(panelZoom(v, ui, matchMedia('(pointer: coarse)').matches)))
   root.style.setProperty('--hud-scale', String(hudScaleValue(hud, density)))
   return density
 }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { densityFor, hudScaleValue, uiScaleValue } from '../src/uiDensity'
+import { densityFor, hudScaleValue, panelZoom, uiScaleValue } from '../src/uiDensity'
 
 const v = (width: number, height: number, inset = { top: 0, right: 0, bottom: 0, left: 0 }) => ({ width, height, inset })
 
@@ -24,4 +24,16 @@ test('UI and HUD sizes are separate and keep a sane range', () => {
     const x = uiScaleValue(s, 'compact')
     assert.ok(x >= 0.85 && x <= 1.15, s)
   }
+})
+
+test('menu panels grow on tablets and large monitors, never on phones', () => {
+  for (const [w, h] of [[320, 568], [390, 844], [430, 932], [844, 390], [932, 430]]) assert.equal(panelZoom(v(w, h), 'large', true), 1, w + 'x' + h)
+  for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900]]) assert.equal(panelZoom(v(w, h), 'auto', false), 1, w + 'x' + h)
+  for (const [w, h] of [[768, 1024], [820, 1180], [1024, 1366], [1920, 1080], [2560, 1440]]) {
+    const z = panelZoom(v(w, h), 'auto', false)
+    assert.ok(z > 1.1 && z <= 1.7, w + 'x' + h + ' ' + z)
+  }
+  // The UI size setting applies, but touch keys keep their 44 px.
+  assert.equal(panelZoom(v(1280, 720), 'small', false), 0.88)
+  assert.equal(panelZoom(v(1180, 820), 'small', true), 1)
 })

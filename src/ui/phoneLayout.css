@@ -2,7 +2,7 @@
    phones held upright (≤900 wide); landscape = short landscape (≤500 tall). */
 
 /* ---------- Shared: scroll rows that fill when they fit ---------- */
-@media (orientation: portrait) and (max-width: 900px),
+@media (orientation: portrait) and (max-width: 1199px),
   (orientation: landscape) and (max-height: 500px) {
   /* Category and slot rows: equal widths when they fit, scroll when not,
      with a soft edge so a cut chip reads as "more" instead of broken. */
@@ -63,7 +63,7 @@
 }
 
 /* ======================= Portrait ======================= */
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1199px) {
   /* Turntable nameplate: checker ends no longer cover the name. */
   :root .df-shell .stage .club-viewer > b {
     min-width: 0;
@@ -406,7 +406,7 @@
    description, stats, two actions; the "my cars" strip is gone (the arrows
    switch cars, the shop sells more). The shop lists one product per row
    with its price and a buy key. */
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1199px) {
   :root {
     /* Bottom tab bar height above the safe area (key + padding + border). */
     --df-tabbar: 69px;
@@ -631,7 +631,7 @@
 }
 /* Short portrait (iPhone Safari with its bars, 390×664): the garage still
    fits one screen without scrolling. */
-@media (orientation: portrait) and (max-width: 900px) and (max-height: 760px) {
+@media (orientation: portrait) and (max-width: 1199px) and (max-height: 760px) {
   :root {
     --df-tabbar: 63px;
   }
@@ -681,7 +681,7 @@
   }
 }
 /* Outside phone portrait: no banner, no row buy key. */
-@media not ((orientation: portrait) and (max-width: 900px)) {
+@media not ((orientation: portrait) and (max-width: 1199px)) {
   .df-shop-banner,
   .df-pcard-cta {
     display: none;

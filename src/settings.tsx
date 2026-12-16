@@ -82,6 +82,9 @@ export function settingsPanel(
       }
       target?.querySelector<HTMLElement>('select, input, button')?.focus({ preventScroll: true })
     }
+    // "Controls" is also the how-to-play page's name (操作說明); here it is
+    // a settings group, so it gets its own short label.
+    const name = (label: string) => t(label === 'Controls' && lang() !== 'en' ? 'Control settings' : label)
     const categories: [string, string, DfIconName][] = [
       ['graphics', 'Graphics', 'monitor'],
       ['interface', 'Interface', 'grid4'],
@@ -102,12 +105,12 @@ export function settingsPanel(
               type="button"
               className="df-navbtn"
               aria-current={active === id ? 'page' : undefined}
-              aria-label={t(label)}
+              aria-label={name(label)}
               onClick={() => jump(id)}
             >
               <Icon name={glyph} />
               <span className="df-label">
-                <b>{t(label)}</b>
+                <b>{name(label)}</b>
                 {en(label)}
               </span>
             </button>

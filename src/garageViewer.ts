@@ -5,7 +5,7 @@ const clamp = T.MathUtils.clamp
 /** Phone layouts (same queries as phoneLayout.css): the car only turns. */
 const phoneQuery =
   typeof matchMedia === 'function'
-    ? matchMedia('(orientation: portrait) and (max-width: 900px), (orientation: landscape) and (max-height: 500px)')
+    ? matchMedia('(orientation: portrait) and (max-width: 1199px), (orientation: landscape) and (max-height: 500px)')
     : undefined
 const phoneView = () => phoneQuery?.matches ?? false
 export class GarageViewer {
