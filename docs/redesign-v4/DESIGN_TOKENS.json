@@ -1,0 +1,41 @@
+{
+  "color": {
+    "navy": "#16263A",
+    "cream": "#FFF1D6",
+    "orange": "#FF5935",
+    "gold": "#FFC53D",
+    "teal": "#47A99A",
+    "floor": "#F4EFE5",
+    "gray": "#D6D0C4",
+    "platform": "#85898B",
+    "success": "#58B368",
+    "warning": "#F2A93B",
+    "danger": "#D9534F",
+    "locked": "#7A7A7A"
+  },
+  "spacing": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    32,
+    40
+  ],
+  "border": {
+    "inner": 1,
+    "outer": 3,
+    "cutCorner": 8
+  },
+  "touchMin": 44,
+  "motionMs": {
+    "hover": 120,
+    "press": 80,
+    "panel": 200
+  },
+  "breakpoints": {
+    "tablet": 768,
+    "desktop": 1024
+  }
+}
