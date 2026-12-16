@@ -57,8 +57,7 @@
 }
 
 /* Panel size. Phones keep 1 (panelZoom), so the rule is safe everywhere. */
-:root #ui > .df-shell > :not(.stage, .df-top-bar, .df-body, .df-sheet-dim),
-:root #ui > .df-shell > .df-body > *,
+:root #ui > .df-shell > :not(.stage, .df-top-bar),
 :root #ui > .df-shell > .df-top-bar > *,
 :root #ui > .df-shell > .stage .club-viewer > b,
 :root #ui > .df-shell > .stage .viewer-controls {
@@ -584,41 +583,6 @@
   :root #ui > .df-settings .df-footer .df-btn {
     white-space: nowrap;
   }
-  /* Events: the courses share the height that is left. */
-  :root #ui > .df-events .df-course-list {
-    grid-auto-rows: minmax(54px, 1fr);
-    align-content: stretch;
-    gap: 8px;
-  }
-  :root #ui > .df-events .df-course-list > button {
-    grid-template-columns: 84px minmax(0, 1fr) auto;
-    align-content: center;
-    max-height: 84px;
-  }
-  :root #ui > .df-events .df-course-list > button img {
-    align-self: center;
-    width: 84px;
-    height: 48px;
-  }
-  :root #ui > .df-events .df-course-list > button b {
-    font-size: 15px;
-  }
-  :root #ui > .df-events .df-course-list > button :is(small, em.none) {
-    font-size: 12px;
-  }
-  /* Garage: the panel reaches the bottom, keys under the thumb. */
-  :root #ui > .df-garage > .df-body > .df-main {
-    flex: 1 0 auto;
-  }
-  :root #ui > .df-garage .df-main > .df-scroll {
-    flex: 1 0 auto;
-    display: flex;
-    flex-direction: column;
-  }
-  :root #ui > .df-garage .df-main > .df-scroll > .df-stats {
-    flex: 1 0 auto;
-    align-content: space-evenly;
-  }
 }
 @media (orientation: portrait) and (max-width: 1199px) and (min-height: 700px) {
   :root #ui > .df-home .df-featured {
@@ -633,28 +597,10 @@
     --df-gobar: calc(66px * var(--df-zoom, 1));
     --df-car-h: clamp(260px, 36svh, 520px);
   }
-  :root #ui > .df-shell:is(.df-parts, .df-shop) {
-    --df-car-h: clamp(240px, 30svh, 440px);
-  }
   :root #ui > .df-home .df-brand {
     width: 220px;
   }
   /* The garage has room for the car strip again. */
-  :root #ui > .df-shell.df-garage {
-    --df-car-h: clamp(240px, 30svh, 460px);
-  }
-  :root #ui > .df-garage .df-collection {
-    display: grid;
-  }
-  :root #ui > .df-garage > .df-body > .df-main {
-    flex: 1 0 auto;
-  }
-  :root #ui > .df-shop .df-pgrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  :root #ui > .df-shop > .df-detail {
-    max-height: 66%;
-  }
   :root #ui > .df-settings .df-setrows {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -668,17 +614,6 @@
 
 /* ===================== Phones on their side ===================== */
 @media (orientation: landscape) and (max-height: 500px) {
-  :root #ui > .df-shell > .df-top .df-pagetitle {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 8px;
-    padding-left: 4px;
-    line-height: 1;
-  }
-  :root #ui > .df-shell > .df-top .df-pagetitle small {
-    margin: 0;
-    font-size: 12px;
-  }
   /* Pages without a car stage: a plain navy room, not the garage ceiling. */
   :root #ui > .df-shell:is(.df-club, .df-settings, .df-events) {
     background:
@@ -712,41 +647,8 @@
   :root #ui > .df-events {
     grid-template-columns: auto minmax(246px, 30vw) minmax(0, 1fr);
   }
-  /* Centred only while it fits: a longer paint list starts at its top. */
-  :root #ui > .df-garage .df-main > .df-scroll {
-    justify-content: safe center;
-  }
-  :root #ui > .df-shop .df-pgrid {
-    grid-template-columns: repeat(auto-fill, minmax(134px, 1fr));
-  }
-  :root #ui > .df-shop .df-pcard-state {
-    padding-inline: 8px;
-  }
-  /* Shop: the car keeps the whole right side until an item is picked; then
-     it moves up and the detail sits below it. */
-  :root #ui > .df-shop:has(.df-detail:not(.empty)) .stage {
-    display: block;
-  }
-  :root #ui > .df-shop .stage .club-viewer {
-    inset: 16% 0 6% 57%;
-  }
-  :root #ui > .df-shop.df-sheet-open .stage .club-viewer {
-    inset: 12% 0 52% 57%;
-  }
-  :root #ui > .df-shop.df-sheet-open .club-viewer > :is(b, .viewer-controls) {
-    display: none;
-  }
-  :root #ui > .df-shop .df-detail {
-    align-self: end;
-  }
 }
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 740px) {
-  :root #ui > .df-shop .df-pcard--car {
-    grid-template-columns: 44px minmax(0, 1fr);
-  }
-  :root #ui > .df-shop .df-pcard--car .df-pcard-thumb {
-    width: 44px;
-  }
   :root #ui > .df-events .df-course-list > button small {
     letter-spacing: 0;
   }

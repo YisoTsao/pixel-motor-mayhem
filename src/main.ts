@@ -6,9 +6,10 @@ import './simpleUI.css'
 import './americanUI.css'
 import './textFit.css'
 import './ui/driftfizz.css'
-import './ui/phoneLayout.css'
 import './ui/phoneTidy.css'
 import './ui/deviceLayout.css'
+import './ui/gameShell.css'
+import { bottomSheet } from './ui/bottomSheet'
 import { dfIcon, type DfIconName } from './ui/dfIcons'
 import { BRAND, logoSVG } from './ui/brand'
 import { clubMark, confirmPurchase, courseImage, courseMap, raceTime } from './clubUI'
@@ -325,6 +326,7 @@ async function boot() {
       plate.append(small)
     }
     region.append(plate)
+    section.append(region)
     viewer.attach(region, renderer.domElement, interactive, display.lights ? () => {
       if (!display.lights) return false
       const on = !display.lights.visible
@@ -333,7 +335,7 @@ async function boot() {
       else display.lights.visible = on
       return on
     } : undefined)
-    section.append(region)
+    if (interactive) previewKeys(section)
   }
   const world = createWorld()
   const rig = new CameraRig(world)
@@ -752,47 +754,67 @@ async function boot() {
   /** V4 page frame: an empty grid section plus the 3D stage behind it. */
   function dfShell(kind: string) {
     document.body.classList.remove('showcase')
+    disposeSettings?.()
     ui.innerHTML = '<section class="df-shell ' + kind + '"><div class="stage"></div></section>'
     const section = ui.querySelector<HTMLElement>('section')!
-    // Phone portrait: the sticky top bar gets its navy strip once the page moves.
-    section.addEventListener('scroll', () => section.classList.toggle('df-scrolled', section.scrollTop > 4), { passive: true })
+    section.dataset.preview = previewSize
     return { section, stage: section.querySelector<HTMLElement>('.stage')! }
   }
-  // Phone portrait (round 6): garage, parts and shop keep the top bar, the car
-  // stage and the detail sheet outside the scrolling part. iOS WebKit clips
-  // position:fixed children of a scroller, so the scrolling content moves into
-  // its own .df-body box instead and nothing fixed sits inside a scroller.
-  const dfPortrait = window.matchMedia('(orientation: portrait) and (max-width: 1199px)')
-  const dfBodyPages = ['df-garage', 'df-parts', 'df-shop']
-  const dfBodyKeep = (node: Element) => node.matches('.df-top, .stage, .df-detail, .df-sheet-dim')
-  function dfBodyWrap(section: HTMLElement) {
-    if (!dfBodyPages.some((c) => section.classList.contains(c))) return
-    const current = section.querySelector<HTMLElement>(':scope > .df-body')
-    if (dfPortrait.matches && !current) {
-      const body = el('div', 'df-body')
-      body.addEventListener('scroll', () => section.classList.toggle('df-scrolled', body.scrollTop > 4), { passive: true })
-      for (const child of [...section.children]) if (!dfBodyKeep(child)) body.append(child)
-      const detail = section.querySelector(':scope > .df-detail')
-      section.insertBefore(body, detail)
-    } else if (!dfPortrait.matches && current) {
-      current.replaceWith(...current.children)
+  // V4.2 Game Shell (src/ui/gameShell.css): on phones and upright tablets the
+  // shell is a fixed-height column (or grid, held sideways) that never scrolls.
+  // Header, car preview, tabs, action bar and navigation keep their own rows
+  // and one list takes the height that is left, so nothing can cover it.
+  type PreviewSize = 'small' | 'normal' | 'large'
+  const previewSizes: readonly PreviewSize[] = ['small', 'normal', 'large']
+  /** Car preview height on upright screens; kept while the page is open. */
+  let previewSize: PreviewSize = 'normal'
+  /** Set while the settings sheet is mounted; leaving by any route unmounts it. */
+  let disposeSettings: (() => void) | undefined
+  /** Smaller / larger car preview keys (upright screens, CSS hides them elsewhere). */
+  function previewKeys(stage: HTMLElement) {
+    const controls = stage.querySelector('.viewer-controls')
+    if (!controls) return
+    const keys = ([['Smaller preview', 'up', -1], ['Larger preview', 'down', 1]] as const).map(([label, kind, step]) => {
+      const b = button('', () => {
+        previewSize = previewSizes[previewSizes.indexOf(previewSize) + step] ?? previewSize
+        stage.closest<HTMLElement>('.df-shell')!.dataset.preview = previewSize
+        sync()
+      })
+      b.className = 'preview-size preview-size--' + kind
+      b.setAttribute('aria-label', t(label))
+      b.title = t(label)
+      controls.append(b)
+      return { b, end: step < 0 ? 'small' : 'large' }
+    })
+    const sync = () => {
+      for (const { b, end } of keys) b.disabled = previewSize === end
     }
+    sync()
   }
-  dfPortrait.addEventListener('change', () => {
-    const section = ui.querySelector<HTMLElement>(':scope > .df-shell')
-    if (section) dfBodyWrap(section)
-  })
-  /** The page's own scroll offset, read before a redraw (body box or section). */
-  function dfPageScroll(kind: string) {
-    const old = ui.querySelector<HTMLElement>(':scope > .' + kind)
-    return old?.querySelector<HTMLElement>(':scope > .df-body')?.scrollTop ?? old?.scrollTop ?? 0
+  /** Scrolls a list just enough to show its picked item after a redraw. */
+  function keepInView(list: HTMLElement, selector: string) {
+    const item = list.querySelector<HTMLElement>(selector)
+    if (!item || list.scrollHeight <= list.clientHeight) return
+    const box = list.getBoundingClientRect(), r = item.getBoundingClientRect()
+    if (r.bottom > box.bottom - 6) list.scrollTop += r.bottom - box.bottom + 6
+    else if (r.top < box.top + 6) list.scrollTop -= box.top - r.top + 6
   }
-  /** Wraps the page for phone portrait, then puts the scroll back. */
-  function dfPageDone(section: HTMLElement, pageScroll: number) {
-    dfBodyWrap(section)
-    const body = section.querySelector<HTMLElement>(':scope > .df-body')
-    if (body) body.scrollTop = pageScroll
-    else section.scrollTop = pageScroll
+  /**
+   * Changed stats only, "now ▸ after (±d)": the phone action bars show these
+   * and keep the full six-row comparison in a bottom sheet.
+   */
+  function dfChanges(before: { label: string; bar: number }[], after: { bar: number }[]) {
+    const row = el('div', 'df-changes')
+    before.forEach((stat, i) => {
+      const a = statScore(stat.bar), b = statScore(after[i].bar)
+      if (a === b) return
+      const chip = el('span', b > a ? 'up' : 'down')
+      chip.innerHTML = dfIcon(dfStatIcons[stat.label] ?? 'star')
+      chip.append(el('i', '', t(stat.label)), el('span', 'df-num', a + '▸' + b), el('b', 'df-num', (b > a ? '+' : '') + (b - a)))
+      row.append(chip)
+    })
+    if (!row.childElementCount) row.append(el('p', 'df-hint', t('No stat change')))
+    return row
   }
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string) => {
     const node = document.createElement(tag)
@@ -1250,7 +1272,6 @@ async function boot() {
     // Keep the scroll only when the garage redraws itself (tab, car, paint).
     const scroll = ui.querySelector('.df-garage .df-scroll')?.scrollTop ?? 0
     const stripScroll = ui.querySelector('.df-garage .df-strip')?.scrollLeft
-    const pageScroll = dfPageScroll('df-garage')
     const { section, stage } = dfShell('df-garage')
     garageTop(section)
     const side = dfNav(el('nav', 'df-sidenav'), 'garage')
@@ -1410,13 +1431,12 @@ async function boot() {
       actions.append(tune)
     }
     body.scrollTop = scroll
-    dfPageDone(section, pageScroll)
   }
   function storePurchase(update: (draft: typeof profile) => boolean) {
     const draft = structuredClone(profile)
     if (!update(draft)) return false
     if (!saveProfile(draft)) {
-      const footer = ui.querySelector('footer')!
+      const footer = ui.querySelector('footer, .df-buybox, .df-detail, .df-actions') ?? ui
       footer.querySelector('[role="alert"]')?.remove()
       const error = document.createElement('p')
       error.setAttribute('role', 'alert')
@@ -1523,7 +1543,6 @@ async function boot() {
     const scroll = ui.querySelector('.df-parts .df-plist')?.scrollTop ?? 0
     const active = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.shopFocus : undefined
     const looks = styleGroup.includes(shopSlot)
-    const pageScroll = dfPageScroll('df-parts')
     const { section, stage } = dfShell('df-parts')
     garageTop(section)
     const side = dfNav(el('nav', 'df-sidenav'), 'garage')
@@ -1557,6 +1576,37 @@ async function boot() {
       chips.append(chip)
     }
     panel.append(chips)
+    // Phones: one key names the system and part type; a bottom sheet holds both
+    // levels, so only the four garage tabs stay on screen (V4.2).
+    const picker = button('', () => {
+      const sheet = bottomSheet(t('Choose a part type'))
+      for (const [group, list] of categories) {
+        if (list.some((slot) => styleGroup.includes(slot)) !== looks) continue
+        const keys = el('div', 'df-slotgrid')
+        for (const slot of list) {
+          const owned = partsIn(slot).filter((part) => profile.parts.includes(part) && fits(part, profile.vehicle, fitted)).length
+          const key = button('', () => {
+            sheet.close()
+            shopSlot = slot
+            shopPick = null
+            workbench()
+          })
+          key.className = 'df-slotkey'
+          key.innerHTML = dfIcon(slotIcons[slot] ?? 'wrench')
+          key.append(el('b', '', t(slotLabels[slot] ?? slot)), el('small', '', t(parts[fitted[slot]].name)))
+          if (owned) key.append(el('em', 'df-num', t('{n} owned', { n: owned })))
+          key.setAttribute('aria-pressed', String(slot === shopSlot))
+          keys.append(key)
+        }
+        sheet.body.append(el('h3', 'df-subhead', t(group)), keys)
+      }
+    })
+    picker.className = 'df-slotpicker'
+    picker.innerHTML = dfIcon(slotIcons[shopSlot] ?? 'wrench')
+    picker.append(el('small', '', t(activeGroup)), el('b', '', t(slotLabels[shopSlot] ?? shopSlot)), el('span', '', t('Change')))
+    picker.setAttribute('aria-haspopup', 'dialog')
+    picker.setAttribute('aria-label', t('Choose a part type') + ' · ' + t(activeGroup) + ' · ' + t(slotLabels[shopSlot] ?? shopSlot))
+    panel.append(picker)
     const bodyGrid = el('div', 'df-parts-body'),
       slotNav = el('nav', 'df-slotnav'),
       list = el('div', 'df-plist')
@@ -1659,7 +1709,28 @@ async function boot() {
     head.append(legend)
     compare.append(head, dfStats(before, pick === fitted[shopSlot] ? undefined : after, true))
     // UI33 purchase summary: changed stats, price, balance check, confirm.
-    const buybox = el('section', 'df-buybox df-panel df-panel--cream')
+    const previewing = pick !== fitted[shopSlot]
+    const buybox = el('section', 'df-buybox df-panel df-panel--cream' + (previewing ? ' previewing' : ''))
+    if (previewing) {
+      // Phone action bar: the part, its changed stats and the two tools.
+      const brief = el('div', 'df-brief'),
+        title = el('b', 'df-brief-title', t(parts[pick].name))
+      const eye = button('', () => {
+        comparing = !comparing
+        eye.setAttribute('aria-pressed', String(comparing))
+        title.textContent = comparing ? t('Fitted setup') : t(parts[pick].name)
+      })
+      eye.className = 'df-iconbtn'
+      eye.innerHTML = dfIcon('car')
+      eye.setAttribute('aria-label', t('Show fitted setup'))
+      eye.setAttribute('aria-pressed', 'false')
+      eye.title = t('Show fitted setup')
+      const all = dfIconButton(t('All stats'), 'stats', () => {
+        bottomSheet(t('Performance comparison')).body.append(dfStats(before, after, true))
+      })
+      brief.append(title, dfChanges(before, after), eye, all)
+      buybox.append(brief)
+    }
     const resultTitle = el('h3', 'df-result-title', t('Upgrade result'))
     const result = el('div', 'df-result')
     before.forEach((row, k) => {
@@ -1713,11 +1784,17 @@ async function boot() {
     confirm.className = 'df-btn df-btn--primary'
     confirm.innerHTML = dfIcon('wrench')
     confirm.append(
-      pick === fitted[shopSlot]
-        ? t('Fitted')
-        : owned
-          ? t('Confirm · fit {part}', { part: t(parts[pick].name) })
-          : t('Confirm · buy for {price}', { price }),
+      el(
+        'span',
+        'df-long',
+        pick === fitted[shopSlot]
+          ? t('Fitted')
+          : owned
+            ? t('Confirm · fit {part}', { part: t(parts[pick].name) })
+            : t('Confirm · buy for {price}', { price }),
+      ),
+      // The phone bar names the part above the key, so the key itself is short.
+      el('span', 'df-short', owned ? t('Install') : t('Buy · {price}', { price })),
     )
     confirm.disabled = pick === fitted[shopSlot] || (!owned && profile.tokens < price)
     if (!owned && profile.tokens < price && pick !== fitted[shopSlot]) confirm.title = t('Not enough tokens')
@@ -1759,7 +1836,7 @@ async function boot() {
     buybox.append(resultTitle, result, buy, sub)
     section.append(side, panel, compare, buybox)
     list.scrollTop = scroll
-    dfPageDone(section, pageScroll)
+    keepInView(list, '[aria-pressed="true"]')
     if (active) section.querySelector<HTMLElement>('[data-shop-focus="' + active + '"]')?.focus({ preventScroll: true })
   }
   /** Garage → shop entry ("N more in the shop"). */
@@ -1930,8 +2007,8 @@ async function boot() {
     }
     if (!profile.cars.includes(shopCar)) shopCar = profile.vehicle
     shopPick = null
-    const gridScroll = ui.querySelector('.df-shop .df-pgrid')?.scrollTop ?? 0
-    const pageScroll = dfPageScroll('df-shop')
+    const gridScroll = cat ? 0 : ui.querySelector('.df-shop .df-pgrid')?.scrollTop ?? 0
+    const filterScroll = cat ? [0, 0] : ['.df-shopfilters', '.df-typepills'].map((c) => ui.querySelector('.df-shop ' + c)?.scrollLeft ?? 0)
     const { section, stage } = dfShell('df-shop')
     dfTop(section, 'Shop', 'Shop', home)
     const side = dfNav(el('nav', 'df-sidenav'), 'shop')
@@ -2024,13 +2101,24 @@ async function boot() {
     const grid = el('div', 'df-pgrid')
     grid.setAttribute('role', 'listbox')
     grid.setAttribute('aria-label', t(shopCats.find(([id]) => id === shopCat)![1]))
+    let heading: Slot | null = null
     for (const item of items) {
       const info = itemInfo(item)
+      const slot = item.kind === 'part' ? parts[item.id].slot : null
+      if (slot && slot !== heading && shopCat !== 'featured' && shopFilter === 'all') {
+        // Phones: one heading per type instead of the same badge on each card.
+        const h = el('h3', 'df-pgrid-head', t(slotLabels[slot] ?? slot))
+        h.setAttribute('role', 'presentation')
+        grid.append(h)
+        heading = slot
+      }
       const card = button('', () => {
         shopItem = sameItem(shopItem, item) ? null : item
         shop()
       })
       card.className = 'df-pcard df-pcard--' + item.kind + (info.owned ? ' owned' : '') + (info.installed ? ' installed' : '')
+      // Grid size per product type (gameShell.css): decal = livery, rims and tyres = wheels.
+      if (slot) card.dataset.slot = slot
       card.setAttribute('role', 'option')
       card.setAttribute('aria-selected', String(sameItem(shopItem, item)))
       const thumb = el('span', 'df-pcard-thumb')
@@ -2049,32 +2137,19 @@ async function boot() {
       const text = el('span', 'df-pcard-text')
       text.append(el('small', '', info.badge), el('b', '', info.name), el('span', '', info.note))
       card.append(thumb, text, state)
-      // Phone portrait rows show a buy key; the tap opens the product sheet,
-      // which confirms the purchase (the card itself is the button).
-      if (!info.owned) {
-        const cta = el('span', 'df-pcard-cta')
-        cta.innerHTML = dfIcon('shop')
-        cta.append(t('Buy'))
-        cta.setAttribute('aria-hidden', 'true')
-        card.append(cta)
-      }
       card.setAttribute('aria-label', info.name + ' · ' + (info.installed ? t('Fitted') : info.owned ? t('Owned') : info.price))
       grid.append(card)
     }
     if (!items.length) grid.append(el('p', 'df-hint', shopCat === 'featured' ? t('You own everything in the featured list.') : t('Nothing to show with these filters.')))
     panel.append(grid)
-    // Phone: a dim layer behind the product sheet; tapping it closes the sheet
-    // and the page under it cannot scroll while the sheet is open.
-    const dim = el('div', 'df-sheet-dim')
-    dim.setAttribute('aria-hidden', 'true')
-    dim.addEventListener('click', () => {
-      shopItem = null
-      shop()
-    })
     section.classList.toggle('df-sheet-open', shopItem !== null)
-    section.append(side, panel, dim, shopDetail(shopItem))
+    section.append(side, panel, shopDetail(shopItem))
     grid.scrollTop = gridScroll
-    dfPageDone(section, pageScroll)
+    const pills = section.querySelector('.df-shopfilters')
+    if (pills) pills.scrollLeft = filterScroll[0]
+    const types = section.querySelector('.df-typepills')
+    if (types) types.scrollLeft = filterScroll[1]
+    keepInView(grid, '[aria-selected="true"]')
   }
   /** Product detail: facts, stat preview and the purchase / use actions. */
   function shopDetail(item: ShopItem | null) {
@@ -2101,6 +2176,22 @@ async function boot() {
     close.setAttribute('aria-label', t('Close'))
     head.append(close, el('small', 'df-badge', info.badge), el('h3', 'df-detail-title', info.name))
     box.append(head, el('p', 'df-detail-note', info.note))
+    // Phone purchase bar: name, what changes, and the full facts in a sheet.
+    const brief = el('div', 'df-brief')
+    const statPart = item.kind === 'part' && performanceSlots.includes(parts[item.id].slot) ? item.id : null
+    const kitNow = kitFor(profile, shopCar)
+    const details = dfIconButton(t('Details'), 'stats', () => {
+      const sheet = bottomSheet(info.name)
+      for (const node of box.querySelectorAll('.df-detail-note, .df-detail-facts, .df-detail-sub, .df-stats, .df-detail-look')) sheet.body.append(node.cloneNode(true))
+    })
+    brief.append(
+      el('b', 'df-brief-title', info.name),
+      statPart
+        ? dfChanges(carStats(shopCar, kitNow), carStats(shopCar, { ...kitNow, [parts[statPart].slot]: statPart }))
+        : el('p', 'df-hint', item.kind === 'car' ? info.badge : t('Looks only')),
+      details,
+    )
+    box.append(brief)
     const facts = el('dl', 'df-detail-facts')
     const fact = (k: string, v: string) => {
       const row = el('div')
@@ -2121,7 +2212,7 @@ async function boot() {
         el('p', 'df-detail-sub', t('On {car}: now ▸ with this part', { car: vehicle(shopCar).name })),
         dfStats(carStats(shopCar, kit), carStats(shopCar, { ...kit, [parts[item.id].slot]: item.id }), true),
       )
-    } else box.append(el('p', 'df-hint', t('Looks only: no change to performance. Shown on {car}.', { car: vehicle(shopCar).name })))
+    } else box.append(el('p', 'df-hint df-detail-look', t('Looks only: no change to performance. Shown on {car}.', { car: vehicle(shopCar).name })))
     const actions = el('div', 'df-detail-actions')
     if (!info.owned) {
       const buy = button('', () => buyItem(item))
@@ -2484,7 +2575,13 @@ async function boot() {
     const top = el('header', 'df-top')
     const brand = el('div', 'df-brand df-brand--compact')
     brand.innerHTML = logoSVG()
-    top.append(dfIconButton(t('Back'), 'back', () => closeSettings?.(), true), brand)
+    top.append(dfIconButton(t('Back'), 'back', () => closeSettings?.(), true), brand, el('h1', 'df-pagetitle', t('Settings')))
+    // From the menu the main navigation stays in reach; a paused race has none.
+    if (mode === 'home') {
+      const side = dfNav(el('nav', 'df-sidenav'), null)
+      side.setAttribute('aria-label', t('Main menu'))
+      section.append(side)
+    } else section.classList.add('df-nonav')
     const mount = el('div', 'df-sheet df-panel df-panel--cream')
     section.append(top, mount)
     if (mode === 'home') mountViewer(stage, vehicle(profile.vehicle).name, false, t(vehicle(profile.vehicle).role))
@@ -2503,9 +2600,12 @@ async function boot() {
       },
       () => closeSettings?.(),
     )
-    closeSettings = () => {
-      closeSettings = undefined
+    disposeSettings = () => {
+      disposeSettings = closeSettings = undefined
       unmount()
+    }
+    closeSettings = () => {
+      disposeSettings?.()
       back()
     }
   }
@@ -3598,6 +3698,7 @@ async function boot() {
     if (homeView) {
       const kit = comparing ? practiceKit : previewKit ?? profile.kits[display.id] ?? factoryKit
       display.applyKit(kit)
+      viewer.kitKey = JSON.stringify(kit)
       // Soft floor shadow, redrawn only when the fitted parts change.
       if (studioLook()) contactShadow(renderer, display.root, JSON.stringify(kit))
       useContactShadow(display.root, studioLook())

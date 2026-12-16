@@ -1,13 +1,54 @@
 import * as T from 'three'
 import { t } from './i18n'
+import { dfIcon } from './ui/dfIcons'
 
 const clamp = T.MathUtils.clamp
-/** Phone layouts (same queries as phoneLayout.css): the car only turns. */
+/** Phone layouts (same queries as gameShell.css): the car only turns. */
 const phoneQuery =
   typeof matchMedia === 'function'
     ? matchMedia('(orientation: portrait) and (max-width: 1199px), (orientation: landscape) and (max-height: 500px)')
     : undefined
 const phoneView = () => phoneQuery?.matches ?? false
+/** Camera preset per screen shape (V4.2). Desktop keeps the page presets. */
+export type ViewLayout = 'desktop' | 'portrait' | 'landscape'
+export const phonePresets: Record<Exclude<ViewLayout, 'desktop'>, { distance: number; pitch: number; fill: number }> = {
+  // Wide, low band under the header: low camera, the car fills its height.
+  portrait: { distance: 10.5, pitch: 0.17, fill: 0.92 },
+  // Tall side panel of a phone on its side: the width is the limit.
+  landscape: { distance: 10.5, pitch: 0.24, fill: 0.94 },
+}
+const layoutNow = (): ViewLayout =>
+  !phoneView() ? 'desktop' : matchMedia('(orientation: portrait)').matches ? 'portrait' : 'landscape'
+/** The car's turning circle and its height range above the turntable, m. */
+export interface CarBox {
+  radius: number
+  low: number
+  high: number
+}
+/**
+ * Focal length in canvas pixels that keeps the whole car inside a w×h region
+ * at every turntable angle. The car is bounded by the cylinder it sweeps, so
+ * the framing does not pulse while it spins. The camera aims at the
+ * cylinder's centre from `distance`, `pitch` radians up.
+ */
+export function frameFocal(box: CarBox, w: number, h: number, distance: number, pitch: number, fill: number) {
+  const half = (box.high - box.low) / 2,
+    sin = Math.sin(pitch),
+    cos = Math.cos(pitch)
+  let x = 0,
+    y = 0
+  for (let i = 0; i < 32; i++) {
+    const a = (i / 32) * Math.PI * 2,
+      side = Math.cos(a) * box.radius,
+      front = Math.sin(a) * box.radius
+    for (const up of [-half, half]) {
+      const depth = distance - (front * cos + up * sin)
+      x = Math.max(x, Math.abs(side) / depth)
+      y = Math.max(y, Math.abs(up * cos - front * sin) / depth)
+    }
+  }
+  return Math.min((w * fill) / 2 / x, (h * fill) / 2 / y)
+}
 export class GarageViewer {
   readonly camera = new T.PerspectiveCamera(38, 1, 0.08, 70)
   private region?: HTMLElement
@@ -64,6 +105,8 @@ export class GarageViewer {
       const b = document.createElement('button')
       b.type = 'button'
       b.textContent = t(label)
+      b.setAttribute('aria-label', t(label))
+      b.title = t(label)
       b.onclick = () => {
         action()
         sync()
@@ -91,6 +134,11 @@ export class GarageViewer {
       },
       'spin',
     )
+    // Phones show the icon alone, desktops the word (gameShell.css).
+    const word = document.createElement('span')
+    word.textContent = t('Rotate')
+    rotate.innerHTML = dfIcon('rotate')
+    rotate.append(word)
     control('Zoom in', () => this.changeZoom(-0.7), 'zoom')
     control('Zoom out', () => this.changeZoom(0.7), 'zoom')
     control('Reset view', () => this.reset())
@@ -221,8 +269,25 @@ export class GarageViewer {
     root.position.y += 0.38
     root.position.z += 0.35
     root.rotation.y = this.yaw
-    const fit = Math.min(rh, rw * 0.69),
+    const layout = rect ? layoutNow() : 'desktop',
       camera = this.camera
+    if (layout !== 'desktop' && rw > 0 && rh > 0) {
+      // Phones: frame the car's own bounds in the preview region, whatever its
+      // size; a resize or a turn of the phone only changes these numbers.
+      const { distance, pitch, fill } = phonePresets[layout],
+        car = this.bounds(root)
+      const focal = frameFocal(car, rw, rh, distance, pitch, fill)
+      const x = rect!.x - box.left + rw / 2,
+        y = rect!.y - box.top + rh / 2
+      camera.fov = T.MathUtils.radToDeg(2 * Math.atan(h / 2 / focal))
+      camera.setViewOffset(w, h, w / 2 - x, h / 2 - y, w, h)
+      const aim = root.position.clone()
+      aim.y += (car.low + car.high) / 2
+      camera.position.set(0, Math.sin(pitch), Math.cos(pitch)).multiplyScalar(distance).add(aim)
+      camera.lookAt(aim)
+      return camera
+    }
+    const fit = Math.min(rh, rw * 0.69)
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan((0.33 * h) / Math.max(120, fit)))
     camera.setViewOffset(w, h, w / 2 - centerX, h / 2 - centerY, w, h)
     if (!this.height.has(root)) {
@@ -243,6 +308,40 @@ export class GarageViewer {
     camera.lookAt(aim)
     return camera
   }
+  /** Half size of the visible body, measured unrotated; parts change it. */
+  private bounds(root: T.Object3D) {
+    const key = this.kitKey
+    const hit = this.boxes.get(root)
+    if (hit && hit.key === key) return hit.box
+    const yaw = root.rotation.y
+    root.rotation.y = 0
+    root.updateMatrixWorld(true)
+    const box = new T.Box3()
+    const walk = (o: T.Object3D) => {
+      if (!o.visible) return
+      if (o instanceof T.Mesh) {
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox()
+        box.union(new T.Box3().copy(o.geometry.boundingBox!).applyMatrix4(o.matrixWorld))
+      }
+      for (const child of o.children) walk(child)
+    }
+    walk(root)
+    root.rotation.y = yaw
+    root.updateMatrixWorld(true)
+    const fit: CarBox = {
+      radius: Math.hypot(
+        Math.max(box.max.x - root.position.x, root.position.x - box.min.x),
+        Math.max(box.max.z - root.position.z, root.position.z - box.min.z),
+      ),
+      low: box.min.y - root.position.y,
+      high: box.max.y - root.position.y,
+    }
+    this.boxes.set(root, { key, box: fit })
+    return fit
+  }
+  private readonly boxes = new WeakMap<T.Object3D, { key: string; box: CarBox }>()
+  /** Fitted parts of the car on show: a new kit is measured again. */
+  kitKey = ''
   afterRender() {
     this.photo?.()
     this.photo = undefined

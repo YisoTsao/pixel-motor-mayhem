@@ -116,6 +116,15 @@ const zh: Record<string, string> = {
   'Asphalt {speed} km/h · Accel {accel} m/s² · Boost ×{boost}':
     '柏油極速 {speed} km/h · 加速 {accel} m/s² · 氮氣 ×{boost}',
   'Stock setup': '原廠設定',
+  // V4.2 phone shell
+  'Smaller preview': '縮小車輛預覽',
+  'Larger preview': '放大車輛預覽',
+  'Choose a part type': '選擇零件類型',
+  Change: '更換',
+  Install: '安裝',
+  Details: '詳細資料',
+  'Looks only': '純外觀',
+  '{n} owned': '已擁有 {n}',
   engine: '引擎',
   tires: '輪胎',
   suspension: '懸吊',

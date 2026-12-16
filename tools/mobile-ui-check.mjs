@@ -37,8 +37,8 @@ const tap = async (page, selector) => {
   await page.locator(selector).first().click()
   await settle(page)
 }
-/** Open main section n (1 events, 2 garage, 3 club, 4 shop). Phone portrait
- * hides the tab bar (round 5), so go back home and use the main menu. */
+/** Open main section n (1 events, 2 garage, 3 club, 4 shop). Every menu page
+ * shows the navigation since V4.2; without it, go back home. */
 const goSection = async (page, n) => {
   const side = page.locator(`.df-shell .df-sidenav button:nth-child(${n})`).first()
   if (await side.isVisible().catch(() => false)) return tap(page, `.df-shell .df-sidenav button:nth-child(${n})`)
@@ -168,7 +168,7 @@ try {
     await shot('garage-parts')
     await goSection(page, 4)
     await shot('shop')
-    await tap(page, '.df-pgrid .df-pcard:nth-child(1)')
+    await tap(page, '.df-pgrid .df-pcard')
     await shot('shop-detail')
     await tap(page, '.df-detail-close')
     await goSection(page, 1)
