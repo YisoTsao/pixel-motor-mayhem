@@ -616,13 +616,21 @@
   background: linear-gradient(180deg, var(--ui-gold-light), var(--ui-gold) 50%, #f0a925);
   box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.12);
 }
-.df-meter .delta.up {
-  background: repeating-linear-gradient(135deg, var(--ui-success-bright) 0 5px, #7fd08c 5px 10px);
+/* A previewed change continues the gold bar as one unbroken bar: the gold
+   part loses its round right end and the change follows in its own colour,
+   shaded like the gold. */
+.df-meter .fill:not(:only-child) {
+  border-radius: 999px 0 0 999px;
+}
+.df-meter .delta {
   border-radius: 0 999px 999px 0;
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.12);
+}
+.df-meter .delta.up {
+  background: linear-gradient(180deg, #a6f2ae, var(--ui-success-bright) 50%, #2f9e48);
 }
 .df-meter .delta.down {
-  background: repeating-linear-gradient(135deg, var(--ui-red) 0 5px, #ff8a6a 5px 10px);
-  border-radius: 0 999px 999px 0;
+  background: linear-gradient(180deg, #ffb39c, var(--ui-red) 50%, #c8402a);
 }
 .df-stat .df-value {
   font: italic 900 26px/1 var(--df-display);

@@ -935,8 +935,12 @@ async function boot() {
       meter.append(fill)
       if (after !== now) {
         const delta = el('i', after > now ? 'delta up' : 'delta down')
-        delta.style.left = Math.min(now, after) + '%'
-        delta.style.width = Math.abs(after - now) + '%'
+        // One unbroken bar: the change starts exactly where the gold ends
+        // (a pixel of overlap hides any sub-pixel seam).
+        const from = Math.min(now, after)
+        delta.style.left = from ? `calc(${from}% - 1px)` : '0'
+        delta.style.width = from ? `calc(${Math.abs(after - now)}% + 1px)` : Math.abs(after - now) + '%'
+        if (!from) delta.style.borderRadius = '999px'
         meter.append(delta)
       }
       if (compare) {
