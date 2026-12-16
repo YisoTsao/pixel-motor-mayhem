@@ -144,8 +144,11 @@ try {
       await swipe(row.x + row.width - 30, row.y + row.height / 2, -170, 0)
       check(tag + 'type pills slide', (await page.locator(h < 740 ? '.df-shopfilters' : '.df-typepills').evaluate((e) => e.scrollLeft)) > 60)
       await pages.settings(page)
-      await page.locator('.df-catnav button').nth(3).tap()
-      await page.waitForTimeout(700)
+      // Phones on their side list every group in one scroll (no category keys).
+      if (await page.locator('.df-catnav button').nth(3).isVisible()) {
+        await page.locator('.df-catnav button').nth(3).tap()
+        await page.waitForTimeout(700)
+      }
       const slider = page.locator('.df-slider input').first()
       await slider.scrollIntoViewIfNeeded()
       const s = await slider.boundingBox(), was = await slider.inputValue()

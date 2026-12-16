@@ -4,6 +4,16 @@
 
 提交前複驗：`node --import tsx --test tests/*.test.ts` 75 通過、2 略過、0 失敗；`npm run lint`、`npm run build`（含 typecheck）通過。Vite 顯示 bundle 大小警告。沿用下列截圖與效能紀錄；本次未重拍或重新量測。手機實機、Safari、美術與手感驗收仍待完成。
 
+## 手機橫式填滿與連續數值條（第八輪，2026-12-16）
+
+分支 `claude/project-thread-vdqshp`。依使用者 iPhone 橫式截圖修正（樣式在 `src/ui/gameShell.css` 末段，數值條在 `src/ui/driftfizz.css` 與 `src/main.ts` 的 `dfStats`）：
+- 左側導覽四鍵平分整欄高度，底部不再留空。
+- 車庫、零件、商店的中間欄與設定、俱樂部延伸到底；清單在 iPhone 底部指示條下方可捲動，不再留一條空白。車庫的試駕／升級鍵仍停在指示條上方（點不到的區域）。
+- 俱樂部內容原本無法捲動（外框 overflow hidden、內層沒限高），現在可捲到挑戰與操作說明，紀錄格也縮小。
+- 橫式設定拿掉五顆分類鍵，所有分組在同一個清單捲動；返回與預設值移到右側窄欄。
+- 改裝預覽的數值條為一條不斷開的條：金色接改裝增減的綠／紅色，改用與金色相同的立體漸層、不再用斜紋。
+驗證：`npm run lint`、`npm run build`、`npm test`（0 失敗）、`test:mobile-v42`（已讓設定頁測試在沒有分類鍵時略過點擊）、`test:mobile-ui` 皆通過。截圖：專案檔案 `landscape-fill/`（730×310，模擬底部安全區 21 px）。真實 iPhone 仍待確認。
+
 ## Driftfizz V4.2 手機版面與操作（2026-12-16）
 
 分支 `claude/ui-layout-all-devices`，已 commit 並推送，尚未部署。規格與驗收表見 `docs/redesign-v4/`（RESPONSIVE_UI_SPEC、UI_LAYOUT_SPEC、UI_COMPONENT_LIST、PROGRESS、VISUAL_QA_REPORT 的 V4.2 節）。

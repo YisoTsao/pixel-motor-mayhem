@@ -1674,3 +1674,96 @@
 :root:lang(en) .df-sheetbox .df-slotkey b {
   font-size: 13px;
 }
+/* ===== Phones on their side, round 8 (2026-12-16) =====
+   The rail's four keys share its full height; the middle panels, the club
+   and settings run to the bottom edge (their own list scrolls under the home
+   indicator instead of leaving a strip); the club scrolls; settings drops
+   its five category keys and shows every group in one list. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root #ui > .df-shell > .df-sidenav {
+    gap: 4px;
+  }
+  :root #ui > .df-shell .df-sidenav .df-navbtn {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+
+  /* Garage, parts, shop: no blank strip under the middle panel. */
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop) > :is(.df-main, .df-catalog) {
+    padding-bottom: 0;
+  }
+  :root #ui > .df-shop > .df-catalog > .df-pgrid,
+  :root #ui > .df-parts > .df-main > :is(.df-scroll, .df-plist) {
+    padding-bottom: calc(8px + var(--df-sa-b));
+  }
+  /* Keys stay just above the home indicator (no taps land there). */
+  :root #ui > .df-garage > .df-main > .df-actions {
+    padding-bottom: max(6px, calc(var(--df-sa-b) + 2px));
+  }
+
+  /* Club: the sheet scrolls inside its panel, which reaches the bottom. */
+  :root #ui > .df-club > .df-main {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0;
+    border-bottom-width: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    padding-bottom: 0;
+  }
+  :root #ui > .df-club > .df-main > .df-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    pointer-events: auto;
+    padding-bottom: calc(10px + var(--df-sa-b));
+  }
+  :root #ui > .df-club .member-card {
+    padding-block: 4px;
+  }
+  :root #ui > .df-club .df-sectionhead {
+    margin-block: 6px 4px;
+  }
+  :root #ui > .df-club .plaque {
+    min-height: 0;
+    padding: 4px 2px;
+    gap: 1px;
+  }
+  :root #ui > .df-club .plaque .df-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Settings: no category keys; groups get the width, the two buttons a
+     slim column on the right; the list scrolls to the bottom edge. */
+  :root #ui > .df-settings > .df-sheet {
+    grid-template-columns: minmax(0, 1fr) 108px;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0 8px;
+    padding-bottom: 0;
+  }
+  :root #ui > .df-settings .df-catnav {
+    display: none;
+  }
+  :root #ui > .df-settings .df-setgroups {
+    grid-area: 1 / 1 / -1 / 2;
+    padding-bottom: calc(10px + var(--df-sa-b));
+  }
+  :root #ui > .df-settings .df-footer {
+    grid-area: 1 / 2 / -1 / 3;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    padding-block: 6px 0;
+  }
+  :root #ui > .df-settings .df-footer .df-btn {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+}
