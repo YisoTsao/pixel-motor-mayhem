@@ -1767,3 +1767,30 @@
     white-space: nowrap;
   }
 }
+/* ===== Round 9 (2026-12-17): phones on their side =====
+   The garage stats take one line each with full-length bars, so the panel
+   has no blank band between the stats and the keys; the shop filter row
+   fades at its right edge so it reads as "slide for more". */
+@media (orientation: landscape) and (max-height: 500px) and (min-height: 360px) {
+  :root #ui > .df-garage .df-stats {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  :root #ui > .df-garage .df-stat {
+    grid-template-columns: 20px minmax(40px, auto) minmax(0, 1fr) 30px;
+    min-height: 22px;
+  }
+  :root #ui > .df-garage .df-stat .df-meter {
+    display: block;
+  }
+  :root #ui > .df-garage .df-stat .df-value {
+    font-size: 18px;
+  }
+}
+@media ((orientation: portrait) and (max-width: 1199px)) or ((orientation: landscape) and (max-height: 500px)) {
+  :root #ui > .df-shop .df-shopfilters {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    padding-right: 28px;
+  }
+}

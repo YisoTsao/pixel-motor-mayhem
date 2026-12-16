@@ -36,9 +36,9 @@ export async function openGame(origin, { size, touch, errors = [], profile = sav
   }, [profile, settings])
   const page = await context.newPage()
   page.on('pageerror', (e) => errors.push(e.message))
-  page.setDefaultTimeout(20000)
+  page.setDefaultTimeout(Number(process.env.STEP_MS || 20000))
   await page.goto(origin + path, { waitUntil: 'domcontentloaded' })
-  await page.waitForSelector('.df-home .df-cta', { timeout: 180000 })
+  await page.waitForSelector('.df-home .df-cta', { timeout: Number(process.env.BOOT_MS || 180000) })
   await page.waitForFunction(() => !document.querySelector('#boot') || getComputedStyle(document.querySelector('#boot')).opacity === '0', null, { timeout: 60000 })
   return { page, context, browser: own }
 }

@@ -330,7 +330,7 @@
     inset: 12% 0 24% 56%;
   }
   :root #ui > .df-shop.df-sheet-open .stage .club-viewer {
-    inset: 10% 0 64% 56%;
+    inset: 6% 0 calc(var(--df-detail-h, 36%) + 40px) 56%;
   }
   :root #ui > .df-shop.df-sheet-open .club-viewer > b {
     display: none;
@@ -531,7 +531,7 @@
     max-height: 78%;
   }
   :root #ui > .df-shop.df-sheet-open .stage .club-viewer {
-    inset: 10% 0 68% 56%;
+    inset: 6% 0 calc(var(--df-detail-h, 36%) + 40px) 56%;
   }
   :root #ui > .df-club .plaque .df-en,
   :root #ui > .df-club .plaque small {

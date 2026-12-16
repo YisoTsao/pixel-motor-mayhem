@@ -94,6 +94,7 @@ import { Crown, crownStart, crownGrid } from './crown'
 import { labOrigin, setupFixtures, setupLab } from './fixtures'
 import { showroom } from './showroom'
 import { garageLights, loadGarageV4, type GarageKit } from './garageV4'
+import { shopRoom } from './shopRoom'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { carnivalFrame } from './carnivalSet'
 import { contactShadow, useContactShadow } from './contactShadow'
@@ -308,13 +309,20 @@ async function boot() {
     garageScene.add(stage)
   }
   stage.position.set(0, 0, 0)
+  // The shop page has its own room (src/shopRoom.ts); the garage hides then.
+  const shopSet = shopRoom()
+  shopSet.root.visible = false
+  garageScene.add(shopSet.root)
+  const garageBackground = (garageScene.background as T.Color).clone()
+  let roomIsShop = false
   if (new URLSearchParams(location.search).has('debugGarage')) Object.assign(window, { __garageScene: garageScene })
   const viewer = new GarageViewer()
   // V4 garage: frame the whole turntable and some of the room around it.
   if (garageKit) viewer.base = 7.9
   const wireframe = new URLSearchParams(location.search).has('vehicleWire')
   function mountViewer(section: HTMLElement, label: string, interactive: boolean, subtitle?: string, preset: 'garage' | 'shop' = 'garage') {
-    if (preset === 'shop') viewer.preset(garageKit ? 9.6 : 8.6, 0.3, -0.62)
+    roomIsShop = preset === 'shop'
+    if (roomIsShop) viewer.preset(7.4, 0.26, -0.5)
     else viewer.preset(garageKit ? 7.9 : 7.1, 0.25, 0.57)
     const region = document.createElement('aside')
     region.className = 'club-viewer'
@@ -458,6 +466,7 @@ async function boot() {
     return m
   }
   shadowFlags(stage)
+  shadowFlags(shopSet.root)
   let display = showroomCar(profile.vehicle, profile.paint)
   let interior = cockpit(models[0].root, models[0].shell, vehicle(profile.vehicle).cockpit)
   const playerModels = new Map([
@@ -2147,7 +2156,11 @@ async function boot() {
     if (!items.length) grid.append(el('p', 'df-hint', shopCat === 'featured' ? t('You own everything in the featured list.') : t('Nothing to show with these filters.')))
     panel.append(grid)
     section.classList.toggle('df-sheet-open', shopItem !== null)
-    section.append(side, panel, shopDetail(shopItem))
+    const detail = shopDetail(shopItem)
+    section.append(side, panel, detail)
+    // Wide screens: the car preview sits above the open detail card, as tall
+    // as the card leaves room for (deviceLayout.css --df-detail-h).
+    if (shopItem) new ResizeObserver(() => section.style.setProperty('--df-detail-h', detail.offsetHeight + 'px')).observe(detail)
     grid.scrollTop = gridScroll
     const pills = section.querySelector('.df-shopfilters')
     if (pills) pills.scrollLeft = filterScroll[0]
@@ -3708,11 +3721,16 @@ async function boot() {
       useContactShadow(display.root, studioLook())
     }
     display.root.visible = homeView
-    stage.visible = homeView
+    // Only the shop page keeps the shop room; every other page is the garage.
+    const inShop = homeView && roomIsShop && !!ui.querySelector('.df-shop')
+    stage.visible = homeView && !inShop
+    shopSet.root.visible = inShop
+    garageScene.background = inShop ? shopSet.background : garageBackground
     if (homeView) {
       const camera = viewer.frame(stage, display.root, frameMs, calmMotion.matches)
       // The V4 turntable deck and lamp ring turn with the car.
       if (garageKit) for (const t of garageKit.turntable) t.rotation.y = display.root.rotation.y
+      shopSet.turntable.rotation.y = display.root.rotation.y
       return camera
     }
     if (viewed && !spectating()) viewed = 0
