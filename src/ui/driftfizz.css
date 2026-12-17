@@ -55,7 +55,7 @@
   --df-sa-t: env(safe-area-inset-top, 0px);
   --df-sa-r: env(safe-area-inset-right, 0px);
   --df-sa-b: env(safe-area-inset-bottom, 0px);
-  --df-sa-l: env(safe-area-inset-left, 0px);
+  --df-sa-l: max(env(safe-area-inset-left, 0px), var(--vp-notch, 0px));
 }
 
 /* ===================================================================== */

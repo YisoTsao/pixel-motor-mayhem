@@ -25,17 +25,20 @@ const note = (where, list) => {
 const path = '?menu=1&debugViewport=1'
 
 /** Reads the debug panel plus the real boxes; `right` = last visible px. */
-const probe = (page, right, race) =>
-  page.evaluate(([right, race]) => {
+const probe = (page, right, race, frame) =>
+  page.evaluate(([right, race, frame]) => {
     const text = document.querySelector('#viewport-debug pre').textContent,
       get = (k) => text.split('\n').find((l) => l.startsWith(k + ':')).slice(k.length + 2)
-    const W = innerWidth, H = innerHeight, R = right ?? W, bad = []
+    const [W, H] = frame ?? [innerWidth, innerHeight], R = right ?? W, bad = []
     const box = (s) => document.querySelector(s)?.getBoundingClientRect()
     const ui = box('#ui'), c = document.querySelector('#world'), cr = c.getBoundingClientRect(), d = document.documentElement
     if (Math.abs(ui.height - H) > 1 || ui.top) bad.push('shell height ' + ui.height + ' of ' + H)
     if (R === W && Math.abs(ui.width - W) > 1) bad.push('shell width ' + ui.width + ' of ' + W)
     if (cr.left > 0 || cr.top > 0 || cr.right < W - 1 || cr.bottom < H - 1) bad.push('canvas leaves a gap')
-    if (d.scrollWidth > W || d.scrollHeight > H) bad.push('page overflows ' + d.scrollWidth + 'x' + d.scrollHeight)
+    if (!frame && (d.scrollWidth > W || d.scrollHeight > H)) bad.push('page overflows ' + d.scrollWidth + 'x' + d.scrollHeight)
+    if (scrollX || scrollY) bad.push('page moved ' + scrollX + ',' + scrollY)
+    const four = document.querySelector('#ui > :is(.df-garage, .df-parts, .df-shop, .df-club, .df-events) > .df-sidenav')
+    if (four && (W > H) === !!four.getBoundingClientRect().width) bad.push(W > H ? 'side keys shown' : 'bottom bar missing')
     if (Math.abs(c.width / c.height - cr.width / cr.height) > 0.02) bad.push('buffer aspect ' + c.width + 'x' + c.height)
     // The garage camera follows the canvas only while a menu shows it.
     for (const a of get('Camera aspect race / garage').split(' / ').slice(0, race ? 1 : 2)) if (Math.abs(a - cr.width / cr.height) > 0.02) bad.push('camera aspect ' + a)
@@ -45,16 +48,16 @@ const probe = (page, right, race) =>
       if (r.left < -1 || r.top < -1 || r.right > R + 1 || r.bottom > H + 1) bad.push('cut: ' + (e.ariaLabel || e.textContent).trim().slice(0, 18) + ' right ' + Math.round(r.right))
     }
     return { bad, inner: W + 'x' + H, shell: get('Game shell L,T,W,H'), canvas: get('Canvas L,T,W,H'), buffer: get('Drawing buffer'), aspect: get('Camera aspect race / garage'), layout: get('Layout / density') }
-  }, [right, race])
+  }, [right, race, frame])
 const settle = (page) => page.waitForTimeout(750)
 const shot = async (page, name) => {
   await page.evaluate(() => (document.querySelector('#viewport-debug').style.display = 'none'))
   await page.screenshot({ path: `${out}/${name}.png` })
   await page.evaluate(() => (document.querySelector('#viewport-debug').style.display = ''))
 }
-const look = async (page, name, right) => {
+const look = async (page, name, right, frame) => {
   await settle(page)
-  const r = await probe(page, right, name.startsWith('race'))
+  const r = await probe(page, right, name.startsWith('race'), frame)
   rows.push({ name, ...r })
   note(name, r.bad)
 }
@@ -154,15 +157,83 @@ try {
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(server.origin + path)
   await page.waitForSelector('.df-home .df-cta', { timeout: 180000 })
-  for (const name of ['home', 'garage', 'shop-parts', 'settings']) {
+  for (const name of ['home', 'garage', 'shop-parts', 'events', 'club', 'settings']) {
     await pages[name](page)
-    await look(page, 'ios-chrome-fault-' + name, 729)
-    await shot(page, 'ios-chrome-fault-' + name)
+    await look(page, 'ios26-chrome-fault-' + name, 776, [776, 328])
   }
-  await page.setViewportSize({ width: 729, height: 328 })
-  await pages.home(page)
-  await look(page, 'ios-chrome-correct-home')
-  await shot(page, 'ios-chrome-correct-home')
+  // The same corrected frame, drawn whole.
+  for (const [w, h] of [[776, 328], [729, 328]]) {
+    await page.setViewportSize({ width: w, height: h })
+    for (const name of ['home', 'garage', 'shop-parts', 'events', 'club', 'settings']) {
+      await pages[name](page)
+      await look(page, `ios26-chrome-${w}-${name}`, 776, [776, 328])
+      await shot(page, `ios26-chrome-${w}-${name}`)
+    }
+  }
+  // A page that was moved comes back, with and without a reported offset.
+  await page.evaluate(() => { document.documentElement.style.width = '1000px'; scrollTo(60, 0) })
+  await page.waitForTimeout(200)
+  note('a moved page returns to the edge', await page.evaluate(() => { document.documentElement.style.width = ''; return scrollX ? ['still at ' + scrollX] : [] }))
+  // Upright -> sideways (late, short layout) -> upright.
+  for (const [w, h] of [[390, 664], [750, 260], [390, 664], [776, 328], [390, 664]]) {
+    await page.setViewportSize({ width: w, height: h })
+    await pages.home(page)
+    await look(page, `ios26-chrome-turn-${w}x${h}`, undefined, w > h ? [776, 328] : undefined)
+  }
+  // Before iOS 26 the web view itself is smaller: keep clear of the bar only.
+  const old = await context.newPage()
+  await old.addInitScript(() => { CSS.supports = () => false })
+  await old.setViewportSize({ width: 750, height: 260 })
+  await old.goto(server.origin + path)
+  await old.waitForSelector('.df-home .df-cta', { timeout: 180000 })
+  for (const name of ['home', 'garage']) {
+    await pages[name](old)
+    await look(old, 'ios18-chrome-fault-' + name, 729)
+  }
+  await old.close()
+
+  // Fingers: no drag or pinch moves the page; lists still scroll.
+  if (engine !== 'webkit') {
+    const { page, browser: own } = await openGame(server.origin, { size: [776, 328], touch: true, errors, path: '?menu=1' })
+    const cdp = await page.context().newCDPSession(page)
+    const send = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) })
+    const drag = async (from, to) => {
+      await send('touchStart', from)
+      for (let i = 1; i <= 8; i++) {
+        await send('touchMove', from.map(([x, y], n) => [x + ((to[n][0] - x) * i) / 8, y + ((to[n][1] - y) * i) / 8]))
+        await page.waitForTimeout(16)
+      }
+      await send('touchEnd', [])
+      await page.waitForTimeout(250)
+    }
+    const at = () => page.evaluate(() => { const v = visualViewport; return [scrollX, scrollY, v.offsetLeft, v.offsetTop, v.scale].map((n) => Math.round(n * 100) / 100).join() })
+    for (const name of ['home', 'garage', 'shop-parts', 'events', 'club', 'settings']) {
+      await pages[name](page)
+      // Room to pan, as the scroll insets give on the phone.
+      await page.evaluate(() => { const d = document.documentElement; d.style.overflow = document.body.style.overflow = 'auto'; d.style.width = '900px'; d.style.height = '420px' })
+      const seen = []
+      // While the finger is still down the lock must already hold.
+      await page.evaluate(() => { window.__moved = 0; addEventListener('scroll', () => window.__moved++) })
+      for (const [x, y] of [[60, 20], [120, 200], [600, 160]]) {
+        for (const [dx, dy] of [[-90, 0], [90, 0], [0, -90], [0, 90]]) {
+          await drag([[x, y]], [[x + dx, y + dy]])
+          seen.push(await at())
+        }
+      }
+      await drag([[300, 160], [360, 160]], [[150, 160], [520, 160]])
+      seen.push(await at())
+      const moved = await page.evaluate(() => { const d = document.documentElement; d.style.overflow = document.body.style.overflow = d.style.width = d.style.height = ''; return window.__moved })
+      note('drag and pinch leave the page still: ' + name, seen.every((v) => v === '0,0,0,0,1') && !moved ? [] : [[...new Set(seen)].join(' ; ') + ' moved ' + moved])
+    }
+    for (const [name, list] of [['shop-parts', '.df-pgrid'], ['club', '.df-clubsheet'], ['settings', '.df-setgroups']]) {
+      await pages[name](page)
+      const b = await page.locator(list).boundingBox()
+      await drag([[b.x + b.width / 2, b.y + b.height * 0.8]], [[b.x + b.width / 2, b.y + b.height * 0.1]])
+      const top = await page.locator(list).evaluate((e) => e.scrollTop)
+      note('list still scrolls: ' + name + ' ' + top, top > 20 ? [] : ['list did not scroll'])
+    }
+    await own.close()
+  }
 
   // 5. Embedded, as on a portal.
   for (const [w, h] of [[1077, 606], [800, 450], [667, 340]]) {

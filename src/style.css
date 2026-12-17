@@ -15,8 +15,17 @@
 * {
   box-sizing: border-box;
 }
+/* --vp-width, --vp-height, --vp-page-width and --vp-notch exist only in Chrome
+   on iOS 26 held sideways (chromeFrame in src/viewport.ts). */
+html {
+  width: var(--vp-page-width, auto);
+  height: var(--vp-height, auto);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 body {
   margin: 0;
+  overscroll-behavior: none;
   overflow: hidden;
   -webkit-user-select: none;
   -moz-user-select: none;
@@ -43,8 +52,8 @@ body {
   left: calc(-1 * env(safe-area-inset-left, 0px));
   width: max(100%, 100lvw);
   height: max(100%, 100lvh);
-  width: calc(max(100%, 100lvw) + env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px));
-  height: calc(max(100%, 100lvh) + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
+  width: calc(max(100%, 100lvw, var(--vp-width, 0px)) + env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px));
+  height: calc(max(100%, 100lvh, var(--vp-height, 0px)) + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
 }
 #world {
   image-rendering: auto;
@@ -687,13 +696,13 @@ body.spectating .touch {
    bar covers the page: the UI then stays clear of the covered strip. */
 #ui {
   --top: max(10px, env(safe-area-inset-top));
-  --left: max(12px, env(safe-area-inset-left));
+  --left: max(12px, env(safe-area-inset-left), var(--vp-notch, 0px));
   --right: max(12px, env(safe-area-inset-right));
   --bottom: max(10px, env(safe-area-inset-bottom));
   left: var(--vp-hidden-side, 0px);
   right: auto;
-  width: calc(100% - 2 * var(--vp-hidden-side, 0px));
-  height: 100dvh;
+  width: var(--vp-width, calc(100% - 2 * var(--vp-hidden-side, 0px)));
+  height: var(--vp-height, 100dvh);
 }
 .hud {
   top: var(--top);

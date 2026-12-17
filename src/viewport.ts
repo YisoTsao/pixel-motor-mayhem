@@ -12,6 +12,8 @@
  * phone browsers settle their toolbars after the event. There is no polling.
  * See docs/redesign-v4/VIEWPORT_ROOT_CAUSE_V43.md.
  */
+import { PageLock } from './pageLock'
+
 export interface Insets {
   top: number
   right: number
@@ -36,6 +38,8 @@ export interface ViewportState {
   fullscreen: boolean
   /** Width hidden under browser chrome on each side (see hiddenSide). */
   hiddenSide: number
+  /** Corrected frame for Chrome on iOS 26 held sideways (see chromeFrame). */
+  frame: ChromeFrame | null
 }
 
 /** Same limits as the media queries in gameShell.css and deviceLayout.css. */
@@ -59,7 +63,8 @@ const appBar = 68
  * fault: equal notch margins left and right (a correct layout has 68 px on one
  * side) together with a height short by both bars. Returns the width to keep
  * clear on each side; 0 when the layout is right and in every other browser.
- * The grey band itself is outside the web view: no page can draw there.
+ * Only for iOS before 26, where the web view itself is smaller than the screen
+ * and no page can draw in the grey band. Newer versions: see chromeFrame.
  */
 export function hiddenSide(v: { width: number; height: number; screenWidth: number; screenHeight: number; iosChrome: boolean }) {
   if (!v.iosChrome || v.width <= v.height) return 0
@@ -68,6 +73,34 @@ export function hiddenSide(v: { width: number; height: number; screenWidth: numb
   const side = (long - v.width) / 2
   if (side <= 0 || side >= appBar || short - v.height < appBar + 52) return 0
   return Math.ceil(appBar - side)
+}
+
+export interface ChromeFrame {
+  width: number
+  height: number
+  /** Document width that lets the page rest at scroll position 0. */
+  pageWidth: number
+  /** Notch width that the browser did not report in env(). */
+  notch: number
+}
+/**
+ * Chrome on iOS 26 and later: the web view covers the whole screen and the
+ * bars are only insets, so the page can draw right up to the side bar, also in
+ * the band it was not told about. With its scroll position held at 0 (see
+ * pageLock.ts) the visible area is the screen minus the side bar. After a
+ * rotation the page can still have the portrait bottom inset (short by both
+ * bars): `height` gives that band back. null in every other case, including
+ * Chrome without a side bar.
+ */
+export function chromeFrame(v: { width: number; height: number; screenWidth: number; screenHeight: number; iosChromeInset: boolean }): ChromeFrame | null {
+  if (!v.iosChromeInset || v.width <= v.height) return null
+  const long = Math.max(v.screenWidth, v.screenHeight),
+    short = Math.min(v.screenWidth, v.screenHeight),
+    width = long - appBar,
+    stale = short - v.height >= appBar + 52
+  if (v.width > long || (!stale && v.width > width)) return null
+  const notch = Math.max(0, stale ? (long - v.width) / 2 : width - v.width)
+  return { width, height: stale ? v.height + appBar : v.height, pageWidth: stale ? Math.ceil(long - notch) : width, notch: Math.ceil(notch) }
 }
 
 let probe: HTMLElement | undefined
@@ -104,8 +137,12 @@ export class ViewportManager {
   private timers: ReturnType<typeof setTimeout>[] = []
   private readonly off = new AbortController()
   private readonly observer: ResizeObserver
+  private readonly pages = new MutationObserver(() => this.hold())
   private readonly listeners = new Set<(state: ViewportState) => void>()
   private readonly iosChrome = /CriOS\//.test(navigator.userAgent)
+  /** iOS 26 WebKit (it has anchor positioning): bars are insets, not a smaller web view. */
+  private readonly iosChromeInset = this.iosChrome && CSS.supports('anchor-name: --a')
+  private readonly lock = new PageLock()
   private readonly coarse = matchMedia('(pointer: coarse)')
 
   constructor(
@@ -124,7 +161,10 @@ export class ViewportManager {
     this.observer = new ResizeObserver(() => this.request('ResizeObserver'))
     this.observer.observe(shell)
     this.observer.observe(canvas)
+    // A menu page was swapped: make sure it starts edge to edge.
+    this.pages.observe(shell, { childList: true })
     this.measure('start')
+    this.settle('start')
   }
   /** Calls `listener` after every real change; returns the unsubscribe. */
   subscribe(listener: (state: ViewportState) => void) {
@@ -145,15 +185,32 @@ export class ViewportManager {
   private settle(source: string) {
     this.timers.forEach(clearTimeout)
     this.request(source)
-    this.timers = settle.map((ms) => setTimeout(() => this.request(source + '+' + ms), ms))
+    this.timers = settle.map((ms) =>
+      setTimeout(() => {
+        this.lock.resetZoom()
+        this.hold()
+        this.request(source + '+' + ms)
+      }, ms),
+    )
+  }
+  private hold() {
+    if (this.iosChromeInset) this.lock.forcePin()
+    else this.lock.pin()
   }
   private measure(source: string) {
     // A hidden tab or a page being swapped can report zero: keep the last size.
     if (!innerWidth || !innerHeight) return
     const root = document.documentElement,
-      hidden = hiddenSide({ width: innerWidth, height: innerHeight, screenWidth: screen.width, screenHeight: screen.height, iosChrome: this.iosChrome })
+      size = { width: innerWidth, height: innerHeight, screenWidth: screen.width, screenHeight: screen.height },
+      frame = chromeFrame({ ...size, iosChromeInset: this.iosChromeInset }),
+      hidden = hiddenSide({ ...size, iosChrome: this.iosChrome && !this.iosChromeInset })
     // Written before the boxes are read, so one pass is enough.
     root.style.setProperty('--vp-hidden-side', hidden + 'px')
+    // The notch is on the left unless the phone is turned the other way.
+    const notch = frame && (window as { orientation?: number }).orientation !== -90 ? frame.notch : 0
+    for (const [name, value] of [['width', frame?.width], ['height', frame?.height], ['page-width', frame?.pageWidth], ['notch', notch || undefined]] as const)
+      if (value) root.style.setProperty('--vp-' + name, value + 'px')
+      else root.style.removeProperty('--vp-' + name)
     const shell = this.shell.getBoundingClientRect(),
       canvas = this.canvas.getBoundingClientRect()
     if (!shell.width || !shell.height || !canvas.width || !canvas.height) return
@@ -161,7 +218,7 @@ export class ViewportManager {
     const vv = window.visualViewport,
       zoomed = !!vv && Math.abs(vv.scale - 1) > 0.01,
       w = Math.round(shell.width),
-      h = Math.round(Math.min(shell.height, zoomed || !vv ? innerHeight : vv.height))
+      h = Math.round(frame ? shell.height : Math.min(shell.height, zoomed || !vv ? innerHeight : vv.height))
     if (!w || !h) return
     const state: ViewportState = {
       containerWidth: w,
@@ -177,6 +234,7 @@ export class ViewportManager {
       embedded: window.top !== window,
       fullscreen: !!document.fullscreenElement,
       hiddenSide: hidden,
+      frame,
     }
     // Pinch zoom alone changes nothing the game draws.
     const key = JSON.stringify({ ...state, visualViewportWidth: 0, visualViewportHeight: 0 })
@@ -191,6 +249,8 @@ export class ViewportManager {
   dispose() {
     this.off.abort()
     this.observer.disconnect()
+    this.pages.disconnect()
+    this.lock.dispose()
     cancelAnimationFrame(this.frame)
     this.timers.forEach(clearTimeout)
     this.listeners.clear()

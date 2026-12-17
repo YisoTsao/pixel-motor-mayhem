@@ -1794,3 +1794,31 @@
     padding-right: 28px;
   }
 }
+
+/* ===== Round 11 (2026-12-17): no side keys on the garage, shop, club and
+   events pages =====
+   The back key leads home, where the same four keys are. Upright phones and
+   tablets keep their bottom bar. The first grid column only keeps clear of
+   the notch. */
+@media (orientation: landscape), (min-width: 1200px) {
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop, .df-club, .df-events) > .df-sidenav {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop, .df-club, .df-events) {
+    --gs-rail: 0px;
+  }
+  /* The panel's colour runs under the notch, its content does not. */
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop) > :is(.df-main, .df-catalog) {
+    grid-column: 1 / 3;
+    border-left: var(--df-sa-l) solid transparent;
+  }
+}
+@media (orientation: landscape) and (min-height: 501px), (min-width: 1200px) and (min-height: 501px) {
+  /* The empty first column would leave its gap: the panel takes both. */
+  :root #ui > .df-shell:is(.df-garage, .df-parts, .df-shop, .df-club) > :is(.df-main, .df-catalog),
+  :root #ui > .df-events > .df-course-side {
+    grid-column: 1 / 3;
+  }
+}

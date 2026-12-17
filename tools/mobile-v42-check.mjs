@@ -29,7 +29,9 @@ const audit = async (phone) => {
   if (!phone) return bad
   if (shell.scrollHeight > shell.clientHeight + 1) bad.push('shell content taller than the screen by ' + (shell.scrollHeight - shell.clientHeight))
   const nav = [...shell.querySelectorAll('.df-sidenav button, .df-mainnav button')].filter(shown)
-  if (nav.length !== 4) bad.push('navigation keys: ' + nav.length)
+  // The garage, shop, club and events pages have no side keys held sideways.
+  const keyless = W > H && shell.matches('.df-garage, .df-parts, .df-shop, .df-club, .df-events')
+  if (nav.length !== (keyless ? 0 : 4)) bad.push('navigation keys: ' + nav.length)
   const keys = [...nav, ...shell.querySelectorAll('.df-top button, .df-tabs button, .df-shopcats button, .df-slotpicker, .df-actions button, .df-buybox button, .df-detail button, .viewer-controls button, .settings-actions button, .df-cta')].filter(shown)
   for (const k of keys) {
     const r = k.getBoundingClientRect()
@@ -154,7 +156,11 @@ try {
       const s = await slider.boundingBox(), was = await slider.inputValue()
       await swipe(s.x + s.width * 0.4, s.y + s.height / 2, s.width * (Number(was) > 1.2 ? -0.35 : 0.35), 0)
       check(tag + 'slider follows the finger', (await slider.inputValue()) !== was, was + ' -> ' + (await slider.inputValue()))
-      for (const n of [1, 2, 3, 4]) await page.locator('.df-sidenav button').nth(n - 1).tap()
+      for (const n of [1, 2, 3, 4]) {
+        const key = page.locator('.df-sidenav button').nth(n - 1)
+        if (!(await key.isVisible())) await page.locator('.df-top .df-iconbtn--round').tap()
+        await ((await key.count()) && (await key.isVisible()) ? key : page.locator('.df-mainnav button').nth(n - 1)).tap()
+      }
       check(tag + 'navigation reached the shop by taps', (await page.locator('.df-shop').count()) === 1)
       // Parts: bottom sheet picks the type, preview never saves.
       await pages['garage-parts'](page)

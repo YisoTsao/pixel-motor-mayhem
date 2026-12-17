@@ -47,6 +47,8 @@ export function viewportReport(viewport: ViewportManager, info: RenderInfo) {
     ['Garage camera', info.view],
     ['UI scale / panel zoom / HUD', ['--ui-scale', '--df-zoom', '--hud-scale'].map((n) => css.getPropertyValue(n)).join(' / ')],
     ['Safe area T/R/B/L', [sa.top, sa.right, sa.bottom, sa.left].join(' / ')],
+    ['Page scroll X/Y', scrollX + ' / ' + scrollY],
+    ['Chrome iOS frame', s.frame ? JSON.stringify(s.frame) : 'none'],
     ['Hidden side (iOS Chrome)', s.hiddenSide],
     ['Layout / density', s.layoutMode + ' / ' + doc.dataset.density],
     ['Orientation', s.orientation + ' / ' + (screen.orientation?.angle ?? 'none')],
