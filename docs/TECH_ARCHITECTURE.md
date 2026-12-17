@@ -58,8 +58,8 @@ PlatformAdapter：init、loadingStart/Stop（依當前 SDK 實際 API）、gamep
 
 ### Developer Portal 送審（2026-12-13）
 
-1. 在 [Developer Portal](https://developer.crazygames.com/) 建立 HTML5 遊戲，英文遊戲名稱填 **Pixel Motor Mayhem**。用 `npm run build:platform` 產生 `dist-crazygames/`，上傳該目錄的內容，入口為根層 `index.html`。若使用 ZIP，在該目錄內打包，讓入口維持在 ZIP 根層。預設建置對應 Basic Launch，獎勵廣告關閉。
-2. 在 Progress Save 選擇使用 CrazyGames SDK 的 Data Module。到 Preview 驗證平台設定與同一瀏覽器的存檔重載。真實跨瀏覽器雲端同步需在使用實際帳號與雲端存檔的 CrazyGames 遊戲頁驗證。訪客首進會直接進 Motorville 起跑格，倒數後可操控，完成進入操控狀態後重進會回主選單。驗證暫停與恢復的 SDK 事件、靜音、完賽與重賽、改裝後重新載入。檢查桌面 iframe 的鍵盤焦點與手機直橫式。手機與 Safari 以實機驗收後再依結果選支援裝置。確認 M14 的 OpenStreetMap 與 GSI 資料使用條件，以及新增車型與參考素材的發行權利。[SDK Data](https://docs.crazygames.com/sdk/data/) · [OSMF 署名指南](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines) · [GSI 條款](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)
+1. 在 [Developer Portal](https://developer.crazygames.com/) 建立 HTML5 遊戲，英文遊戲名稱填 **Driftfizz**。用 `npm run build:platform` 產生 `dist-crazygames/`，上傳該目錄的內容，入口為根層 `index.html`。若使用 ZIP，在該目錄內打包，讓入口維持在 ZIP 根層。預設建置對應 Basic Launch，獎勵廣告關閉。
+2. 在 Progress Save 選擇使用 CrazyGames SDK 的 Data Module。到 Preview 驗證平台設定與同一瀏覽器的存檔重載。真實跨瀏覽器雲端同步需在使用實際帳號與雲端存檔的 CrazyGames 遊戲頁驗證。訪客首進會直接進 Motorville 起跑格，倒數後可操控，完成進入操控狀態後重進會回主選單。驗證暫停與恢復的 SDK 事件、靜音、完賽與重賽、改裝後重新載入。檢查桌面 iframe 的鍵盤焦點與手機直橫式。手機與 Safari 以實機驗收後再依結果選支援裝置。M14 月見峠與其地圖資料已從平台包排除（2026-12-17）。確認新增車型與參考素材的發行權利。[SDK Data](https://docs.crazygames.com/sdk/data/)
 3. 準備三張同主視覺的封面（1920×1080、800×1200、800×800）與兩種畫幅的無聲實機預覽影片（16:9、2:3，15–20 秒，每支 ≤50 MB）。確認影片中的遊戲畫面與實際發行包相符。[官方封面與影片規格](https://docs.crazygames.com/requirements/game-covers/)
 4. 在 Preview 驗收後提交 Basic Launch。上線後查看首局轉換、平均遊玩時間、留存與 CTR。獲邀 Full Launch 後，先依當時規格驗證完整整合，再單獨評估是否啟用獎勵廣告。[官方上架流程](https://docs.crazygames.com/) · [Basic Launch 指標](https://docs.crazygames.com/resources/basic-launch-metrics/)
 

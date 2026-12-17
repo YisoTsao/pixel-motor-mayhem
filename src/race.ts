@@ -57,6 +57,10 @@ export class Entry {
   private pinned = 0
   private backing = 0
   pitLap = 0
+  /** Pit lanes fit parts (Grand Prix); time trials and eliminations race as they start. */
+  pits = true
+  /** Laps never end the race (elimination): the car keeps lapping until it is out. */
+  endless = false
   pitChoice: Part | null = null
   /** Upgrade card the player picked (0-2) for the next stop; any pit lane fits it. */
   pitWish = -1
@@ -89,6 +93,7 @@ export class Entry {
     const p = this.car.body.translation()
     const { index } = nearby(p.x, p.z)
     if (
+      this.pits &&
       this.index < pitPick &&
       index >= pitPick &&
       index - pitPick < 2 &&
@@ -165,7 +170,7 @@ export class Entry {
         const elapsed = time - this.lastLapStart
         this.lastLapStart = time
         if (!this.bestLap || elapsed < this.bestLap) this.bestLap = elapsed
-        if (sprint || ++this.lap > raceLaps) this.finish = time
+        if ((sprint || ++this.lap > raceLaps) && !this.endless) this.finish = time
       }
       this.next = (this.next + 1) % gateIndices.length
       this.lastDistance = 0
@@ -196,11 +201,11 @@ export class Entry {
     const target = line[(i + look) % line.length],
       a = heading((i + look) % line.length)
     const ahead = (i + look) % line.length,
-      pitting = this.lap <= 2 && this.lane > 0 && ahead >= pitEntry && ahead <= pitExit,
+      pitting = this.pits && this.lap < raceLaps && this.lane > 0 && ahead >= pitEntry && ahead <= pitExit,
       offset = pitting ? pitOffset(ahead, Math.abs(Math.floor(this.lane * 3)) % 3) : this.lane
     // Pit lane speed limit: the lane swing and the gantry posts need a slow car.
     const pitLimit =
-      pitting || (this.lap <= 2 && this.lane > 0 && i >= pitEntry - 4 && i <= pitExit + 3)
+      pitting || (this.pits && this.lap < raceLaps && this.lane > 0 && i >= pitEntry - 4 && i <= pitExit + 3)
         ? 15
         : Infinity
     // The M01 shortcut is closed (2026-12-11, one road): bots stay on it.

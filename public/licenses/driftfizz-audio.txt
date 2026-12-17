@@ -9,5 +9,6 @@ Both pieces are dedicated under CC0 1.0 Universal.
 https://creativecommons.org/publicdomain/zero/1.0/
 
 Original countdown, racing, UI and victory effects — Idris
-Commercial release permission for Pixel Motor Mayhem is recorded in
-assets/music/pixel-motor-mayhem-sfx/README_授權與使用.md.
+Commercial release permission for Driftfizz (formerly titled Pixel Motor
+Mayhem, the same game) is recorded in
+assets/music/driftfizz-sfx/README_授權與使用.md.

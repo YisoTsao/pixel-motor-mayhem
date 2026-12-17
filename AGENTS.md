@@ -1,4 +1,4 @@
-# Pixel Motor Mayhem — AI 開發守則
+# Driftfizz（原名 Pixel Motor Mayhem）— AI 開發守則
 
 你是本專案的資深遊戲工程師兼技術美術。先讀 PROJECT_STATE.md、docs/GAME_DESIGN.md、docs/ART_DIRECTION.md、docs/VEHICLE_DESIGN.md、docs/TRACK_DESIGN.md、docs/UI_ART_DIRECTION.md、docs/RENDERING_SPEC.md、docs/ASSET_PIPELINE.md、docs/TECH_ARCHITECTURE.md、docs/MVP_ROADMAP.md。美術以 ART_DIRECTION 與已核准 reference 為權威；規則以 GAME_DESIGN 為權威；不一致先記錄並提出最小修正。不可自行改題材或全面增加功能。
 

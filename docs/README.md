@@ -1,6 +1,6 @@
 # 文件索引
 
-本目錄收納 Pixel Motor Mayhem 的所有規格、計畫、驗收報告與提示詞。根目錄只保留會被工具或協作規則直接讀取的檔案：
+本目錄收納 Driftfizz（原名 Pixel Motor Mayhem）的所有規格、計畫、驗收報告與提示詞。根目錄只保留會被工具或協作規則直接讀取的檔案：
 
 | 根目錄檔案 | 用途 |
 |---|---|
@@ -38,6 +38,8 @@
 |---|---|---|
 | [MASTER_PLAN.md](planning/MASTER_PLAN.md) | 全產品交付順序（階段 0–12）與每階段要交的證據 | 與 `MVP_ROADMAP.md` 的階段劃分相近，本檔側重全範圍排程 |
 | [TASK_BACKLOG.md](planning/TASK_BACKLOG.md) | 任務狀態表（VERIFIED / IMPLEMENTED / IN_PROGRESS / BLOCKED / NOT_STARTED） | **任務狀態的權威來源**。目前 B11 仍寫 CP 未開始，與程式現況不符，待更新 |
+| [CRAZYGAMES_LAUNCH_AND_CONTENT_PLAN.md](planning/CRAZYGAMES_LAUNCH_AND_CONTENT_PLAN.md) | CrazyGames 上架缺口（P0–P2）、送審順序、內容擴展與更新規劃（2026-12-17） | 上架與後續內容排程的依據；提案經使用者決定後再寫入 DECISION_LOG |
+| [AUDIO_MAP.md](AUDIO_MAP.md) | 每個音樂與音效的來源、觸發時機與程式位置（2026-12-17） | 新增或調整音效時先查此表並同步更新 |
 | [DECISION_LOG.md](planning/DECISION_LOG.md) | 關鍵技術決策（座標系、輸入映射、V01 體素化方法） | 記錄「為何這樣做」，新決策應追加於此 |
 
 ## 3. 驗收與報告（docs/qa/）

@@ -14,8 +14,8 @@
     "muted": true,
     "device": "desktop",
     "firstPlay": {
-      "elapsedMs": 6107,
-      "localBytes": 18627068
+      "elapsedMs": 4684,
+      "localBytes": 18711264
     },
     "dataRoundTrip": {
       "persisted": true,
@@ -37,8 +37,8 @@
     "muted": true,
     "device": "mobile",
     "firstPlay": {
-      "elapsedMs": 4397,
-      "localBytes": 17401625
+      "elapsedMs": 4209,
+      "localBytes": 17485821
     },
     "dataRoundTrip": {
       "persisted": true,

@@ -1,7 +1,7 @@
-# PIXEL MOTOR MAYHEM 原創短音效包
+# DRIFTFIZZ 原創短音效包
 
 2026-12-13 由 Idris 以程式合成，未使用任何第三方取樣或現成旋律。
-Yiso 可自由用於 PIXEL MOTOR MAYHEM 的商業上架版本，無需標註、無授權費。
+Yiso 可自由用於 DRIFTFIZZ（原名 PIXEL MOTOR MAYHEM，2026-12-14 更名，為同一款遊戲）的商業上架版本，無需標註、無授權費。
 
 檔案（2026-12-14 移除方波 8-bit 感的 countdown_1/2/3、countdown_3_2_1_go、final_lap、pickup_coin、horn、ui_click、ui_confirm、ui_back，改由程式內柔和正弦音補位；原檔可由 git 歷史取回）：
 - victory_jingle.wav — 勝利結算，約 3.4 秒

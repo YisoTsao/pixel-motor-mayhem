@@ -47,7 +47,7 @@ import { Clock, Car, createWorld, dt, idle } from './physics'
 import { chassisOf, gridVehicle, playableVehicles, vehicle, vehicleIds, type VehicleId } from './vehicles'
 import { mountTouchPad, readKeyboard, TouchInput } from './input'
 import { combine, readGamepad, readPadShoulders, SteerFilter, steerShapeDefaults, toPhysics } from './vehicleInput'
-import { CameraRig, cameraProfiles, View } from './camera'
+import { blocksChase, CameraRig, cameraProfiles, View } from './camera'
 import { drawMinimap } from './hud'
 import {
   motorville,
@@ -69,7 +69,9 @@ import {
   trackSurface,
   pitEntry,
   pitExit,
+  raceKey,
   raceLaps,
+  lapOptions,
   sprint,
   hidden,
 } from './track'
@@ -89,6 +91,10 @@ import { bootDone, bootFailed, bootStage, reserve, track } from './bootProgress'
 import { DashFx, installComicShading, setComicShading } from './comic'
 import { AutoQuality, tier as tierNamed, type Tier } from './quality'
 import { readPrefs, storePrefs } from './preferences'
+import { firstPodiumBonus, payout } from './rewards'
+import { botSkill, difficulties, levels } from './difficulty'
+import { nextGoal } from './goals'
+import { addRun, decodeGhost, Elimination, eliminationEvery, eliminationSeconds, eliminationStart, GhostTape, ghostPose, ghostRate, ghostTimeAt, medalFor, medals, medalTimes, type Ghost } from './modes'
 import { CheckpointRush } from './checkpoints'
 import { Crown, crownStart, crownGrid } from './crown'
 import { labOrigin, setupFixtures, setupLab } from './fixtures'
@@ -537,7 +543,11 @@ async function boot() {
     steerFilter.reset()
   }
   let lastInput = idle()
-  let eventMode: 'GP' | 'CC' | 'CP' = 'GP',
+  // GP Grand Prix, TT time trial, EL elimination; CC / CP are hidden modes.
+  // A course change reloads the page, so the mode rides along as ?mode=tt|el.
+  const modeParam = new URLSearchParams(location.search).get('mode')
+  let eventMode: 'GP' | 'CC' | 'CP' | 'TT' | 'EL' = modeParam === 'tt' ? 'TT' : modeParam === 'el' ? 'EL' : 'GP',
+    elimination = new Elimination(8),
     checkpoint = new CheckpointRush(0, 8),
     crown = new Crown(8)
   const trophy = new T.Group()
@@ -625,9 +635,15 @@ async function boot() {
     void audio.resume()
   }
   let fellBehind = false,
-    comeback = false
+    comeback = false,
+    lastPlace = 8,
+    overtakeCue = 0
   function place() {
     fellBehind = comeback = false
+    lastPlace = 8
+    elimination = new Elimination(8)
+    knockout = { name: '', at: -10 }
+    tape = new GhostTape()
     finishShown = 0
     viewed = 0
     effects.clear()
@@ -644,8 +660,8 @@ async function boot() {
         roadHeight(p.z - off * Math.sin(a), p.x + off * Math.cos(a)),
       )
       e.car.modeSpeed = 1
-      // Bots spread from 92 % to 100 % of the pace plan so the pack strings out.
-      e.skill = i ? 0.92 + (0.08 * ((i * 5) % 8)) / 7 : 1
+      // Bots spread over the level's pace band so the pack strings out.
+      e.skill = i ? botSkill(profile.difficulty, i) : 1
       e.margin = 1
       Object.assign(e.car.config, chassisOf(e.car.vehicleId))
       e.car.energy = 50
@@ -663,6 +679,8 @@ async function boot() {
       e.car.kit = e === player ? kitFor(profile, profile.vehicle) : botKit()
       e.car.factors = modifiers(e.car.kit)
       e.car.installed = modifiers(e.car.kit)
+      e.pits = eventMode === 'GP'
+      e.endless = eventMode === 'EL'
       e.next = 1
       e.lastGate = 0
       e.lap = 1
@@ -671,11 +689,12 @@ async function boot() {
       e.stuck = e.overturned = 0
       e.index = nearby(p.x, p.z).index
     })
+    bench()
   }
   function botKit() {
     const kit = stock()
     for (const slot of performanceSlots) {
-      if (Math.random() < 0.45) continue
+      if (Math.random() >= levels[profile.difficulty].upgrades) continue
       const options = partsIn(slot).slice(1)
       kit[slot] = options[Math.floor(Math.random() * options.length)]
     }
@@ -721,6 +740,9 @@ async function boot() {
       feedback.chime(660, 0.07, 0.03)
       fn()
     }
+    b.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse' && !b.disabled) feedback.cue('hover')
+    })
     b.addEventListener('pointerdown', (e) => {
       if (e.pointerType !== 'touch' || e.isPrimary) return
       second = e.pointerId
@@ -1073,10 +1095,14 @@ async function boot() {
     car.root.visible = saved.v && car === display
     return url
   }
+  /** Race length as text; one lap reads in the singular. */
+  const lapsLabel = (n: number) => (n === 1 ? t('1 lap') : t('{n} laps', { n }))
   function home() {
     if (touring && mode !== 'home') {
       const url = new URL(location.href)
       url.searchParams.delete('track')
+      url.searchParams.delete('laps')
+      url.searchParams.delete('mode')
       url.searchParams.set('menu', '1')
       location.assign(url)
       return
@@ -1112,9 +1138,9 @@ async function boot() {
     const label = el('span', 'df-label')
     label.append(el('b', '', t('Quick race')))
     if (lang() !== 'en') label.append(el('small', 'df-en', 'QUICK RACE'))
-    label.append(el('small', '', t(tracks[trackId].name) + ' · ' + t('{n} laps', { n: raceLaps })))
+    label.append(el('small', '', t(tracks[trackId].name) + ' · ' + lapsLabel(raceLaps)))
     quick.append(label, el('span', 'df-chev', '»'))
-    quick.setAttribute('aria-label', t('Quick race') + ' · ' + t(tracks[trackId].name) + ' · ' + t('{n} laps', { n: raceLaps }))
+    quick.setAttribute('aria-label', t('Quick race') + ' · ' + t(tracks[trackId].name) + ' · ' + lapsLabel(raceLaps))
     left.append(quick, dfNav(el('nav', 'df-mainnav'), null))
     // Current car card (small performance card of UI_ART_001), switchable.
     const card = el('article', 'df-featured df-panel')
@@ -2346,6 +2372,48 @@ async function boot() {
     modal.showModal()
   }
   let selectedCourse: (typeof visibleTrackIds)[number] = 'motorville'
+  let selectedLaps = lapOptions(selectedCourse)[0]
+  let selectedMode: 'GP' | 'TT' | 'EL' = eventMode === 'TT' || eventMode === 'EL' ? eventMode : 'GP'
+  const modeNames = { GP: 'Grand Prix', TT: 'Time Trial', EL: 'Elimination' } as const
+  /** Start an event; another course or length reloads the page with it. */
+  function raceAt(id: TrackId, laps: number, kind: 'GP' | 'TT' | 'EL' = 'GP') {
+    if (id === trackId && laps === raceLaps) {
+      eventMode = kind
+      start()
+      return
+    }
+    const url = new URL(location.href)
+    url.searchParams.set('track', id)
+    url.searchParams.set('laps', String(laps))
+    if (kind === 'GP') url.searchParams.delete('mode')
+    else url.searchParams.set('mode', kind.toLowerCase())
+    url.searchParams.delete('menu')
+    location.assign(url)
+  }
+  /** Open a menu page from a race; the touring courses go back to M01 first. */
+  function toMenu(menu: 'awards' | 'car', car?: VehicleId) {
+    if (touring) {
+      const url = new URL(location.href)
+      url.searchParams.delete('track')
+      url.searchParams.delete('laps')
+      url.searchParams.delete('mode')
+      url.searchParams.set('menu', menu)
+      if (car) url.searchParams.set('car', car)
+      location.assign(url)
+      return
+    }
+    home()
+    if (menu === 'awards') challengeList()
+    else if (car) shopCarPage(car)
+  }
+  function shopCarPage(id: VehicleId) {
+    shop('cars')
+    shopItem = { kind: 'car', id }
+    shop()
+  }
+  /** Best time of a race; M01 keeps its own field in the save. */
+  const bestOf = (id: TrackId, laps: number) =>
+    id === 'motorville' ? profile.best : (profile.bests[raceKey(id, laps)] ?? 0)
   /** Keep the course preview intact while switching between events. */
   function events() {
     // V4 events: course list panel + detail panel in the Driftfizz shell.
@@ -2359,11 +2427,27 @@ async function boot() {
     sideHead.append(dfLabel('Courses'))
     section.insertBefore(side, section.querySelector('.df-course-side'))
     const list = section.querySelector('.df-course-list')!
+    // Event type tabs over the course list (2026-12-17): race, time trial, elimination.
+    const modeTabs = el('div', 'df-modes')
+    modeTabs.setAttribute('role', 'group')
+    modeTabs.setAttribute('aria-label', t('Event type'))
+    for (const kind of ['GP', 'TT', 'EL'] as const) {
+      const tab = button(t(modeNames[kind]), () => {
+        if (selectedMode === kind) return
+        selectedMode = kind
+        if (kind !== 'GP') selectedLaps = lapOptions(selectedCourse)[0]
+        refresh()
+      })
+      tab.dataset.kind = kind
+      modeTabs.append(tab)
+    }
+    list.before(modeTabs)
     const cards: { id: TrackId, card: HTMLButtonElement, best: HTMLElement }[] = []
     for (const id of visibleTrackIds) {
       const card = button('', () => {
         if (selectedCourse === id) return
         selectedCourse = id
+        selectedLaps = lapOptions(id)[0]
         refresh()
       })
       const image = courseImage(id)
@@ -2402,37 +2486,46 @@ async function boot() {
     }
     const facts = section.querySelector('.df-course-facts')!
     const footer = section.querySelector('footer')!
-    const go = button('', () => {
-        if (selectedCourse === trackId) {
-          eventMode = 'GP'
-          start()
-        } else {
-          const url = new URL(location.href)
-          url.searchParams.set('track', selectedCourse)
-          url.searchParams.delete('menu')
-          location.assign(url)
-        }
-      }, true)
+    // Race length and what a win pays; the long circuits offer two lengths.
+    const lengths = el('div', 'df-laps')
+    lengths.setAttribute('role', 'group')
+    lengths.setAttribute('aria-label', t('Race length'))
+    // Opponent level: one key that steps Easy → Normal → Hard (saved).
+    const level = button('', () => {
+      profile.difficulty = difficulties[(difficulties.indexOf(profile.difficulty) + 1) % difficulties.length]
+      saveProfile(profile)
+      refresh()
+      level.focus()
+    })
+    level.className = 'df-level'
+    const go = button('', () => raceAt(selectedCourse, selectedLaps, selectedMode), true)
     go.className = 'df-btn df-btn--primary df-go'
     go.innerHTML = dfIcon('flag')
     go.append(dfLabel('Start race'))
-    footer.append(go)
+    footer.append(level, lengths, go)
     function refresh() {
+      const tt = selectedMode === 'TT',
+        el_ = selectedMode === 'EL'
+      for (const tab of modeTabs.children) tab.setAttribute('aria-pressed', String((tab as HTMLElement).dataset.kind === selectedMode))
+      const trialBest = (id: TrackId) => profile.trials[raceKey(id, lapOptions(id)[0])]?.[0] ?? 0
       for (const { id, card, best } of cards) {
         card.setAttribute('aria-pressed', String(id === selectedCourse))
-        const courseBest = id === 'motorville' ? profile.best : profile.bests[id]
-        best.textContent = courseBest ? raceTime(courseBest) : t('Not raced')
+        const courseBest = tt ? trialBest(id) : bestOf(id, id === selectedCourse ? selectedLaps : lapOptions(id)[0])
+        const medal = tt ? (profile.medals[raceKey(id, lapOptions(id)[0])] ?? 0) : 0
+        best.textContent = el_ ? '' : courseBest ? raceTime(courseBest) + (medal ? ' · ' + t(medals[medal - 1]) : '') : t('Not raced')
         best.className = !courseBest ? 'none' : ''
       }
       const track = tracks[selectedCourse], map = coursePreview(selectedCourse)
-      const best = selectedCourse === 'motorville' ? profile.best : profile.bests[selectedCourse]
+      const best = tt ? trialBest(selectedCourse) : bestOf(selectedCourse, selectedLaps)
+      const key = raceKey(selectedCourse, selectedLaps)
       section.querySelector('.df-course-detail small')!.textContent = track.code
-      section.querySelector('.df-course-detail h2')!.textContent = t(track.event)
+      section.querySelector('.df-course-detail h2')!.textContent =
+        selectedMode === 'GP' ? t(track.event) : t(modeNames[selectedMode]) + ' · ' + t(track.name)
       const image = detailImage(selectedCourse)
       if (figure.firstElementChild !== image) figure.replaceChildren(image)
       // Mode ribbon across the picture corner.
       const downhill = selectedCourse === 'fjord'
-      figure.dataset.mode = t(downhill ? 'Downhill' : 'Grand Prix')
+      figure.dataset.mode = t(selectedMode !== 'GP' ? modeNames[selectedMode] : downhill ? 'Downhill' : 'Grand Prix')
       for (const index of [-1, 1]) {
         const adjacent = visibleTrackIds[visibleTrackIds.indexOf(selectedCourse) + index]
         if (adjacent) detailImage(adjacent)
@@ -2440,11 +2533,19 @@ async function boot() {
       // Fact tiles: icon, value and label (American club UI, 2026-12-09).
       const data = document.createElement('dl')
       data.className = 'df-facts'
-      for (const [glyph, label, value] of [
-        ['rotate', 'Laps', downhill ? '1' : '3'] as const,
-        ['flag', 'Length', (map.length / 1000).toFixed(2) + ' km'] as const,
-        ['trophy', 'Personal best', best ? raceTime(best) : '—'] as const,
-      ]) {
+      for (const [glyph, label, value] of el_
+        ? [
+            ['car', 'Cars', '8'] as const,
+            ['flag', 'Knockout', t('every {n} s', { n: eliminationEvery })] as const,
+            ['trophy', 'Length', (map.length / 1000).toFixed(2) + ' km'] as const,
+          ]
+        : [
+            ['rotate', 'Laps', String(selectedLaps)] as const,
+            tt
+              ? (['star', 'Gold', raceTime(medalTimes(key)[2])] as const)
+              : (['flag', 'Length', (map.length / 1000).toFixed(2) + ' km'] as const),
+            ['trophy', 'Personal best', best ? raceTime(best) : '—'] as const,
+          ]) {
         const tile = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd')
         dt.innerHTML = dfIcon(glyph) + '<span></span>'
         dt.querySelector('span')!.textContent = t(label)
@@ -2453,11 +2554,62 @@ async function boot() {
         data.append(tile)
       }
       const description = document.createElement('p')
-      description.textContent = t(downhill ? 'Descend 230 m to the lighthouse. No pit stops.' : 'Grand Prix · Three laps, two pit upgrades.')
+      description.textContent = t(
+        downhill
+          ? 'Descend 230 m to the lighthouse. No pit stops.'
+          : selectedLaps === 1
+            ? 'Sprint · One lap, no pit stops.'
+            : lapOptions(selectedCourse).length > 1
+              ? 'Endurance · Three laps, two pit upgrades.'
+              : 'Grand Prix · Three laps, two pit upgrades.',
+      )
+      if (tt) description.textContent = t('Time Trial · Alone on the road against your best run, shown as a ghost car. Medals pay once.')
+      else if (el_) description.textContent = t('Elimination · The last car is out at {first} s, then every {n} s. Be the last one running.', { first: eliminationStart, n: eliminationEvery })
+      else if (!profile.podiums.includes(key))
+        description.textContent += ' ' + t('First podium here pays {n} extra.', { n: firstPodiumBonus })
+      level.hidden = tt
+      level.replaceChildren(el('small', '', t('Opponents')), el('b', '', t(levels[profile.difficulty].label)))
+      level.dataset.level = profile.difficulty
+      level.setAttribute('aria-label', t('Opponents') + ': ' + t(levels[profile.difficulty].label))
+      // Time trial: the three medal targets, won ones lit. Elimination: what a win pays.
+      const chip = (label: string, line: string, on = false, extra = '', tail = '') => {
+        const c = el('div', 'df-chip' + extra)
+        const small = el('small')
+        small.innerHTML = dfIcon('coin')
+        small.append(line)
+        if (tail) small.append(el('span', 'df-chip-tail', tail))
+        c.append(el('b', '', label), small)
+        c.setAttribute('aria-current', String(on))
+        return c
+      }
+      if (tt) {
+        const won = profile.medals[key] ?? 0
+        const steps = payout(key, 'normal').podium.slice().reverse()
+        lengths.replaceChildren(...medalTimes(key).map((target, m) =>
+          chip(raceTime(target), m < won ? '✓' : '+' + steps[m], m < won, ' medal-' + m, ' · ' + t(medals[m]))))
+      } else if (el_) {
+        const pay = payout('elimination', profile.difficulty)
+        lengths.replaceChildren(chip(t('Last one running'), t('Win +{n}', { n: pay.finish + pay.podium[0] }), true))
+      } else lengths.replaceChildren(
+        ...lapOptions(selectedCourse).map((laps) => {
+          const pay = payout(raceKey(selectedCourse, laps), profile.difficulty)
+          const option = button('', () => {
+            if (selectedLaps === laps) return
+            selectedLaps = laps
+            refresh()
+            lengths.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus()
+          })
+          const win = el('small')
+          win.innerHTML = dfIcon('coin')
+          win.append(t('Win +{n}', { n: pay.finish + pay.podium[0] }))
+          option.append(el('b', '', lapsLabel(laps)), win)
+          option.setAttribute('aria-pressed', String(laps === selectedLaps))
+          return option
+        }),
+      )
       facts.replaceChildren(courseMap(map), data, description)
-      // Courses built from real map data credit their sources (ODbL / GSI terms).
-      if (track.code === 'M14')
-        facts.append(el('small', 'df-course-credit', t('M14 road data © OpenStreetMap contributors (ODbL). Elevation: Geospatial Information Authority of Japan (GSI).')))
+      // M14 is not listed. If it returns, credit its map data here and in the
+      // package (public/licenses/map-data.txt: ODbL / GSI terms).
     }
     refresh()
     const selected = list.querySelector('[aria-pressed="true"]')
@@ -2544,16 +2696,33 @@ async function boot() {
     // Course records board.
     const board = document.createElement('ol')
     board.className = 'record-board'
-    for (const id of visibleTrackIds) {
-      const best = id === 'motorville' ? profile.best : profile.bests[id]
+    for (const [id, laps] of visibleTrackIds.flatMap((id) => lapOptions(id).map((n) => [id, n] as const))) {
+      const best = bestOf(id, laps)
       const row = document.createElement('li')
       row.innerHTML = '<span class="code"></span><b></b><em></em>'
       row.querySelector('.code')!.textContent = tracks[id].code
-      row.querySelector('b')!.textContent = t(tracks[id].name)
+      row.querySelector('b')!.textContent =
+        t(tracks[id].name) + (lapOptions(id).length > 1 ? ' · ' + lapsLabel(laps) : '')
       const time = row.querySelector('em')!
       time.textContent = best ? raceTime(best) : t('Not raced')
       if (!best) time.className = 'none'
       board.append(row)
+    }
+    // Time trial board: best run and medal per course (2026-12-17).
+    const trials = document.createElement('ol')
+    trials.className = 'record-board trial-board'
+    for (const id of visibleTrackIds) {
+      const key = raceKey(id, lapOptions(id)[0]),
+        best = profile.trials[key]?.[0] ?? 0,
+        won = profile.medals[key] ?? 0
+      const row = document.createElement('li')
+      row.innerHTML = '<span class="code"></span><b></b><em></em>'
+      row.querySelector('.code')!.textContent = tracks[id].code
+      row.querySelector('b')!.textContent = t(tracks[id].name) + (won ? ' · ' + t(medals[won - 1]) : '')
+      const time = row.querySelector('em')!
+      time.textContent = best ? raceTime(best) : t('Not raced')
+      if (!best) time.className = 'none'
+      trials.append(row)
     }
     // Link cards.
     const links = document.createElement('nav')
@@ -2577,7 +2746,7 @@ async function boot() {
       links.append(link)
     }
     sheet.append(card, sectionBanner('trophy', 'Club log'), plaques, sectionBanner('star', 'Collection'), collection,
-      sectionBanner('flag', 'Course records'), board, links)
+      sectionBanner('flag', 'Course records'), board, sectionBanner('speed', 'Time Trial'), trials, links)
     actions.remove()
   }
   let closeSettings: (() => void) | undefined
@@ -2650,6 +2819,7 @@ async function boot() {
         state.append(
           button(t('Claim {n}', { n: ch.tokens }), () => {
             if (claim(profile, ch.id)) {
+              feedback.cue('coin')
               const ok = saveProfile(profile)
               challengeList()
               if (!ok) ui.querySelector('.df-clubsheet')!.append(t('Storage unavailable'))
@@ -2842,8 +3012,12 @@ async function boot() {
     for (const e of entries) e.seed = seed[0]
     resetInput()
     mode = 'grid'
+    bench()
+    ghost = eventMode === 'TT' ? loadGhost(raceKey(trackId, raceLaps)) : null
+    if (ghost) ghostCar(ghost)
+    else if (ghostModel) ghostModel.root.visible = false
     count = 3
-    feedback.chime(523, 0.24, 0.07)
+    feedback.cue('grid')
     gasFrom = -1
     perfectStart = false
     time = 0
@@ -2854,7 +3028,7 @@ async function boot() {
   function hud() {
     document.body.classList.remove('showcase')
     ui.innerHTML =
-      '<div class="hud"></div><div class="controls"></div><div class="pit"></div><div class="pit-cards" hidden></div><div class="count"></div><div class="dash" hidden><span id="dial"></span><span id="rpm"></span></div><div class="speed"><small class="lap"></small><span><b>0</b> km/h <small class="drive-gear"></small></span><i class="turbo"><s></s></i><small class="turbo-n"></small><small class="note" hidden></small></div><div class="diag" hidden></div>'
+      '<div class="hud"></div><div class="mode-line" hidden></div><div class="controls"></div><div class="pit"></div><div class="pit-cards" hidden></div><div class="count"></div><div class="dash" hidden><span id="dial"></span><span id="rpm"></span></div><div class="speed"><small class="lap"></small><span><b>0</b> km/h <small class="drive-gear"></small></span><i class="turbo"><s></s></i><small class="turbo-n"></small><small class="note" hidden></small></div><div class="diag" hidden></div>'
     ui.querySelector('.controls')!.append(
       iconButton(t('View · C'), 'camera', cycle),
       Object.assign(iconButton(t('Pause'), 'pause', pause), { className: 'icon-button pause-button' }),
@@ -2931,7 +3105,7 @@ async function boot() {
     if (guide.dataset.step === firstRaceGuide) return
     guide.dataset.step = firstRaceGuide
     const [title, control] = firstRaceGuide === 'drive'
-      ? ['Finish 3 laps', touch
+      ? [raceLaps === 1 ? 'Finish the lap' : 'Finish 3 laps', touch
         ? (autoGas ? 'Steer with the left control' : 'Press the pedal to accelerate')
         : '↑ Accelerate · ← → Steer']
       : firstRaceGuide === 'drift'
@@ -3054,6 +3228,7 @@ async function boot() {
   }
   function resume() {
     mode = previous
+    feedback.cue('resume')
     clock.remainder = 0
     resetInput()
     hud()
@@ -3116,8 +3291,37 @@ async function boot() {
     const cp = eventMode === 'CP',
       cpOrder = checkpoint.order(entries),
       cc = eventMode === 'CC',
-      rank = cp ? cpOrder.indexOf(0) + 1 : cc ? crown.rank(0) : order.indexOf(player) + 1,
-      completed = cp || cc || player.finish > 0
+      tt = eventMode === 'TT',
+      el = eventMode === 'EL',
+      elOrder = el ? [...runningOrder(), ...[...elimination.order].reverse()] : [],
+      rank = cp ? cpOrder.indexOf(0) + 1 : cc ? crown.rank(0) : el ? elOrder.indexOf(0) + 1 : tt ? 0 : order.indexOf(player) + 1,
+      completed = cp || cc || el || player.finish > 0
+    // Time trial: this run on the personal board, medals paid once per step up.
+    const key = raceKey(trackId, raceLaps),
+      targets = medalTimes(key),
+      medal = tt && completed ? medalFor(key, player.finish) : 0,
+      medalBefore = profile.medals[key] ?? 0,
+      boardBefore = profile.trials[key] ?? [],
+      fastest = tt && completed && (!boardBefore.length || player.finish < boardBefore[0])
+    const medalLines: { label: string; tokens: number }[] = []
+    if (tt && completed) {
+      const steps = payout(key, 'normal').podium.slice().reverse()
+      for (let m = medalBefore + 1; m <= medal; m++)
+        medalLines.push({ label: medals[m - 1] + ' medal', tokens: steps[m - 1] })
+      profile.trials[key] = addRun(boardBefore, player.finish)
+      if (medal > medalBefore) profile.medals[key] = medal
+      // The fastest run becomes the ghost (stored apart from the profile).
+      if (fastest)
+        try {
+          platform.storage.setItem(
+            'pmm.ghost.' + key,
+            JSON.stringify({ vehicle: profile.vehicle, paint: profile.paint, seconds: player.finish, data: tape.encode() }),
+          )
+        } catch {
+          /* The ghost is optional: a full store keeps the times. */
+        }
+    }
+    const survived = el ? (elimination.out[0] || time) : 0
     const playedVictory = completed && rank === 1 && prefs.music && feedback.effect('victory_jingle', 0.43)
     if (!playedVictory) {
       feedback.tone(440, 550, 0.18)
@@ -3125,19 +3329,21 @@ async function boot() {
       feedback.tone(660, 880, 0.4, 0.06, 0.34)
     }
     // Touring courses keep their bests in the per-course map.
-    const best = () => (circuit ? (profile.bests[trackId] ?? 0) : profile.best)
+    const best = () => bestOf(trackId, raceLaps)
     const previousBest = best()
-    const reward = award(profile, eventId, rank, cp || cc || touring ? 0 : player.finish, completed, {
+    const reward = award(profile, eventId, rank, cp || cc || touring || tt || el ? 0 : player.finish, completed, {
       driftSeconds: player.car.scoredDrift,
       comeback: eventMode === 'GP' && comeback,
       shortcut: eventMode === 'GP' && player.branchCount > 0,
       clean: eventMode === 'GP' && player.resets === 0,
       crownSeconds: cc ? crown.scores[0] : 0,
-      bestLap: cp || cc || touring ? 0 : player.bestLap,
-    })
+      bestLap: cp || cc || touring || el ? 0 : player.bestLap,
+    }, cp ? 'checkpoint' : cc ? 'crown' : el ? 'elimination' : key,
+    tt ? { lines: medalLines, level: 'normal' } : el ? { share: survived / eliminationSeconds() } : {})
     const report = lastAward
-    if (touring && player.finish && (!best() || player.finish < best())) {
-      profile.bests[trackId] = player.finish
+    if (reward > 0) window.setTimeout(() => feedback.cue('coin'), playedVictory ? 900 : 650)
+    if (eventMode === 'GP' && touring && player.finish && (!best() || player.finish < best())) {
+      profile.bests[raceKey(trackId, raceLaps)] = player.finish
     }
     const newBest =
       eventMode === 'GP' && player.finish > 0 && (!previousBest || player.finish < previousBest)
@@ -3153,10 +3359,27 @@ async function boot() {
       return el
     }
     section.append(clubMark())
-    add('small', t(!completed ? 'DNF' : rank === 1 ? 'Winner' : rank <= 3 ? 'Podium' : 'Finished'), 'result-status')
-    section.dataset.rank = String(rank)
-    add('h2', cp ? t('Checkpoint Rush') : cc ? t('Crown Chase') : t(tracks[trackId].event))
-    add(
+    add('small', t(
+      !completed ? 'DNF'
+        : tt ? (medal ? medals[medal - 1] + ' medal' : 'Finished')
+          : el && rank > 1 ? 'Eliminated'
+            : rank === 1 ? 'Winner' : rank <= 3 ? 'Podium' : 'Finished',
+    ), 'result-status')
+    section.dataset.rank = String(tt ? (medal === 3 ? 1 : 4) : rank)
+    add('h2', cp ? t('Checkpoint Rush') : cc ? t('Crown Chase')
+      : tt ? t('Time Trial') + ' · ' + t(tracks[trackId].name)
+        : el ? t('Elimination') + ' · ' + t(tracks[trackId].name)
+          : t(tracks[trackId].event))
+    if (tt)
+      add('p', completed
+        ? t('Time {time}', { time: secs(player.finish) }) + (fastest ? ' · ' + t('New best time!') : '')
+        : t('Run not finished'), 'place')
+    else if (el)
+      add('p', t('Place {rank} / 8 · {result}', {
+        rank,
+        result: rank === 1 ? t('Last car running') : t('Out at {time}', { time: secs(survived) }),
+      }) + ' · ' + t(levels[profile.difficulty].label), 'place')
+    else add(
       'p',
       t('Place {rank} / 8 · {result}', {
         rank,
@@ -3167,10 +3390,14 @@ async function boot() {
             : completed
               ? secs(player.finish)
               : t('Finish window closed'),
-      }),
+      }) + ' · ' + t(levels[profile.difficulty].label),
       'place',
     )
-    add(
+    if (tt)
+      add('p', vehicle(profile.vehicle).name + ' · ' + t('Gold {gold} · Silver {silver} · Bronze {bronze}', {
+        gold: secs(targets[2]), silver: secs(targets[1]), bronze: secs(targets[0]),
+      }) + (saved ? '' : t(' · storage unavailable')))
+    else if (!el) add(
       'p',
       vehicle(profile.vehicle).name + ' · ' + (cp
         ? t('{n} checkpoint windows', { n: checkpoint.cycle })
@@ -3244,7 +3471,11 @@ async function boot() {
     ui.replaceChildren(section)
     const standings = document.createElement('ol')
     standings.className = 'standings'
-    const classified = cp
+    const classified = tt
+      ? []
+      : el
+        ? elOrder.map((i) => entries[i])
+        : cp
       ? cpOrder.map((i) => entries[i])
       : cc
         ? entries
@@ -3264,15 +3495,49 @@ async function boot() {
         : cc ? t('{n} s held', { n: crown.scores[entries.indexOf(e)].toFixed(1) })
           : e.finish ? secs(e.finish) : '—'
       if (!cp && !cc) status.textContent = t(e.finish ? 'Finished' : player.finish ? 'Still racing' : 'DNF')
+      if (el) {
+        const out = elimination.out[entries.indexOf(e)]
+        clock.textContent = out ? secs(out) : '—'
+        status.textContent = t(out ? 'Out' : 'Running')
+      }
       row.append(racer, clock, status)
       standings.append(row)
     })
+    // Time trial: the personal board, the medal times slotted in between.
+    if (tt) {
+      const runs = profile.trials[key] ?? []
+      const rows = [
+        ...runs.map((s, k) => ({ s, label: t('Run {n}', { n: k + 1 }), you: completed && s === player.finish, medal: -1 })),
+        ...targets.map((s, m) => ({ s, label: t(medals[m] + ' medal'), you: false, medal: m })),
+      ].sort((a, b) => a.s - b.s || a.medal - b.medal)
+      // Equal times: this run is the later of them (the board sorts stably).
+      const mineAt = completed ? rows.map((r) => r.you).lastIndexOf(true) : -1
+      let marked = false
+      for (const [k, r] of rows.entries()) {
+        const row = document.createElement('li')
+        const mine = k === mineAt && !marked
+        if (mine) {
+          row.className = 'you'
+          marked = true
+        }
+        if (r.medal >= 0) row.classList.add('medal-line', 'medal-' + r.medal)
+        const label = document.createElement('span')
+        label.textContent = r.label
+        const clock = document.createElement('b')
+        clock.textContent = secs(r.s)
+        const status = document.createElement('span')
+        status.className = 'finish-status'
+        status.textContent = r.medal >= 0 ? ((profile.medals[key] ?? 0) > r.medal ? '✓' : '') : mine ? t('This run') : ''
+        row.append(label, clock, status)
+        standings.append(row)
+      }
+    }
     const classification = document.createElement('div')
     classification.className = 'classification'
     const standingsTitle = document.createElement('b')
-    standingsTitle.textContent = t('Standings')
+    standingsTitle.textContent = t(tt ? 'Your best runs' : 'Standings')
     classification.append(standingsTitle, standings)
-    if (eventMode === 'GP' && player.bestLap > 0) {
+    if ((eventMode === 'GP' || tt) && player.bestLap > 0 && raceLaps > 1) {
       const stat = document.createElement('p')
       stat.textContent = t('Fastest lap') + ' · ' + raceTime(player.bestLap)
       reward_.append(stat)
@@ -3280,12 +3545,41 @@ async function boot() {
     body.append(classification, reward_)
     const actions = document.createElement('footer')
     section.append(actions)
+    // One clear next step as the main button (plan B4); Rematch stays beside it.
+    const goal = nextGoal(profile, cp ? 'checkpoint' : cc ? 'crown' : tt || el ? undefined : raceKey(trackId, raceLaps), rank, completed)
+    // Time trial: the next medal; elimination lost: straight back in.
+    const chase = (goal.kind !== 'claim' && goal.kind !== 'buy') &&
+      ((tt && (profile.medals[key] ?? 0) < 3) || (el && rank > 1))
+    const nextMedal = profile.medals[key] ?? 0
+    const goalButton = chase
+      ? button(tt
+          ? t('Try again · {medal} at {time}', { medal: t(medals[nextMedal] + ' medal'), time: secs(targets[nextMedal]) })
+          : t('Try again'), start, true)
+      : goal.kind === 'claim'
+        ? button(t('Collect {n} in Club awards', { n: goal.tokens }), () => toMenu('awards'), true)
+        : goal.kind === 'buy'
+          ? button(t('Get {item} · {n}', { item: vehicle(goal.car).name, n: goal.price }), () => toMenu('car', goal.car), true)
+          : goal.kind === 'podium'
+            ? button(t('Rematch · top 3 pays +{n}', { n: goal.bonus }), start, true)
+            : goal.kind === 'harder'
+              ? button(t('Try {level} · pays more', { level: t(levels[goal.level].label) }), () => {
+                  profile.difficulty = goal.level
+                  saveProfile(profile)
+                  start()
+                }, true)
+              : goal.kind === 'event'
+                ? button(t('Next: {course} · {laps}', { course: t(tracks[goal.track].name), laps: lapsLabel(goal.laps) }), () => raceAt(goal.track, goal.laps), true)
+                : button(t('Rematch'), start, true)
+    goalButton.classList.add('goal-next')
+    actions.append(goalButton)
+    if (!chase && goal.kind !== 'rematch' && goal.kind !== 'podium') actions.append(button(t(tt || el ? 'Try again' : 'Rematch'), start))
     actions.append(
-      button(t('Rematch'), start, true),
       button(t('Garage'), () => {
         if (touring) {
           const url = new URL(location.href)
           url.searchParams.delete('track')
+          url.searchParams.delete('laps')
+          url.searchParams.delete('mode')
           url.searchParams.set('menu', 'garage')
           location.assign(url)
           return
@@ -3302,6 +3596,7 @@ async function boot() {
         const ok = await platform.reward()
         controls.forEach((b) => (b.disabled = false))
         if (ok) {
+          feedback.cue('coin')
           profile.tokens += 10
           const stored = saveProfile(profile)
           bonus.textContent = stored
@@ -3320,16 +3615,40 @@ async function boot() {
     const h = ui.querySelector('.hud')
     if (!h) return
     const c = player.car,
-      rank = racePlace(entries, player)
+      rank = standing(player)
     const lap = ui.querySelector<HTMLElement>('.speed .lap')!
-    lap.hidden = testing || eventMode !== 'GP'
+    lap.hidden = testing || (eventMode !== 'GP' && eventMode !== 'TT')
     lap.textContent = t('LAP {lap}/{n}', { lap: Math.min(raceLaps, player.lap), n: raceLaps })
-    h.classList.toggle('rank', !testing && eventMode === 'GP')
+    h.classList.toggle('rank', !testing && (eventMode === 'GP' || eventMode === 'EL'))
     if (testing) h.textContent = t('TEST DRIVE · {car}', { car: player.car.vehicleId })
     else {
       h.innerHTML = '<small></small><b></b><span>/8</span>'
       h.querySelector('small')!.textContent = t('POS')
       h.querySelector('b')!.textContent = String(rank)
+      if (eventMode === 'EL') h.querySelector('span')!.textContent = '/' + elimination.running
+      if (eventMode === 'TT') h.textContent = t('TIME TRIAL')
+    }
+    // Mode line under the position: the live gap to the ghost, or the next knockout.
+    const modeLine = ui.querySelector<HTMLElement>('.mode-line')!
+    modeLine.hidden = testing || (eventMode !== 'TT' && eventMode !== 'EL') || mode === 'grid'
+    modeLine.classList.remove('ahead', 'behind', 'danger')
+    if (!modeLine.hidden && eventMode === 'TT') {
+      const at = ghost && !player.finish ? ghostTimeAt(ghost.poses, player.progress) : null
+      const clock = raceTime(player.finish || time)
+      if (at === null) modeLine.textContent = clock
+      else {
+        const gap = time - at
+        modeLine.textContent = clock + '  ' + (gap <= 0 ? '−' : '+') + Math.abs(gap).toFixed(2)
+        modeLine.classList.add(gap <= 0 ? 'ahead' : 'behind')
+      }
+    }
+    if (!modeLine.hidden && eventMode === 'EL') {
+      const last = rank === elimination.running
+      modeLine.textContent =
+        time - knockout.at < 2.2
+          ? t('{name} is out!', { name: t(knockout.name) })
+          : t(last ? 'Last place · out in {n} s' : 'Next out in {n} s', { n: Math.max(0, Math.ceil(elimination.next - time)) })
+      modeLine.classList.toggle('danger', last && time - knockout.at >= 2.2)
     }
     if (eventMode === 'CC' && !testing)
       h.textContent = t('CROWN · {holder}   {left} s   /   Held {held} s', {
@@ -3368,7 +3687,7 @@ async function boot() {
       eventMode !== 'GP' ||
       player.index < pitEntry - 15 ||
       player.index > pitExit ||
-      player.lap > 2
+      player.lap >= raceLaps
     // Pit Stop Upgrade cards (2026-12-11): the three offers as touch /
     // click / 1-2-3 cards with the part picture, its real effects and the
     // pick; the race never pauses. After the stop, the line names the part.
@@ -3425,7 +3744,7 @@ async function boot() {
     if (map)
       drawMinimap(map, line, {
         skip: sprint ? hidden : undefined,
-        cars: entries.map((e) => e.car.body.translation()),
+        cars: entries.filter((_, i) => !benched(i)).map((e) => e.car.body.translation()),
         highlight: eventMode === 'CC' ? crown.holder : -1,
         gates: eventMode === 'CP' ? [checkpoint.next, checkpoint.index] : [],
         heading: (() => {
@@ -3456,11 +3775,72 @@ async function boot() {
         clock.dropped.toFixed(3) +
         ' s'
   }
+  /** Lap-counted races: Grand Prix, time trial and elimination. */
+  function lapRace() {
+    return eventMode === 'GP' || eventMode === 'TT' || eventMode === 'EL'
+  }
+  /** Cars not in this race: every bot in a time trial, knocked-out cars in an elimination. */
+  function benched(i: number) {
+    if (i === 0 || testing || mode === 'home') return false
+    return eventMode === 'TT' || (eventMode === 'EL' && elimination.out[i] > 0)
+  }
+  /** Takes benched cars off the road (no collisions) and wakes the rest. */
+  function bench() {
+    entries.forEach((e, i) => e.car.body.setEnabled(!benched(i)))
+  }
+  /** Running elimination cars, leader first. */
+  function runningOrder() {
+    return entries
+      .map((_, i) => i)
+      .filter((i) => !elimination.out[i])
+      .sort((a, b) => compareRaceOrder(entries[a], entries[b]))
+  }
+  /** The place shown for a car in this event. */
+  function standing(e: Entry) {
+    return eventMode === 'EL' ? elimination.place(entries.indexOf(e), runningOrder()) : racePlace(entries, e)
+  }
+  let knockout = { name: '', at: -10 }
+  // Time trial ghost: the best run so far (saved per race), and this run's tape.
+  let tape = new GhostTape(),
+    ghost: Ghost | null = null,
+    ghostModel: CarModel | null = null
+  const ghostKey = (key: string) => 'pmm.ghost.' + key
+  function loadGhost(key: string): Ghost | null {
+    try {
+      const saved = JSON.parse(platform.storage.getItem(ghostKey(key)) ?? 'null')
+      const poses = saved && typeof saved.data === 'string' ? decodeGhost(saved.data) : null
+      if (!poses || !playableVehicles().includes(saved.vehicle)) return null
+      return { vehicle: saved.vehicle, paint: Number(saved.paint) || 0, seconds: Number(saved.seconds) || 0, poses }
+    } catch {
+      return null
+    }
+  }
+  /** A see-through copy of the ghost's car: no outline, no shadow, never in the way. */
+  function ghostCar(g: Ghost) {
+    if (ghostModel) scene.remove(ghostModel.root)
+    const m = model(paints[g.paint] ?? paints[0], g.vehicle as VehicleId, 0)
+    m.root.traverse((o) => {
+      if (!(o instanceof T.Mesh)) return
+      o.castShadow = o.receiveShadow = false
+      const fade = (mat: T.Material) => {
+        const c = mat.clone()
+        c.transparent = true
+        c.opacity = 0.38
+        c.depthWrite = false
+        return c
+      }
+      o.material = Array.isArray(o.material) ? o.material.map(fade) : fade(o.material)
+    })
+    m.root.visible = false
+    scene.add(m.root)
+    ghostModel = m
+  }
   function recover(i: number) {
     const entry = entries[i]
     // The car jumps back to the road: end its tyre marks and its flame.
     effects.vfx.respawn(i)
     if (testing) return entry.reset(entries, { ...labOrigin, yaw: 0 })
+    if (i === 0) feedback.cue('reset')
     if (eventMode === 'CC') {
       const restored = entry.reset(entries, crownGrid(i))
       if (restored) crown.drop(entries, i)
@@ -3529,8 +3909,9 @@ async function boot() {
       return
     }
     entries.forEach((e, i) =>
+      benched(i) ||
       e.car.step(
-        active && (!e.finish || eventMode === 'GP')
+        active && (!e.finish || lapRace())
           ? i
             ? eventMode === 'CC'
               ? crown.drive(entries, i)
@@ -3574,20 +3955,26 @@ async function boot() {
     }
     if (!active) return
     time += dt
-    updateDraft(cars)
-    const previousLap = player.lap
+    updateDraft(cars.filter((_, i) => !benched(i)))
+    if (eventMode === 'TT' && Math.round(time / dt) % (60 / ghostRate) === 0 && !player.finish) {
+      const p = player.car.body.translation()
+      tape.push({ x: p.x, y: p.y - player.car.config.com, z: p.z }, player.car.body.rotation(), player.progress)
+    }
+    const previousLap = player.lap,
+      previousPit = player.pitLap
     entries.forEach((e, i) => {
+      if (benched(i)) return
       const p = e.car.body.translation()
       const outside =
         p.y < -3 ||
         Math.abs(p.x) > bounds.x ||
         Math.abs(p.z) > bounds.z
       const bot = i > 0 || e.finish > 0
-      if (e.needsRecovery(bot || (input.gas > 0 && !input.brake), outside, bot && eventMode === 'GP')) {
+      if (e.needsRecovery(bot || (input.gas > 0 && !input.brake), outside, bot && lapRace())) {
         recover(i)
         return
       }
-      if (eventMode === 'GP') e.update(time)
+      if (lapRace()) e.update(time)
       else e.index = nearby(p.x, p.z).index
     })
     if (eventMode === 'CP') {
@@ -3602,9 +3989,38 @@ async function boot() {
     }
     if (raceLaps > 1 && player.lap === raceLaps && previousLap < raceLaps)
       for (const [i, hz] of [659, 784, 988].entries()) feedback.chime(hz, 0.3, 0.06, i * 0.11)
-    const position = racePlace(entries, player)
+    else if (player.lap > previousLap && player.lap < raceLaps) feedback.cue('lap')
+    if (player.pitLap && player.pitLap !== previousPit) feedback.cue('pit')
+    const position = standing(player)
+    // Gaining a place: a short ping, not more than one a second and a half.
+    if (position < lastPlace && time > 3 && !player.finish && time - overtakeCue > 1.5) {
+      feedback.cue('overtake')
+      overtakeCue = time
+    }
+    lastPlace = position
     if (position >= 7) fellBehind = true
     if (fellBehind && position <= 3) comeback = true
+    if (eventMode === 'EL') {
+      const out = elimination.tick(time, runningOrder())
+      if (out > 0) {
+        bench()
+        knockout = { name: entries[out].name, at: time }
+        feedback.cue('reset')
+      }
+      if (out === 0 || elimination.done) {
+        if (out === 0) feedback.tone(330, 160, 0.5, 0.07)
+        finish()
+      }
+      return
+    }
+    if (eventMode === 'TT') {
+      if (player.finish && !finishShown) {
+        finishShown = time
+        feedback.tone(660, 880, 0.3)
+      }
+      if (player.finish && time - player.finish > 1.2) finish()
+      return
+    }
     if (!firstFinish && entries.some((e) => e.finish)) firstFinish = time
     if (player.finish && !finishShown) finishBanner()
     const timer = ui.querySelector('.finish-timer')
@@ -3673,7 +4089,7 @@ async function boot() {
   const tags: HTMLElement[] = []
   const tagAt = new T.Vector3()
   function nameTags(camera: T.Camera) {
-    const show = (mode === 'race' || mode === 'grid') && !testing && eventMode === 'GP'
+    const show = (mode === 'race' || mode === 'grid') && !testing && (eventMode === 'GP' || eventMode === 'EL')
     tagLayer.hidden = !show
     // The player no longer drives after the finish: hide the touch controls.
     document.body.classList.toggle('spectating', spectating())
@@ -3699,10 +4115,10 @@ async function boot() {
       const distance = tagAt.distanceTo(camera.position)
       tagAt.project(camera)
       // A car right by the camera (passing the followed one) would throw its tag across the view.
-      const visible = i !== viewed && distance > 7 && distance < 90 && tagAt.z < 1 && Math.abs(tagAt.x) < 1.05 && Math.abs(tagAt.y) < 1.05
+      const visible = i !== viewed && !benched(i) && distance > 7 && distance < 90 && tagAt.z < 1 && Math.abs(tagAt.x) < 1.05 && Math.abs(tagAt.y) < 1.05
       tag.style.visibility = visible ? 'visible' : 'hidden'
       if (!visible) return
-      tag.querySelector('i')!.textContent = String(racePlace(entries, e))
+      tag.querySelector('i')!.textContent = String(standing(e))
       tag.querySelector('b')!.textContent = i ? e.name : t('You')
       tag.style.opacity = String(Math.min(1, (90 - distance) / 30))
       tag.style.transform = `translate(${box.left + ((tagAt.x + 1) / 2) * box.width}px, ${box.top + ((1 - tagAt.y) / 2) * box.height}px) translate(-50%, -100%)`
@@ -3769,6 +4185,15 @@ async function boot() {
     }
     // Front wheels left (positive angle) turn the rim counter-clockwise.
     interior.steering.rotation.z = -player.car.angle * 2.5
+    // A car tucked in behind would cover the followed one: leave it out of the
+    // picture while it sits under the chase camera (the map still shows it).
+    for (let i = 0; i < models.length; i++) {
+      const root = models[i].root
+      root.userData.blocking =
+        view === View.Chase && mode !== 'home' && !testing && i !== viewed &&
+        blocksChase(rig.camera.position, models[viewed].root.position, root.position, root.userData.blocking)
+      if (!testing) root.visible = !root.userData.blocking && !benched(i)
+    }
     const inside = cam === View.Cockpit && viewed === 0
     interior.cabin.visible = inside
     models[0].shell.visible = !inside
@@ -3931,6 +4356,9 @@ async function boot() {
     if (requestedMenu === 'shop') shop()
     if (requestedMenu === 'settings') settings(home)
     if (requestedMenu === 'club') records()
+    if (requestedMenu === 'awards') challengeList()
+    const requestedCar = new URLSearchParams(location.search).get('car') as VehicleId
+    if (requestedMenu === 'car' && playableVehicles().includes(requestedCar)) shopCarPage(requestedCar)
     if (requestedMenu === 'help') help()
   }
   platform.loaded()
@@ -3938,9 +4366,11 @@ async function boot() {
   // listening on every gesture until the context is actually running.
   const unlockEvents = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const
   const unlockSound = () => {
-    if (audio.state === 'running')
+    if (audio.state === 'running') {
       for (const name of unlockEvents) document.removeEventListener(name, unlockSound, true)
-    else void audio.resume()
+      // Fetch the short clips now, so the first grid sting and hover play.
+      if (prefs.sound && !platform.muted) void feedback.prepareRace()
+    } else void audio.resume()
   }
   for (const name of unlockEvents) document.addEventListener(name, unlockSound, true)
   let last = performance.now(),
@@ -3978,6 +4408,14 @@ async function boot() {
       if (m.setLod) {
         const level = lodFor(m.root.position.distanceTo(rig.camera.position), m.root.userData.lod ?? 1)
         if (level !== m.root.userData.lod) m.setLod((m.root.userData.lod = level))
+      }
+    }
+    if (ghostModel) {
+      const pose = ghost && eventMode === 'TT' && (mode === 'race' || mode === 'pause' || mode === 'grid') ? ghostPose(ghost.poses, time) : null
+      ghostModel.root.visible = !!pose
+      if (pose) {
+        ghostModel.root.position.set(pose.x, pose.y, pose.z)
+        ghostModel.root.quaternion.set(pose.qx, pose.qy, pose.qz, pose.qw).normalize()
       }
     }
     platform.play(mode === 'race')

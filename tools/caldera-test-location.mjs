@@ -1,1 +1,2 @@
-globalThis.location = new URL('http://localhost/?track=caldera')
+// LAPS=3 runs the endurance race; the default is the one-lap sprint.
+globalThis.location = new URL('http://localhost/?track=caldera' + (process.env.LAPS ? '&laps=' + process.env.LAPS : ''))

@@ -1,6 +1,8 @@
 import { platform } from './platform'
 import { fits } from './partsV2'
 import { parts, performanceSlots, slots, stock, type Part } from './parts'
+import { firstPodiumBonus, payout, podiumRaces } from './rewards'
+import { isDifficulty, type Difficulty } from './difficulty'
 import { playableVehicles, vehicle, vehicleIds, type VehicleId } from './vehicles'
 export type Kit = ReturnType<typeof stock>
 /** Garage tokens to unlock each car (VEHICLE_DESIGN: 80-180; V2.0 cars carry their own, VEHICLE_BALANCE). */
@@ -121,10 +123,18 @@ export interface Profile {
   parts: Part[]
   /** Fitted performance setup per car. */
   kits: Partial<Record<VehicleId, Kit>>
-  /** Grand Prix bests on the touring courses (M11–M13), s. */
+  /** Grand Prix bests on the touring courses by raceKey, s (three-lap races keep the plain course id). */
   bests: Record<string, number>
+  /** Races (raceKey) whose first-podium bonus has been paid. */
+  podiums: string[]
+  /** Opponent level for every race; new players start on Easy. */
+  difficulty: Difficulty
+  /** Time trial leaderboard by raceKey: the five fastest runs, s. */
+  trials: Record<string, number[]>
+  /** Best time trial medal by raceKey (1 bronze … 3 gold); each paid once. */
+  medals: Record<string, number>
 }
-const circuitIds = ['pinewood', 'harbor', 'caldera', 'moonlit', 'fjord']
+const circuitIds = ['pinewood', 'harbor', 'caldera', 'moonlit', 'fjord', 'pinewood-1', 'harbor-1', 'caldera-1']
 export const newProfile = (): Profile => ({
   version: 1,
   completed: [],
@@ -146,6 +156,10 @@ export const newProfile = (): Profile => ({
   parts: [],
   kits: {},
   bests: {},
+  podiums: [],
+  difficulty: 'easy',
+  trials: {},
+  medals: {},
 })
 const key = 'motorville.profile.1'
 export function readProfile(): Profile {
@@ -157,6 +171,8 @@ export function readProfile(): Profile {
       return p
     }
     if (stored.version !== 1) return p
+    // Saves from before the levels raced the field that is now Normal.
+    p.difficulty = isDifficulty(stored.difficulty) ? stored.difficulty : 'normal'
     for (const k of [
       'tokens',
       'wins',
@@ -218,6 +234,16 @@ export function readProfile(): Profile {
       const value = stored.bests?.[id]
       if (Number.isFinite(value) && value > 0) p.bests[id] = value
     }
+    for (const id of podiumRaces) {
+      const runs = stored.trials?.[id]
+      if (Array.isArray(runs)) {
+        const clean = runs.filter((v: unknown) => typeof v === 'number' && v > 0 && Number.isFinite(v))
+        if (clean.length) p.trials[id] = clean.sort((a: number, b: number) => a - b).slice(0, 5)
+      }
+      const medal = stored.medals?.[id]
+      if (Number.isInteger(medal) && medal >= 1 && medal <= 3) p.medals[id] = medal
+    }
+    if (Array.isArray(stored.podiums)) p.podiums = podiumRaces.filter((id) => stored.podiums.includes(id))
     if (p.cars.includes(stored.vehicle)) p.vehicle = stored.vehicle
     p.paintBy[p.vehicle] ??= p.paint
     p.paint = p.paintBy[p.vehicle]!
@@ -243,6 +269,10 @@ export interface AwardReport {
   repeat: boolean
 }
 export let lastAward: AwardReport = { lines: [], unlocked: [], repeat: false }
+/**
+ * Pays an event once. `race` is its key in the reward table (src/rewards.ts);
+ * without one it pays the M01 base and no first-podium bonus.
+ */
 export function award(
   p: Profile,
   event: string,
@@ -250,6 +280,12 @@ export function award(
   seconds: number,
   finished = true,
   stats?: RunStats,
+  race?: string,
+  /**
+   * Time trials pay no place (rank 0) but their medal lines; an elimination
+   * pays the finish line for the share of the race the car lasted.
+   */
+  extra: { lines?: AwardReport['lines']; share?: number; level?: Difficulty } = {},
 ) {
   if (p.lastEvent === event) {
     lastAward = { lines: [], unlocked: [], repeat: true }
@@ -257,9 +293,16 @@ export function award(
   }
   const lines: AwardReport['lines'] = []
   if (finished) {
-    lines.push({ label: 'Finished the race', tokens: 20 })
-    const podium = [30, 20, 10][rank - 1]
+    const pay = payout(race, extra.level ?? p.difficulty)
+    const share = Math.max(0, Math.min(1, extra.share ?? 1))
+    lines.push({ label: 'Finished the race', tokens: Math.max(5, Math.round((pay.finish * share) / 5) * 5) })
+    const podium = pay.podium[rank - 1]
     if (podium) lines.push({ label: ['1st place', '2nd place', '3rd place'][rank - 1], tokens: podium })
+    if (podium && race && podiumRaces.includes(race) && !p.podiums.includes(race)) {
+      p.podiums.push(race)
+      lines.push({ label: 'First podium in this race', tokens: firstPodiumBonus })
+    }
+    if (extra.lines) lines.push(...extra.lines)
     if (!p.completed.includes('debut')) lines.push({ label: 'First event bonus', tokens: 15 })
   }
   const before = [...p.completed]

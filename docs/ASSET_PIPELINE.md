@@ -78,7 +78,7 @@ Low Chase 改 `camera low behind the red car, near 2.5m above ground, perspectiv
 ### D. 首頁與車庫 UI 目標圖
 
 ```text
-[STYLE LOCK] 16:9 polished videogame main menu concept, retro American motor club poster graphic design. Large original italic title PIXEL MOTOR MAYHEM on left, big red PLAY button, cream/ink outlined secondary EVENTS and GARAGE buttons, small Challenges and Records, simple settings and token indicator. Right side a real in-engine style miniature car workshop showing the red Cherry Bomb, mustard buggy and teal kart, warm light, tools and racing flags. Strong hierarchy, bold block typography, cream card surfaces, 2-4px dark outlines and offset shadows. No glassmorphism, no generic mobile UI, no dense dashboards, no excessive logos. Design for mouse, keyboard and touch.
+[STYLE LOCK] 16:9 polished videogame main menu concept, retro American motor club poster graphic design. Large original italic title DRIFTFIZZ on left, big red PLAY button, cream/ink outlined secondary EVENTS and GARAGE buttons, small Challenges and Records, simple settings and token indicator. Right side a real in-engine style miniature car workshop showing the red Cherry Bomb, mustard buggy and teal kart, warm light, tools and racing flags. Strong hierarchy, bold block typography, cream card surfaces, 2-4px dark outlines and offset shadows. No glassmorphism, no generic mobile UI, no dense dashboards, no excessive logos. Design for mouse, keyboard and touch.
 ```
 
 車庫改為左側槽位、中央可旋轉車身、右側零件卡＋性能差值；HUD 與結算依 UI_ART_DIRECTION 的 wireframe。不要將概念圖文字當成正式 UI；使用原創字體和實際 React 元件重建。

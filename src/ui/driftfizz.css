@@ -2686,6 +2686,130 @@
   min-height: 64px;
   font-size: 26px;
 }
+/* Race length keys beside Start race: laps over what a win pays. */
+.df-course-detail .df-actions {
+  gap: 10px;
+}
+/* Opponent level key: same size as the race length keys, gold label. */
+.df-course-detail .df-actions > .df-level {
+  display: grid;
+  flex: 0 0 auto;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  min-width: 84px;
+  min-height: 48px;
+  padding: 4px 10px;
+  color: var(--ui-cream-light);
+  background: var(--ui-navy-deep);
+  border: 2px dashed var(--ui-navy-line);
+  border-radius: 10px;
+}
+.df-level small {
+  color: var(--ui-gold);
+  font: 800 12px/1 var(--df-body);
+  white-space: nowrap;
+}
+.df-level b {
+  font: italic 900 18px/1 var(--df-display);
+  white-space: nowrap;
+}
+.df-level[data-level='easy'] b {
+  color: #9fe3a5;
+}
+.df-level[data-level='hard'] b {
+  color: #ff9b84;
+}
+.df-laps {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+}
+.df-laps button {
+  display: grid;
+  flex: 1 1 0;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  max-width: 180px;
+  min-height: 48px;
+  padding: 4px 8px;
+  color: var(--ui-cream-light);
+  background: var(--ui-navy-raised);
+  border: 2px solid var(--ui-navy-line);
+  border-radius: 10px;
+}
+.df-laps button[aria-pressed='true'] {
+  background: var(--ui-red);
+  border-color: var(--ui-gold);
+}
+.df-laps b {
+  font: italic 900 19px/1 var(--df-display);
+  white-space: nowrap;
+}
+.df-laps small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ui-gold);
+  font: 800 13px/1 var(--df-body);
+  white-space: nowrap;
+}
+.df-laps small .df-icon {
+  width: 14px;
+  height: 14px;
+}
+.df-laps button[aria-pressed='true'] small {
+  color: var(--ui-cream-light);
+}
+/* Phones (upright or sideways): level and lengths on one line, Start race
+   full width below. #ui beats the shell's shared footer key sizes. */
+@media (orientation: portrait) and (max-width: 599px), (orientation: landscape) and (max-height: 500px) {
+  :root #ui .df-panel.df-course-detail > .df-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  :root #ui .df-panel.df-course-detail > .df-actions > .df-go {
+    flex: 1 0 100%;
+    min-width: 0;
+  }
+  :root #ui .df-panel.df-course-detail > .df-actions > .df-laps {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  :root #ui .df-panel.df-course-detail > .df-actions > .df-level {
+    flex: 0 0 auto;
+    min-width: 72px;
+    min-height: 44px;
+    padding: 4px 8px;
+  }
+  .df-laps button {
+    max-width: none;
+    min-height: 44px;
+    padding: 4px;
+  }
+  .df-laps small {
+    letter-spacing: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :root #ui .df-panel.df-course-detail > .df-actions > .df-go {
+    min-height: 44px;
+  }
+  .df-course-detail .df-go > * {
+    white-space: nowrap;
+  }
+  .df-laps b,
+  .df-level b {
+    font-size: 15px;
+  }
+  .df-laps small,
+  .df-level small {
+    font-size: 11px;
+  }
+}
 .df-events .retry {
   position: absolute;
   inset: 50% auto auto 50%;
@@ -2767,6 +2891,10 @@
   font: 800 13px/1.2 var(--df-condensed);
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+/* The winner's badge is gold: dark text on it. */
+:root .df-skin.df-skin[data-rank='1'] .result-status {
+  color: var(--ui-navy-deep);
 }
 :root .df-skin.df-skin h2 {
   color: var(--ui-cream-light);
@@ -3836,4 +3964,164 @@
    that colour is the garage floor, so the strip reads as part of the scene. */
 html:has(#ui > .df-shell.df-home) {
   background: #dcc39a;
+}
+
+/* ===================================================================== */
+/* Event types (2026-12-17): tabs, medal chips, race mode line           */
+/* ===================================================================== */
+.df-modes {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  padding: 8px 10px 0;
+}
+.df-modes button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 6px;
+  color: var(--ui-cream-light);
+  background: var(--ui-navy-raised);
+  border: 2px solid var(--ui-navy-line);
+  border-radius: 8px;
+  font: italic 900 15px/1.05 var(--df-display);
+}
+.df-modes button[aria-pressed='true'] {
+  color: var(--ui-navy-deep);
+  background: var(--ui-gold);
+  border-color: var(--ui-cream-light);
+}
+.df-laps .df-chip {
+  display: grid;
+  flex: 1 1 0;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px;
+  color: var(--ui-cream-light);
+  background: var(--ui-navy-deep);
+  border: 2px solid var(--ui-navy-line);
+  border-radius: 10px;
+}
+.df-laps .df-chip b {
+  font: italic 900 17px/1 var(--df-display);
+  white-space: nowrap;
+}
+.df-laps .df-chip small {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ui-gold);
+  font: 800 12px/1 var(--df-body);
+  white-space: nowrap;
+}
+.df-laps .df-chip small .df-icon {
+  width: 12px;
+  height: 12px;
+}
+.df-laps .df-chip.medal-0[aria-current='true'] {
+  border-color: #c98b52;
+}
+.df-laps .df-chip.medal-1[aria-current='true'] {
+  border-color: #cfd6dd;
+}
+.df-laps .df-chip.medal-2[aria-current='true'] {
+  border-color: var(--ui-gold);
+}
+.df-laps .df-chip[aria-current='true'] small {
+  color: var(--ui-cream-light);
+}
+/* Race: live ghost gap or the next knockout, top centre under the safe area. */
+#ui .mode-line {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  color: var(--ui-cream-light, #fff4dc);
+  background: rgba(15, 22, 34, 0.82);
+  border: 2px solid rgba(255, 244, 220, 0.35);
+  border-radius: 10px;
+  font: italic 900 20px/1.1 var(--df-display, sans-serif);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#ui .mode-line[hidden] {
+  display: none;
+}
+#ui .mode-line.ahead {
+  border-color: #6fd07a;
+  color: #b9f3bf;
+}
+#ui .mode-line.behind {
+  border-color: #ff8a6b;
+  color: #ffc4b3;
+}
+#ui .mode-line.danger {
+  background: rgba(176, 38, 28, 0.9);
+  border-color: #ffd36b;
+  animation: df-pulse 0.8s ease-in-out infinite alternate;
+}
+@keyframes df-pulse {
+  to {
+    transform: translateX(-50%) scale(1.06);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ui .mode-line.danger {
+    animation: none;
+  }
+}
+body.touch-ui #ui .mode-line {
+  font-size: 16px;
+  padding: 4px 10px;
+}
+/* Time trial board: medal targets between the runs. */
+.results .standings li.medal-line span:first-child {
+  font-style: italic;
+}
+.results .standings li.medal-0 span:first-child {
+  color: #a8652f;
+}
+.results .standings li.medal-1 span:first-child {
+  color: #6f7b86;
+}
+.results .standings li.medal-2 span:first-child {
+  color: #b88a14;
+}
+/* Small phones sideways: the medal chips keep time and prize, not the name. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 740px) {
+  .df-laps .df-chip-tail {
+    display: none;
+  }
+  .df-laps .df-chip b {
+    font-size: 14px;
+  }
+  .df-modes button {
+    font-size: 13px;
+  }
+}
+/* Phones upright: the top row is full (place, view, pause): one row lower. */
+@media (orientation: portrait) and (max-width: 599px) {
+  #ui .mode-line {
+    top: calc(env(safe-area-inset-top, 0px) + 62px);
+  }
+}
+/* Short upright frames (e.g. a 390×520 iframe): the course list needs the
+   room more than the fact tiles, whose laps and targets the footer keys show. */
+@media (orientation: portrait) and (max-height: 600px) {
+  :root #ui > .df-events .df-panel.df-course-detail > .df-course-facts {
+    display: none;
+  }
+  .df-modes {
+    padding-top: 4px;
+  }
+  .df-modes button {
+    min-height: 32px;
+    font-size: 13px;
+  }
 }

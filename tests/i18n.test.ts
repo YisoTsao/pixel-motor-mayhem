@@ -30,6 +30,9 @@ test('data shown through t() (challenges, paints, parts, car roles) is translate
     '2nd place',
     '3rd place',
     'First event bonus',
+    'First podium in this race',
+    'Finish the lap',
+    'Finish 3 laps',
   ]
   assert.deepEqual(
     keys.filter((k) => !zh.has(k)),
@@ -56,6 +59,7 @@ test('automatic language follows the browser, then the CrazyGames country', () =
 
 test('award reports each token line and newly completed challenges', () => {
   const p = newProfile()
+  p.difficulty = 'normal'
   const tokens = award(p, 'e1', 2, 120, true, {
     driftSeconds: 6,
     comeback: false,

@@ -178,7 +178,7 @@ export class GarageViewer {
           const url = URL.createObjectURL(blob),
             link = document.createElement('a')
           link.href = url
-          link.download = 'pixel-motor-mayhem.png'
+          link.download = 'driftfizz.png'
           link.click()
           setTimeout(() => URL.revokeObjectURL(url), 1000)
         })

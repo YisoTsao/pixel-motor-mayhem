@@ -38,9 +38,27 @@ export const caldera = trackId === 'caldera'
  * original. Same 3D world system as M11–M13, lit by moon and lamps.
  */
 export const moonlit = trackId === 'moonlit'
-/** Laps per race: one downhill run on the sprint course, else three. */
+/** Point-to-point downhill courses: one run, the last gate is the finish. */
 export const sprint = moonlit || trackId === 'fjord'
-export const raceLaps = sprint ? 1 : 3
+/**
+ * Race lengths per course, the default first (2026-12-17, user): the long
+ * circuits (M11–M13, about 100 s a lap) run a one-lap sprint and keep three
+ * laps as the endurance race with its two pit stops. M01 laps take 25 s, so
+ * it stays at three.
+ */
+export const lapOptions = (id: TrackId): readonly number[] =>
+  id === 'motorville' ? [3] : id === 'fjord' || id === 'moonlit' ? [1] : [1, 3]
+const lapsParam = Number(
+  typeof location !== 'undefined' ? new URLSearchParams(location.search).get('laps') : 0,
+)
+/** Laps of the current race (`?laps=3` on the long circuits). */
+export const raceLaps = lapOptions(trackId).includes(lapsParam) ? lapsParam : lapOptions(trackId)[0]
+/**
+ * Key of a race in saves and the reward table. Three-lap races keep the plain
+ * course id, so best times saved before the sprints stay with their distance.
+ */
+export const raceKey = (id: TrackId, laps: number) =>
+  lapOptions(id).length > 1 && laps === 1 ? id + '-1' : id
 /** Every course but M01 runs the touring rules (pit lane, gates, bots). */
 export const circuit = !motorville
 /** Surface beside the road on each circuit. */

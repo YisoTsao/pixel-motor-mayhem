@@ -1,4 +1,4 @@
-# Pixel Motor Mayhem 交付狀態
+# Driftfizz（原名 Pixel Motor Mayhem）交付狀態
 
 2026-11-25 · 開發候選版本。完整產品 Definition of Done 尚未達成。
 

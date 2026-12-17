@@ -33,7 +33,7 @@ try {
     }
     await page.waitForFunction(() => window.raceTelemetry?.mode === 'race')
     await page.waitForTimeout(Number(process.env.DRIVE_MS || 7000))
-    await page.addStyleTag({ content: '#ui{visibility:hidden!important}' })
+    await page.addStyleTag({ content: '#ui,.name-tags,.name-tags *{visibility:hidden!important}' })
     await page.waitForTimeout(400)
     const png = out + '/' + id + '.png'
     await page.screenshot({ path: png })

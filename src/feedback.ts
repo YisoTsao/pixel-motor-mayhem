@@ -6,8 +6,24 @@ const tracks = {
 } as const
 type Track = keyof typeof tracks
 type MusicScene = Track | 'menu' | 'results'
-const raceEffects = ['countdown_go', 'crash_thud', 'nitro_boost', 'victory_jingle'] as const
-type Effect = (typeof raceEffects)[number]
+const raceEffects = ['countdown_go', 'crash_thud', 'nitro_boost', 'victory_jingle', 'checkpoint', 'race_start_sting'] as const
+type Effect = (typeof raceEffects)[number] | 'ui_hover'
+/**
+ * Short game cues beyond the engine, tyres, crashes and music (2026-12-17).
+ * Recorded clips where the pack has one; the rest are soft synth chimes in the
+ * same voice as the countdown, so nothing new is downloaded.
+ */
+export type Cue =
+  | 'hover' // pointer over a button (mouse only)
+  | 'grid' // countdown starts on the grid
+  | 'lap' // a lap done, more to go
+  | 'pit' // pit upgrade fitted
+  | 'reset' // car put back on the road
+  | 'overtake' // the player gains a place
+  | 'turbo' // turbo energy back above the 25 % needed to fire
+  | 'coin' // tokens paid: results, claimed award
+  | 'pause'
+  | 'resume'
 export class Feedback {
   audio: AudioContext
   master: GainNode
@@ -28,6 +44,7 @@ export class Feedback {
   private musicPlaying?: { track: Track; source: AudioBufferSourceNode; startedAt: number }
   private musicGain: GainNode
   private wasBoosting = false
+  private turboReady = true
   constructor(audio: AudioContext) {
     this.audio = audio
     this.master = audio.createGain()
@@ -130,10 +147,10 @@ export class Feedback {
     return request
   }
   private effectPath(name: Effect) {
-    return 'pixel-motor-mayhem-sfx/' + name + '.wav'
+    return 'driftfizz-sfx/' + name + '.wav'
   }
   async prepareRace() {
-    for (const name of raceEffects) await this.loadClip(this.effectPath(name))
+    for (const name of [...raceEffects, 'ui_hover'] as const) await this.loadClip(this.effectPath(name))
   }
   effect(name: Effect, level: number) {
     if (!this.enabled || this.audio.state !== 'running') return false
@@ -154,6 +171,50 @@ export class Feedback {
     }
     source.start()
     return true
+  }
+  private lastHover = 0
+  cue(name: Cue) {
+    switch (name) {
+      case 'hover': {
+        // A quiet tick; mice sweeping across a menu would otherwise buzz.
+        const now = this.audio.currentTime
+        if (now - this.lastHover < 0.07) return
+        this.lastHover = now
+        this.effect('ui_hover', 0.35)
+        return
+      }
+      case 'grid':
+        if (!this.effect('race_start_sting', 0.3)) this.chime(523, 0.24, 0.07)
+        return
+      case 'lap':
+        if (!this.effect('checkpoint', 0.3)) this.chime(784, 0.2, 0.05)
+        return
+      case 'pit':
+        this.chime(587, 0.12, 0.05)
+        this.chime(880, 0.22, 0.05, 0.08)
+        return
+      case 'reset':
+        this.tone(700, 260, 0.26, 0.045)
+        return
+      case 'overtake':
+        this.chime(988, 0.14, 0.035)
+        return
+      case 'turbo':
+        this.chime(1175, 0.12, 0.03)
+        this.chime(1568, 0.18, 0.03, 0.06)
+        return
+      case 'coin':
+        this.chime(1319, 0.1, 0.045)
+        this.chime(1760, 0.24, 0.045, 0.07)
+        return
+      case 'pause':
+        this.chime(659, 0.1, 0.035)
+        this.chime(494, 0.16, 0.035, 0.06)
+        return
+      case 'resume':
+        this.chime(494, 0.1, 0.035)
+        this.chime(659, 0.16, 0.035, 0.06)
+    }
   }
   private updateMusic(now: number, track?: Track) {
     const playing = this.musicPlaying
@@ -234,5 +295,9 @@ export class Feedback {
     const boosting = driving && car.boosting
     if (audible && boosting && !this.wasBoosting) this.effect('nitro_boost', 0.23)
     this.wasBoosting = boosting
+    // Drifting refilled the turbo past what one shot needs.
+    const ready = car.energy >= 25
+    if (driving && audible && ready && !this.turboReady) this.cue('turbo')
+    this.turboReady = driving ? ready : true
   }
 }

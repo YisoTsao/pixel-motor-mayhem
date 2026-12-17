@@ -1,8 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newProfile, award, equip } from '../src/profile'
+test('a new player on Easy still affords a paint after any finished first race', () => {
+  const p = newProfile()
+  assert.equal(p.difficulty, 'easy')
+  assert.equal(award(p, 'race1', 8, 145), 30)
+  assert.ok(equip(p, 2))
+})
 test('first finish unlocks an affordable paint and remounting results pays once', () => {
   const p = newProfile()
+  p.difficulty = 'normal'
   assert.equal(equip(p, 2), false)
   assert.equal(award(p, 'race1', 6, 145), 35)
   assert.equal(award(p, 'race1', 6, 145), 0)
@@ -17,6 +24,7 @@ test('first finish unlocks an affordable paint and remounting results pays once'
 test('DNF preserves the debut award; completed challenges only pay once', async () => {
   const { claim } = await import('../src/profile')
   const p = newProfile()
+  p.difficulty = 'normal'
   assert.equal(award(p, 'dnf', 8, 0, false), 0)
   assert.equal(
     award(p, 'cc', 2, 0, true, {

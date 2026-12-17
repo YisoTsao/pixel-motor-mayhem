@@ -86,6 +86,33 @@ export function widen(fov: number, aspect: number) {
   return Math.min(100, (half * 360) / Math.PI)
 }
 
+/**
+ * A car tucked in behind the followed one sits right under the chase camera
+ * and covers it and the road (the start grid, close tailing). True when
+ * `other` is in the strip between the camera and the followed car; `was` is
+ * the last answer and widens the strip a little so the car does not flicker.
+ * Cars alongside stay in the picture.
+ */
+export function blocksChase(
+  camera: { x: number; z: number },
+  followed: { x: number; z: number },
+  other: { x: number; z: number },
+  was = false,
+) {
+  const dx = followed.x - camera.x,
+    dz = followed.z - camera.z,
+    length = Math.hypot(dx, dz)
+  if (length < 0.5) return false
+  const ox = other.x - camera.x,
+    oz = other.z - camera.z,
+    along = (ox * dx + oz * dz) / length,
+    across = Math.abs(ox * dz - oz * dx) / length,
+    slack = was ? 0.35 : 0
+  // Half a car behind the lens still shows its bonnet; a car level with the
+  // followed one is beside it, not in front of it.
+  return along > -2.6 - slack && along < length - 1.6 + slack && across < 1.75 + slack
+}
+
 export class CameraRig {
   readonly camera = new T.PerspectiveCamera(53, 1, 0.06, 480)
   readonly iso = new T.OrthographicCamera(-20, 20, 14, -14, 0.1, 480)
