@@ -5,6 +5,18 @@ export type Lang = 'en' | 'zh-TW'
 export type LangSetting = 'auto' | Lang
 
 const zh: Record<string, string> = {
+  // Corner guide and reverse pedal (2026-12-17)
+  'Corner guide': '彎道指引',
+  'Easy left': '緩左彎',
+  'Easy right': '緩右彎',
+  'Left turn': '左彎',
+  'Right turn': '右彎',
+  'Sharp left': '急左彎',
+  'Sharp right': '急右彎',
+  Now: '入彎',
+  'Back up': '倒車',
+  'Hold Brake to back up': '按住煞車即可倒車',
+  'Hold S / ↓ to back up': '按住 S／↓ 即可倒車',
   // V4.1 garage / shop (2026-12-14)
   Close: '關閉',
   'More cars': '更多車款',

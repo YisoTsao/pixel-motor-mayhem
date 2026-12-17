@@ -74,7 +74,9 @@ import {
   lapOptions,
   sprint,
   hidden,
+  spacing,
 } from './track'
+import { findCorners, nextCorner, lookaheadFor } from './cornerGuide'
 import { drawParts, effectLines, parts, stock, modifiers, slots, partsIn, performanceSlots, type Part, type Slot } from './parts'
 import { fits } from './partsV2'
 import type { Kit } from './profile'
@@ -3051,7 +3053,7 @@ async function boot() {
   function hud() {
     document.body.classList.remove('showcase')
     ui.innerHTML =
-      '<div class="hud"></div><div class="mode-line" hidden></div><div class="controls"></div><div class="pit"></div><div class="pit-cards" hidden></div><div class="count"></div><div class="dash" hidden><span id="dial"></span><span id="rpm"></span></div><div class="speed"><small class="lap"></small><span><b>0</b> km/h <small class="drive-gear"></small></span><i class="turbo"><s></s></i><small class="turbo-n"></small><small class="note" hidden></small></div><div class="diag" hidden></div>'
+      '<div class="hud"></div><div class="mode-line" hidden></div><div class="controls"></div><div class="pit"></div><div class="turn-guide" hidden></div><div class="reverse-hint" hidden></div><div class="pit-cards" hidden></div><div class="count"></div><div class="dash" hidden><span id="dial"></span><span id="rpm"></span></div><div class="speed"><small class="lap"></small><span><b>0</b> km/h <small class="drive-gear"></small></span><i class="turbo"><s></s></i><small class="turbo-n"></small><small class="note" hidden></small></div><div class="diag" hidden></div>'
     ui.querySelector('.controls')!.append(
       iconButton(t('View · C'), 'camera', cycle),
       Object.assign(iconButton(t('Pause'), 'pause', pause), { className: 'icon-button pause-button' }),
@@ -3695,6 +3697,19 @@ async function boot() {
     const gear = ui.querySelector<HTMLElement>('.drive-gear')!
     gear.textContent = c.gear === 0 ? 'R' : String(c.gear)
     gear.setAttribute('aria-label', c.gear === 0 ? t('Reverse') : t('Gear {n}', { n: c.gear }))
+    // The brake pedal is also reverse: once the car is stopped (or already
+    // backing up) the touch pedal says so, so players know holding it backs out.
+    const pedal = ui.querySelector<HTMLElement>('.pedals .brake')
+    if (pedal) {
+      const backing = mode === 'race' && (c.gear === 0 || Math.abs(c.speed) < 1)
+      if (pedal.classList.contains('reverse') !== backing || !pedal.dataset.v) {
+        pedal.dataset.v = '1'
+        pedal.classList.toggle('reverse', backing)
+        const label = t(backing ? 'Back up' : 'Brake')
+        pedal.querySelector('span')!.textContent = label
+        pedal.setAttribute('aria-label', label)
+      }
+    }
     const reset = ui.querySelector<HTMLButtonElement>('.reset-car')
     if (reset) reset.disabled = mode !== 'race' || !!player.finish
     ui.querySelector<HTMLElement>('.speed')!.style.setProperty('--needle', -120 + Math.min(1, speed / 260) * 240 + 'deg')
@@ -3735,6 +3750,14 @@ async function boot() {
       pit.hidden = false
       pit.textContent = t(touch ? 'Missed checkpoint · tap Reset to return' : 'Missed checkpoint · press R to return')
     }
+    // Stopped against something without backing up: say how to reverse.
+    const hint = ui.querySelector<HTMLElement>('.reverse-hint')!
+    const stopped = mode === 'race' && !testing && !player.finish && time > 3 && Math.abs(c.speed) < 1 && c.gear !== 0
+    if (!stopped) stoppedSince = -1
+    else if (stoppedSince < 0) stoppedSince = time
+    hint.hidden = !stopped || time - stoppedSince < 1.2 || !pit.hidden
+    if (!hint.hidden) hint.textContent = t(touch ? 'Hold Brake to back up' : 'Hold S / ↓ to back up')
+    turnGuide(c, !pit.hidden || !hint.hidden)
     const countEl = ui.querySelector<HTMLElement>('.count')!
     const countText =
       mode === 'grid'
@@ -3996,7 +4019,9 @@ async function boot() {
         Math.abs(p.x) > bounds.x ||
         Math.abs(p.z) > bounds.z
       const bot = i > 0 || e.finish > 0
-      if (e.needsRecovery(bot || (input.gas > 0 && !input.brake), outside, bot && lapRace())) {
+      // Holding the brake to back out counts as trying to move too: a car
+      // wedged so it cannot reverse is put back after the same 4 s.
+      if (e.needsRecovery(bot || input.gas > 0 || input.brake > 0, outside, bot && lapRace())) {
         recover(i)
         return
       }
@@ -4061,6 +4086,61 @@ async function boot() {
     beamTo = new T.Vector3()
   let pitKey = ''
   /** Renders the pit upgrade cards; DOM is rebuilt only when the offer or pick changes. */
+  // Corner guide: names the next bend (side, sharpness, distance) before
+  // the player gets there. Built once per course from the centreline.
+  const corners = findCorners(
+    line.map((_, i) => heading(i)),
+    spacing,
+    sprint ? hidden : undefined,
+  )
+  let turnGuideKey = '',
+    stoppedSince = -1
+  // Road-sign arrow bending right; the left sign mirrors it in CSS.
+  const turnArrow =
+    '<svg viewBox="0 0 32 32"><path d="M9 29V17c0-5 3-8 8-8h4" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square"/><path d="M19 2l10 7-10 7z" fill="currentColor"/></svg>'
+  function turnGuide(c: Car, covered: boolean) {
+    const el = ui.querySelector<HTMLElement>('.turn-guide')
+    if (!el) return
+    const call =
+      mode === 'race' && !testing && !player.finish && !player.onBranch && !covered && c.gear !== 0 && prefs.cornerGuide
+        ? nextCorner(corners, line.length, spacing, player.index, lookaheadFor(c.speed))
+        : null
+    if (!call) {
+      el.hidden = true
+      turnGuideKey = ''
+      return
+    }
+    const { corner, distance } = call
+    // Round the distance to 10 m so the plate does not flicker every refresh.
+    const metres = distance > 0 ? Math.max(10, Math.round(distance / 10) * 10) : 0
+    const key = corner.side + corner.level + ':' + metres
+    el.hidden = false
+    if (key === turnGuideKey) return
+    const fresh = !turnGuideKey.startsWith(corner.side + corner.level)
+    turnGuideKey = key
+    const right = corner.side === 'right'
+    const label = t(
+      corner.level === 3
+        ? right ? 'Sharp right' : 'Sharp left'
+        : corner.level === 2
+          ? right ? 'Right turn' : 'Left turn'
+          : right ? 'Easy right' : 'Easy left',
+    )
+    el.className = 'turn-guide ' + corner.side + ' level-' + corner.level + (metres === 0 ? ' now' : '')
+    el.setAttribute('role', 'status')
+    el.setAttribute('aria-label', metres ? label + ' ' + metres + ' m' : label)
+    el.innerHTML =
+      '<i aria-hidden="true">' + turnArrow + '</i><span><b></b><small></small></span><em aria-hidden="true">' +
+      (right ? '›' : '‹').repeat(corner.level) +
+      '</em>'
+    el.querySelector('b')!.textContent = label
+    el.querySelector('small')!.textContent = metres ? metres + ' m' : t('Now')
+    if (fresh) {
+      el.classList.remove('pop')
+      void el.offsetWidth
+      el.classList.add('pop')
+    }
+  }
   function pitCards(show: boolean) {
     const box = ui.querySelector<HTMLElement>('.pit-cards')
     if (!box) return
