@@ -1822,3 +1822,270 @@
     grid-column: 1 / 3;
   }
 }
+
+/* ===== Round 12 (2026-12-17): garage held sideways =====
+   On phones held sideways the stats and paint tabs drop the name row with
+   its two arrows; the car is picked with arrows on either side of the car,
+   and a small name tag sits in the top corner of the preview. The middle
+   panel also runs through the home-indicator strip: iOS keeps fixed boxes
+   out of it and paints the page colour there, so the page colour is the
+   panel's navy under the panel and the floor colour under the car. */
+.df-stage-cars {
+  display: none;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :root #ui > .df-garage .df-main > .df-identity {
+    display: none;
+  }
+  :root #ui > .df-garage > .stage > .df-stage-cars {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: block;
+    pointer-events: none;
+  }
+  :root #ui > .df-garage .df-stage-cars > .df-stage-car {
+    position: absolute;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    padding: 0;
+    border: 2px solid var(--ui-gold);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ui-navy-deep) 86%, transparent);
+    color: var(--ui-gold);
+    box-shadow: 0 3px 0 rgb(0 0 0 / 35%);
+    transform: translateY(-50%);
+    pointer-events: auto;
+  }
+  :root #ui > .df-garage .df-stage-cars > .df-stage-car:active {
+    transform: translateY(calc(-50% + 2px));
+    box-shadow: 0 1px 0 rgb(0 0 0 / 35%);
+  }
+  :root #ui > .df-garage .df-stage-cars > .df-stage-car .df-icon {
+    width: 22px;
+    height: 22px;
+  }
+  :root #ui > .df-garage .df-stage-car--prev {
+    left: 6px;
+  }
+  :root #ui > .df-garage .df-stage-car--next {
+    right: calc(6px + var(--df-sa-r));
+  }
+  :root #ui > .df-garage .df-stage-cars > .df-stage-name {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    max-width: calc(100% - 70px);
+    padding: 3px 10px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--ui-navy-deep) 86%, transparent);
+    color: var(--ui-cream-light);
+    font: italic 900 15px/1.2 var(--df-display);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  html:has(#ui > .df-shell.df-garage) {
+    --gs-split: calc(var(--df-sa-l) + max(272px, 46vw));
+    background: linear-gradient(
+      90deg,
+      var(--ui-navy-deep, #0e1a28) 0 calc(var(--gs-split) - 2px),
+      var(--ui-gold, #ffc53d) calc(var(--gs-split) - 2px) var(--gs-split),
+      #dcc39a var(--gs-split)
+    );
+  }
+}
+/* Without the name row the stats fit one to a line down to 330 px tall. */
+@media (orientation: landscape) and (max-height: 359px) and (min-height: 330px) {
+  :root #ui > .df-garage .df-stats {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  :root #ui > .df-garage .df-stat {
+    grid-template-columns: 20px minmax(40px, auto) minmax(0, 1fr) 30px;
+    min-height: 20px;
+  }
+  :root #ui > .df-garage .df-stat .df-meter {
+    display: block;
+  }
+  :root #ui > .df-garage .df-stat .df-value {
+    font-size: 17px;
+  }
+}
+
+/* ===== Round 12 (2026-12-17): race results held sideways =====
+   Everything on one screen: the title, place and best time take two lines,
+   the standings two columns of four, rewards beside them, and the four keys
+   one row at the bottom. The two cards scroll on their own if a long
+   challenge note does not fit. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root #ui > .club-results.poster.df-skin {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    width: calc(100% - var(--df-sa-l) - var(--df-sa-r) - 16px);
+    height: calc(100% - var(--df-sa-t) - var(--df-sa-b) - 12px);
+    max-height: none;
+    padding: 14px 14px 8px;
+    overflow: hidden;
+  }
+  :root #ui > .club-results.df-skin::before {
+    position: absolute;
+    top: 5px;
+    left: 14px;
+    right: 14px;
+    height: 5px;
+    margin: 0;
+    background-size: 10px 5px;
+  }
+  :root #ui > .club-results.df-skin > .club-mark {
+    display: none;
+  }
+  :root #ui > .club-results.df-skin > h2 {
+    grid-area: 1 / 1 / 2 / 3;
+    justify-content: flex-start;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 24px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  :root #ui > .club-results.df-skin > .result-status {
+    grid-area: 1 / 3 / 2 / 4;
+    align-self: center;
+    float: none;
+    margin: 0;
+  }
+  :root #ui > .club-results.df-skin > .place {
+    grid-area: 2 / 1 / 3 / 2;
+    margin: 0;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  :root #ui > .club-results.df-skin > p:not(.place) {
+    grid-area: 2 / 2 / 3 / 4;
+    align-self: center;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 13px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  :root #ui > .club-results.df-skin > .result-body {
+    grid-area: 3 / 1 / 4 / -1;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 8px;
+    min-height: 0;
+    margin: 2px 0 0;
+  }
+  :root #ui > .club-results.df-skin .result-body :is(.classification, .reward) {
+    min-height: 0;
+    padding: 4px 10px 6px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+  }
+  :root #ui > .club-results.df-skin .result-body :is(.classification, .reward) > b:first-child {
+    margin-bottom: 2px;
+    font-size: 14px;
+  }
+  :root #ui > .club-results.df-skin .standings {
+    columns: 2;
+    column-gap: 10px;
+    margin: 0;
+    padding-left: 1.5em;
+  }
+  :root #ui > .club-results.df-skin .standings li {
+    break-inside: avoid;
+    padding: 1px 4px;
+    font-size: 13px;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+  :root #ui > .club-results.df-skin .standings li[data-done] .finish-status {
+    display: none;
+  }
+  :root #ui > .club-results.df-skin .classification .standings li > b {
+    margin-inline: 0.4em;
+  }
+  /* The total sits on the title line, right-aligned. */
+  :root #ui > .club-results.df-skin .result-body .reward {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    column-gap: 8px;
+  }
+  :root #ui > .club-results.df-skin .reward > * {
+    grid-column: 1 / -1;
+  }
+  :root #ui > .club-results.df-skin .result-body .reward > b:first-child {
+    grid-area: 1 / 1 / 2 / 2;
+    justify-self: start;
+  }
+  :root #ui > .club-results.df-skin .reward > .total {
+    grid-area: 1 / 2 / 2 / 3;
+    align-self: center;
+    justify-self: end;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  :root #ui > .club-results.df-skin .reward ul {
+    margin: 0;
+  }
+  :root #ui > .club-results.df-skin .reward li {
+    padding: 0;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  :root #ui > .club-results.df-skin .reward li b {
+    font-size: 15px;
+  }
+  :root #ui > .club-results.df-skin .reward .total {
+    margin: 0 0 2px;
+    font-size: 18px;
+  }
+  :root #ui > .club-results.df-skin .reward :is(.goal, .unlock, p:not(.total)) {
+    margin: 1px 0;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  :root #ui > .club-results.df-skin > footer {
+    grid-area: 4 / 1 / 5 / -1;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 0;
+    padding-top: 4px;
+  }
+  :root #ui > .club-results.df-skin > footer > button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 8px;
+    font-size: 16px;
+    line-height: 1.1;
+  }
+  :root #ui > .club-results.df-skin > footer > button.goal-next {
+    flex-grow: 1.6;
+  }
+}
+/* Short frames (iPhone Chrome and Safari held sideways, about 310 px): the
+   reward lines sit closer so the fastest lap still shows. */
+@media (orientation: landscape) and (max-height: 340px) {
+  :root #ui > .club-results.df-skin .reward li,
+  :root #ui > .club-results.df-skin .reward :is(.goal, .unlock, p:not(.total)) {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.17;
+  }
+  :root #ui > .club-results.df-skin .reward li b {
+    font-size: 13px;
+  }
+  :root #ui > .club-results.df-skin .standings li {
+    line-height: 1.3;
+  }
+}

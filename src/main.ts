@@ -1339,6 +1339,18 @@ async function boot() {
     display.root.visible = false
     display = showroomCar(id, current ? previewPaint ?? profile.paint : (profile.paintBy[id] ?? 0))
     mountViewer(stage, def.name + ' / ' + id, true)
+    // Phones on their side (2026-12-17): the car is picked with arrows on
+    // either side of the car instead of the name row (CSS shows one or other).
+    if (order.length > 1) {
+      const carNav = el('div', 'df-stage-cars')
+      const prev = dfIconButton(t('Previous car'), 'prev', step(-1), true),
+        next = dfIconButton(t('Next car'), 'next', step(1), true)
+      prev.classList.add('df-stage-car', 'df-stage-car--prev')
+      next.classList.add('df-stage-car', 'df-stage-car--next')
+      const name = el('b', 'df-stage-name', def.name)
+      carNav.append(prev, name, next)
+      stage.append(carNav)
+    }
     if (garageTab === 'stats') body.append(dfStats(carStats(id, owned ? kitFor(profile, id) : stock())))
     section.append(side, panel, collection(id))
     const strip = section.querySelector<HTMLElement>('.df-strip')!
@@ -3500,6 +3512,8 @@ async function boot() {
         clock.textContent = out ? secs(out) : '—'
         status.textContent = t(out ? 'Out' : 'Running')
       }
+      // A time already says the car finished: phones held sideways hide the word.
+      if (/\d/.test(clock.textContent ?? '') && !cp && !cc) row.dataset.done = ''
       row.append(racer, clock, status)
       standings.append(row)
     })
