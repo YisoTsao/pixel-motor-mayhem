@@ -68,6 +68,14 @@
 - 實際執行：`npm run build:platform`、`npm run lint` 通過；`npm test` 101 通過、2 略過、0 失敗；`tools/platform-check.mjs` 三情境通過。首載桌面 18.6 MB／6.0 秒、手機模擬 17.4 MB／4.4 秒；完整包 726 檔、41.9 MB、ZIP 21.2 MB。測試改寫的 reports 已還原。
 - 未執行：實機、Portal Preview、FPS、版面檢查。下一步：使用者決定規劃第 10 節的 5 項，建議先做平台包清理、名稱統一與起跑鏡頭遮擋。
 
+## 車庫／商店面板同寬與夜晚車底陰影（2026-12-17）
+
+- 桌機與橫放平板（高度 ≥ 501）：車庫性能、塗裝、零件、外觀四頁左側面板同寬（`--df-garage-w`，40vw，≤1200 寬時 44vw）；商店精選、車輛、零件、塗裝、配件五類同寬（`--df-shop-w`，48vw）。原因：面板跨過空的導覽欄，該欄 auto 寬度被商店零件的類型膠囊撐開；以 `contain: inline-size` 修正。規則在 `gameShell.css` 檔尾。
+- 車底接觸陰影（`model.ts` `blobMaterial()`）由灰色 `#30353e`/0.3 改為近黑 `#07080b`/0.26：不受光照的灰色在夜晚比柏油亮，看起來像車底一塊淺色方塊。
+- 三首音樂（車庫 chilllofir-loop、比賽 awake10_racing、結算 Winning_the_race）已在 `feedback.ts` 使用；使用者確認皆為 CC0，已更新 `ASSET_MANIFEST.json` 與授權檔。
+
+驗證：`npm run lint`、`npm run build`、`npm test`（120 通過、2 略過）、`test:mobile-ui`（15 尺寸）通過；Playwright 量測 1898x847、1280x720、1024x768 各頁面板寬度一致；月見峠（dev）前後截圖比對車底陰影。`test:viewport` 本環境逾時未跑完；真實裝置待確認。
+
 ## 橫式車庫選車與賽後結算（第十二輪，2026-12-17）
 
 - 手機橫式車庫：性能、塗裝頁不再顯示車名列與左右鍵，改在車輛預覽左右兩側放圓形箭頭切換車輛，左上角小名牌顯示車名（`.df-stage-cars`，直式與桌機隱藏）。

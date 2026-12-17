@@ -1,11 +1,11 @@
 Garage and shop — "Chill lofi inspired" loop (chilllofir-loop.ogg; .mp3 is a re-encode for browsers without Ogg)
-  作者、來源與授權：待確認（發行前須填寫並核對）
+  授權：CC0 1.0（公眾領域，可商用、免署名）。使用者提供，2026-12-17 確認。
 
 Race — "awake10 racing" (awake10_racing.mp3)
-  作者、來源與授權：待確認（發行前須填寫並核對）
+  授權：CC0 1.0（公眾領域，可商用、免署名）。使用者提供，2026-12-17 確認。
 
 Results, win or lose — "Winning the race" (Winning_the_race.ogg; .mp3 is a re-encode for browsers without Ogg)
-  作者、來源與授權：待確認（發行前須填寫並核對）
+  授權：CC0 1.0（公眾領域，可商用、免署名）。使用者提供，2026-12-17 確認。
 
 Original countdown, racing, UI and victory effects — Idris
 Commercial release permission for Driftfizz (formerly titled Pixel Motor
