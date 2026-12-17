@@ -1464,3 +1464,7 @@ body.touch-ui .race-guide {
 body.touch-ui .speed {
   bottom: calc(var(--bottom) + clamp(54px, min(17vh, 19vw), 84px) * 2.3 * var(--touch-size, 1) + 20px);
 }
+/* Brake pedal while stopped or backing up: it reverses (label 倒車). */
+.touch .pedals .brake.reverse {
+  background: rgb(46 84 150 / 0.8);
+}

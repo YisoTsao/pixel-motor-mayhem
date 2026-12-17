@@ -216,6 +216,7 @@ export function settingsPanel(
               </label>
             ))}
             <Check label="High-speed steering assist" checked={state.steerAssist} onToggle={(v) => apply({ ...state, steerAssist: v })} />
+            <Check label="Corner guide" checked={state.cornerGuide} onToggle={(v) => apply({ ...state, cornerGuide: v })} />
             <button
               type="button"
               className="df-btn df-btn--cream df-setrow"

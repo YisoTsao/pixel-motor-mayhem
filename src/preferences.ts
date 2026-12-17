@@ -27,6 +27,8 @@ export interface Preferences {
   touchOpacity: number
   /** Trim analog lock at high speed for steadier straights. */
   steerAssist: boolean
+  /** Race HUD sign naming the next bend (left / right, sharpness, distance). */
+  cornerGuide: boolean
   quality: 'auto' | 'low' | 'standard' | 'high'
   language: LangSetting
   /** Menu text and spacing size (Compact Mobile UI V4.0). */
@@ -49,6 +51,7 @@ export const defaults: Preferences = {
   touchScale: 1,
   touchOpacity: 0.8,
   steerAssist: true,
+  cornerGuide: true,
   quality: 'auto',
   language: 'auto',
   uiScale: 'auto',
@@ -58,7 +61,7 @@ export function readPrefs(): Preferences {
   const result = { ...defaults }
   try {
     const value = JSON.parse(platform.storage.getItem('pmm.settings') ?? '{}')
-    for (const key of ['sound', 'music', 'effects', 'outlines', 'comic', 'pixel', 'autoThrottle'] as const)
+    for (const key of ['sound', 'music', 'effects', 'outlines', 'comic', 'pixel', 'autoThrottle', 'cornerGuide'] as const)
       if (typeof value[key] === 'boolean') result[key] = value[key]
     if (['low', 'standard', 'high'].includes(value.quality)) result.quality = value.quality
     if (['en', 'zh-TW'].includes(value.language)) result.language = value.language
