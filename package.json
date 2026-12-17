@@ -39,6 +39,7 @@
     "test:tracks": "node --import ./tools/pinewood-test-location.mjs --import tsx --test tests/collision.test.ts && node --import ./tools/harbor-test-location.mjs --import tsx --test tests/collision.test.ts && node --import ./tools/caldera-test-location.mjs --import tsx --test tests/collision.test.ts && node --import ./tools/moonlit-test-location.mjs --import tsx --test tests/collision.test.ts && node --import ./tools/fjord-test-location.mjs --import tsx --test tests/collision.test.ts",
     "test:packs": "node --import ./tools/pinewood-test-location.mjs --import tsx --test tests/pack.test.ts && node --import ./tools/harbor-test-location.mjs --import tsx --test tests/pack.test.ts && node --import ./tools/caldera-test-location.mjs --import tsx --test tests/pack.test.ts && node --import ./tools/moonlit-test-location.mjs --import tsx --test tests/pack.test.ts && node --import ./tools/fjord-test-location.mjs --import tsx --test tests/pack.test.ts",
     "test:mobile-ui": "node tools/mobile-ui-check.mjs",
+    "test:viewport": "node tools/viewport-check.mjs",
     "test:mobile-v42": "node tools/mobile-v42-check.mjs",
     "capture:mobile-v42": "node tools/mobile-v42-shots.mjs",
     "capture:course-cards": "node tools/course-cards.mjs",

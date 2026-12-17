@@ -677,13 +677,22 @@ body.spectating .touch {
   letter-spacing: 0;
 }
 
+/* Pages with a solid header also paint the strips beside a narrowed UI. */
+#ui:has(> .df-shell:not(.df-home)) {
+  box-shadow: 0 0 0 var(--vp-hidden-side, 0px) #12233a;
+}
 /* Race HUD: position top left, lap / speed / turbo top centre, icon buttons
    top right. Everything hugs the edges so the road in the middle stays clear. */
+/* --vp-hidden-side (src/viewport.ts) is 0 except in Chrome on iOS when its side
+   bar covers the page: the UI then stays clear of the covered strip. */
 #ui {
   --top: max(10px, env(safe-area-inset-top));
   --left: max(12px, env(safe-area-inset-left));
   --right: max(12px, env(safe-area-inset-right));
   --bottom: max(10px, env(safe-area-inset-bottom));
+  left: var(--vp-hidden-side, 0px);
+  right: auto;
+  width: calc(100% - 2 * var(--vp-hidden-side, 0px));
   height: 100dvh;
 }
 .hud {

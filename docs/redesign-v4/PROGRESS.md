@@ -62,3 +62,11 @@ npm run build && node tools/mobile-ui-check.mjs
 - [x] 驗收工具 `npm run test:mobile-v42`、截圖工具 `npm run capture:mobile-v42`、單元測試 `tests/garageCamera.test.ts`。
 - [ ] 真實 iPhone Safari、Android Chrome、CrazyGames 正式站：未驗證。
 - [ ] 使用者提到的四張手機問題截圖未隨訊息送達；改用自行重現的改版前截圖（`review/mobile-v42/before/`）對照。
+
+## 2026-12-17 V4.3 跨瀏覽器視口
+
+- [x] 根因報告 `VIEWPORT_ROOT_CAUSE_V43.md`；ViewportManager、除錯面板、iPhone Chrome 右側避讓。
+- [x] 電腦版車庫／商店：取消縮放，點選車輛或商品時鏡頭固定。
+- [x] `npm run test:viewport`（Chrome、WebKit 各 125 個狀態）。
+- [ ] iPhone Chrome 下方灰帶：在網頁範圍之外，未解決。
+- [ ] iPhone Chrome／Safari、Android 真機。

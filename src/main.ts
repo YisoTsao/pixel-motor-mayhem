@@ -103,6 +103,7 @@ import { factoryNear, factoryReady, loadNatureKit, setFactoryKit } from './natur
 import { loadModel, cockpit, lodFor, poseWheels, type CarModel } from './model'
 import { worldFrame } from './world/frame'
 import { applyDensity } from './uiDensity'
+import { ViewportManager } from './viewport'
 
 const ui = document.querySelector<HTMLElement>('#ui')!
 /**
@@ -316,13 +317,14 @@ async function boot() {
   const garageBackground = (garageScene.background as T.Color).clone()
   let roomIsShop = false
   if (new URLSearchParams(location.search).has('debugGarage')) Object.assign(window, { __garageScene: garageScene })
+  const viewport = new ViewportManager(ui, renderer.domElement)
   const viewer = new GarageViewer()
   // V4 garage: frame the whole turntable and some of the room around it.
   if (garageKit) viewer.base = 7.9
   const wireframe = new URLSearchParams(location.search).has('vehicleWire')
   function mountViewer(section: HTMLElement, label: string, interactive: boolean, subtitle?: string, preset: 'garage' | 'shop' = 'garage') {
     roomIsShop = preset === 'shop'
-    if (roomIsShop) viewer.preset(7.4, 0.26, -0.5)
+    if (roomIsShop) viewer.preset(7.4, 0.26, -0.5, 1.05) // aim fits the tallest car under the header
     else viewer.preset(garageKit ? 7.9 : 7.1, 0.25, 0.57)
     const region = document.createElement('aside')
     region.className = 'club-viewer'
@@ -2158,9 +2160,6 @@ async function boot() {
     section.classList.toggle('df-sheet-open', shopItem !== null)
     const detail = shopDetail(shopItem)
     section.append(side, panel, detail)
-    // Wide screens: the car preview sits above the open detail card, as tall
-    // as the card leaves room for (deviceLayout.css --df-detail-h).
-    if (shopItem) new ResizeObserver(() => section.style.setProperty('--df-detail-h', detail.offsetHeight + 'px')).observe(detail)
     grid.scrollTop = gridScroll
     const pills = section.querySelector('.df-shopfilters')
     if (pills) pills.scrollLeft = filterScroll[0]
@@ -3870,10 +3869,10 @@ async function boot() {
     // device resolution, capped per tier, with MSAA on the tiers that afford it.
     // The canvas box, not the window: on phones it extends past the visible
     // viewport into the safe-area edges (style.css #world, full bleed).
+    // Called on start, on a viewport change and on a quality change only.
     const tier = currentTier(),
-      box = renderer.domElement.getBoundingClientRect(),
-      w = Math.max(1, Math.round(box.width) || innerWidth),
-      h = Math.max(1, Math.round(box.height) || innerHeight),
+      w = viewport.state.canvasWidth,
+      h = viewport.state.canvasHeight,
       height = prefs.pixel ? tier.height : tier.smoothHeight,
       s = Math.min(prefs.pixel ? 1 : Math.max(1, devicePixelRatio), (height * 16) / 9 / w, height / h)
     renderer.setSize(Math.round(w * s), Math.round(h * s), false)
@@ -3884,9 +3883,6 @@ async function boot() {
     rig.resize(w, h)
   }
   shadowFlags(scene)
-  resize()
-  window.addEventListener('resize', resize)
-  window.addEventListener('resize', () => onViewport())
   // Phone browsers change the visible height as the address bar and toolbar
   // slide, and on rotation; keep the canvas and --app-height in step.
   // The renderer is resized, never rebuilt, so selections survive rotation.
@@ -3894,19 +3890,23 @@ async function boot() {
   // orientation and safe area; see src/uiDensity.ts.
   // Fill the notch side in landscape where CSS cannot (src/fullBleed.ts).
   installFullBleed()
-  const syncViewport = () => applyDensity(prefs.uiScale, prefs.hudScale)
-  let viewportFrame = 0
+  const syncViewport = () => applyDensity(viewport.state, prefs.uiScale, prefs.hudScale)
   const onViewport = () => {
-    cancelAnimationFrame(viewportFrame)
-    viewportFrame = requestAnimationFrame(() => {
-      syncViewport()
-      resize()
-    })
+    syncViewport()
+    resize()
   }
-  syncViewport()
-  window.visualViewport?.addEventListener('resize', onViewport)
-  window.addEventListener('orientationchange', onViewport)
-  document.addEventListener('fullscreenchange', onViewport)
+  onViewport()
+  viewport.subscribe(onViewport)
+  if (new URLSearchParams(location.search).get('debugViewport') === '1')
+    void import('./ui/viewportDebug').then((m) =>
+      m.mountViewportDebug(viewport, () => ({
+        buffer: [renderer.domElement.width, renderer.domElement.height],
+        renderScale: renderer.domElement.width / viewport.state.canvasWidth,
+        raceAspect: rig.camera.aspect,
+        viewAspect: viewer.camera.aspect,
+        view: viewer.camera.position.toArray().map((n) => n.toFixed(3)).join(', ') + ' fov ' + viewer.camera.fov.toFixed(3),
+      })),
+    )
   gridDone()
   bootDone()
   const requestedMenu = new URLSearchParams(location.search).get('menu')

@@ -142,8 +142,8 @@ export class DashFx {
     const ctx = this.ctx
     if (!ctx) return
     const ratio = Math.min(2, devicePixelRatio || 1),
-      w = Math.round(innerWidth * ratio),
-      h = Math.round(innerHeight * ratio),
+      w = Math.round((this.canvas.clientWidth || innerWidth) * ratio),
+      h = Math.round((this.canvas.clientHeight || innerHeight) * ratio),
       cx = w * 0.5,
       cy = h * 0.44,
       short = Math.min(w, h)

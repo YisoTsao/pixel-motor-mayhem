@@ -28,3 +28,11 @@
 
 觸控
 - 清單 `pan-y`；車輛區左右拖曳轉車，不帶動清單。不在整個外框停用觸控捲動。
+
+## V4.3 視口管理與電腦版鏡頭（2026-12-17）
+
+- 尺寸只由 `src/viewport.ts` 的 `ViewportManager` 量測。來源為 `#ui` 與 `#world` 的實際框；事件以 requestAnimationFrame 合併，旋轉與返回頁面後最多補量 4 次，尺寸沒變就不重設 renderer。
+- `layoutMode`（`<html data-layout>`）：landscape-compact（高 ≤350）、landscape（≤500）、portrait（寬 <600）、tablet、desktop；另有 `embedded`。CSS 版面仍由既有 media query 決定，iframe 內即為 iframe 尺寸。
+- 除錯面板：`?debugViewport=1`，預設不載入。
+- 電腦版車庫與商店：只能旋轉與小幅俯仰，沒有縮放（滾輪、雙指、＋／－ 皆移除）。鏡頭距離與瞄準高度由頁面決定，換車、換零件、換商品都不移動鏡頭。
+- 商店預覽區固定，不再隨商品卡高度改變；下方預留最高的商品卡。

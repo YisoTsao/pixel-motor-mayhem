@@ -56,23 +56,28 @@ export class GarageViewer {
   private readonly contacts = new Map<number, [number, number]>()
   private yaw = 0.57
   private pitch = 0.25
-  /** Default camera distance (the V4 garage frames the whole turntable). */
+  /**
+   * Camera distance (the V4 garage frames the whole turntable). It belongs to
+   * the page: the player turns the car but cannot move the camera away or
+   * closer (2026-12-17), and picking a car or a part never moves it.
+   */
   base = 7.1
-  private zoom = 7.1
   private focus = new T.Vector3(0, 0.75, 0)
   private spin = true
   private photo?: () => void
-  private readonly height = new WeakMap<T.Object3D, number>()
 
   private presetPitch = 0.25
   private presetYaw = 0.57
+  /** Height the camera looks at, m: one value per page, for every car. */
+  private presetAim = 0.75
   /**
    * Camera preset per page (V4.1): the garage frames the turntable, the shop
    * steps back for a wider three-quarter view. Same scene, same renderer.
    */
-  preset(base: number, pitch: number, yaw: number) {
-    if (this.base === base && this.presetPitch === pitch && this.presetYaw === yaw) return
+  preset(base: number, pitch: number, yaw: number, aim = 0.75) {
+    if (this.base === base && this.presetPitch === pitch && this.presetYaw === yaw && this.presetAim === aim) return
     this.base = base
+    this.presetAim = aim
     this.presetPitch = pitch
     this.presetYaw = yaw
     this.reset(this.spin)
@@ -80,14 +85,13 @@ export class GarageViewer {
   reset(spin = true) {
     this.yaw = this.presetYaw
     this.pitch = this.presetPitch
-    this.zoom = this.base
     this.spin = spin
-    this.focus.set(0, 0.75, 0)
+    this.focus.set(0, this.presetAim, 0)
   }
   angle(yaw: number, focus?: T.Vector3) {
     this.spin = false
     this.yaw = yaw
-    this.focus.copy(focus ?? new T.Vector3(0, 0.75, 0))
+    this.focus.copy(focus ?? new T.Vector3(0, this.presetAim, 0))
   }
   attach(
     region: HTMLElement,
@@ -139,8 +143,6 @@ export class GarageViewer {
     word.textContent = t('Rotate')
     rotate.innerHTML = dfIcon('rotate')
     rotate.append(word)
-    control('Zoom in', () => this.changeZoom(-0.7), 'zoom')
-    control('Zoom out', () => this.changeZoom(0.7), 'zoom')
     control('Reset view', () => this.reset())
     if (toggleLights)
       control('Lights', () => {
@@ -207,19 +209,11 @@ export class GarageViewer {
         this.spin = false
         sync()
       } else if (this.spin) return
-      // Phones turn the car left and right only: no tilt, no pinch zoom.
-      const phone = phoneView()
-      if (this.contacts.size === 2) {
-        if (phone) return
-        for (const [id, [x, y]] of this.contacts)
-          if (id !== e.pointerId)
-            this.changeZoom(
-              (Math.hypot(x - start[0], y - start[1]) - Math.hypot(x - next[0], y - next[1])) *
-                0.02,
-            )
-      } else {
+      // Phones turn the car left and right only; wide screens also tilt.
+      // Two fingers do nothing: there is no zoom.
+      if (this.contacts.size === 1) {
         this.yaw -= (next[0] - start[0]) * 0.009
-        if (!phone) this.pitch = clamp(this.pitch + (next[1] - start[1]) * 0.007, 0.06, 0.63)
+        if (!phoneView()) this.pitch = clamp(this.pitch + (next[1] - start[1]) * 0.007, 0.06, 0.63)
       }
       this.contacts.set(e.pointerId, next)
     }
@@ -227,30 +221,14 @@ export class GarageViewer {
     region.onpointerup = release
     region.onpointercancel = release
     region.onlostpointercapture = release
-    region.addEventListener(
-      'wheel',
-      (e) => {
-        if (phoneView()) return
-        e.preventDefault()
-        this.changeZoom(clamp(e.deltaY * 0.003, -0.6, 0.6))
-      },
-      { passive: false },
-    )
     region.onkeydown = (e) => {
-      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '-', '='].includes(e.key))
-        return
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
       e.preventDefault()
       this.spin = false
-      if (e.key === '+' || e.key === '=' || e.key === '-')
-        this.changeZoom(e.key === '-' ? 0.45 : -0.45)
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
         this.yaw += e.key === 'ArrowLeft' ? 0.21 : -0.21
       else this.pitch = clamp(this.pitch + (e.key === 'ArrowUp' ? 0.08 : -0.08), 0.06, 0.63)
     }
-  }
-  private changeZoom(delta: number) {
-    this.spin = false
-    this.zoom = clamp(this.zoom + delta, 4.7, Math.max(10, this.base + 3))
   }
   frame(stage: T.Group, root: T.Group, dt: number, reduced: boolean) {
     const rect = this.region?.isConnected ? this.region.getBoundingClientRect() : undefined
@@ -290,20 +268,14 @@ export class GarageViewer {
     const fit = Math.min(rh, rw * 0.69)
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan((0.33 * h) / Math.max(120, fit)))
     camera.setViewOffset(w, h, w / 2 - centerX, h / 2 - centerY, w, h)
-    if (!this.height.has(root)) {
-      const bounds = new T.Box3().setFromObject(root)
-      this.height.set(root, bounds.max.y - bounds.min.y)
-    }
-    const height = this.height.get(root) ?? 1.45
     const aim = this.focus
       .clone()
       .applyAxisAngle(T.Object3D.DEFAULT_UP, this.yaw)
       .add(root.position)
-    aim.y += Math.max(0, height - 1.45) * 0.28
     camera.position
       .copy(aim)
       .add(
-        new T.Vector3(-0.37, Math.sin(this.pitch), Math.cos(this.pitch)).multiplyScalar(this.zoom),
+        new T.Vector3(-0.37, Math.sin(this.pitch), Math.cos(this.pitch)).multiplyScalar(this.base),
       )
     camera.lookAt(aim)
     return camera

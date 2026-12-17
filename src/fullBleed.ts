@@ -10,6 +10,9 @@
  *   viewport meta only on window "load" and then on <head> mutations, so a
  *   missed report leaves a grey strip beside the notch. Re-writing the meta
  *   after load and after each rotation makes the report again.
+ *   Newer versions (side App Bar in landscape, seen 2026-12) inset the web view
+ *   by the notch even with cover, so the grey strip stays there whatever the
+ *   page does; see docs/redesign-v4/VIEWPORT_ROOT_CAUSE_V43.md.
  * - Chrome (and other Chromium browsers) on Android letterbox the display
  *   cutout in landscape unless the page is fullscreen; viewport-fit=cover
  *   only takes effect in fullscreen there. A tap in landscape enters
