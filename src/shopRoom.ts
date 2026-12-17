@@ -197,29 +197,6 @@ export function shopRoom(): ShopRoom {
   }
   batch(set, true)
 
-  // Beams of light on the podium (additive, kept out of the batch).
-  const beam = new T.MeshBasicMaterial({
-    color: '#fff1c8',
-    transparent: true,
-    opacity: 0.06,
-    blending: T.AdditiveBlending,
-    depthWrite: false,
-    side: T.DoubleSide,
-    fog: false,
-  })
-  // Two lamps behind the car only: a beam in front would haze the car.
-  for (const [x, z] of [
-    [-2.4, -1.6],
-    [2.4, -1.6],
-  ]) {
-    const cone = new T.Mesh(new T.ConeGeometry(1.6, 5.8, 20, 1, true), beam)
-    // Apex at the ceiling lamp, base spread on the podium, leaning inwards.
-    cone.position.set(x * 0.5, 3.1, 0.35 + z * 0.5)
-    cone.rotation.set(z * 0.1, 0, -x * 0.1)
-    cone.renderOrder = 2
-    root.add(cone)
-  }
-
   // Display podium: hexagonal plinth, gold lip and a glowing pink rim.
   const podium = new T.Group()
   podium.position.set(0, 0, 0.35)

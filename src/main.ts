@@ -1343,8 +1343,19 @@ async function boot() {
     // either side of the car instead of the name row (CSS shows one or other).
     if (order.length > 1) {
       const carNav = el('div', 'df-stage-cars')
-      const prev = dfIconButton(t('Previous car'), 'prev', step(-1), true),
-        next = dfIconButton(t('Next car'), 'next', step(1), true)
+      // These arrows switch the car you drive, so the tabs stay (2026-12-17).
+      const pick = (d: number) => () => {
+        const target = order[(order.indexOf(id) + d + order.length) % order.length]
+        previewPaint = null
+        garageView = target
+        if (profile.cars.includes(target) && selectVehicle(profile, target)) {
+          saveProfile(profile)
+          applyPlayerCar()
+        }
+        garage()
+      }
+      const prev = dfIconButton(t('Previous car'), 'prev', pick(-1), true),
+        next = dfIconButton(t('Next car'), 'next', pick(1), true)
       prev.classList.add('df-stage-car', 'df-stage-car--prev')
       next.classList.add('df-stage-car', 'df-stage-car--next')
       const name = el('b', 'df-stage-name', def.name)
