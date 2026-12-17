@@ -167,12 +167,7 @@ export async function loadModel(ids: readonly VehicleId[] = playableVehicles()) 
       }
     const shadow = new T.Mesh(
       pixelDisc(),
-      new T.MeshBasicMaterial({
-        color: '#30353e',
-        transparent: true,
-        opacity: 0.3,
-        depthWrite: false,
-      }),
+      blobMaterial(),
     )
     shadow.rotation.x = -Math.PI / 2
     shadow.scale.set(track * 0.74, base * 0.88, 1)
@@ -458,7 +453,7 @@ function factoryCar(
   const { track, base } = def.chassis
   const blob = new T.Mesh(
     pixelDisc(),
-    new T.MeshBasicMaterial({ color: '#30353e', transparent: true, opacity: 0.3, depthWrite: false }),
+    blobMaterial(),
   )
   blob.rotation.x = -Math.PI / 2
   blob.scale.set(track * 0.74, base * 0.88, 1)
@@ -639,6 +634,16 @@ function limb(g: T.Object3D, c: string, a: T.Vector3, b: T.Vector3, r: number) {
 }
 
 /** Unit disc with stair-stepped edges: a hard pixel contact shadow. */
+/**
+ * The contact blob is unlit, so it must only ever darken what lies under it.
+ * A grey blob (#30353e) was lighter than asphalt at night and showed as a
+ * pale patch under every car; near-black at a slightly lower opacity keeps
+ * the daytime look and stays a shadow on the moonlit tracks.
+ */
+function blobMaterial() {
+  return new T.MeshBasicMaterial({ color: '#07080b', transparent: true, opacity: 0.26, depthWrite: false })
+}
+
 function pixelDisc(steps = 6) {
   const shape = new T.Shape()
   const pts: [number, number][] = []

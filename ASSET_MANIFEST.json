@@ -5,23 +5,23 @@
   "assets": [
     {
       "id": "music_garage_chill_lofi",
-      "source": "待確認（使用者提供）",
+      "source": "使用者提供",
       "origin": "Chill lofi inspired loop（作者待填）",
-      "license": "待確認：發行前須核對授權與可商用性",
+      "license": "CC0 1.0（公眾領域；使用者 2026-12-17 確認可直接使用）",
       "runtime": "public/assets/music/chilllofir-loop.ogg, public/assets/music/chilllofir-loop.mp3"
     },
     {
       "id": "music_race_awake10",
-      "source": "待確認（使用者提供）",
+      "source": "使用者提供",
       "origin": "awake10 racing（作者待填）",
-      "license": "待確認：發行前須核對授權與可商用性",
+      "license": "CC0 1.0（公眾領域；使用者 2026-12-17 確認可直接使用）",
       "runtime": "public/assets/music/awake10_racing.mp3"
     },
     {
       "id": "music_results_winning_the_race",
-      "source": "待確認（使用者提供）",
+      "source": "使用者提供",
       "origin": "Winning the race（作者待填）",
-      "license": "待確認：發行前須核對授權與可商用性",
+      "license": "CC0 1.0（公眾領域；使用者 2026-12-17 確認可直接使用）",
       "runtime": "public/assets/music/Winning_the_race.ogg, public/assets/music/Winning_the_race.mp3"
     },
     {
