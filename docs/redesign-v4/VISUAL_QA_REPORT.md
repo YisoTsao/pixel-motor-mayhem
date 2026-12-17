@@ -63,3 +63,18 @@ GLB 1,312,924 bytes，18,528 三角形，單一 512² 圖集。**手機實機 FP
 | 手機 FPS 與記憶體 | **未量測** |
 
 測試註記：Playwright `setViewportSize` 不會更新螢幕方向，Chrome 會因此漏掉靠近邊緣的滑動；驗收腳本改用 CDP 的完整裝置旋轉參數。
+
+## V4.3 視口驗收（2026-12-17）
+
+截圖在 `references/redesign-v4/review/viewport-v43/`（`user/` 為使用者真機截圖，`chrome/`、`webkit/` 為自動截圖；不進版控）。
+
+| 項目 | 結果 |
+|---|---|
+| 14 種尺寸 × 8 個選單頁、比賽 HUD、iframe 3 種尺寸 | PASS（本機 Chrome、Playwright WebKit 27.2，各 125 個狀態） |
+| 填滿、無溢出、頂列按鍵完整、buffer 與 camera 比例、canvas 不重建 | PASS |
+| 尺寸未變時收到旋轉／返回事件不重設 | PASS（模擬事件） |
+| iPhone Chrome 錯誤尺寸 750×260：代幣與設定鍵在可見範圍 | PASS（模擬，不是真機） |
+| 電腦版商店／車庫預覽區在換商品、換車時不變；滾輪與按鍵不縮放 | PASS |
+| 既有 `test:mobile-v42`、`test:mobile-ui`、觸控操作、CrazyGames build | PASS |
+| iPhone Chrome／Safari、Android Chrome 真機、桌面 Safari 本體、CrazyGames 正式站 | **未驗證** |
+| 結算頁的多尺寸檢查、真實全螢幕進出、瀏覽器工具列收合 | **未驗證** |

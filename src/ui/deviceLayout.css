@@ -326,11 +326,11 @@
   :root #ui > .df-shop .df-shopcat {
     padding-inline: 8px;
   }
+  /* One preview box whether a product is picked or not, with room below for
+     the tallest detail card (406px at zoom 1): the view must not move when the
+     player clicks through products (2026-12-17). */
   :root #ui > .df-shop .stage .club-viewer {
-    inset: 12% 0 24% 56%;
-  }
-  :root #ui > .df-shop.df-sheet-open .stage .club-viewer {
-    inset: 6% 0 calc(var(--df-detail-h, 36%) + 40px) 56%;
+    inset: calc(54px * var(--df-zoom, 1)) 0 min(calc(406px * var(--df-zoom, 1) + 40px), 56%) 56%;
   }
   :root #ui > .df-shop.df-sheet-open .club-viewer > b {
     display: none;
@@ -529,9 +529,6 @@
   }
   :root #ui > .df-shop .df-detail:not(.empty) {
     max-height: 78%;
-  }
-  :root #ui > .df-shop.df-sheet-open .stage .club-viewer {
-    inset: 6% 0 calc(var(--df-detail-h, 36%) + 40px) 56%;
   }
   :root #ui > .df-club .plaque .df-en,
   :root #ui > .df-club .plaque small {

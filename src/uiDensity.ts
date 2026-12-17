@@ -13,11 +13,13 @@
  * design tokens in src/density.css hang off those attributes. The player's UI
  * size setting multiplies the type and spacing tokens through --ui-scale and
  * the race HUD layout through --hud-scale. Neither touches the WebGL canvas,
- * the camera or the physics: the renderer is sized from innerWidth and
- * innerHeight in main.ts and the quality tier alone. Touch-target tokens never
+ * the camera or the physics: the renderer is sized from the canvas box
+ * (src/viewport.ts) and the quality tier alone. Touch-target tokens never
  * drop below 44 CSS px whatever the scale.
  * See docs/COMPACT_UI_SPEC.md.
  */
+import type { Insets, ViewportState } from './viewport'
+
 export type Density = 'comfortable' | 'compact' | 'ultra'
 export type UiScale = 'auto' | 'small' | 'compact' | 'standard' | 'large'
 export type HudScale = 'auto' | 'small' | 'standard' | 'large'
@@ -40,7 +42,7 @@ export interface Viewport {
   width: number
   height: number
   /** Safe-area insets in CSS px. */
-  inset: { top: number; right: number; bottom: number; left: number }
+  inset: Insets
 }
 
 /** Density for a viewport: orientation and usable height first, then width. */
@@ -79,43 +81,13 @@ export function panelZoom(v: Viewport, setting: UiScale, touch: boolean) {
   return Math.round(Math.max(touch ? 1 : 0.88, zoom) * 100) / 100
 }
 
-let probe: HTMLElement | undefined
-/** Safe-area insets as the browser resolves env(safe-area-inset-*). */
-function safeArea() {
-  if (!probe) {
-    probe = document.createElement('div')
-    probe.setAttribute('aria-hidden', 'true')
-    probe.style.cssText =
-      'position:fixed;visibility:hidden;pointer-events:none;inset:0 auto auto 0;width:0;height:0;' +
-      'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'
-    document.body.append(probe)
-  }
-  const s = getComputedStyle(probe)
-  return {
-    top: parseFloat(s.paddingTop) || 0,
-    right: parseFloat(s.paddingRight) || 0,
-    bottom: parseFloat(s.paddingBottom) || 0,
-    left: parseFloat(s.paddingLeft) || 0,
-  }
-}
-
-/** Current viewport: the visual viewport where the browser has one. */
-export function currentViewport(): Viewport {
-  const vv = window.visualViewport
-  return {
-    width: Math.round(vv?.width ?? innerWidth),
-    height: Math.round(vv?.height ?? innerHeight),
-    inset: safeArea(),
-  }
-}
-
 /**
  * Writes the density, orientation and scale variables to <html>. Call on
  * start, on every viewport change (resize, rotation, toolbar slide,
  * fullscreen) and when the UI size settings change. Returns the density.
  */
-export function applyDensity(ui: UiScale, hud: HudScale): Density {
-  const v = currentViewport(),
+export function applyDensity(state: ViewportState, ui: UiScale, hud: HudScale): Density {
+  const v: Viewport = { width: state.containerWidth, height: state.containerHeight, inset: state.safeAreaInsets },
     density = densityFor(v),
     root = document.documentElement
   root.dataset.density = density
