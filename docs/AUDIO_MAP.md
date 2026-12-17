@@ -8,8 +8,9 @@
 
 | 聲音 | 來源 | 何時播放 | 程式 |
 |---|---|---|---|
-| 車庫音樂 | `funked-up.mp3` | 車庫、商店 | `feedback.ts` `update()` scene `garage` |
-| 比賽音樂 | `pixel_sprinter.ogg`（不支援 Ogg 時用 `pixel-sprinter-compat.mp3`） | 倒數與比賽中 | scene `race` |
+| 車庫音樂 | `chilllofir-loop.ogg`（不支援 Ogg 時用 `chilllofir-loop.mp3`） | 車庫、商店 | `feedback.ts` `update()` scene `garage` |
+| 比賽音樂 | `awake10_racing.mp3` | 倒數與比賽中 | scene `race` |
+| 結算音樂 | `Winning_the_race.ogg`（不支援 Ogg 時用 `Winning_the_race.mp3`） | 結算畫面，勝利或失敗都播放；開啟音樂時取代下方的勝利音效 | scene `results`；`main.ts` 結算的 `playedVictory` |
 | 選單音樂 | 合成八小節 shuffle | 首頁、賽事頁等其他選單；結算時停 | scene `menu` |
 
 ## 駕駛（持續）

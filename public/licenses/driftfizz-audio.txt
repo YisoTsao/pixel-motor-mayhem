@@ -1,12 +1,11 @@
-Funked Up — Joth (garage)
-https://opengameart.org/content/funked-up
+Garage and shop — "Chill lofi inspired" loop (chilllofir-loop.ogg; .mp3 is a re-encode for browsers without Ogg)
+  作者、來源與授權：待確認（發行前須填寫並核對）
 
-Pixel Sprinter — Zane Little Music (race)
-https://opengameart.org/content/pixel-sprinter
-pixel-sprinter-compat.mp3 is an MP3 re-encode for browsers unable to decode the supplied Ogg file.
+Race — "awake10 racing" (awake10_racing.mp3)
+  作者、來源與授權：待確認（發行前須填寫並核對）
 
-Both pieces are dedicated under CC0 1.0 Universal.
-https://creativecommons.org/publicdomain/zero/1.0/
+Results, win or lose — "Winning the race" (Winning_the_race.ogg; .mp3 is a re-encode for browsers without Ogg)
+  作者、來源與授權：待確認（發行前須填寫並核對）
 
 Original countdown, racing, UI and victory effects — Idris
 Commercial release permission for Driftfizz (formerly titled Pixel Motor

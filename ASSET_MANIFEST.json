@@ -4,18 +4,25 @@
   "approvedReferences": [],
   "assets": [
     {
-      "id": "music_funked_up",
-      "source": "https://opengameart.org/content/funked-up",
-      "origin": "Funked Up by Joth",
-      "license": "CC0 1.0",
-      "runtime": "public/assets/music/funked-up.mp3"
+      "id": "music_garage_chill_lofi",
+      "source": "待確認（使用者提供）",
+      "origin": "Chill lofi inspired loop（作者待填）",
+      "license": "待確認：發行前須核對授權與可商用性",
+      "runtime": "public/assets/music/chilllofir-loop.ogg, public/assets/music/chilllofir-loop.mp3"
     },
     {
-      "id": "music_pixel_sprinter",
-      "source": "https://opengameart.org/content/pixel-sprinter",
-      "origin": "Pixel Sprinter by Zane Little Music",
-      "license": "CC0 1.0",
-      "runtime": "public/assets/music/pixel_sprinter.ogg, public/assets/music/pixel-sprinter-compat.mp3"
+      "id": "music_race_awake10",
+      "source": "待確認（使用者提供）",
+      "origin": "awake10 racing（作者待填）",
+      "license": "待確認：發行前須核對授權與可商用性",
+      "runtime": "public/assets/music/awake10_racing.mp3"
+    },
+    {
+      "id": "music_results_winning_the_race",
+      "source": "待確認（使用者提供）",
+      "origin": "Winning the race（作者待填）",
+      "license": "待確認：發行前須核對授權與可商用性",
+      "runtime": "public/assets/music/Winning_the_race.ogg, public/assets/music/Winning_the_race.mp3"
     },
     {
       "id": "sfx_driftfizz",

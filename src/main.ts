@@ -3345,7 +3345,8 @@ async function boot() {
         }
     }
     const survived = el ? (elimination.out[0] || time) : 0
-    const playedVictory = completed && rank === 1 && prefs.music && feedback.effect('victory_jingle', 0.43)
+    // With music on, the results track (win or lose) replaces the old victory sting.
+    const playedVictory = prefs.music
     if (!playedVictory) {
       feedback.tone(440, 550, 0.18)
       feedback.tone(554, 660, 0.2, 0.06, 0.16)

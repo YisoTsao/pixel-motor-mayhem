@@ -1,8 +1,10 @@
 import type { Car } from './physics'
 
+// Each track lists its Ogg first and an MP3 fallback for browsers without Ogg.
 const tracks = {
-  garage: ['funked-up.mp3'],
-  race: ['pixel_sprinter.ogg', 'pixel-sprinter-compat.mp3'],
+  garage: ['chilllofir-loop.ogg', 'chilllofir-loop.mp3'],
+  race: ['awake10_racing.mp3'],
+  results: ['Winning_the_race.ogg', 'Winning_the_race.mp3'],
 } as const
 type Track = keyof typeof tracks
 type MusicScene = Track | 'menu' | 'results'
@@ -40,7 +42,7 @@ export class Feedback {
   private buffers = new Map<string, AudioBuffer>()
   private musicTracks = new Map<Track, Promise<AudioBuffer | undefined>>()
   private musicBuffers = new Map<Track, AudioBuffer>()
-  private musicOffsets = { garage: 0, race: 0 }
+  private musicOffsets = { garage: 0, race: 0, results: 0 }
   private musicPlaying?: { track: Track; source: AudioBufferSourceNode; startedAt: number }
   private musicGain: GainNode
   private wasBoosting = false
@@ -251,7 +253,7 @@ export class Feedback {
     const now = this.audio.currentTime
     this.master.gain.setTargetAtTime(audible && this.enabled ? 0.48 : 0, now, 0.025)
     const musicOn = audible && this.enabled && this.music && this.audio.state === 'running'
-    this.updateMusic(now, musicOn && (scene === 'garage' || scene === 'race') ? scene : undefined)
+    this.updateMusic(now, musicOn && (scene === 'garage' || scene === 'race' || scene === 'results') ? scene : undefined)
     if (musicOn && scene !== 'results' && !this.musicPlaying) {
       // An original eight-bar shuffle. Schedule off the audio clock, with short
       // envelopes so pausing the master bus cuts every instrument together.
