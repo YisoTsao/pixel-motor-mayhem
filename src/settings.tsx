@@ -186,15 +186,6 @@ export function settingsPanel(
           </Group>
           <Group id="controls" title="Controls">
             <Select
-              label="Throttle"
-              value={state.autoThrottle ? 'auto' : 'manual'}
-              options={[
-                ['auto', t('Auto accelerate')],
-                ['manual', t('Manual throttle')],
-              ]}
-              onPick={(v) => apply({ ...state, autoThrottle: v === 'auto' })}
-            />
-            <Select
               label="Touch steering"
               value={state.touchSteer}
               options={[

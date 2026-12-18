@@ -27,7 +27,7 @@
 
 | 聲音 | 來源 | 何時播放 | 程式 |
 |---|---|---|---|
-| 倒數 3 | `countdown_beep.wav`（2026-12-18 新增，同日改柔和：正弦短鈴 E5；取代 `race_start_sting.wav`） | 倒數開始 | `main.ts` `start()` → `cue('grid')` |
+| 倒數 3 | `countdown_beep.wav`（2026-12-18 新增，同日改柔和：正弦短鈴 E5；取代 `race_start_sting.wav`） | 倒數開始 | `main.ts` `armCountdown()` → `cue('grid')`：起跑格先停在 3，等連續 3 個順暢畫格且音效可播（最多 2.5 秒）才響第一聲並開始倒數 |
 | 倒數 2、1 | `countdown_beep.wav` | 每過一秒 | 物理步 `mode === 'grid'` → `cue('tick')` |
 | GO | `countdown_go_beep.wav`（正弦長鈴 E6）疊較小聲的 `countdown_go.wav` | 起跑 | 同上 → `cue('go')` |
 | 完美起跑 | 合成上滑音 | 倒數最後 0.5 秒踩油門 | 同上 |

@@ -238,7 +238,6 @@ interface Preferences {
   sound: boolean          // 總音效
   music: boolean          // 配樂
   effects: boolean        // 特效與提示音
-  autoThrottle: boolean   // 觸控自動油門，預設 true
   quality: 'auto' | 'low' | 'standard' | 'high'
 }
 ```

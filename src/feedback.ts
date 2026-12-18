@@ -162,6 +162,14 @@ export class Feedback {
   private effectPath(name: Effect) {
     return 'driftfizz-sfx/' + name + '.wav'
   }
+  /**
+   * The countdown can be heard: sound is off, or the context runs and the
+   * beep clip is decoded (the race waits on this before it counts down).
+   */
+  countdownReady() {
+    if (!this.enabled) return true
+    return this.audio.state === 'running' && this.buffers.has(this.effectPath('countdown_beep'))
+  }
   async prepareRace() {
     for (const name of [...raceEffects, 'ui_hover'] as const) await this.loadClip(this.effectPath(name))
   }

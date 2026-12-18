@@ -16,7 +16,6 @@ export interface Preferences {
    * the hybrid style renders at device resolution with soft cel bands.
    */
   pixel: boolean
-  autoThrottle: boolean
   /** Touch steering: analog stick or the older left/right arrow pads. */
   touchSteer: 'joystick' | 'buttons'
   /** Fixed stick base, or a base that appears where the thumb lands. */
@@ -45,8 +44,6 @@ export const defaults: Preferences = {
   outlines: true,
   comic: true,
   pixel: false,
-  // Mobile Analog Control V5.0: auto accelerate by default, manual stays a setting.
-  autoThrottle: true,
   touchSteer: 'joystick',
   stickType: 'floating',
   steerSensitivity: 1,
@@ -69,7 +66,7 @@ export function readPrefs(): Preferences {
     if (value.music === false) result.musicVolume = 0
     for (const key of ['soundVolume', 'musicVolume'] as const)
       if (typeof value[key] === 'number' && Number.isFinite(value[key])) result[key] = Math.min(1, Math.max(0, value[key]))
-    for (const key of ['effects', 'outlines', 'comic', 'pixel', 'autoThrottle', 'cornerGuide'] as const)
+    for (const key of ['effects', 'outlines', 'comic', 'pixel', 'cornerGuide'] as const)
       if (typeof value[key] === 'boolean') result[key] = value[key]
     if (['low', 'standard', 'high'].includes(value.quality)) result.quality = value.quality
     if (['en', 'zh-TW'].includes(value.language)) result.language = value.language
@@ -94,7 +91,7 @@ export function storePrefs(p: Preferences) {
 }
 
 /** Control fields of defaults, for the Settings "reset controls" button. */
-export const controlKeys = ['autoThrottle', 'touchSteer', 'stickType', 'steerSensitivity', 'touchScale', 'touchOpacity', 'steerAssist'] as const
+export const controlKeys = ['touchSteer', 'stickType', 'steerSensitivity', 'touchScale', 'touchOpacity', 'steerAssist'] as const
 const ranges = { steerSensitivity: [0.6, 1.6], touchScale: [0.8, 1.3], touchOpacity: [0.35, 1] } as const
 export function readControls(value: Record<string, unknown>, result: Preferences) {
   if (typeof value.steerAssist === 'boolean') result.steerAssist = value.steerAssist

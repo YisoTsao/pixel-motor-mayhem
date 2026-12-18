@@ -616,8 +616,27 @@ async function boot() {
     frameMs = 0,
     stepMs = 0,
     physicsMs = 0,
-    autoGas = touch && prefs.autoThrottle,
     hudElapsed = 0
+  // Touch always accelerates by itself (2026-12-18, user: drop the manual
+  // throttle setting); Brake still slows and backs up. Keyboards keep W / ↑.
+  const autoGas = touch
+  /**
+   * Countdown gate (2026-12-18, user: only "2, 1" was heard). The grid holds
+   * at 3 until three smooth frames in a row have drawn the race and the beep
+   * can play (or 2.5 s have passed), then cues the 3 and starts counting.
+   */
+  let gridArmed = true,
+    gridWait = 0,
+    gridSmooth = 0
+  function armCountdown(ms: number) {
+    if (gridArmed) return
+    gridWait += ms
+    gridSmooth = ms > 0 && ms < 50 ? gridSmooth + 1 : 0
+    if ((gridSmooth >= 3 && feedback.countdownReady()) || gridWait > 2500) {
+      gridArmed = true
+      feedback.cue('grid')
+    }
+  }
   const audio = new AudioContext(),
     feedback = new Feedback(audio),
     effects = new DrivingEffects(scene)
@@ -2810,7 +2829,6 @@ async function boot() {
         Object.assign(prefs, value)
         applyLanguage()
         applyArtStyle()
-        autoGas = touch && prefs.autoThrottle
         applyControlPrefs()
         syncViewport()
         resize()
@@ -3056,7 +3074,12 @@ async function boot() {
     if (ghost) ghostCar(ghost)
     else if (ghostModel) ghostModel.root.visible = false
     count = 3
-    feedback.cue('grid')
+    // The "3" sounds once the grid is on screen and the audio is ready (see
+    // armCountdown), not here: the race scene's first frames hitch and the
+    // audio context may still be resuming, which swallowed the 3.
+    gridArmed = false
+    gridWait = 0
+    gridSmooth = 0
     gasFrom = -1
     perfectStart = false
     time = 0
@@ -3145,7 +3168,7 @@ async function boot() {
     guide.dataset.step = firstRaceGuide
     const [title, control] = firstRaceGuide === 'drive'
       ? [raceLaps === 1 ? 'Finish the lap' : 'Finish 3 laps', touch
-        ? (autoGas ? 'Steer with the left control' : 'Press the pedal to accelerate')
+        ? 'Steer with the left control'
         : '↑ Accelerate · ← → Steer']
       : firstRaceGuide === 'drift'
         ? ['Drift to charge nitro', touch ? 'Steer and hold Drift' : 'Steer and hold SPACE']
@@ -3194,13 +3217,6 @@ async function boot() {
     )
     const settingsButton = button(t('Settings'), () => settings(resume))
     actions.append(touch ? settingsButton : wide(settingsButton))
-    if (touch)
-      actions.append(
-        button(t(autoGas ? 'Auto throttle · On' : 'Auto throttle · Off'), () => {
-          autoGas = !autoGas
-          resume()
-        }),
-      )
   }
   function tune() {
     pause()
@@ -3996,7 +4012,8 @@ async function boot() {
     // Sparks from this step's real contacts (points, normal, impulse).
     vfxSim += dt
     if (prefs.effects) effects.vfx.collect(world, entries.map((e) => e.car.body), vfxSim)
-    if (mode === 'grid') {
+    if (mode === 'grid' && !gridArmed) gasFrom = -1
+    else if (mode === 'grid') {
       const last = Math.ceil(count)
       // Perfect start: press gas in the last half second of the countdown.
       gasFrom = input.gas > 0 ? (gasFrom < 0 ? count : gasFrom) : -1
@@ -4530,6 +4547,7 @@ async function boot() {
     renderedPanel = panel
     const running = mode === 'race' || mode === 'grid',
       begin = performance.now()
+    if (mode === 'grid') armCountdown(frameMs)
     if (running)
       clock.advance(frameMs / 1000, () => {
         const start = performance.now()

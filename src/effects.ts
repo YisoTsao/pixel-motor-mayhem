@@ -6,7 +6,7 @@ import type { FxCar } from './vfx/types'
 // smoke, tyre marks, nitro flames, collision sparks) live in src/vfx/ and use
 // the Blender atlases (docs/vfx/RACING_VFX_SPEC.md); this file keeps the
 // secondary particles from a small canvas atlas: dirt dust, gravel chips,
-// grass bits, landing dust, drift-charge sparks and slipstream streaks.
+// grass bits, landing dust, drift-charge sparks.
 // Visual only (never read by physics).
 
 const local = new T.Vector3(),
@@ -273,9 +273,9 @@ export class DrivingEffects {
   readonly vfx: RacingVFXManager
   /** Soft (alpha-blended) particles: smoke, dust, chips, blades. */
   readonly puffs: SpritePool
-  /** Additive particles: flames, sparks, slipstream streaks. */
+  /** Additive particles: flames, sparks. */
   readonly glow: SpritePool
-  private timers = new Map<Car, { puff: number; flame: number; impact: number; ground: number; draft: number; speed: number }>()
+  private timers = new Map<Car, { puff: number; flame: number; impact: number; ground: number; speed: number }>()
   /** 1 on standard/high quality, 0.5 on low. */
   density = 1
   /** Pixel Comic palette: blue-white boost flames instead of orange. */
@@ -308,13 +308,12 @@ export class DrivingEffects {
   }
   private emit(car: Car, seconds: number, player: boolean) {
     let t = this.timers.get(car)
-    if (!t) this.timers.set(car, (t = { puff: 0, flame: 0, impact: 0, ground: 0, draft: 0, speed: car.speed }))
+    if (!t) this.timers.set(car, (t = { puff: 0, flame: 0, impact: 0, ground: 0, speed: car.speed }))
     const speed = Math.abs(car.speed)
     t.speed = car.speed
     t.puff += seconds * this.density
     t.flame += seconds * this.density
     t.ground += seconds * this.density
-    t.draft += seconds * this.density
     const scrub = tireScrub(car)
     quat.copy(car.body.rotation() as T.Quaternion)
     const pos = car.body.translation() as T.Vector3,
@@ -369,15 +368,7 @@ export class DrivingEffects {
         this.puffs.emit(world, local, surface === 'road' ? this.smoke : surfaceColors.dirt[0], { life: 0.9, size: [0.6, 2.2], alpha: 0.35, cell: Cell.puff, drag: 3 })
       }
     }
-    // Slipstream: faint air streaks flowing past the player while drafting.
-    if (player && car.draftTime > 0.2 && speed > 15 && t.draft > 0.05) {
-      t.draft = 0
-      for (let k = 0; k < 2; k++) {
-        local.set((Math.random() < 0.5 ? -1 : 1) * (1.4 + Math.random()), 0.4 + Math.random() * 1.2, 4 + Math.random() * 3).applyQuaternion(quat)
-        world.copy(pos).add(local)
-        local.copy(vel).multiplyScalar(0.6)
-        this.glow.emit(world, local, '#cfe6ff', { life: 0.35, size: [0.5, 0.7], alpha: 0.35, cell: Cell.streak, drag: 0, stretch: 4, spin: 0 })
-      }
-    }
+    // No slipstream streaks (2026-12-18, user: the white rays around the
+    // cars ahead while drafting read as a starburst and pull the eye).
   }
 }
