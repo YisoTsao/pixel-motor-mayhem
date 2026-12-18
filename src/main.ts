@@ -2801,6 +2801,7 @@ async function boot() {
       mount,
       prefs,
       (value) => {
+        const languageChanged = value.language !== prefs.language
         Object.assign(prefs, value)
         applyLanguage()
         applyArtStyle()
@@ -2808,6 +2809,12 @@ async function boot() {
         applyControlPrefs()
         syncViewport()
         resize()
+        // The navigation and header were built in the old language; rebuild this
+        // page after the React panel finishes its update (it unmounts on rebuild).
+        if (languageChanged)
+          setTimeout(() => {
+            if (ui.querySelector('.df-settings')) settings(back)
+          })
         return storePrefs(prefs)
       },
       () => closeSettings?.(),

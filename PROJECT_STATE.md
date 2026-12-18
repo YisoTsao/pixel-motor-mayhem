@@ -4,6 +4,23 @@
 
 提交前複驗：`node --import tsx --test tests/*.test.ts` 75 通過、2 略過、0 失敗；`npm run lint`、`npm run build`（含 typecheck）通過。Vite 顯示 bundle 大小警告。沿用下列截圖與效能紀錄；本次未重拍或重新量測。手機實機、Safari、美術與手感驗收仍待完成。
 
+## CrazyGames Data Module 補齊（2026-12-18，第二批）
+
+- 盤點：存檔已全部經 `platform.storage`（`src/platform.ts`）走 `sdk.data`，但原本只用到 `getItem`、`setItem`，沒有 `removeItem`、`clear`。QA 面板因此只有 Get Item 亮燈。
+- 新增：`StorageApi` 補上 `removeItem`、`clear`；`platform.clearSave()`：有 SDK 時呼叫 `sdk.data.clear()`，本機瀏覽器只刪 `pmm.*`、`motorville.*` 的 key。
+- 設定頁新增「清除存檔」（含確認框），清除後重新載入。
+- 驗證：typecheck、eslint、`npm test` 121 通過、0 失敗；`build:platform` 通過；`test:platform` 三情境通過（只驗到本機備援路徑）。
+- 未驗證：真實 SDK 的 `clear()` 是否同步寫入、Set/Remove Item 在 QA 面板是否亮燈，需在 Portal Preview 確認。官方 Data Module 文件頁 404，無法核對 SDK 行為細節。
+- 語系 bug 修正：手機版設定頁切換語言後，設定頁底部導覽仍是中文。語言變更時改為重建設定頁（`src/main.ts`）。Playwright 390×844 驗證中→英、英→中、回首頁皆正確。
+- 新增 `docs/CRAZYGAMES_RELEASE_QA.md`（上架與 Preview QA 手冊，含商店文字）。`docs/` 被 gitignore，此檔以 `git add -f` 加入。
+
+## CrazyGames 包重建（2026-12-18）
+
+- 執行 `npm run build:platform`（含 typecheck）通過，Vite 仍有大 chunk 警告（rapier 4.3 MB）。
+- 以 `python3 -m http.server 5186` 提供 repo 根目錄後，`npm run test:platform` 三情境通過：桌面 5.22 秒／18.70 MB，手機直式模擬 4.33 秒／17.48 MB，SDK 封鎖備援通過。
+- 打包 `dist-crazygames` 為 `Driftfizz-CrazyGames.zip`（733 項，約 30 MB，`unzip -tq` 通過），位於 scratchpad，未進 git。
+- 未重測 FPS、Portal Preview 與實機。
+
 ## 倒數框自動避開起跑格車輛（2026-12-18）
 
 完成（尚未 commit）：

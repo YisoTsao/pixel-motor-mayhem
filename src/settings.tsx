@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { controlKeys, defaults, type Preferences } from './preferences'
 import { lang, t } from './i18n'
+import { platform } from './platform'
 import { dfIcon, type DfIconName } from './ui/dfIcons'
 
 /**
@@ -242,6 +243,18 @@ export function settingsPanel(
               onClick={() => apply({ ...state, ...Object.fromEntries(controlKeys.map((k) => [k, defaults[k]])) })}
             >
               {t('Reset controls')}
+            </button>
+            <button
+              type="button"
+              className="df-btn df-btn--cream df-setrow"
+              onClick={() => {
+                if (window.confirm(t('Erase all saved progress and settings? This cannot be undone.'))) {
+                  platform.clearSave()
+                  location.reload()
+                }
+              }}
+            >
+              {t('Erase save data')}
             </button>
           </Group>
           <Group id="language" title="Language">

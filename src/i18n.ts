@@ -699,6 +699,8 @@ const zh: Record<string, string> = {
   'Control opacity': '控制器透明度',
   'High-speed steering assist': '高速轉向輔助',
   'Reset controls': '恢復預設操作',
+  'Erase save data': '清除存檔',
+  'Erase all saved progress and settings? This cannot be undone.': '確定清除所有存檔與設定？此操作無法復原。',
   'Steering stick': '轉向搖桿',
   'Storage unavailable. These settings apply for this session.': '無法存檔，這些設定僅在本次遊玩有效。',
   Defaults: '預設值',

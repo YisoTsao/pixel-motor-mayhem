@@ -1,4 +1,6 @@
-type StorageApi = Pick<Storage, 'getItem' | 'setItem'>
+type StorageApi = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'clear'>
+/** Keys this game writes: `pmm.*` settings and ghosts, `motorville.*` profile. */
+const ownKey = /^(pmm\.|motorville\.)/
 interface SDK {
   init(): Promise<void>
   environment: string
@@ -41,6 +43,17 @@ async function loadSdk() {
 export const platform = {
   get storage(): StorageApi {
     return sdk?.data ?? localStorage
+  },
+  /**
+   * Erases this game's saves. With the CrazyGames SDK this uses the Data Module's
+   * `clear()`; a plain browser only removes the game's own keys, never the whole origin.
+   */
+  clearSave() {
+    if (sdk) {
+      sdk.data.clear()
+      return
+    }
+    for (const key of Object.keys(localStorage)) if (ownKey.test(key)) localStorage.removeItem(key)
   },
   get offersRewards() {
     return Boolean(
