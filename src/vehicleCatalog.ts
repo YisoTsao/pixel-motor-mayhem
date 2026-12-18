@@ -174,7 +174,7 @@ export const catalog = {
         "maxHeight": 0.42
       }
     },
-    "price": 300
+    "price": 450
   },
   "V05": {
     "id": "V05",
@@ -323,7 +323,7 @@ export const catalog = {
         "maxHeight": 0.42
       }
     },
-    "price": 320
+    "price": 550
   },
   "V06": {
     "id": "V06",
@@ -472,7 +472,7 @@ export const catalog = {
         "maxHeight": 0.45
       }
     },
-    "price": 400
+    "price": 700
   },
   "V07": {
     "id": "V07",
@@ -645,7 +645,7 @@ export const catalog = {
         "maxHeight": 0.3
       }
     },
-    "price": 440
+    "price": 800
   },
   "V11": {
     "id": "V11",
@@ -845,7 +845,7 @@ export const catalog = {
         "maxHeight": 0.3
       }
     },
-    "price": 360
+    "price": 500
   },
   "V12": {
     "id": "V12",
@@ -987,6 +987,6 @@ export const catalog = {
       },
       "roof": null
     },
-    "price": 240
+    "price": 250
   }
 } as const

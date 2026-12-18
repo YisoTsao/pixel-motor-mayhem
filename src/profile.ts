@@ -5,9 +5,13 @@ import { firstPodiumBonus, payout, podiumRaces } from './rewards'
 import { isDifficulty, type Difficulty } from './difficulty'
 import { playableVehicles, vehicle, vehicleIds, type VehicleId } from './vehicles'
 export type Kit = ReturnType<typeof stock>
-/** Garage tokens to unlock each car (VEHICLE_DESIGN: 80-180; V2.0 cars carry their own, VEHICLE_BALANCE). */
+/**
+ * Garage tokens to unlock each car. Four tiers (2026-12-18, about 3,600 in all,
+ * two to two and a half hours of podiums): starter 0, club 150-250, pro
+ * 450-550, elite 700-800. V2.0 cars carry their price in their blueprint.
+ */
 export const vehiclePrices = Object.fromEntries(
-  vehicleIds.map((id) => [id, ({ V01: 0, V02: 80, V03: 120 } as Partial<Record<VehicleId, number>>)[id] ?? vehicle(id).price ?? 0]),
+  vehicleIds.map((id) => [id, ({ V01: 0, V02: 150, V03: 200 } as Partial<Record<VehicleId, number>>)[id] ?? vehicle(id).price ?? 0]),
 ) as Record<VehicleId, number>
 /** Tokens for each non-stock performance part; stock (xx01) parts are free. */
 const firstPool: readonly string[] = ['E02', 'E03', 'T02', 'T03', 'S02', 'S03', 'R02', 'R03']

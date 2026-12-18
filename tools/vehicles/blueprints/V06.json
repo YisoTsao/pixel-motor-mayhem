@@ -339,7 +339,7 @@
     },
     "comNote": "Phase 4 (2026-12-12): 0.7 -> 0.6. The race bot slows tall cars by sqrt(0.52 / com); at 0.7 it lapped M01 far behind the roster. tools/rollover-check.ts: no car tilts past 0.6 deg at full lock, so the lower value costs no stability."
   },
-  "price": 400,
+  "price": 700,
   "budget": {
     "lod0": [
       11000,

@@ -52,8 +52,8 @@ test('garage: buy a car, keep paint per car, buy and fit parts, survive a reload
     get: () => ({ getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) }),
   })
   const p = newProfile()
-  p.tokens = 100
-  assert.equal(selectVehicle(p, 'V03'), false, 'Pocket Rocket costs 120')
+  p.tokens = 170
+  assert.equal(selectVehicle(p, 'V03'), false, 'Pocket Rocket costs 200')
   assert.ok(selectVehicle(p, 'V02'))
   assert.equal(p.tokens, 20)
   assert.ok(equip(p, 0))
