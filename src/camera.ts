@@ -30,6 +30,21 @@ export interface RigFrame {
   /** Motion effects setting: FOV kick, lean, dip, buzz. */
   effects: boolean
   cockpit: CockpitView
+  /**
+   * Start-grid framing, 1 on the grid easing to 0 shortly after GO: the
+   * chase camera pulls back and up so the whole grid is in the picture
+   * before the start instead of rivals appearing from behind the lens.
+   */
+  grid?: number
+}
+
+/** Seconds after GO over which the grid framing eases into the chase view. */
+export const GRID_CAMERA_SECONDS = 1.6
+/** Grid framing blend: 1 throughout the countdown, smoothstep to 0 after GO. */
+export function gridCameraBlend(onGrid: boolean, raceSeconds: number) {
+  if (onGrid) return 1
+  const k = Math.min(1, Math.max(0, 1 - raceSeconds / GRID_CAMERA_SECONDS))
+  return k * k * (3 - 2 * k)
 }
 
 const worldUp = new T.Vector3(0, 1, 0)
@@ -241,15 +256,18 @@ export class CameraRig {
     // (M14 reaches 15 %) keep the road ahead in the frame.
     const grade = new T.Vector3(0, 0, 1).applyQuaternion(frame.root.quaternion).y
     c.pitch += (grade * prof.pitchFollow - c.pitch) * ease
-    const distance = prof.distance * size
+    // On the start grid, sit further back and higher so every rival is
+    // already in the picture at the countdown; ease in after GO.
+    const grid = frame.grid ?? 0
+    const distance = prof.distance * size * (1 + 0.95 * grid)
     pos.addScaledVector(back, -distance)
-    pos.y += prof.height * size - c.pitch * distance
+    pos.y += prof.height * size * (1 + 1.2 * grid) - c.pitch * distance
     // Drift: slide the camera out toward the slide so the car's flank shows.
     const side = new T.Vector3(back.z, 0, -back.x)
     c.offset += (T.MathUtils.clamp(car.slip, -0.6, 0.6) * prof.driftOffset * moving - c.offset) * ease
     pos.addScaledVector(side, c.offset)
-    aim.addScaledVector(ahead, prof.aimAhead)
-    aim.y += prof.aimHeight + c.pitch * prof.aimAhead
+    aim.addScaledVector(ahead, prof.aimAhead * (1 - 0.5 * grid))
+    aim.y += prof.aimHeight + 0.3 * grid + c.pitch * prof.aimAhead
     if (effects && prof.shake > 0 && car.impactCooldown > 0.21 && c.impact <= 0.21)
       c.shake = Math.min(0.35, 0.1 + Math.abs(car.speed) * 0.008) * prof.shake
     c.impact = car.impactCooldown

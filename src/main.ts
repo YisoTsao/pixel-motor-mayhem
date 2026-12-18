@@ -47,7 +47,7 @@ import { Clock, Car, createWorld, dt, idle } from './physics'
 import { chassisOf, gridVehicle, playableVehicles, vehicle, vehicleIds, type VehicleId } from './vehicles'
 import { mountTouchPad, readKeyboard, TouchInput } from './input'
 import { combine, readGamepad, readPadShoulders, SteerFilter, steerShapeDefaults, toPhysics } from './vehicleInput'
-import { blocksChase, CameraRig, cameraProfiles, View } from './camera'
+import { blocksChase, CameraRig, cameraProfiles, gridCameraBlend, View } from './camera'
 import { drawMinimap } from './hud'
 import {
   motorville,
@@ -4257,7 +4257,10 @@ async function boot() {
     if (viewed && !spectating()) viewed = 0
     const followed = entries[viewed] ?? player,
       // Only the player's car has a cockpit interior: other cars use the chase view.
-      view = viewed && cam === View.Cockpit ? View.Chase : cam
+      view = viewed && cam === View.Cockpit ? View.Chase : cam,
+      // Wide grid framing through the countdown, easing in after GO, so the
+      // whole field is visible before the start (no rivals popping in).
+      grid = gridCameraBlend(mode === 'grid', time)
     const used = rig.update({
       root: models[viewed].root,
       car: followed.car,
@@ -4267,6 +4270,7 @@ async function boot() {
       snap,
       effects: prefs.effects,
       cockpit: vehicle(followed.car.vehicleId).cockpit,
+      grid,
     })
     nameTags(used)
     if (shotOverride && used instanceof T.PerspectiveCamera) {
@@ -4293,10 +4297,12 @@ async function boot() {
     interior.steering.rotation.z = -player.car.angle * 2.5
     // A car tucked in behind would cover the followed one: leave it out of the
     // picture while it sits under the chase camera (the map still shows it).
+    // Never on the start grid: the wide grid framing shows the whole field,
+    // and hiding grid rivals made them pop in beside the player after GO.
     for (let i = 0; i < models.length; i++) {
       const root = models[i].root
       root.userData.blocking =
-        view === View.Chase && mode !== 'home' && !testing && i !== viewed &&
+        view === View.Chase && mode !== 'home' && !testing && i !== viewed && grid < 0.05 &&
         blocksChase(rig.camera.position, models[viewed].root.position, root.position, root.userData.blocking)
       if (!testing) root.visible = !root.userData.blocking && !benched(i)
     }
