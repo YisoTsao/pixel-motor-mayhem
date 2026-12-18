@@ -51,6 +51,7 @@ export class RacingVFXManager {
   setNight(on: boolean) {
     this.night = on
     this.smoke.setNight(on)
+    this.nitro.poolStrength = on ? 0.9 : 0.35
     this.marks.night = on
   }
   clear() {

@@ -102,14 +102,14 @@ export function roadsideLights(ctx: DressContext, fire: boolean) {
     if (fire) lampHeads.push(new T.Vector3(x, height, z))
   }
   placeMany(ctx, items)
-  lightPools(ctx, pools, fire ? 0.26 : 0.15)
+  const lit = lightPools(ctx, pools, fire ? 0.3 : 0.15)
   lampHaze(ctx, pools, !fire)
-  if (fire) return flameJets(ctx.art, pools)
+  if (fire) return flameJets(ctx.art, pools, lit?.material as T.MeshBasicMaterial | undefined)
 }
 
 // Camera-facing sheets: tapered core, brighter at the mouth, wisp moving
 // independently at each pedestal. All fires share one draw and one clock.
-function flameJets(art: T.Group, sources: Source[]) {
+function flameJets(art: T.Group, sources: Source[], glow?: T.MeshBasicMaterial) {
   const clock = { value: 0 }
   const mesh = new T.InstancedMesh(
     new T.PlaneGeometry(4, 4),
@@ -146,7 +146,14 @@ function flameJets(art: T.Group, sources: Source[]) {
   mesh.userData.noShadow = true
   mesh.name = 'BrazierFlames'
   art.add(mesh)
+  // Fire light breathes with the flames instead of sitting still like a
+  // sodium lamp: two slow waves and a quick flutter, never below 70 %.
+  const base = glow?.opacity ?? 0
   return (dt: number) => {
     clock.value += dt
+    if (glow) {
+      const t = clock.value
+      glow.opacity = base * (0.85 + 0.09 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 13.1 + 1.7) + 0.04 * Math.sin(t * 23.9))
+    }
   }
 }

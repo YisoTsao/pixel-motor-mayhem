@@ -481,6 +481,164 @@ function extended(g: T.Group, part: Part, fit: Fit) {
 const rimColors: Partial<Record<Part, string>> = { M02: '#e9eef0', M03: '#e8b84d', M04: '#24272c' }
 const glow: Partial<Record<Part, string>> = { L02: '#3ff2ff', L03: '#ff4fd8', L04: '#a6ff3a' }
 const templates = new Map<string, T.Group>()
+
+// Underglow (L02-L04). A neon kit reads as light, not paint: hot tubes
+// tucked under the sills, a haze sheet between the wheels, and a pool of
+// light on the ground that is brightest at the sills and fades about a
+// metre past the body. Everything is additive (it brightens whatever is
+// below it, like the street-lamp pools) and unlit, so no real lights and
+// no shader recompiles when a part changes.
+/** Additive underglow materials and their garage opacity (shared by clones). */
+const glowMaterials = new Map<string, { material: T.MeshBasicMaterial; base: number }>()
+let underglowLevel = 1
+/**
+ * Brightness of every underglow (1 = garage). Night and sunset courses run
+ * it hotter, daylight courses lower so it does not wash out pale asphalt.
+ */
+export function setUnderglowLevel(level: number) {
+  if (level === underglowLevel) return
+  underglowLevel = level
+  for (const { material, base } of glowMaterials.values()) material.opacity = Math.min(1, base * level)
+}
+function glowMaterial(key: string, base: number, make: () => T.MeshBasicMaterial) {
+  let m = glowMaterials.get(key)
+  if (!m) {
+    m = { material: make(), base }
+    m.material.opacity = Math.min(1, base * underglowLevel)
+    glowMaterials.set(key, m)
+  }
+  return m.material
+}
+const glowTextures = new Map<string, T.Texture>()
+/** Rounded-rectangle falloff (white, alpha = light), sized to one body. */
+function poolTexture(key: string, width: number, length: number, halfX: number, halfZ: number, spill: number) {
+  let tex = glowTextures.get(key)
+  if (tex || typeof document === 'undefined') return tex
+  const w = 64,
+    h = Math.max(64, Math.min(256, Math.round((64 * length) / width / 8) * 8))
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const g = canvas.getContext('2d')!
+  const image = g.createImageData(w, h)
+  const corner = Math.min(0.45, halfX * 0.5)
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const px = ((x + 0.5) / w - 0.5) * width,
+        pz = ((y + 0.5) / h - 0.5) * length
+      // Signed distance to the rounded footprint (metres, + outside).
+      const qx = Math.abs(px) - (halfX - corner),
+        qz = Math.abs(pz) - (halfZ - corner)
+      const d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - corner
+      // Inside: brighter towards the sills (the tubes sit there). Outside:
+      // a hot line where the tube shines straight down, then a long soft
+      // tail that reaches nothing at `spill`.
+      const a =
+        d < 0
+          ? 0.6 + 0.4 * Math.exp(d / 0.3)
+          : (0.35 / (1 + (d / 0.16) ** 2) + 0.65 / (1 + (d / 0.45) ** 2)) * Math.max(0, 1 - d / spill) ** 1.5
+      const k = (y * w + x) * 4
+      image.data.set([255, 255, 255, Math.round(255 * a)], k)
+    }
+  g.putImageData(image, 0, 0)
+  tex = new T.CanvasTexture(canvas)
+  tex.colorSpace = T.SRGBColorSpace
+  glowTextures.set(key, tex)
+  return tex
+}
+/** Vertical haze: bright under the tube, fading to the ground and the ends. */
+function hazeTexture() {
+  let tex = glowTextures.get('haze')
+  if (tex || typeof document === 'undefined') return tex
+  const w = 64,
+    h = 32
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const g = canvas.getContext('2d')!
+  const image = g.createImageData(w, h)
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const u = (x + 0.5) / w,
+        v = 1 - (y + 0.5) / h // 0 ground, 1 sill
+      const along = Math.pow(Math.sin(Math.PI * u), 0.6)
+      const up = Math.pow(v, 1.4) * 0.8 + 0.2 * Math.pow(1 - v, 3)
+      const k = (y * w + x) * 4
+      image.data.set([255, 255, 255, Math.round(255 * along * up)], k)
+    }
+  g.putImageData(image, 0, 0)
+  tex = new T.CanvasTexture(canvas)
+  tex.colorSpace = T.SRGBColorSpace
+  glowTextures.set('haze', tex)
+  return tex
+}
+const additive = { transparent: true, blending: T.AdditiveBlending, depthWrite: false } as const
+function underglow(neon: string, fit: Fit) {
+  const b = fit.body,
+    g = new T.Group(),
+    mid = (b.nose + b.tail) / 2,
+    length = b.nose - b.tail,
+    spill = 1.4
+  // Ground pool, one texture per car body.
+  const width = 2 * (b.half + spill),
+    poolLength = length + 2 * spill,
+    key = `${b.half.toFixed(2)}:${length.toFixed(2)}`
+  const poolMat = glowMaterial(`pool:${neon}:${key}`, 0.85, () =>
+    new T.MeshBasicMaterial({
+      ...additive,
+      color: neon,
+      map: poolTexture(key, width, poolLength, b.half - 0.08, length / 2 - 0.2, spill) ?? null,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
+  )
+  const haze = glowMaterial(`haze:${neon}`, 0.42, () =>
+    new T.MeshBasicMaterial({ ...additive, color: neon, side: T.DoubleSide, map: hazeTexture() ?? null }),
+  )
+  const ground = new T.Mesh(new T.PlaneGeometry(width, poolLength), poolMat)
+  ground.rotation.x = -Math.PI / 2
+  ground.position.set(0, 0.05, mid)
+  ground.renderOrder = 1
+  g.add(ground)
+  // Hot tubes: a pale core of the neon colour, tucked under the sills and
+  // across both bumpers.
+  const core = new T.MeshBasicMaterial({ color: new T.Color(neon).lerp(new T.Color('#ffffff'), 0.55) })
+  const y = Math.max(0.12, b.sill - 0.1),
+    tube = length - 0.9,
+    inset = b.half - 0.14
+  for (const x of [-inset, inset]) {
+    const side = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, tube, 6), core)
+    side.rotation.x = Math.PI / 2
+    side.position.set(x, y, mid)
+    g.add(side)
+  }
+  for (const z of [b.tail + 0.42, b.nose - 0.42]) {
+    const end = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 2 * inset - 0.2, 6), core)
+    end.rotation.z = Math.PI / 2
+    end.position.set(0, y, z)
+    g.add(end)
+  }
+  // Haze sheets just inside the body sides and under the tail: the lit air
+  // and underbody between the wheels, seen from the chase camera.
+  for (const x of [-(b.half - 0.06), b.half - 0.06]) {
+    const sheet = new T.Mesh(new T.PlaneGeometry(tube + 0.4, y + 0.04), haze)
+    sheet.rotation.y = Math.PI / 2
+    sheet.position.set(x, (y + 0.04) / 2, mid)
+    g.add(sheet)
+  }
+  for (const z of [b.tail + 0.32, b.nose - 0.32]) {
+    const sheet = new T.Mesh(new T.PlaneGeometry(2 * b.half - 0.2, y + 0.04), haze)
+    sheet.position.set(0, (y + 0.04) / 2, z)
+    g.add(sheet)
+  }
+  for (const m of g.children) {
+    m.userData.noShadow = true
+    m.userData.glow = true
+  }
+  g.name = 'Underglow'
+  return g
+}
 /** Engine-bay and intake looks that sit on the hood. */
 const hoodLooks: readonly Part[] = ['E02', 'E03', 'E04', 'I03', 'I04']
 /**
@@ -505,27 +663,7 @@ function attachment(part: Part, id: VehicleId) {
   if (part === 'R02' || part === 'R03') cached.position.set(0, fit.rear[0], fit.rear[1])
   if (cached.children.length) combinePaintedParts(cached, false, true)
   const neon = glow[part]
-  if (neon) {
-    // Unlit strip under the sills plus a soft pool of light on the ground.
-    const b = fit.body,
-      length = b.nose - b.tail - 0.5
-    const strip = new T.Mesh(
-      new T.BoxGeometry(2 * b.half - 0.2, 0.04, length),
-      new T.MeshBasicMaterial({ color: neon }),
-    )
-    strip.position.set(0, Math.max(0.12, b.sill - 0.12), (b.nose + b.tail) / 2)
-    const pool = new T.Mesh(
-      new T.CircleGeometry(1, 20),
-      new T.MeshBasicMaterial({ color: neon, transparent: true, opacity: 0.4, depthWrite: false }),
-    )
-    pool.scale.set(b.half + 0.3, length / 2 + 0.2, 1)
-    pool.rotation.x = -Math.PI / 2
-    pool.position.set(0, 0.1, (b.nose + b.tail) / 2)
-    for (const m of [strip, pool]) {
-      m.userData.noShadow = true
-      cached.add(m)
-    }
-  }
+  if (neon) cached.add(underglow(neon, fit))
   const placed = new T.Group()
   placed.add(cached)
   templates.set(id + part, placed)

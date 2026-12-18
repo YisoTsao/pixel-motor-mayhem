@@ -361,4 +361,5 @@ export function lightPools(ctx: DressContext, pools: { x: number; z: number; r: 
   mesh.renderOrder = 1
   mesh.userData.noShadow = true
   ctx.art.add(mesh)
+  return mesh
 }

@@ -3,6 +3,7 @@ import './clubUI.css'
 import './mobileUI.css'
 import './density.css'
 import './simpleUI.css'
+import { setUnderglowLevel } from './kitModel'
 import './americanUI.css'
 import './textFit.css'
 import './ui/driftfizz.css'
@@ -373,11 +374,15 @@ async function boot() {
   let shownCamera: T.Camera | null = null
   let headBeam: T.SpotLight | undefined,
     beamDecal: T.Mesh | undefined
+  // Underglow brightness on the course (the garage room always uses 1):
+  // hotter under night skies, softer on sunlit asphalt.
+  let raceGlow = 0.65
   if (world3d) {
     const { worldScenery } = await import('./world/scenery')
     const { site } = await import('./world/layout')
     worldScenery(scene, world)
     if (site.night) {
+      raceGlow = 1.15
       const { hemisphere: [skyColour, groundColour, ambient], moon: [moonColour, moonlight], headlights } = site.night
       hemisphere.color.set(skyColour)
       hemisphere.groundColor.set(groundColour)
@@ -4646,6 +4651,7 @@ async function boot() {
     if (fairScatter && mode !== 'home') fairScatter.update(camera.position)
     if (motorville && mode !== 'home') carnivalFrame(fxSeconds)
     renderer.info.reset()
+    setUnderglowLevel(mode === 'home' ? 1 : raceGlow)
     post.render(mode === 'home' ? garageScene : scene, camera)
     if (mode === 'home') viewer.afterRender()
     hudElapsed += frameMs
