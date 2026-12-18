@@ -8,7 +8,7 @@ const tracks = {
 } as const
 type Track = keyof typeof tracks
 type MusicScene = Track | 'menu' | 'results'
-const raceEffects = ['countdown_go', 'crash_thud', 'nitro_boost', 'victory_jingle', 'checkpoint', 'race_start_sting'] as const
+const raceEffects = ['countdown_beep', 'countdown_go_beep', 'countdown_go', 'crash_thud', 'nitro_boost', 'victory_jingle', 'checkpoint'] as const
 type Effect = (typeof raceEffects)[number] | 'ui_hover'
 /**
  * Short game cues beyond the engine, tyres, crashes and music (2026-12-17).
@@ -17,7 +17,9 @@ type Effect = (typeof raceEffects)[number] | 'ui_hover'
  */
 export type Cue =
   | 'hover' // pointer over a button (mouse only)
-  | 'grid' // countdown starts on the grid
+  | 'grid' // countdown starts on the grid (the "3")
+  | 'tick' // countdown 2 and 1
+  | 'go' // GO
   | 'lap' // a lap done, more to go
   | 'pit' // pit upgrade fitted
   | 'reset' // car put back on the road
@@ -34,8 +36,15 @@ export class Feedback {
   tire: AudioBufferSourceNode
   tireGain: GainNode
   lastImpact = 0
+  /** Sound effects on (volume above 0 and not muted by the platform). */
   enabled = true
-  music = true
+  /** Settings sliders, 0–1. */
+  soundVolume = 1
+  musicVolume = 1
+  /** Platform mute (CrazyGames): silences music too. */
+  muted = false
+  /** Effects bus: every non-music sound goes through it, scaled by soundVolume. */
+  fx: GainNode
   beat = 0
   nextBeat = 0
   private clips = new Map<string, Promise<AudioBuffer | undefined>>()
@@ -52,13 +61,15 @@ export class Feedback {
     this.master = audio.createGain()
     this.master.gain.value = 0
     this.master.connect(audio.destination)
+    this.fx = audio.createGain()
+    this.fx.connect(this.master)
     this.musicGain = audio.createGain()
     this.musicGain.gain.value = 0.25
     this.musicGain.connect(this.master)
     const filter = audio.createBiquadFilter()
     filter.type = 'lowpass'
     filter.frequency.value = 370
-    filter.connect(this.master)
+    filter.connect(this.fx)
     this.motor = audio.createOscillator()
     this.motor.type = 'sawtooth'
     this.motorGain = audio.createGain()
@@ -80,11 +91,11 @@ export class Feedback {
     const band = audio.createBiquadFilter()
     band.type = 'bandpass'
     band.frequency.value = 1600
-    this.tire.connect(band).connect(this.tireGain).connect(this.master)
+    this.tire.connect(band).connect(this.tireGain).connect(this.fx)
     this.tire.start()
   }
-  tone(hz: number, end: number, duration: number, level = 0.06, delay = 0) {
-    if (!this.enabled || this.audio.state !== 'running') return
+  tone(hz: number, end: number, duration: number, level = 0.06, delay = 0, out: AudioNode = this.fx) {
+    if ((out === this.fx && !this.enabled) || this.audio.state !== 'running') return
     const now = this.audio.currentTime + delay,
       o = this.audio.createOscillator(),
       g = this.audio.createGain()
@@ -93,7 +104,7 @@ export class Feedback {
     o.frequency.exponentialRampToValueAtTime(end, now + duration)
     g.gain.setValueAtTime(level, now)
     g.gain.exponentialRampToValueAtTime(0.0001, now + duration)
-    o.connect(g).connect(this.master)
+    o.connect(g).connect(out)
     o.start(now)
     o.stop(now + duration)
     o.onended = () => {
@@ -119,7 +130,7 @@ export class Feedback {
     g.gain.exponentialRampToValueAtTime(0.0001, now + duration)
     o.connect(g)
     h.connect(hg).connect(g)
-    g.connect(this.master)
+    g.connect(this.fx)
     o.start(now)
     h.start(now)
     o.stop(now + duration)
@@ -183,7 +194,7 @@ export class Feedback {
     const gain = this.audio.createGain()
     source.buffer = buffer
     gain.gain.value = level
-    source.connect(gain).connect(this.master)
+    source.connect(gain).connect(this.fx)
     source.onended = () => {
       source.disconnect()
       gain.disconnect()
@@ -202,8 +213,15 @@ export class Feedback {
         this.effect('ui_hover', 0.35)
         return
       }
+      // Start-light bells (2026-12-18, softened the same day): a short E5 for
+      // 3, 2, 1 and a long E6 for GO, with the old GO flourish quietly under it.
       case 'grid':
-        if (!this.effect('race_start_sting', 0.3)) this.chime(523, 0.24, 0.07)
+      case 'tick':
+        if (!this.effect('countdown_beep', 0.26)) this.chime(659, 0.3, 0.05)
+        return
+      case 'go':
+        if (!this.effect('countdown_go_beep', 0.24)) this.chime(1319, 0.6, 0.045)
+        this.effect('countdown_go', 0.2)
         return
       case 'lap':
         if (!this.effect('checkpoint', 0.3)) this.chime(784, 0.2, 0.05)
@@ -268,8 +286,10 @@ export class Feedback {
   }
   update(car: Car, driving: boolean, audible: boolean, scene: MusicScene = driving ? 'race' : 'menu') {
     const now = this.audio.currentTime
-    this.master.gain.setTargetAtTime(audible && this.enabled ? 0.48 : 0, now, 0.025)
-    const musicOn = audible && this.enabled && this.music && this.audio.state === 'running'
+    this.master.gain.setTargetAtTime(audible && !this.muted ? 0.48 : 0, now, 0.025)
+    this.fx.gain.setTargetAtTime(this.soundVolume, now, 0.025)
+    this.musicGain.gain.setTargetAtTime(0.25 * this.musicVolume, now, 0.025)
+    const musicOn = audible && !this.muted && this.musicVolume > 0 && this.audio.state === 'running'
     this.updateMusic(now, musicOn && (scene === 'garage' || scene === 'race' || scene === 'results') ? scene : undefined)
     if (musicOn && scene !== 'results' && !this.musicPlaying) {
       // An original eight-bar shuffle. Schedule off the audio clock, with short
@@ -281,15 +301,19 @@ export class Feedback {
           root = [45, 45, 50, 45, 52, 50, 45, 52][bar],
           bass = [0, 7, 9, 7, 0, 7, 10, 9][step]
         const frequency = (n: number) => 440 * Math.pow(2, (n - 69) / 12),
-          delay = Math.max(0, this.nextBeat - now)
-        this.tone(frequency(root + bass), frequency(root + bass), 0.14, 0.032, delay)
+          delay = Math.max(0, this.nextBeat - now),
+          // The shuffle is music: it plays on the music bus (0.25 there, so
+          // levels are ×4 to keep its old loudness at full volume).
+          play = (from: number, to: number, length: number, level: number) =>
+            this.tone(from, to, length, level * 4, delay, this.musicGain)
+        play(frequency(root + bass), frequency(root + bass), 0.14, 0.032)
         if (step % 2 === 1) {
-          this.tone(frequency(root + 16), frequency(root + 16), 0.082, 0.014, delay)
-          this.tone(frequency(root + 19), frequency(root + 19), 0.082, 0.012, delay)
+          play(frequency(root + 16), frequency(root + 16), 0.082, 0.014)
+          play(frequency(root + 19), frequency(root + 19), 0.082, 0.012)
         }
-        if (step % 4 === 0) this.tone(108, 42, 0.083, 0.032, delay)
+        if (step % 4 === 0) play(108, 42, 0.083, 0.032)
         if (step === 6 && bar % 2 === 1)
-          this.tone(frequency(root + 22), frequency(root + 24), 0.17, 0.023, delay)
+          play(frequency(root + 22), frequency(root + 24), 0.17, 0.023)
         this.nextBeat += (step % 2 ? 0.39 : 0.61) * (driving ? 0.43 : 0.53)
         this.beat++
       }

@@ -3023,7 +3023,7 @@ async function boot() {
     eventId = crypto.randomUUID()
     firstFinish = 0
     sound()
-    if (prefs.sound && !platform.muted) void feedback.prepareRace()
+    if (prefs.soundVolume > 0 && !platform.muted) void feedback.prepareRace()
     place()
     crown = new Crown(8)
     if (eventMode === 'CC')
@@ -3348,7 +3348,7 @@ async function boot() {
     }
     const survived = el ? (elimination.out[0] || time) : 0
     // With music on, the results track (win or lose) replaces the old victory sting.
-    const playedVictory = prefs.music
+    const playedVictory = prefs.musicVolume > 0
     if (!playedVictory) {
       feedback.tone(440, 550, 0.18)
       feedback.tone(554, 660, 0.2, 0.06, 0.16)
@@ -3996,10 +3996,10 @@ async function boot() {
         time = 0
         perfectStart = !autoGas && gasFrom >= 0 && gasFrom <= perfectWindow
         if (perfectStart) player.car.launch = 1.2
-        if (!feedback.effect('countdown_go', 0.43)) feedback.tone(660, 880, 0.28)
+        feedback.cue('go')
         if (perfectStart) feedback.tone(880, 1320, 0.2)
       } else if (Math.ceil(count) !== last) {
-        feedback.chime(523, 0.24, 0.07)
+        feedback.cue('tick')
       }
     }
     if (!active) return
@@ -4201,6 +4201,9 @@ async function boot() {
     document.body.classList.toggle('spectating', spectating())
     if (!show) return
     const box = renderer.domElement.getBoundingClientRect()
+    // The countdown / GO plate sits over the front of the grid: tags that
+    // would land on it hide until it clears (2026-12-18, user).
+    const plate = ui.querySelector<HTMLElement>('.count b')?.getBoundingClientRect()
     entries.forEach((e, i) => {
       let tag = tags[i]
       if (!tag) {
@@ -4226,8 +4229,18 @@ async function boot() {
       if (!visible) return
       tag.querySelector('i')!.textContent = String(standing(e))
       tag.querySelector('b')!.textContent = i ? e.name : t('You')
+      const x = box.left + ((tagAt.x + 1) / 2) * box.width,
+        y = box.top + ((1 - tagAt.y) / 2) * box.height
+      if (plate) {
+        const half = tag.offsetWidth / 2 + 6,
+          h = tag.offsetHeight + 6
+        if (x + half > plate.left && x - half < plate.right && y > plate.top - 6 && y - h < plate.bottom) {
+          tag.style.visibility = 'hidden'
+          return
+        }
+      }
       tag.style.opacity = String(Math.min(1, (90 - distance) / 30))
-      tag.style.transform = `translate(${box.left + ((tagAt.x + 1) / 2) * box.width}px, ${box.top + ((1 - tagAt.y) / 2) * box.height}px) translate(-50%, -100%)`
+      tag.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`
     })
   }
   function watch(snap = false) {
@@ -4481,9 +4494,9 @@ async function boot() {
     if (audio.state === 'running') {
       for (const name of unlockEvents) document.removeEventListener(name, unlockSound, true)
       // Fetch the short clips now, so the first grid sting and hover play.
-      if (prefs.sound && !platform.muted) {
-        void feedback.prepareRace()
-        feedback.prepareMusic()
+      if (!platform.muted) {
+        if (prefs.soundVolume > 0) void feedback.prepareRace()
+        if (prefs.musicVolume > 0) feedback.prepareMusic()
       }
     } else void audio.resume()
   }
@@ -4534,10 +4547,14 @@ async function boot() {
       }
     }
     platform.play(mode === 'race')
-    feedback.music = prefs.music
-    feedback.enabled = prefs.sound && !platform.muted
+    feedback.musicVolume = prefs.musicVolume
+    feedback.soundVolume = prefs.soundVolume
+    feedback.muted = platform.muted
+    feedback.enabled = prefs.soundVolume > 0 && !platform.muted
     const musicScene = mode === 'race' ? 'race' : mode === 'results' ? 'results'
-      : panel?.matches('.df-garage, .df-shop') ? 'garage' : 'menu'
+      // Every menu page sits in the garage (or shop) room: they all play the
+      // lofi loop; the synth shuffle is left for screens outside the shell.
+      : panel?.matches('.df-shell') ? 'garage' : 'menu'
     feedback.update(player.car, mode === 'race', mode !== 'pause' && !document.hidden, musicScene)
     marker.visible = !testing && eventMode === 'CP' && mode !== 'home'
     if (marker.visible) {
@@ -4594,13 +4611,17 @@ async function boot() {
     // nitro without it); they stay on the outer ring, never over the road.
     // Touch screens draw the same lines on the crisp dash canvas instead
     // (the post pass runs at a few hundred pixels there and blurs them).
-    post.rush += ((boosting && !touch ? 1 : 0) - post.rush) * Math.min(1, fxSeconds * 6)
+    // fxSeconds is 0 outside the race, which froze the lines on screen when
+    // the race was left mid-nitro: off the track (home, results) they clear
+    // at once; a pause still holds them.
+    const fxFade = running || mode === 'pause' ? fxSeconds : 1
+    post.rush += ((boosting && !touch ? 1 : 0) - post.rush) * Math.min(1, fxFade * 6)
     // Nitro dash: the canvas speed lines (with their punch) where the post
     // pass draws none. No text, no edge glow.
     dash.update(
       running && prefs.effects && !calmMotion.matches && player.car.boosting,
       touch || !(post.enabled && prefs.comic),
-      fxSeconds,
+      fxFade,
     )
     if (world3d && mode !== 'home') worldFrame(camera, fxSeconds)
     if (fairScatter && mode !== 'home') fairScatter.update(camera.position)

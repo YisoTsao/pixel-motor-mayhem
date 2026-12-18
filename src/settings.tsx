@@ -161,8 +161,27 @@ export function settingsPanel(
             <p className="df-note">ⓘ {t('Menu and HUD sizes never change the 3D view, the camera or the driving.')}</p>
           </Group>
           <Group id="audio" title="Audio">
-            <Check label="Sound" checked={state.sound} onToggle={(v) => apply({ ...state, sound: v })} />
-            <Check label="Club music" checked={state.music} onToggle={(v) => apply({ ...state, music: v })} />
+            {(
+              [
+                ['soundVolume', 'Sound'],
+                ['musicVolume', 'Music'],
+              ] as const
+            ).map(([key, label]) => (
+              <label key={key} className="df-slider df-setrow">
+                <span>{t(label)}</span>
+                <input
+                  type="range"
+                  aria-label={t(label)}
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={state[key]}
+                  style={{ ['--pct' as string]: state[key] * 100 + '%' }}
+                  onChange={(e) => apply({ ...state, [key]: Number(e.target.value) })}
+                />
+                <output>{Math.round(state[key] * 100)}%</output>
+              </label>
+            ))}
           </Group>
           <Group id="controls" title="Controls">
             <Select

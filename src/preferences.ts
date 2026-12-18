@@ -2,8 +2,10 @@ import { platform } from './platform'
 import type { LangSetting } from './i18n'
 import { hudScales, uiScales, type HudScale, type UiScale } from './uiDensity'
 export interface Preferences {
-  sound: boolean
-  music: boolean
+  /** Sound effects volume, 0–1 (0 is off). Replaced the on/off switch 2026-12-18. */
+  soundVolume: number
+  /** Music volume, 0–1 (0 is off). */
+  musicVolume: number
   effects: boolean
   /** Ink outlines and colour grade post pass. */
   outlines: boolean
@@ -37,8 +39,8 @@ export interface Preferences {
   hudScale: HudScale
 }
 export const defaults: Preferences = {
-  sound: true,
-  music: true,
+  soundVolume: 1,
+  musicVolume: 1,
   effects: true,
   outlines: true,
   comic: true,
@@ -61,7 +63,12 @@ export function readPrefs(): Preferences {
   const result = { ...defaults }
   try {
     const value = JSON.parse(platform.storage.getItem('pmm.settings') ?? '{}')
-    for (const key of ['sound', 'music', 'effects', 'outlines', 'comic', 'pixel', 'autoThrottle', 'cornerGuide'] as const)
+    // Settings saved before the volume sliders kept on/off switches.
+    if (value.sound === false) result.soundVolume = 0
+    if (value.music === false) result.musicVolume = 0
+    for (const key of ['soundVolume', 'musicVolume'] as const)
+      if (typeof value[key] === 'number' && Number.isFinite(value[key])) result[key] = Math.min(1, Math.max(0, value[key]))
+    for (const key of ['effects', 'outlines', 'comic', 'pixel', 'autoThrottle', 'cornerGuide'] as const)
       if (typeof value[key] === 'boolean') result[key] = value[key]
     if (['low', 'standard', 'high'].includes(value.quality)) result.quality = value.quality
     if (['en', 'zh-TW'].includes(value.language)) result.language = value.language

@@ -682,7 +682,7 @@ const zh: Record<string, string> = {
   'Pixel picture': '像素畫面',
   Audio: '音效',
   Sound: '音效',
-  'Club music': '俱樂部音樂',
+  Music: '音樂',
   'Touch auto throttle': '觸控自動油門',
   // Mobile Analog Control V5.0
   Throttle: '油門',

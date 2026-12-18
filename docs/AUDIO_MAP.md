@@ -1,6 +1,6 @@
 # 音效對照表
 
-2026-12-17 盤點。列出遊戲裡每一個聲音的來源、觸發時機與程式位置。「新增」是本日補上的。所有音效都受 Settings 的音效開關與 CrazyGames 靜音控制；音樂另受音樂開關控制。暫停時主音量歸零，所有聲音一起停。
+2026-12-17 盤點。列出遊戲裡每一個聲音的來源、觸發時機與程式位置。「新增」是本日補上的。設定 › 音效有兩條音量滑桿（2026-12-18 由開關改成）：「音效」調整所有非音樂聲音（含引擎、輪胎），「音樂」調整三首音樂與合成選單音樂，拉到 0% 即關閉；兩者各自獨立。CrazyGames 靜音會同時關掉兩者。暫停時主音量歸零，所有聲音一起停。
 
 音效檔在 `public/assets/music/driftfizz-sfx/`（授權見同目錄 README）；合成音由 `src/feedback.ts` 的 `tone()`（三角波滑音）與 `chime()`（柔和正弦鈴）產生，不需下載。命名提示音集中在 `Feedback.cue()`。
 
@@ -8,10 +8,10 @@
 
 | 聲音 | 來源 | 何時播放 | 程式 |
 |---|---|---|---|
-| 車庫音樂 | `chilllofir-loop.ogg`（不支援 Ogg 時用 `chilllofir-loop.mp3`） | 車庫、商店 | `feedback.ts` `update()` scene `garage` |
+| 車庫音樂 | `chilllofir-loop.ogg`（不支援 Ogg 時用 `chilllofir-loop.mp3`，兩檔為同一首） | 所有車庫房間裡的選單頁：首頁、車庫、改裝、商店、賽事、俱樂部、設定（2026-12-18 起首頁也改播此曲） | `main.ts` 判斷 `.df-shell` → scene `garage` |
 | 比賽音樂 | `awake10_racing.mp3` | 倒數與比賽中 | scene `race` |
 | 結算音樂 | `Winning_the_race.ogg`（不支援 Ogg 時用 `Winning_the_race.mp3`） | 結算畫面，勝利或失敗都播放；開啟音樂時取代下方的勝利音效 | scene `results`；`main.ts` 結算的 `playedVictory` |
-| 選單音樂 | 合成八小節 shuffle | 首頁、賽事頁等其他選單；結算時停 | scene `menu` |
+| 選單音樂 | 合成八小節 shuffle | 不在 `.df-shell` 內的畫面，以及 lofi 尚未下載完成的空檔；結算時停 | scene `menu` |
 
 ## 駕駛（持續）
 
@@ -27,9 +27,9 @@
 
 | 聲音 | 來源 | 何時播放 | 程式 |
 |---|---|---|---|
-| 進入起跑格 **新增** | `race_start_sting.wav`（原本是單音 chime） | 倒數開始（「3」） | `main.ts` `start()` → `cue('grid')` |
-| 倒數 2、1 | 合成 chime 523 Hz | 每過一秒 | `main.ts` 物理步 `mode === 'grid'` |
-| GO | `countdown_go.wav` | 起跑 | 同上 |
+| 倒數 3 | `countdown_beep.wav`（2026-12-18 新增，同日改柔和：正弦短鈴 E5；取代 `race_start_sting.wav`） | 倒數開始 | `main.ts` `start()` → `cue('grid')` |
+| 倒數 2、1 | `countdown_beep.wav` | 每過一秒 | 物理步 `mode === 'grid'` → `cue('tick')` |
+| GO | `countdown_go_beep.wav`（正弦長鈴 E6）疊較小聲的 `countdown_go.wav` | 起跑 | 同上 → `cue('go')` |
 | 完美起跑 | 合成上滑音 | 倒數最後 0.5 秒踩油門 | 同上 |
 | 過圈 **新增** | `checkpoint.wav` | 完成一圈且還有下一圈（不含最後一圈） | `cue('lap')` |
 | 最後一圈 | 合成三音琶音 | 進入最後一圈（多圈賽） | 物理步 |

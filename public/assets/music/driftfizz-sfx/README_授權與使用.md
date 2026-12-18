@@ -11,5 +11,9 @@ Yiso 可自由用於 DRIFTFIZZ（原名 PIXEL MOTOR MAYHEM，2026-12-14 更名�
 - nitro_boost.wav — 氮氣加速
 - crash_thud.wav — 碰撞
 - ui_hover.wav — UI
+- countdown_beep.wav — 倒數 3、2、1 柔和短鈴 E5（2026-12-18 由 tools/gen_countdown_sfx.py 合成）
+- countdown_go_beep.wav — GO 柔和長鈴 E6（同上）
+
+race_start_sting.wav 自 2026-12-18 起不再於遊戲中播放（由倒數嗶聲取代），檔案保留。
 
 格式：WAV、44.1 kHz、16-bit、mono。CrazyGames 網頁版建議轉 OGG 減小體積，原始 WAV 留作母帶。

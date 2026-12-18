@@ -22,7 +22,7 @@ try {
   // the analog stick has its own check (tools/analog-controls-check.mjs).
   await p.getByLabel('Throttle').selectOption('manual')
   await p.getByLabel('Touch steering').selectOption('buttons')
-  await p.getByLabel('Club music').uncheck()
+  await p.getByLabel('Music').fill('0')
   await p.screenshot({ path: 'screenshots/settings.png' })
   await btn('Back').tap()
   await p.reload()
@@ -30,7 +30,7 @@ try {
   assert.equal(await p.getByLabel('Pixel resolution').inputValue(), 'high')
   assert.equal(await p.getByLabel('Throttle').inputValue(), 'manual')
   assert.equal(await p.getByLabel('Touch steering').inputValue(), 'buttons')
-  assert.equal(await p.getByLabel('Club music').isChecked(), false)
+  assert.equal(await p.getByLabel('Music').inputValue(), '0')
   await p.getByLabel('Pixel resolution').selectOption('low')
   await btn('Back').tap()
   // Seed garage tokens so the performance shop can sell two parts (40 each).
