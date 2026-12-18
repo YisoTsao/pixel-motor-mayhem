@@ -173,6 +173,10 @@ const yieldFrame = () =>
     setTimeout(resolve, 50)
   })
 async function boot() {
+  // Loader labels follow the saved Language setting (English by default);
+  // 'auto' is resolved once the platform is ready, below.
+  const saved = readPrefs().language
+  setLang(saved === 'auto' ? detectLang(navigator.languages ?? [navigator.language]) : saved)
   // First-load progress bar (bootProgress.ts): the downloads below carry
   // weights by size; scenery building and the first frames are reserved.
   const sceneryDone = reserve(3),
@@ -506,6 +510,7 @@ async function boot() {
         : prefs.language,
     )
   applyLanguage()
+  bootStage()
   // Comic skies per touring course.
   if (circuit) {
     const [top, horizon] = circuitSky[trackId]!

@@ -94,7 +94,6 @@
         font-variant-numeric: tabular-nums;
       }
       #boot .boot-stage { display: block; min-height: 2.6em; margin-top: 6px; font: 600 14px / 1.3 'Helvetica Neue', Arial, sans-serif; }
-      #boot .boot-stage em { display: block; font-style: normal; font-size: 10px; letter-spacing: 0.14em; opacity: 0.65; text-transform: uppercase; }
       @media (orientation: landscape) and (max-height: 340px) {
         #boot {
           padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
@@ -143,6 +142,17 @@
         var boot = document.getElementById('boot'),
           pct = boot.querySelector('.boot-pct'),
           t0 = Date.now()
+        // Opening label in the saved language (English by default, as in src/preferences.ts).
+        try {
+          var s = JSON.parse(localStorage.getItem('pmm.settings') || '{}')
+          var zh =
+            s.language === 'zh-TW' ||
+            (s.language === 'auto' && s.langV === 2 && /^zh/i.test(navigator.language || ''))
+          if (zh) {
+            boot.querySelector('.boot-stage').textContent = '嘉年華開園中…'
+            boot.setAttribute('aria-label', '載入中')
+          }
+        } catch (e) {}
         function step() {
           if (boot.dataset.live) return
           var p = 0.12 * (1 - Math.exp(-(Date.now() - t0) / 2500))

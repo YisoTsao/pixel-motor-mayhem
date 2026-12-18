@@ -55,7 +55,8 @@ export const defaults: Preferences = {
   steerAssist: true,
   cornerGuide: true,
   quality: 'auto',
-  language: 'auto',
+  // English first (2026-12-18); 'auto' follows the browser or CrazyGames locale.
+  language: 'en',
   uiScale: 'auto',
   hudScale: 'auto',
 }
@@ -72,6 +73,9 @@ export function readPrefs(): Preferences {
       if (typeof value[key] === 'boolean') result[key] = value[key]
     if (['low', 'standard', 'high'].includes(value.quality)) result.quality = value.quality
     if (['en', 'zh-TW'].includes(value.language)) result.language = value.language
+    // Settings saved before English became the default stored 'auto' without
+    // a choice; only an 'auto' picked since then (langV 2) is kept.
+    if (value.language === 'auto' && value.langV === 2) result.language = 'auto'
     readControls(value, result)
     if (uiScales.includes(value.uiScale)) result.uiScale = value.uiScale
     if (hudScales.includes(value.hudScale)) result.hudScale = value.hudScale
@@ -82,7 +86,7 @@ export function readPrefs(): Preferences {
 }
 export function storePrefs(p: Preferences) {
   try {
-    platform.storage.setItem('pmm.settings', JSON.stringify(p))
+    platform.storage.setItem('pmm.settings', JSON.stringify({ ...p, langV: 2 }))
     return true
   } catch {
     return false
