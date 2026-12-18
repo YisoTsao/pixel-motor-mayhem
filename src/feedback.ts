@@ -154,6 +154,23 @@ export class Feedback {
   async prepareRace() {
     for (const name of [...raceEffects, 'ui_hover'] as const) await this.loadClip(this.effectPath(name))
   }
+  /** Fetch and decode the garage/results tracks ahead of time, so the
+   *  results music starts on the results screen instead of seconds later. */
+  prepareMusic() {
+    for (const track of ['garage', 'results'] as const) {
+      if (this.musicTracks.has(track)) continue
+      const request = (async () => {
+        for (const path of tracks[track]) {
+          const buffer = await this.loadClip(path)
+          if (buffer) {
+            this.musicBuffers.set(track, buffer)
+            return buffer
+          }
+        }
+      })()
+      this.musicTracks.set(track, request)
+    }
+  }
   effect(name: Effect, level: number) {
     if (!this.enabled || this.audio.state !== 'running') return false
     const path = this.effectPath(name)

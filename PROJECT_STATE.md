@@ -7,7 +7,8 @@
 ## 起跑格鏡頭（2026-12-18）
 
 完成：
-- 修正起跑時後方對手車「突然出現」：`blocksChase` 防遮擋隱藏在起跑格期間停用，倒數時追車鏡頭拉遠（距離 ×1.95）拉高（高度 ×2.2）看見整個起跑格，GO 後 1.6 秒 smoothstep 回到正常追車視角，之後才恢復防遮擋隱藏（`src/camera.ts` `gridCameraBlend`、`src/main.ts`）。
+- 修正起跑時後方對手車「突然出現」：`blocksChase` 防遮擋隱藏在起跑格期間停用，倒數時追車鏡頭拉遠拉高並回望起跑格（四排共約 16.5 m，第一版拉遠不足、線上驗證只看到 4 台，已改為距離 ×3.4、高度 ×2.6、瞄準點移到玩家後方），GO 後 1.6 秒 smoothstep 回到正常追車視角，之後才恢復防遮擋隱藏（`src/camera.ts` `gridCameraBlend`、`src/main.ts`）。
+- 修正車庫／商店音樂沒播：場景判斷用了舊 class 名 `.garage, .shop`，實際面板是 `.df-garage, .df-shop`，永遠落到 menu 合成音樂；改對後播 `chilllofir-loop.ogg`。結算音樂 `Winning_the_race.ogg` 改為解鎖音訊時預載解碼，進結算畫面即播，不再等下載（`src/feedback.ts` `prepareMusic`）。
 - 新增 `tests/chaseView.test.ts` grid framing 測試。
 
 指令與結果：`npm run typecheck`、`npm run lint` 通過；`npm test` 121 通過、2 略過、0 失敗。瀏覽器截圖驗證見 commit 說明；真人手感（拉遠幅度）待試玩確認。

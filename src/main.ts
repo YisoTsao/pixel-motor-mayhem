@@ -4481,7 +4481,10 @@ async function boot() {
     if (audio.state === 'running') {
       for (const name of unlockEvents) document.removeEventListener(name, unlockSound, true)
       // Fetch the short clips now, so the first grid sting and hover play.
-      if (prefs.sound && !platform.muted) void feedback.prepareRace()
+      if (prefs.sound && !platform.muted) {
+        void feedback.prepareRace()
+        feedback.prepareMusic()
+      }
     } else void audio.resume()
   }
   for (const name of unlockEvents) document.addEventListener(name, unlockSound, true)
@@ -4534,7 +4537,7 @@ async function boot() {
     feedback.music = prefs.music
     feedback.enabled = prefs.sound && !platform.muted
     const musicScene = mode === 'race' ? 'race' : mode === 'results' ? 'results'
-      : panel?.matches('.garage, .shop') ? 'garage' : 'menu'
+      : panel?.matches('.df-garage, .df-shop') ? 'garage' : 'menu'
     feedback.update(player.car, mode === 'race', mode !== 'pause' && !document.hidden, musicScene)
     marker.visible = !testing && eventMode === 'CP' && mode !== 'home'
     if (marker.visible) {
