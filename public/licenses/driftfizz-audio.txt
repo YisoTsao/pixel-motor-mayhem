@@ -1,11 +1,18 @@
-Garage and shop — "Chill lofi inspired" loop (chilllofir-loop.ogg; .mp3 is a re-encode for browsers without Ogg)
-  授權：CC0 1.0（公眾領域，可商用、免署名）。使用者提供，2026-12-17 確認。
+Garage and shop — "Chill lofi inspired" loop, edit (chilllofir-loop.ogg; .mp3 is a re-encode for browsers without Ogg)
+  https://opengameart.org/content/chill-lofi-inspired-loop-edit
+  原曲作者 omfgdude（OGA 留言所述）；編輯版作者未確認。
+  授權：未確認。頁面無法讀取，搜尋摘要相互矛盾。發行前須核對 License 欄位，未確認前不得上架。
 
-Race — "awake10 racing" (awake10_racing.mp3)
-  授權：CC0 1.0（公眾領域，可商用、免署名）。使用者提供，2026-12-17 確認。
+Race — "Awake! (Megawall-10)" by cynicmusic (awake10_racing.mp3)
+  https://opengameart.org/content/awake-megawall-10
+  授權：CC0 1.0（搜尋摘要顯示，頁面未能讀取，發行前須核對）。
+  作者希望使用者告知，屬禮貌請求，不是授權條件。
+  注意：本機檔案 57.4 秒，留言寫約 28.65 秒，版本可能不同，須確認。
 
-Results, win or lose — "Winning the race" (Winning_the_race.ogg; .mp3 is a re-encode for browsers without Ogg)
-  授權：CC0 1.0（公眾領域，可商用、免署名）。使用者提供，2026-12-17 確認。
+Results, win or lose — "Winning the race" by section31 (Winning_the_race.ogg; .mp3 is a re-encode for browsers without Ogg)
+  https://opengameart.org/content/winning-the-race
+  授權：CC0 1.0（搜尋摘要顯示，頁面未能讀取，發行前須核對）。
+  一則留言提到可能以 FL Studio 製作，需確認 FL Studio 的條款是否允許商用。
 
 Original countdown, racing, UI and victory effects — Idris
 Commercial release permission for Driftfizz (formerly titled Pixel Motor

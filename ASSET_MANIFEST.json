@@ -5,23 +5,23 @@
   "assets": [
     {
       "id": "music_garage_chill_lofi",
-      "source": "使用者提供",
-      "origin": "Chill lofi inspired loop（作者待填）",
-      "license": "CC0 1.0（公眾領域；使用者 2026-12-17 確認可直接使用）",
+      "source": "https://opengameart.org/content/chill-lofi-inspired-loop-edit",
+      "origin": "Chill lofi inspired loop (edit). Original by omfgdude per OGA comments; loop-edit author not confirmed",
+      "license": "未確認：頁面未能讀取；搜尋摘要有衝突（原曲頁為作者說明「可自由使用」、無正式授權標籤；另一頁標示 CC0 但屬不同作者）。發行前須在頁面核對 License 欄位",
       "runtime": "public/assets/music/chilllofir-loop.ogg, public/assets/music/chilllofir-loop.mp3"
     },
     {
       "id": "music_race_awake10",
-      "source": "使用者提供",
-      "origin": "awake10 racing（作者待填）",
-      "license": "CC0 1.0（公眾領域；使用者 2026-12-17 確認可直接使用）",
+      "source": "https://opengameart.org/content/awake-megawall-10",
+      "origin": "Awake! (Megawall-10) by cynicmusic. Local file 57.4 s; a listing comment says ~28.65 s, so the version may differ",
+      "license": "CC0 1.0（搜尋摘要顯示，頁面未能讀取；作者希望使用者告知，屬禮貌請求）。發行前須核對頁面",
       "runtime": "public/assets/music/awake10_racing.mp3"
     },
     {
       "id": "music_results_winning_the_race",
-      "source": "使用者提供",
-      "origin": "Winning the race（作者待填）",
-      "license": "CC0 1.0（公眾領域；使用者 2026-12-17 確認可直接使用）",
+      "source": "https://opengameart.org/content/winning-the-race",
+      "origin": "Winning the race by section31 (posted 2015-06-20)",
+      "license": "CC0 1.0（搜尋摘要顯示，頁面未能讀取）。注意：一則留言提到曲子可能以 FL Studio 製作，需確認其授權條款是否允許商用",
       "runtime": "public/assets/music/Winning_the_race.ogg, public/assets/music/Winning_the_race.mp3"
     },
     {
