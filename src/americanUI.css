@@ -1389,7 +1389,11 @@ body.touch-ui .minimap {
 /* Countdown: a slanted plate with a gold READY / START tag and a big
    numeral; it punches in on every new value. */
 #ui .count {
+  /* main.ts placeCount() sets top and --count-scale in a race; 24% is the
+     fallback before the first placement. */
   top: 24%;
+  transform: translateX(-50%) scale(var(--count-scale, 1));
+  transform-origin: 50% 0;
   display: grid;
   justify-items: center;
   gap: 0;

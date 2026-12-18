@@ -365,6 +365,8 @@ async function boot() {
     | { eye: [number, number, number]; target: [number, number, number]; fov?: number; backdrop?: boolean; fog?: number }
     | undefined
   let baseFog = 0
+  /** The camera drawn last frame (capture tooling reads it). */
+  let shownCamera: T.Camera | null = null
   let headBeam: T.SpotLight | undefined,
     beamDecal: T.Mesh | undefined
   if (world3d) {
@@ -3785,6 +3787,10 @@ async function boot() {
         countEl.classList.add('pop')
       }
     }
+    // Through the countdown, re-place the plate where it hides the fewest
+    // cars (the grid camera stands still, so it settles after one frame);
+    // GO keeps the last spot.
+    if (countText && mode === 'grid') placeCount(countEl)
     // The 3D cabin already carries the dashboard; the speed box covers readouts.
     ui.querySelector<HTMLElement>('.dash')!.hidden = true
     ui.querySelector('#dial')!.textContent = speed + ' kph'
@@ -4571,6 +4577,7 @@ async function boot() {
     }
     const camera = watch(),
       fxSeconds = running ? Math.min(0.1, frameMs / 1000) : 0
+    shownCamera = camera
     fxClock += fxSeconds
     if (prefs.quality === 'auto' && auto.sample(frameMs, mode === 'race')) resize()
     effects.density = currentTier().density
@@ -4648,6 +4655,84 @@ async function boot() {
     world.free()
     void audio.close()
   })
+  /**
+   * Countdown plate placement (2026-12-18, user: keep it off the front row).
+   * The grid framing differs with the screen shape: wide screens leave sky
+   * above the front row, short phones only a strip, upright screens have
+   * cars up to the top edge. Try heights down the upper part of the screen
+   * at a few sizes, never over a HUD piece, and keep the one that covers the
+   * least of any car (then the largest, then the highest).
+   */
+  function placeCount(el: HTMLElement) {
+    const boxes = carsOnScreen()
+    if (!boxes.length) return
+    el.style.setProperty('--count-scale', '1')
+    el.style.top = '0px'
+    const base = el.getBoundingClientRect()
+    if (!base.height) return
+    const W = innerWidth,
+      H = innerHeight,
+      cx = (base.left + base.right) / 2
+    // HUD pieces: the direct children of #ui and, for full-screen hosts
+    // (touch controls), their own children.
+    const hud: DOMRect[] = []
+    const visible = (e: Element) => {
+      const style = getComputedStyle(e)
+      return style.display !== 'none' && style.visibility !== 'hidden' && !(e as HTMLElement).hidden
+    }
+    for (const child of ui.children) {
+      if (child === el || !visible(child)) continue
+      const r = child.getBoundingClientRect()
+      if (r.width * r.height > W * H * 0.3) {
+        for (const inner of child.children) {
+          const q = inner.getBoundingClientRect()
+          if (visible(inner) && q.width && q.height && q.width * q.height < W * H * 0.3) hud.push(q)
+        }
+      } else if (r.width && r.height) hud.push(r)
+    }
+    const cars = boxes
+      .filter((b): b is number[] => !!b)
+      .map(([l, t, r, b]) => [Math.max(0, l), Math.max(0, t), Math.min(W, r), Math.min(H, b)])
+      .filter(([l, t, r, b]) => r - l > 2 && b - t > 2)
+    const overlap = (a: number[], b: number[]) =>
+      Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]))
+    const pad = 6
+    let best = { cost: Infinity, top: base.top, scale: 1 }
+    for (const scale of [1, 0.85, 0.7, 0.55, 0.45]) {
+      const w = base.width * scale,
+        h = base.height * scale
+      for (let top = pad; top + h <= H * 0.62; top += 4) {
+        const box = [cx - w / 2, top, cx + w / 2, top + h]
+        const padded = [box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad]
+        if (hud.some((r) => overlap(padded, [r.left, r.top, r.right, r.bottom]) > 0)) continue
+        const cover = Math.max(0, ...cars.map((c) => overlap(box, c) / ((c[2] - c[0]) * (c[3] - c[1]))))
+        // Sitting between the rows reads worse than grazing a roof up top.
+        const cost = cover + (1 - scale) * 0.25 + (top / H) * 0.35
+        if (cost < best.cost) best = { cost, top, scale }
+      }
+    }
+    el.style.top = Math.round(best.top) + 'px'
+    el.style.setProperty('--count-scale', String(best.scale))
+  }
+  /** Capture tooling: each car's on-screen box in CSS px (left, top, right,
+   *  bottom), null when behind the camera; checks HUD plates against cars. */
+  function carsOnScreen() {
+    if (!shownCamera) return []
+    const screenBox = new T.Box3(),
+      corner = new T.Vector3()
+    const view = renderer.domElement.getBoundingClientRect()
+    return models.map((m) => {
+      screenBox.setFromObject(m.root)
+      let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity
+      for (let k = 0; k < 8; k++) {
+        corner.set(k & 1 ? screenBox.max.x : screenBox.min.x, k & 2 ? screenBox.max.y : screenBox.min.y, k & 4 ? screenBox.max.z : screenBox.min.z).project(shownCamera!)
+        if (corner.z > 1) return null
+        const x = view.left + ((corner.x + 1) / 2) * view.width, y = view.top + ((1 - corner.y) / 2) * view.height
+        l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y)
+      }
+      return [Math.round(l), Math.round(t), Math.round(r), Math.round(b)]
+    })
+  }
   if (import.meta.env.DEV || new URLSearchParams(location.search).has('telemetry'))
     Object.defineProperty(window, 'raceTelemetry', {
       get: () => ({
@@ -4693,6 +4778,7 @@ async function boot() {
         resets: player.resets,
         energy: player.car.energy,
         contacts: player.car.contacts,
+        carsOnScreen: carsOnScreen(),
       }),
     })
   if (new URLSearchParams(location.search).has('telemetry'))
