@@ -96,5 +96,5 @@ remind me again (`pmm.landscapeHint = off`). Portrait HUD: rank card scaled
 to 82 %, minimap 92 px, speedometer under the pause button so the road ahead
 stays clear. Touch pads: multi-touch, pointer capture, release on
 `pointercancel`, `lostpointercapture`, blur, rotation and page hide;
-long-press menus are suppressed. Auto throttle stays a setting (off by
-default, per Yiso's earlier ask).
+long-press menus are suppressed. Touch always accelerates by itself
+(2026-12-18, the throttle setting was removed); Brake slows and reverses.
