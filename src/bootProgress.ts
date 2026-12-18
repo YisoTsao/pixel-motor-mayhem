@@ -4,9 +4,10 @@
 // a long download never looks frozen (it never passes a task that has not
 // finished). The loader fades out after the first frames are drawn.
 
+import { lang } from './i18n'
+
 const boot = document.getElementById('boot')
-const zh = /^zh/i.test(navigator.language || '')
-/** Stage labels: Chinese headline with the English beneath, or English only. */
+/** Stage labels in the game's language (Language setting, English by default). */
 const labels = {
   engine: ['暖車中', 'Warming up the engine'],
   cars: ['車輛進場', 'Rolling out the cars'],
@@ -42,17 +43,15 @@ if (boot) {
   frame = requestAnimationFrame(paint)
 }
 
-/** Shows a stage label on the loader. */
-export function bootStage(stage: BootStage) {
+let current: BootStage | undefined
+/** Shows a stage label on the loader, in the current game language. */
+export function bootStage(stage: BootStage = current!) {
+  current = stage
   const box = boot?.querySelector('.boot-stage')
-  if (!box) return
-  const [cn, en] = labels[stage]
-  box.textContent = zh ? cn : en
-  if (zh) {
-    const small = document.createElement('em')
-    small.textContent = en
-    box.append(small)
-  }
+  if (!box || !stage) return
+  const zh = lang() === 'zh-TW'
+  box.textContent = labels[stage][zh ? 0 : 1]
+  boot!.setAttribute('aria-label', zh ? '載入中' : 'Loading')
 }
 
 /** Counts `weight` toward the bar when `task` settles (success or failure). */
