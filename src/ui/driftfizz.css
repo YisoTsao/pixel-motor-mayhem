@@ -4125,3 +4125,32 @@ body.touch-ui #ui .mode-line {
     font-size: 13px;
   }
 }
+/* Club awards: progress toward counting awards (2026-12-19). */
+.df-club .award-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.df-club .award-progress i {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  border: 2px solid var(--ui-navy);
+  border-radius: 99px;
+  background: #fff;
+}
+.df-club .award-progress u {
+  display: block;
+  height: 100%;
+  background: var(--ui-teal);
+}
+.df-club .award-progress small {
+  min-width: 64px;
+  font: 800 12px/1 var(--df-body, inherit);
+  text-align: right;
+  white-space: nowrap;
+}
+.df-club .award-summary {
+  margin-bottom: 6px;
+}

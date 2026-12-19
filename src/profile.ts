@@ -3,6 +3,8 @@ import { fits } from './partsV2'
 import { parts, performanceSlots, slots, stock, type Part } from './parts'
 import { firstPodiumBonus, payout, podiumRaces } from './rewards'
 import { isDifficulty, type Difficulty } from './difficulty'
+import { awardById, awardIds, markKeys, newMarks, newStats, record, refresh, statKeys, type AwardId, type MarkKey, type RunStats, type StatKey } from './achievements'
+import { trackIds } from './track'
 import { playableVehicles, vehicle, vehicleIds, type VehicleId } from './vehicles'
 export type Kit = ReturnType<typeof stock>
 /**
@@ -69,38 +71,8 @@ export const paints = [
   '#a32fa6',
   '#e2617a',
 ]
-export const challenges = [
-  { id: 'debut', title: 'Club debut', text: 'Finish your first event.', tokens: 15 },
-  {
-    id: 'drift',
-    title: 'Sideways club',
-    text: 'Score five seconds of drifting across finished events.',
-    tokens: 20,
-  },
-  {
-    id: 'comeback',
-    title: 'Back in contention',
-    text: 'Climb from seventh or eighth into the top three.',
-    tokens: 30,
-  },
-  // 'Shortcut scout' retired 2026-12-11: the M01 shortcut is closed (one road).
-  { id: 'clean', title: 'Clean run', text: 'Finish a Grand Prix without resetting.', tokens: 25 },
-  {
-    id: 'crown',
-    title: 'Fairground royalty',
-    text: 'Hold the crown for twenty seconds in one event.',
-    tokens: 25,
-  },
-] as const
-export type AwardId = (typeof challenges)[number]['id']
-export interface RunStats {
-  driftSeconds: number
-  comeback: boolean
-  shortcut: boolean
-  clean: boolean
-  crownSeconds: number
-  bestLap: number
-}
+// Club awards live in src/achievements.ts; `challenges` keeps the old name.
+export { awards as challenges, type AwardId, type RunStats } from './achievements'
 export interface Profile {
   version: 1
   completed: AwardId[]
@@ -137,6 +109,10 @@ export interface Profile {
   trials: Record<string, number[]>
   /** Best time trial medal by raceKey (1 bronze … 3 gold); each paid once. */
   medals: Record<string, number>
+  /** Lifetime counters for the club awards (src/achievements.ts). */
+  stats: Record<StatKey, number>
+  /** Race keys finished / won / won on Hard, and cars that won a Grand Prix. */
+  marks: Record<MarkKey, string[]>
 }
 const circuitIds = ['pinewood', 'harbor', 'caldera', 'moonlit', 'fjord', 'pinewood-1', 'harbor-1', 'caldera-1']
 export const newProfile = (): Profile => ({
@@ -164,6 +140,8 @@ export const newProfile = (): Profile => ({
   difficulty: 'easy',
   trials: {},
   medals: {},
+  stats: newStats(),
+  marks: newMarks(),
 })
 const key = 'motorville.profile.1'
 export function readProfile(): Profile {
@@ -188,8 +166,7 @@ export function readProfile(): Profile {
     ] as const)
       if (Number.isFinite(stored[k]) && stored[k] >= 0) p[k] = stored[k]
     for (const key of ['completed', 'claimed'] as const)
-      if (Array.isArray(stored[key]))
-        p[key] = challenges.map((c) => c.id).filter((id) => stored[key].includes(id))
+      if (Array.isArray(stored[key])) p[key] = awardIds.filter((id) => stored[key].includes(id))
     if (!Array.isArray(stored.completed) && (p.best > 0 || p.wins > 0)) {
       p.completed = ['debut']
       p.claimed = ['debut']
@@ -247,6 +224,19 @@ export function readProfile(): Profile {
       const medal = stored.medals?.[id]
       if (Number.isInteger(medal) && medal >= 1 && medal <= 3) p.medals[id] = medal
     }
+    // Award counters (2026-12-19). Older saves start from what they kept.
+    if (stored.stats && typeof stored.stats === 'object') {
+      for (const k of statKeys) if (Number.isFinite(stored.stats[k]) && stored.stats[k] >= 0) p.stats[k] = stored.stats[k]
+    } else {
+      p.stats.finishes = p.races
+      p.stats.podiums = p.wins
+    }
+    const races = new Set<string>(trackIds.flatMap((id) => [id, id + '-1']))
+    for (const k of markKeys) {
+      const list = stored.marks?.[k]
+      if (Array.isArray(list))
+        p.marks[k] = [...new Set<string>(list.filter((v: unknown) => typeof v === 'string' && (k === 'carWins' ? vehicleIds.includes(v as VehicleId) : races.has(v))))]
+    }
     if (Array.isArray(stored.podiums)) p.podiums = podiumRaces.filter((id) => stored.podiums.includes(id))
     if (p.cars.includes(stored.vehicle)) p.vehicle = stored.vehicle
     p.paintBy[p.vehicle] ??= p.paint
@@ -254,9 +244,13 @@ export function readProfile(): Profile {
   } catch {
     /* A blocked or damaged local store still allows a session. */
   }
+  // Counting awards already reached (older saves, new awards) become claimable.
+  refresh(p)
   return p
 }
 export function saveProfile(p: Profile) {
+  // Garage awards (cars, paints, parts) complete on the save after a purchase.
+  refresh(p)
   try {
     platform.storage.setItem(key, JSON.stringify(p))
     return true
@@ -325,18 +319,15 @@ export function award(
       p.driftSeconds += stats.driftSeconds
       p.crownBest = Math.max(p.crownBest, stats.crownSeconds)
       if (stats.bestLap > 0 && (!p.lapBest || stats.bestLap < p.lapBest)) p.lapBest = stats.bestLap
-      const flags = {
-        debut: true,
-        drift: p.driftSeconds >= 5,
-        comeback: stats.comeback,
-        shortcut: stats.shortcut,
-        clean: stats.clean,
-        crown: stats.crownSeconds >= 20,
-      }
-      for (const { id } of challenges)
-        if (flags[id] && !p.completed.includes(id)) p.completed.push(id)
     }
   }
+  const level = extra.level ?? p.difficulty
+  record(p, stats, rank, finished, level, tokens)
+  refresh(
+    p,
+    { run: stats, rank, finished, level },
+    finished && stats ? { comeback: stats.comeback, clean: stats.clean, crown: stats.crownSeconds >= 20 } : {},
+  )
   p.lastEvent = event
   // Debut pays through the first-event bonus line; the rest are claimable.
   lastAward.unlocked = p.completed.filter((id) => !before.includes(id) && id !== 'debut')
@@ -440,9 +431,10 @@ export function fitPart(p: Profile, part: Part) {
 }
 
 export function claim(p: Profile, id: AwardId) {
-  const challenge = challenges.find((c) => c.id === id)
+  const challenge = awardById.get(id)
   if (!challenge || !p.completed.includes(id) || p.claimed.includes(id)) return false
   p.claimed.push(id)
   p.tokens += challenge.tokens
+  p.stats.earned += challenge.tokens
   return true
 }
