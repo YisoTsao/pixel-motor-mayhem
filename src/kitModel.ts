@@ -619,9 +619,13 @@ function underglow(neon: string, fit: Fit) {
     end.position.set(0, y, z)
     g.add(end)
   }
-  // Haze sheets just inside the body sides and under the tail: the lit air
-  // and underbody between the wheels, seen from the chase camera.
-  for (const x of [-(b.half - 0.06), b.half - 0.06]) {
+  // Haze sheets inside the body sides and under the tail: the lit air and
+  // underbody between the wheels, seen from the chase camera. They sit well
+  // behind the rocker panels: at 6 cm in, the sheet and the rounded sill were
+  // almost the same depth and the glow broke through the dark sill in
+  // flickering dashes (2026-12-19, user: black shadow on the side strip).
+  const sheetX = b.half - 0.24
+  for (const x of [-sheetX, sheetX]) {
     const sheet = new T.Mesh(new T.PlaneGeometry(tube + 0.4, y + 0.04), haze)
     sheet.rotation.y = Math.PI / 2
     sheet.position.set(x, (y + 0.04) / 2, mid)
