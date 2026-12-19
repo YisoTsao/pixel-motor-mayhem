@@ -3,11 +3,9 @@ Garage and shop — "Chill lofi inspired" loop, edit (chilllofir-loop.ogg; .mp3 
   原曲作者 omfgdude（OGA 留言所述）；編輯版作者未確認。
   授權：未確認。頁面無法讀取，搜尋摘要相互矛盾。發行前須核對 License 欄位，未確認前不得上架。
 
-Race — "Awake! (Megawall-10)" by cynicmusic (awake10_racing.mp3)
-  https://opengameart.org/content/awake-megawall-10
-  授權：CC0 1.0（搜尋摘要顯示，頁面未能讀取，發行前須核對）。
-  作者希望使用者告知，屬禮貌請求，不是授權條件。
-  注意：本機檔案 57.4 秒，留言寫約 28.65 秒，版本可能不同，須確認。
+Race — "Black Diamond" (black_diamond_racing.mp3)
+  使用者於 2026-12-19 提供，取代先前的 "Awake! (Megawall-10)"。
+  作者與授權：未確認，發行前須由使用者補上。
 
 Results, win or lose — "Winning the race" by section31 (Winning_the_race.ogg; .mp3 is a re-encode for browsers without Ogg)
   https://opengameart.org/content/winning-the-race

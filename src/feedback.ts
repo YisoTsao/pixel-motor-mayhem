@@ -3,7 +3,7 @@ import type { Car } from './physics'
 // Each track lists its Ogg first and an MP3 fallback for browsers without Ogg.
 const tracks = {
   garage: ['chilllofir-loop.ogg', 'chilllofir-loop.mp3'],
-  race: ['awake10_racing.mp3'],
+  race: ['black_diamond_racing.mp3'],
   results: ['Winning_the_race.ogg', 'Winning_the_race.mp3'],
 } as const
 type Track = keyof typeof tracks

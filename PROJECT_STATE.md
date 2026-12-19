@@ -157,7 +157,7 @@
 
 - 桌機與橫放平板（高度 ≥ 501）：車庫性能、塗裝、零件、外觀四頁左側面板同寬（`--df-garage-w`，40vw，≤1200 寬時 44vw）；商店精選、車輛、零件、塗裝、配件五類同寬（`--df-shop-w`，48vw）。原因：面板跨過空的導覽欄，該欄 auto 寬度被商店零件的類型膠囊撐開；以 `contain: inline-size` 修正。規則在 `gameShell.css` 檔尾。
 - 車底接觸陰影（`model.ts` `blobMaterial()`）由灰色 `#30353e`/0.3 改為近黑 `#07080b`/0.26：不受光照的灰色在夜晚比柏油亮，看起來像車底一塊淺色方塊。
-- 三首音樂（車庫 chilllofir-loop、比賽 awake10_racing、結算 Winning_the_race）已在 `feedback.ts` 使用；使用者確認皆為 CC0，已更新 `ASSET_MANIFEST.json` 與授權檔。
+- 三首音樂（車庫 chilllofir-loop、比賽 awake10_racing（2026-12-19 已換成 black_diamond_racing）、結算 Winning_the_race）已在 `feedback.ts` 使用；使用者確認皆為 CC0，已更新 `ASSET_MANIFEST.json` 與授權檔。
 
 驗證：`npm run lint`、`npm run build`、`npm test`（120 通過、2 略過）、`test:mobile-ui`（15 尺寸）通過；Playwright 量測 1898x847、1280x720、1024x768 各頁面板寬度一致；月見峠（dev）前後截圖比對車底陰影。`test:viewport` 本環境逾時未跑完；真實裝置待確認。
 
