@@ -20,6 +20,7 @@ import { settingsPanel } from './settings'
 import { icon, type IconName } from './icons'
 import { Backdrop } from './backdrop'
 import { t, setLang, detectLang, lang } from './i18n'
+import { awardCategories } from './achievements'
 import { LabRecording } from './telemetry'
 import {
   readProfile,
@@ -671,8 +672,11 @@ async function boot() {
     comeback = false,
     lastPlace = 8,
     overtakeCue = 0
+  // Club award counters for the player's current event (src/achievements.ts).
+  const run = { nitro: 0, passes: 0, pits: 0, meters: 0, led: true, wasLast: false, boosting: false }
   function place() {
     fellBehind = comeback = false
+    Object.assign(run, { nitro: 0, passes: 0, pits: 0, meters: 0, led: true, wasLast: false, boosting: false })
     lastPlace = 8
     elimination = new Elimination(8)
     knockout = { name: '', at: -10 }
@@ -2740,6 +2744,7 @@ async function boot() {
     for (const [key, n, total] of [
       ['Paints', profile.unlocked.length, finishes.length],
       ['Cars', owned, playableVehicles().length],
+      ['Awards', profile.completed.filter((id) => !challenges.find((c) => c.id === id)?.hidden).length, challenges.filter((c) => !c.hidden).length],
     ] as const) {
       const row = document.createElement('div')
       row.className = 'meter'
@@ -2859,45 +2864,69 @@ async function boot() {
   function challengeList() {
     const { sheet, actions } = clubShell('club-awards', 'Club awards', records, 'Challenges')
     actions.remove()
-    const list = document.createElement('div')
-    list.className = 'award-list'
-    for (const ch of challenges) {
-      if (ch.id === 'crown' && !profile.completed.includes(ch.id)) continue
-      const row = document.createElement('article'),
-        name = document.createElement('b'),
-        text = document.createElement('p'),
-        state = document.createElement('div')
-      row.className = 'award'
-      row.insertAdjacentHTML('afterbegin', dfIcon('trophy'))
-      name.textContent = t(ch.title)
-      text.textContent = t(ch.text)
-      state.className = 'award-state'
-      if (profile.claimed.includes(ch.id)) {
-        row.classList.add('done')
-        state.innerHTML = '<span class="stamp"></span>'
-        state.querySelector('span')!.textContent = t('Collected')
-      } else if (profile.completed.includes(ch.id)) {
-        row.classList.add('ready')
-        state.append(
-          button(t('Claim {n}', { n: ch.tokens }), () => {
-            if (claim(profile, ch.id)) {
-              feedback.cue('coin')
-              const ok = saveProfile(profile)
-              challengeList()
-              if (!ok) ui.querySelector('.df-clubsheet')!.append(t('Storage unavailable'))
-            }
-          }, true),
-        )
-      } else {
-        state.innerHTML = '<span class="df-price">' + dfIcon('coin') + '<b></b></span>'
-        state.querySelector('b')!.textContent = String(ch.tokens)
+    // Summary: awards earned and a meter, then one list per category.
+    const listed = challenges.filter((ch) => !ch.hidden || profile.completed.includes(ch.id)),
+      earned = listed.filter((ch) => profile.completed.includes(ch.id)).length
+    const summary = el('div', 'meters award-summary')
+    const meter = el('div', 'meter')
+    meter.innerHTML = '<span></span><i><u></u></i><b></b>'
+    meter.querySelector('span')!.textContent = t('Awards earned')
+    ;(meter.querySelector('u') as HTMLElement).style.width = Math.round((earned / listed.length) * 100) + '%'
+    meter.querySelector('b')!.textContent = earned + ' / ' + listed.length
+    summary.append(meter)
+    sheet.append(sectionBanner('star', 'Club awards'), summary)
+    for (const category of awardCategories) {
+      const list = document.createElement('div')
+      list.className = 'award-list'
+      for (const ch of listed.filter((a) => a.category === category.id)) {
+        const done = profile.completed.includes(ch.id),
+          masked = ch.secret && !done
+        const row = document.createElement('article'),
+          name = document.createElement('b'),
+          text = document.createElement('p'),
+          state = document.createElement('div')
+        row.className = 'award'
+        row.insertAdjacentHTML('afterbegin', dfIcon(masked ? 'lock' : 'trophy'))
+        name.textContent = masked ? t('Secret award') : t(ch.title)
+        text.textContent = masked ? t('Keep racing to find out.') : t(ch.text)
+        state.className = 'award-state'
+        if (profile.claimed.includes(ch.id)) {
+          row.classList.add('done')
+          state.innerHTML = '<span class="stamp"></span>'
+          state.querySelector('span')!.textContent = t('Collected')
+        } else if (done) {
+          row.classList.add('ready')
+          state.append(
+            button(t('Claim {n}', { n: ch.tokens }), () => {
+              if (claim(profile, ch.id)) {
+                feedback.cue('coin')
+                const ok = saveProfile(profile)
+                challengeList()
+                if (!ok) ui.querySelector('.df-clubsheet')!.append(t('Storage unavailable'))
+              }
+            }, true),
+          )
+        } else {
+          state.innerHTML = '<span class="df-price">' + dfIcon('coin') + '<b></b></span>'
+          state.querySelector('b')!.textContent = String(ch.tokens)
+        }
+        const body = document.createElement('div')
+        body.append(name, text)
+        // Counting awards show how far along the player is.
+        const goal = !done && !masked ? ch.progress?.(profile) : undefined
+        if (goal && goal[1] > 1) {
+          const bar = el('div', 'award-progress')
+          bar.innerHTML = '<i><u></u></i><small></small>'
+          ;(bar.querySelector('u') as HTMLElement).style.width = Math.round((goal[0] / goal[1]) * 100) + '%'
+          bar.querySelector('small')!.textContent = goal[0].toLocaleString() + ' / ' + goal[1].toLocaleString()
+          body.append(bar)
+        }
+        row.append(body, state)
+        list.append(row)
       }
-      const body = document.createElement('div')
-      body.append(name, text)
-      row.append(body, state)
-      list.append(row)
+      const glyph = ({ career: 'trophy', skill: 'nitro', courses: 'flag', trial: 'speed', elimination: 'car', garage: 'wrench' } as const)[category.id]
+      if (list.childElementCount) sheet.append(sectionBanner(glyph, category.title), list)
     }
-    sheet.append(sectionBanner('star', 'Club awards'), list)
   }
   function help() {
     const { sheet, actions } = clubShell('club-help', 'Controls', records, 'Tutorial')
@@ -3408,6 +3437,17 @@ async function boot() {
       clean: eventMode === 'GP' && player.resets === 0,
       crownSeconds: cc ? crown.scores[0] : 0,
       bestLap: cp || cc || touring || el ? 0 : player.bestLap,
+      mode: eventMode,
+      key,
+      perfectStart,
+      nitro: run.nitro,
+      passes: run.passes,
+      pits: run.pits,
+      meters: run.meters,
+      led: run.led,
+      wasLast: run.wasLast,
+      improved: tt && completed && boardBefore.length > 0 && player.finish < boardBefore[0],
+      survived: el ? survived : 0,
     }, cp ? 'checkpoint' : cc ? 'crown' : el ? 'elimination' : key,
     tt ? { lines: medalLines, level: 'normal' } : el ? { share: survived / eliminationSeconds() } : {})
     const report = lastAward
@@ -4092,6 +4132,15 @@ async function boot() {
     else if (player.lap > previousLap && player.lap < raceLaps) feedback.cue('lap')
     if (player.pitLap && player.pitLap !== previousPit) feedback.cue('pit')
     const position = standing(player)
+    if (!player.finish) {
+      if (player.car.boosting && !run.boosting) run.nitro++
+      run.boosting = player.car.boosting
+      run.meters += Math.abs(player.car.speed) * dt
+      if (player.pitLap && player.pitLap !== previousPit) run.pits++
+      if (time > 3 && position < lastPlace) run.passes += lastPlace - position
+      if (time > 10 && position > 1) run.led = false
+      if (time > 3 && position >= entries.length) run.wasLast = true
+    }
     // Gaining a place: a short ping, not more than one a second and a half.
     if (position < lastPlace && time > 3 && !player.finish && time - overtakeCue > 1.5) {
       feedback.cue('overtake')

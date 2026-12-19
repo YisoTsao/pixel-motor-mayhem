@@ -6,6 +6,7 @@ import { challenges, finishes, newProfile, award, lastAward } from '../src/profi
 import { parts } from '../src/parts'
 import { vehicles } from '../src/vehicles'
 import { tracks } from '../src/track'
+import { awardCategories } from '../src/achievements'
 
 test('every literal passed to t() in the UI has a Traditional Chinese entry', () => {
   const zh = new Set(translated('zh-TW'))
@@ -21,6 +22,7 @@ test('data shown through t() (challenges, paints, parts, car roles) is translate
   const zh = new Set(translated('zh-TW'))
   const keys = [
     ...challenges.flatMap((c) => [c.title, c.text]),
+    ...awardCategories.map((c) => c.title),
     ...finishes,
     ...Object.values(parts).flatMap((p) => [p.name, p.slot, p.note]),
     ...Object.values(vehicles).flatMap((v) => [v.role, v.blurb]),
