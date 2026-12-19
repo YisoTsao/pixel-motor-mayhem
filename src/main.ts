@@ -3188,6 +3188,10 @@ async function boot() {
   }
   function pause() {
     if (mode !== 'grid' && mode !== 'race') return
+    // Once the player has crossed the line only the finish card's own buttons
+    // work: the pause card would offer Restart / Home and warn about losing a
+    // race that is already over (2026-12-19, user).
+    if (mode === 'race' && player.finish > 0) return
     previous = mode
     mode = 'pause'
     feedback.update(player.car, false, false)
@@ -3311,8 +3315,13 @@ async function boot() {
     const e = entries[viewed]
     label.textContent = (viewed ? e.name : t('You')) + ' · ' + vehicle(e.car.vehicleId).name
   }
+  /** Takes the HUD pause key away once the player has finished (see pause). */
+  function lockPause() {
+    ui.querySelector('.pause-button')?.remove()
+  }
   function finishBanner() {
     finishShown = time
+    lockPause()
     feedback.tone(660, 880, 0.3)
     const place = racePlace(entries, player)
     const banner = document.createElement('section')
@@ -4107,6 +4116,7 @@ async function boot() {
     if (eventMode === 'TT') {
       if (player.finish && !finishShown) {
         finishShown = time
+        lockPause()
         feedback.tone(660, 880, 0.3)
       }
       if (player.finish && time - player.finish > 1.2) finish()
