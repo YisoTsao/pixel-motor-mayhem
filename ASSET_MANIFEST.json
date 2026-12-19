@@ -11,11 +11,11 @@
       "runtime": "public/assets/music/chilllofir-loop.ogg, public/assets/music/chilllofir-loop.mp3"
     },
     {
-      "id": "music_race_awake10",
-      "source": "https://opengameart.org/content/awake-megawall-10",
-      "origin": "Awake! (Megawall-10) by cynicmusic. Local file 57.4 s; a listing comment says ~28.65 s, so the version may differ",
-      "license": "CC0 1.0（搜尋摘要顯示，頁面未能讀取；作者希望使用者告知，屬禮貌請求）。發行前須核對頁面",
-      "runtime": "public/assets/music/awake10_racing.mp3"
+      "id": "music_race_black_diamond",
+      "source": "使用者提供（2026-12-19 上傳 Black Diamond.mp3）",
+      "origin": "Black Diamond. 3:21, 44.1 kHz stereo 160 kb/s MP3, Logic Pro X export. Replaces Awake! (Megawall-10) as race music",
+      "license": "未確認：使用者提供的檔案，作者與授權未記錄。發行前須由使用者確認",
+      "runtime": "public/assets/music/black_diamond_racing.mp3"
     },
     {
       "id": "music_results_winning_the_race",
