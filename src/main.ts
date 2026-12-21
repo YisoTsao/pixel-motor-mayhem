@@ -2901,7 +2901,15 @@ async function boot() {
               if (claim(profile, ch.id)) {
                 feedback.cue('coin')
                 const ok = saveProfile(profile)
+                // Keep the list where it was: the page rebuild would jump
+                // back to the top (user 2026-12-21). Portrait phones scroll
+                // the shell, wider screens the sheet; restore both.
+                const scrolled = ['.df-shell', '.df-clubsheet'].map((s) => ui.querySelector(s)?.scrollTop ?? 0)
                 challengeList()
+                ;['.df-shell', '.df-clubsheet'].forEach((s, k) => {
+                  const box = ui.querySelector(s)
+                  if (box) box.scrollTop = scrolled[k]
+                })
                 if (!ok) ui.querySelector('.df-clubsheet')!.append(t('Storage unavailable'))
               }
             }, true),
@@ -4395,7 +4403,7 @@ async function boot() {
     }
     backdrop.update(used)
     if (backdrop.group.userData.hidden || testing) backdrop.group.visible = false
-    if (nightRig) nightRig.update(models[0].root, (k) => entries[k]?.car.braking ?? 0)
+    if (nightRig) nightRig.update(models[0].root)
     if (headBeam || beamDecal) {
       const root = models[0].root
       root.updateMatrixWorld()

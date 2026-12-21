@@ -15,7 +15,7 @@ import { trackPoint } from '../track'
 //    and a fixed pool of point lights that hop to the nearest street lamps
 //    (desktop 2, mobile 0; the light count never changes, so no shader
 //    recompiles); every other lamp stays an emissive tile + light pool
-//  - tail lights for every car, brightening under braking (additive cards)
+//  - no tail/brake glow cards (user 2026-12-21: no halo); voxel lamps only
 //  - drift smoke that stays visible at night (faint self-lit puffs)
 //  - denser, bluer distance fog on mobile to hide the shorter draw range
 
@@ -147,7 +147,6 @@ function tailTexture() {
  */
 export class NightRig {
   readonly lights: T.PointLight[] = []
-  private tails: T.MeshBasicMaterial[] = []
   private from = new T.Vector3()
   private ahead = new T.Vector3()
   constructor(
@@ -167,10 +166,11 @@ export class NightRig {
     atlasUniforms.pwTwin.value = projectedBeam
   }
   /**
-   * Two red glow cards behind a car's tail lights (the voxel lamp faces
-   * stay as they are); brighter while braking.
+   * Night lamp cards for a car. The red tail/brake glow cards are gone (user
+   * 2026-12-21: no halo on the brake lights); the voxel lamp faces stay.
    */
   attachTail(root: T.Object3D, shell: T.Object3D) {
+    if (!atlasUniforms.pwTwin.value) return
     const map = tailTexture()
     if (!map) return
     root.updateMatrixWorld(true)
@@ -178,29 +178,18 @@ export class NightRig {
     const size = box.getSize(new T.Vector3()),
       mid = box.getCenter(new T.Vector3())
     const geo = new T.PlaneGeometry(0.75, 0.42)
-    const mat = new T.MeshBasicMaterial({ map, color: '#ff2a1a', transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false })
     const group = new T.Group()
-    for (const x of [-1, 1]) {
-      const c = new T.Mesh(geo, mat)
-      c.position.set(mid.x + x * size.x * 0.32, box.min.y + size.y * 0.42, box.min.z - 0.08)
-      c.rotation.y = Math.PI
-      c.userData.noShadow = true
-      group.add(c)
+    const lens = new T.MeshBasicMaterial({map, color:'#fff4c4', transparent:true, blending:T.AdditiveBlending, depthWrite:false})
+    for (const sign of [-1,1]) {
+      const lamp = new T.Mesh(geo, lens)
+      lamp.position.set(mid.x + sign * size.x * .32, box.min.y + size.y * .42, box.max.z + .04)
+      lamp.userData.noShadow = true
+      group.add(lamp)
     }
-    if (atlasUniforms.pwTwin.value) {
-      const lens = new T.MeshBasicMaterial({map, color:'#fff4c4', transparent:true, blending:T.AdditiveBlending, depthWrite:false})
-      for (const sign of [-1,1]) {
-        const lamp = new T.Mesh(geo, lens)
-        lamp.position.set(mid.x + sign * size.x * .32, box.min.y + size.y * .42, box.max.z + .04)
-        lamp.userData.noShadow = true
-        group.add(lamp)
-      }
-    }
-    group.name = 'TailGlow'
+    group.name = 'HeadGlow'
     root.add(group)
-    this.tails.push(mat)
   }
-  update(player: T.Object3D, braking: (k: number) => number) {
+  update(player: T.Object3D) {
     player.updateMatrixWorld()
     this.from.set(0, 1.2, 1.9).applyMatrix4(player.matrixWorld)
     this.ahead.set(0, 1.2, 12).applyMatrix4(player.matrixWorld).sub(this.from)
@@ -226,8 +215,5 @@ export class NightRig {
         light.intensity = distance < Infinity ? this.profile.lampIntensity : 0
       }
     }
-    this.tails.forEach((mat, k) => {
-      mat.opacity = 0.45 + 0.55 * Math.min(1, braking(k) * 1.5)
-    })
   }
 }

@@ -2096,6 +2096,35 @@
   }
 }
 
+/* 2026-12-21 (Yiso): upright phones show the race result keys near the top,
+   under the title and place, so nobody has to scroll to the bottom to go on.
+   The standings and rewards follow and scroll as before. */
+@media (orientation: portrait) and (max-width: 900px) {
+  :root #ui > .club-results.poster.df-skin {
+    display: flex;
+    flex-direction: column;
+  }
+  :root #ui > .club-results.df-skin > * {
+    flex: none;
+  }
+  :root #ui > .club-results.df-skin > .result-status {
+    align-self: flex-end;
+    float: none;
+    order: -1;
+    margin: 0 0 2px;
+  }
+  :root #ui > .club-results.df-skin > footer {
+    order: 1;
+    margin: 4px 0 10px;
+    padding: 0 0 10px;
+    border-top: 0;
+    border-bottom: 2px solid var(--ui-gold, currentColor);
+  }
+  :root #ui > .club-results.df-skin > .result-body {
+    order: 2;
+  }
+}
+
 /* 2026-12-17 (Yiso): one panel width per room on desktops and tablets on
    their side. Garage stats, paint, parts and looks share --df-garage-w; every
    shop category shares --df-shop-w, so switching tabs never resizes the panel.
