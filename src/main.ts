@@ -49,7 +49,7 @@ import { Clock, Car, createWorld, dt, idle } from './physics'
 import { chassisOf, gridVehicle, playableVehicles, vehicle, vehicleIds, type VehicleId } from './vehicles'
 import { mountTouchPad, readKeyboard, TouchInput } from './input'
 import { combine, readGamepad, readPadShoulders, SteerFilter, steerShapeDefaults, toPhysics } from './vehicleInput'
-import { blocksChase, CameraRig, cameraProfiles, gridCameraBlend, View } from './camera'
+import { rearApproach, CameraRig, cameraProfiles, gridCameraBlend, View } from './camera'
 import { drawMinimap } from './hud'
 import {
   motorville,
@@ -627,18 +627,24 @@ async function boot() {
   // throttle setting); Brake still slows and backs up. Keyboards keep W / ↑.
   const autoGas = touch
   /**
-   * Countdown gate (2026-12-18, user: only "2, 1" was heard). The grid holds
-   * at 3 until three smooth frames in a row have drawn the race and the beep
-   * can play (or 2.5 s have passed), then cues the 3 and starts counting.
+   * On touch devices wait for an audio gesture before starting the clock.
+   * After the gesture, allow a bounded wait for decoding and smooth frames.
    */
   let gridArmed = true,
     gridWait = 0,
     gridSmooth = 0
+  let requestedSound = false
+  function needsTap() {
+    return !gridArmed && touch && !requestedSound && !platform.muted && (prefs.soundVolume > 0 || prefs.musicVolume > 0)
+      && audio.state !== 'running'
+  }
   function armCountdown(ms: number) {
-    if (gridArmed) return
-    gridWait += ms
+    if (gridArmed || needsTap()) return
+    gridWait += Math.min(ms, 150)
     gridSmooth = ms > 0 && ms < 50 ? gridSmooth + 1 : 0
-    if ((gridSmooth >= 3 && feedback.countdownReady()) || gridWait > 2500) {
+    const musicReady = !touch || platform.muted || !prefs.musicVolume || audio.state === 'running'
+    const ready = (gridSmooth >= 3 || gridWait >= 500) && feedback.countdownReady() && musicReady
+    if (ready || gridWait > 2500) {
       gridArmed = true
       feedback.cue('grid')
     }
@@ -666,7 +672,7 @@ async function boot() {
     effects.setNight(true)
   }
   function sound() {
-    void audio.resume()
+    void audio.resume().catch(() => {})
   }
   let fellBehind = false,
     comeback = false,
@@ -3098,6 +3104,8 @@ async function boot() {
     firstFinish = 0
     sound()
     if (prefs.soundVolume > 0 && !platform.muted) void feedback.prepareRace()
+    if (prefs.musicVolume > 0 && !platform.muted) feedback.prepareMusic(['race'])
+    requestedSound = false
     place()
     crown = new Crown(8)
     if (eventMode === 'CC')
@@ -3853,7 +3861,7 @@ async function boot() {
     const countEl = ui.querySelector<HTMLElement>('.count')!
     const countText =
       mode === 'grid'
-        ? String(Math.ceil(count))
+        ? needsTap() ? t('Tap to start') : gridArmed ? String(Math.ceil(count)) : ''
         : !testing && perfectStart && time < 1.4
           ? t('PERFECT START!')
           : !testing && time < 0.7
@@ -3863,7 +3871,7 @@ async function boot() {
     // rebuilt and re-punched only when the value changes.
     if (countEl.dataset.v !== countText) {
       countEl.dataset.v = countText
-      countEl.classList.toggle('long', mode !== 'grid' && countText !== '' && perfectStart && time < 1.4)
+      countEl.classList.toggle('long', (mode === 'grid' && needsTap()) || (mode !== 'grid' && countText !== '' && perfectStart && time < 1.4))
       countEl.classList.toggle('go', mode !== 'grid' && countText !== '')
       countEl.replaceChildren()
       if (countText) {
@@ -4381,7 +4389,16 @@ async function boot() {
       // Wide grid framing through the countdown, easing in after GO, so the
       // whole field is visible before the start (no rivals popping in).
       grid = gridCameraBlend(mode === 'grid', time)
+    let rear = 0
+    if (view === View.Chase && !testing) {
+      const root = models[viewed].root
+      const forward = new T.Vector3(0, 0, 1).applyQuaternion(root.quaternion)
+      for (let i = 0; i < models.length; i++)
+        if (i !== viewed && !benched(i))
+          rear = Math.max(rear, rearApproach(root.position, forward, models[i].root.position))
+    }
     const used = rig.update({
+      rear,
       root: models[viewed].root,
       car: followed.car,
       view,
@@ -4415,17 +4432,8 @@ async function boot() {
     }
     // Front wheels left (positive angle) turn the rim counter-clockwise.
     interior.steering.rotation.z = -player.car.angle * 2.5
-    // A car tucked in behind would cover the followed one: leave it out of the
-    // picture while it sits under the chase camera (the map still shows it).
-    // Never on the start grid: the wide grid framing shows the whole field,
-    // and hiding grid rivals made them pop in beside the player after GO.
-    for (let i = 0; i < models.length; i++) {
-      const root = models[i].root
-      root.userData.blocking =
-        view === View.Chase && mode !== 'home' && !testing && i !== viewed && grid < 0.05 &&
-        blocksChase(rig.camera.position, models[viewed].root.position, root.position, root.userData.blocking)
-      if (!testing) root.visible = !root.userData.blocking && !benched(i)
-    }
+    // Keep the entire body visible as a rival enters from the bottom edge.
+    if (!testing) models.forEach((m, i) => { m.root.visible = !benched(i) })
     const inside = cam === View.Cockpit && viewed === 0
     interior.cabin.visible = inside
     models[0].shell.visible = !inside
@@ -4594,18 +4602,23 @@ async function boot() {
     if (requestedMenu === 'help') help()
   }
   platform.loaded()
-  // iOS only resumes Web Audio inside touchend / click handlers, so keep
+  // iOS may only resume Web Audio inside touchend / click handlers. Keep
   // listening on every gesture until the context is actually running.
   const unlockEvents = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const
-  const unlockSound = () => {
+  let primed = false
+  const unlockSound = (event: Event) => {
     if (audio.state === 'running') {
-      for (const name of unlockEvents) document.removeEventListener(name, unlockSound, true)
+      if (primed) return
+      primed = true
       // Fetch the short clips now, so the first grid sting and hover play.
       if (!platform.muted) {
         if (prefs.soundVolume > 0) void feedback.prepareRace()
         if (prefs.musicVolume > 0) feedback.prepareMusic()
       }
-    } else void audio.resume()
+    } else {
+      if (mode === 'grid' && event.isTrusted && event.type !== 'pointerdown') requestedSound = true
+      sound()
+    }
   }
   for (const name of unlockEvents) document.addEventListener(name, unlockSound, true)
   let last = performance.now(),

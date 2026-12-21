@@ -8,7 +8,8 @@ const tracks = {
 } as const
 type Track = keyof typeof tracks
 type MusicScene = Track | 'menu' | 'results'
-const raceEffects = ['countdown_beep', 'countdown_go_beep', 'countdown_go', 'crash_thud', 'nitro_boost', 'victory_jingle', 'checkpoint'] as const
+const countdownEffects = ['countdown_beep', 'countdown_go_beep', 'countdown_go'] as const
+const raceEffects = [...countdownEffects, 'crash_thud', 'nitro_boost', 'victory_jingle', 'checkpoint'] as const
 type Effect = (typeof raceEffects)[number] | 'ui_hover'
 /**
  * Short game cues beyond the engine, tyres, crashes and music (2026-12-17).
@@ -168,15 +169,14 @@ export class Feedback {
    */
   countdownReady() {
     if (!this.enabled) return true
-    return this.audio.state === 'running' && this.buffers.has(this.effectPath('countdown_beep'))
+    return this.audio.state === 'running' && countdownEffects.every(name => this.buffers.has(this.effectPath(name)))
   }
   async prepareRace() {
-    for (const name of [...raceEffects, 'ui_hover'] as const) await this.loadClip(this.effectPath(name))
+    await Promise.all([...raceEffects, 'ui_hover' as const].map(name => this.loadClip(this.effectPath(name))))
   }
-  /** Fetch and decode the garage/results tracks ahead of time, so the
-   *  results music starts on the results screen instead of seconds later. */
-  prepareMusic() {
-    for (const track of ['garage', 'results'] as const) {
+  /** Share in-flight downloads between preloading and playback. */
+  prepareMusic(selected: readonly Track[] = ['garage', 'results']) {
+    for (const track of selected) {
       if (this.musicTracks.has(track)) continue
       const request = (async () => {
         for (const path of tracks[track]) {
@@ -271,18 +271,7 @@ export class Feedback {
       this.musicPlaying = undefined
     }
     if (!track) return
-    if (!this.musicTracks.has(track)) {
-      const request = (async () => {
-        for (const path of tracks[track]) {
-          const buffer = await this.loadClip(path)
-          if (buffer) {
-            this.musicBuffers.set(track, buffer)
-            return buffer
-          }
-        }
-      })()
-      this.musicTracks.set(track, request)
-    }
+    this.prepareMusic([track])
     const buffer = this.musicBuffers.get(track)
     if (!buffer) return
     const source = this.audio.createBufferSource()

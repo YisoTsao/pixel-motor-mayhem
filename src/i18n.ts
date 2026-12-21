@@ -683,6 +683,7 @@ const zh: Record<string, string> = {
   'TURBO {n} / 100': '氮氣 {n} / 100',
   'Fitted · {part}': '已裝上 · {part}',
   'GO!': '出發！',
+  'Tap to start': '點一下開始',
   READY: '準備',
   START: '起跑',
   'PERFECT START!': '完美起跑！',

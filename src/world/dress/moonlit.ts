@@ -2,6 +2,7 @@ import * as T from 'three'
 import { finishIndex, heading, hidden, line, spacing, trackPoint, widthScale } from '../../track'
 import { hasKit, instancedMaterial, kitGeometry, type Placement } from '../kit'
 import { buildings, roadSurface, waterLake } from '../layout'
+import { forRoadNear } from '../terrain'
 import { fbm, seeded } from '../noise'
 import { features, lake, shrineAt, summitMetres, torii, zones } from '../sites/moonlit'
 import { facing } from '../sites/facing'
@@ -32,6 +33,14 @@ const zoneAt = (i: number) => {
 const indexAt = (metres: number) => Math.max(0, Math.min(finishIndex, Math.round(metres / spacing)))
 /** Hairpin apexes (line index) from the route data. */
 const hairpins = features.hairpins.map(indexAt)
+// The nearest 10 m terrain vertex can be on the opposite side of a bend.
+function clearRoad(x: number, z: number, radius: number) {
+  let clear = true
+  forRoadNear(x, z, 22, (distance, _, __, k) => {
+    if (distance < 7 * widthScale(k / 2) + 1.3 + radius) clear = false
+  })
+  return clear
+}
 /** Distance (m) from the centreline to roadside furniture behind the rail. */
 const furniture = (i: number) => 7 * widthScale(i) + 4.4
 
@@ -63,7 +72,7 @@ export const moonlitDress: Dress = {
       for (const s of [-1, 1]) {
         const x = shrineAt[0] + Math.cos(shrineAt[2]) * s * 5 + Math.sin(shrineAt[2]) * (14 + k * 7),
           z = shrineAt[1] - Math.sin(shrineAt[2]) * s * 5 + Math.cos(shrineAt[2]) * (14 + k * 7)
-        place(ctx, 'stone_lantern', x, z, shrineAt[2])
+        if (clearRoad(x, z, 1)) place(ctx, 'stone_lantern', x, z, shrineAt[2])
       }
     const lt = place(ctx, 'torii_lake', torii.x, torii.z, facing(torii.x, torii.z), 0)
     lt.position.y = lake.level
@@ -165,7 +174,7 @@ export const moonlitDress: Dress = {
       out.push({ name: pick(['rock_moss', 'rock_boulder', 'rock_slab']), x: p.x, y: ground(p.x, p.z) - 0.5, z: p.z, yaw: rand() * 6.28, scale: 0.7 + rand() })
       rocks++
     }
-    return out
+    return out.filter(p => clearRoad(p.x, p.z, (p.name.startsWith('rock_') ? 4 : 2) * p.scale))
   },
 }
 

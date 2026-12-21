@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { line, trackPoint } from '../../track'
+import { line, nearby, trackPoint } from '../../track'
 import { AtlasBuilder, shared } from '../atlas'
 import type { Placement } from '../kit'
 import { bridgeSpan, buildings, inSpan, sectionAt } from '../layout'
@@ -191,7 +191,8 @@ function quays({ art, ground }: DressContext) {
   for (let z = seawall[2]; z < seawall[3] + 30; z += 6) {
     for (const x of [seawall[0], seawall[1]]) {
       const yTop = ground(x + (x === seawall[0] ? 6 : -6), z + 3) + 0.5
-      if (yTop < 1) continue
+      // The road crosses the breakwater at both ends. Keep the full 6 m wall section outside it.
+      if (yTop < 1 || nearby(x, z + 3).distance < 16) continue
       q.box(x, foot, z + 3, t, yTop - foot, 6.1, 'concrete')
     }
   }

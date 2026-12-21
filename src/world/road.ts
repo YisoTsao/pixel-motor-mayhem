@@ -1,12 +1,12 @@
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
-import { trackId, finishIndex, heading, hidden, line, pitEntry, pitExit, pitOffset, pitPick, route, spacing, sprint, trackPoint, roadHeight, widthScale } from '../track'
+import { finishIndex, heading, hidden, line, pitEntry, pitExit, pitOffset, pitPick, route, spacing, sprint, trackPoint, roadHeight, widthScale } from '../track'
 import { bridgeSpan, hasBridge, inSpan, leftEdge, roadSurface, site } from './layout'
 import { AtlasBuilder, shared } from './atlas'
-import { box } from '../scenery'
+import { box, mesh } from '../scenery'
 // 3D course road (M11–M13): a smooth ribbon sampled every quarter centreline step (about
 // 2.1 m), following the elevation profile and bank from track.ts. Asphalt
-// ±7 m (pit lane widens the left side), kerbs on bends, gravel shoulders to
+// ±7 m (pit lane widens the left side), continuous kerbs, gravel shoulders to
 // ±11.6 m and skirts that hide the terrain seam (the bridge deck fascia on
 // the bridge). The top surfaces form one trimesh collider.
 
@@ -85,6 +85,7 @@ export function buildRoad(art: T.Object3D, world?: R.World) {
     lift: number,
     alongU = false,
     solid = true,
+    contact = lift,
   ) {
     const p = [at(a, o0a, lift), at(a, o1a, lift), at(b, o1b, lift), at(b, o0b, lift)]
     // Order: counter-clockwise seen from above (right vector x forward = up).
@@ -96,18 +97,22 @@ export function buildRoad(art: T.Object3D, world?: R.World) {
       alongU ? [b.along * d, o1b * d] : [o1b * d, b.along * d],
       alongU ? [a.along * d, o1a * d] : [o1a * d, a.along * d],
     ])
-    if (solid) collide.push(...[p[0], p[3], p[2], p[0], p[2], p[1]].flatMap((v) => [v.x, v.y, v.z]))
+    if (solid) {
+      const surface = contact === lift ? p : [at(a, o0a, contact), at(a, o1a, contact), at(b, o1b, contact), at(b, o0b, contact)]
+      for (const i of [0, 3, 2, 0, 2, 1]) collide.push(surface[i].x, surface[i].y, surface[i].z)
+    }
   }
   for (let k = 0; k < list.length - 1; k++) {
     const a = list[k],
       b = list[k + 1]
     // The last visible half-step still owns a strip up to the boundary.
-    if (a.hidden || (b.hidden && trackId !== 'fjord')) continue
-    const kerb = Math.abs(a.bend) > 0.16
+    if (a.hidden) continue
+    // Retain the original wheel contact heights even on newly painted straights.
+    const contact = Math.abs(a.bend) > 0.16 ? 0.06 : 0
     const deck = (a.bridge || b.bridge) && site.bridgeDeck
     // Asphalt (left edge widens over the pit lane), or the site's bridge deck.
     strip(a, b, a.left, a.half, b.left, b.half, deck || 'asphalt', 0.02)
-    // Kerbs on bends, else a gravel edge; then gravel run-off.
+    // Continuous red/white stripes, including bridges and the pit apron.
     for (const side of [-1, 1]) {
       const ea = side < 0 ? a.left : a.half,
         eb = side < 0 ? b.left : b.half
@@ -116,11 +121,18 @@ export function buildRoad(art: T.Object3D, world?: R.World) {
       const wa = ea + side * SHOULDER,
         wb = eb + side * SHOULDER
       if (side < 0) {
-        strip(a, b, ka, ea, kb, eb, kerb ? 'kerb' : deck || 'gravel', kerb ? 0.06 : 0.0, !deck)
+        strip(a, b, ka, ea, kb, eb, 'kerb', 0.06, true, true, contact)
         strip(a, b, wa, ka, wb, kb, deck || 'gravel', 0.0)
       } else {
-        strip(a, b, ea, ka, eb, kb, kerb ? 'kerb' : deck || 'gravel', kerb ? 0.06 : 0.0, !deck)
+        strip(a, b, ea, ka, eb, kb, 'kerb', 0.06, true, true, contact)
         strip(a, b, ka, wa, kb, wb, deck || 'gravel', 0.0)
+      }
+      // Close both vertical seams without adding collision walls.
+      for (const [x, y, base, facing] of [[ea, eb, 0.02, -side], [ka, kb, 0, side]]) {
+        const face = [at(a, x, 0.06), at(b, y, 0.06), at(b, y, base), at(a, x, base)]
+        top.face(facing > 0 ? face : face.reverse(), 'kerb')
+        const v = x * d
+        patchLastQuad(top, [[a.along * d, v], [b.along * d, v], [b.along * d, v + 0.01], [a.along * d, v + 0.01]])
       }
       // Skirt down from the outer edge (deck fascia on the bridge).
       const oa = at(a, wa, 0),
@@ -160,24 +172,34 @@ export function buildRoad(art: T.Object3D, world?: R.World) {
   art.add(skirts)
   // Start / finish chequer (and the sprint's finish line at the foot) and
   // the pit lane gates (shared style with M01).
-  for (const at of sprint ? [0, finishIndex] : [0]) {
-    const cells = Math.round((14 * widthScale(at)) / 0.66)
-    for (let c = 0; c < cells; c++) {
-      for (let r = 0; r < 2; r++) {
-        const p = trackPoint(at, (c - (cells - 1) / 2) * 0.66)
-        const q = box(
-          art,
-          (c + r) % 2 ? '#1a1d26' : '#f5f1e6',
-          p.x + Math.sin(heading(at)) * (r - 0.5) * 0.66,
-          roadHeight(p.z, p.x) + 0.05,
-          p.z + Math.cos(heading(at)) * (r - 0.5) * 0.66,
-          0.66,
-          0.03,
-          0.66,
-        )
-        q.rotation.y = heading(at)
+  // Project the shared corners onto the actual banked triangles. Flat boxes
+  // can sink at one end or float on the downhill finish. Done once at load.
+  const ray = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0), 0, 6)
+  for (const index of sprint ? [0, finishIndex] : [0]) {
+    const width = 14 * widthScale(index) - 1.1
+    const cells = Math.round(width / 0.66)
+    const forward = route.getTangentAt(index / n)
+    const rows = [-0.66, 0, 0.66].map(distance =>
+      Array.from({ length: cells + 1 }, (_, c) => {
+        const offset = (c / cells - 0.5) * width
+        const p = at(list[index * RINGS_PER_POINT], offset).addScaledVector(forward, distance)
+        ray.ray.origin.copy(p).y += 3
+        const hit = ray.intersectObject(road, false)[0]
+        p.y = (hit?.point.y ?? p.y + 0.02) + 0.018
+        return p
+      }),
+    )
+    const squares: T.Vector3[][] = [[], []]
+    for (let r = 0; r < 2; r++)
+      for (let c = 0; c < cells; c++) {
+        const a = rows[r], b = rows[r + 1]
+        squares[(c + r) % 2].push(a[c], b[c], b[c + 1], a[c], b[c + 1], a[c + 1])
       }
-    }
+    squares.forEach((points, i) => {
+      const geo = new T.BufferGeometry().setFromPoints(points)
+      geo.computeVertexNormals()
+      mesh(art, geo, i ? '#1a1d26' : '#f5f1e6', 0, 0, 0).name = 'TimingLine'
+    })
   }
   for (let lane = 0; lane < (sprint ? 0 : 3); lane++) {
     const p = trackPoint(pitPick, pitOffset(pitPick, lane))

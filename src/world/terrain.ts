@@ -1,6 +1,6 @@
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
-import { hidden, route, line, pitOffset, sprint, widthScale, world3d } from '../track'
+import { hidden, moonlit, route, line, pitOffset, sprint, widthScale, world3d } from '../track'
 import {
   bridgeSpan,
   context,
@@ -64,7 +64,8 @@ if (world3d) {
       tunnel: inSpan(i, [tunnelSpan[0], tunnelSpan[1]]) && tunnelSpan[1] > 0,
       bank: roadSurface(s, 1) - roadSurface(s, 0),
       extra: sprint ? 0 : -leftEdge(i, pitOffset) - 7,
-      edge: sprint ? 7 * widthScale(i) + (site.shoulder ?? 3.2) : 11.6,
+      // Leave space for interpolation between Moonlit's coarse 10 m grid vertices.
+      edge: sprint ? 7 * widthScale(i) + (moonlit ? 11 : site.shoulder ?? 3.2) : 11.6,
     })
   }
 } else samples.push({ x: 0, z: 0, y: 0, s: 0, bridge: false, tunnel: false, bank: 0, extra: 0, edge: 11.6 })
@@ -187,7 +188,7 @@ export function shapedHeight(x: number, z: number) {
     // Distance past the road edge, measured as if the road were ±11.6 m
     // (the pit lane widens the left side).
     const d = offset < 0 ? Math.max(0, raw - sample.extra) : raw
-    const y = roadY + sample.bank * (offset < -11 ? -11 : offset > 11 ? 11 : offset) - 0.45
+    const y = roadY + sample.bank * (offset < -11 ? -11 : offset > 11 ? 11 : offset) - (moonlit ? 0.95 : 0.45)
     const out = d > sample.edge ? d - sample.edge : 0
     if (d < nearest) {
       nearest = d
@@ -206,7 +207,9 @@ export function shapedHeight(x: number, z: number) {
     lower = Math.max(lower, y - out * FILL)
     upper = Math.min(upper, y + out * CUT)
   })
-  if (lower > upper) h = nearY
+  // Between adjacent hairpins the higher bank must yield to the lower road.
+  if (moonlit && nearest < 17) h = Math.min(nearY, upper)
+  else if (lower > upper) h = nearY
   else h = Math.max(lower, Math.min(upper, h))
   // The lid only covers ground whose nearest road is inside the bore, so it
   // ends square at the portals.

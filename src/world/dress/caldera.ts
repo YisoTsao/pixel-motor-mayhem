@@ -39,6 +39,8 @@ export const calderaDress: Dress = {
     ])
       place(ctx, 'vent', crater.x + Math.cos(a) * r, crater.z + Math.sin(a) * r, a, 0.6)
     const bridge = placeBridge(ctx.art, 'bridge_rope', 100)
+    // The deck curves away from the straight span at the exit. Spread the rope supports clear of both kerbs.
+    bridge.scale.z = 1.45
     const sparks = canyonLights(ctx, bridge)
     tunnelLights(ctx, tunnel(ctx.art, 'tunnel_portal_stone', ['basalt', 'lava_crust']))
     const flames = roadsideLights(ctx, true)

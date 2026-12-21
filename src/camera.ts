@@ -36,6 +36,7 @@ export interface RigFrame {
    * before the start instead of rivals appearing from behind the lens.
    */
   grid?: number
+  rear?: number
 }
 
 /** Seconds after GO over which the grid framing eases into the chase view. */
@@ -101,31 +102,14 @@ export function widen(fov: number, aspect: number) {
   return Math.min(100, (half * 360) / Math.PI)
 }
 
-/**
- * A car tucked in behind the followed one sits right under the chase camera
- * and covers it and the road (the start grid, close tailing). True when
- * `other` is in the strip between the camera and the followed car; `was` is
- * the last answer and widens the strip a little so the car does not flicker.
- * Cars alongside stay in the picture.
- */
-export function blocksChase(
-  camera: { x: number; z: number },
-  followed: { x: number; z: number },
-  other: { x: number; z: number },
-  was = false,
-) {
-  const dx = followed.x - camera.x,
-    dz = followed.z - camera.z,
-    length = Math.hypot(dx, dz)
-  if (length < 0.5) return false
-  const ox = other.x - camera.x,
-    oz = other.z - camera.z,
-    along = (ox * dx + oz * dz) / length,
-    across = Math.abs(ox * dz - oz * dx) / length,
-    slack = was ? 0.35 : 0
-  // Half a car behind the lens still shows its bonnet; a car level with the
-  // followed one is beside it, not in front of it.
-  return along > -2.6 - slack && along < length - 1.6 + slack && across < 1.75 + slack
+/** Ease out before a trailing bonnet reaches the lens, then back in as it passes. */
+export function rearApproach(p: T.Vector3Like, forward: T.Vector3Like, other: T.Vector3Like) {
+  const x = p.x - other.x, z = p.z - other.z
+  const behind = x * forward.x + z * forward.z
+  const across = Math.abs(x * forward.z - z * forward.x)
+  const smooth = T.MathUtils.smoothstep
+  return smooth(behind, 0, 4) * (1 - smooth(behind, 6, 14)) *
+    (1 - smooth(across, 1.5, 5)) * (1 - smooth(Math.abs(other.y - p.y), 2, 5))
 }
 
 export class CameraRig {
@@ -134,7 +118,7 @@ export class CameraRig {
   // First-person state, eased per frame so it stays frame-rate independent.
   private readonly eye = { look: 0, pitch: 0, roll: 0 }
   // Chase state: swing toward the direction of travel and impact shake.
-  private readonly chase = { swing: 0, turn: 0, shake: 0, impact: 0, pitch: 0, offset: 0 }
+  private readonly chase = { rear: 0, swing: 0, turn: 0, shake: 0, impact: 0, pitch: 0, offset: 0 }
   /** Touch screen (picks the mobile profiles); set by main.ts. */
   touch = false
   constructor(private readonly world: R.World) {}
@@ -260,14 +244,16 @@ export class CameraRig {
     // the four rows span ~16.5 m behind the player, so anything closer
     // leaves the back rows behind the lens. Ease in after GO.
     const grid = frame.grid ?? 0
-    const distance = prof.distance * size * (1 + 2.4 * grid)
+    c.rear += ((frame.rear ?? 0) - c.rear) * ease
+    const rear = c.rear * (1 - grid)
+    const distance = prof.distance * size * (1 + 2.4 * grid) + 3.4 * rear
     pos.addScaledVector(back, -distance)
-    pos.y += prof.height * size * (1 + 1.6 * grid) - c.pitch * distance
+    pos.y += prof.height * size * (1 + 1.6 * grid) + 1.65 * rear - c.pitch * distance
     // Drift: slide the camera out toward the slide so the car's flank shows.
     const side = new T.Vector3(back.z, 0, -back.x)
     c.offset += (T.MathUtils.clamp(car.slip, -0.6, 0.6) * prof.driftOffset * moving - c.offset) * ease
     pos.addScaledVector(side, c.offset)
-    aim.addScaledVector(ahead, prof.aimAhead * (1 - 2.2 * grid))
+    aim.addScaledVector(ahead, prof.aimAhead * (1 - 2.2 * grid - 0.55 * rear))
     aim.y += prof.aimHeight + c.pitch * prof.aimAhead
     if (effects && prof.shake > 0 && car.impactCooldown > 0.21 && c.impact <= 0.21)
       c.shake = Math.min(0.35, 0.1 + Math.abs(car.speed) * 0.008) * prof.shake

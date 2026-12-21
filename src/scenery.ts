@@ -355,18 +355,35 @@ export function scenery(scene: T.Scene) {
   ribbon(-8.4, 8.4, '#727c81', 0.012)
   ribbon(-7.1, 7.1, cream, 0.025)
   ribbon(-6.7, 6.7, '#56616a', 0.045)
-  // Centre dashes like the other courses, and a few low-contrast repair
-  // patches so the asphalt is not one flat grey slab at speed.
+  // Keep the centre dashes clear of coplanar repair patches after 1/64 m quantization.
   for (let i = 4; i + 1 < line.length; i += 4) {
     const p = line[i],
       q = line[(i + 1) % line.length]
     box(g, '#e9b956', (p.x + q.x) / 2, 0.052, (p.z + q.z) / 2, 0.2, 0.012, Math.hypot(q.x - p.x, q.z - p.z) * 1.6).rotation.y =
       heading(i)
   }
-  for (let i = 5; i < line.length; i += 13) {
-    const patch = trackPoint(i, ((i * 7) % 9) - 4)
-    box(g, i % 2 ? '#4f5960' : '#5d666e', patch.x, 0.05, patch.z, 2.2 + (i % 3), 0.01, 3 + (i % 4)).rotation.y =
-      heading(i) + ((i % 5) - 2) * 0.04
+  // Each stripe shares its end section with the next, including the lap seam.
+  // Follow the outside of the pit apron so the entrance stays open.
+  const left = (i: number) => Math.min(-7.1, pitOffset(i, 2) - 1.68)
+  for (const side of [-1, 1]) {
+    const edge = (i: number, outer: boolean, y: number) =>
+      trackPoint(i, (side < 0 ? left(i) : 7.1) + (outer ? side * 0.8 : 0)).setY(y)
+    for (let i = 0; i < line.length; i++) {
+      const j = (i + 1) % line.length
+      const a = edge(i, false, 0.1), b = edge(j, false, 0.1)
+      const c = edge(j, true, 0.1), d = edge(i, true, 0.1)
+      const vertices: T.Vector3[] = []
+      function quad(p: T.Vector3, q: T.Vector3, r: T.Vector3, t: T.Vector3) {
+        if (side > 0) vertices.push(p, q, r, p, r, t)
+        else vertices.push(p, r, q, p, t, r)
+      }
+      quad(a, b, c, d)
+      quad(b, a, edge(i, false, 0), edge(j, false, 0))
+      quad(d, c, edge(j, true, 0), edge(i, true, 0))
+      const geo = new T.BufferGeometry().setFromPoints(vertices)
+      geo.computeVertexNormals()
+      mesh(g, geo, i % 2 ? cream : red, 0, 0, 0)
+    }
   }
   for (let i = 0; i < line.length; i++) {
     const a = heading(i),
@@ -374,22 +391,6 @@ export function scenery(scene: T.Scene) {
     if (i >= pitEntry - 8 && i <= pitEntry + 8 && i % 2 === 0) {
       const entry = trackPoint(i, -5.5)
       box(g, cream, entry.x, 0.072, entry.z, 0.22, 0.02, 1.8).rotation.y = a
-    }
-    for (const side of [-1, 1]) {
-      const apex = side < 0 ? i >= 19 && i <= 31 : i >= 44 && i <= 60
-      if (apex || i % 2 === 0) {
-        const edge = trackPoint(i, side * 7)
-        box(
-          g,
-          i % 2 ? cream : red,
-          edge.x,
-          0.06,
-          edge.z,
-          apex ? 0.8 : 0.45,
-          0.08,
-          apex ? 2.16 : 2.1,
-        ).rotation.y = a
-      }
     }
     if (i % 4 === 0) {
       const dx = Math.cos(a),
@@ -399,28 +400,19 @@ export function scenery(scene: T.Scene) {
       box(g, '#d9c29b', p.x + dx * 11.5, 0.86, p.z + dz * 11.5, 0.18, 0.27, 7.4).rotation.y = a
     }
   }
+  // One apron avoids overlapping lane surfaces where the three lanes converge.
+  const apron: T.Vector3[] = []
+  for (let i = pitEntry; i < pitExit; i++) {
+    if (left(i) === -7.1 && left(i + 1) === -7.1) continue
+    const a = trackPoint(i, left(i)), b = trackPoint(i + 1, left(i + 1))
+    const c = trackPoint(i + 1, -7.1), d = trackPoint(i, -7.1)
+    if (left(i + 1) < -7.1) apron.push(a, b, c)
+    if (left(i) < -7.1) apron.push(a, c, d)
+  }
+  const pavement = new T.BufferGeometry().setFromPoints(apron)
+  pavement.computeVertexNormals()
+  mesh(g, pavement, '#657077', 0, 0.063, 0)
   for (let lane = 0; lane < 3; lane++) {
-    const vertices: number[] = []
-    const corner = (i: number, edge: number) => {
-      // Blend the pit pavement into the shoulder without drawing it across
-      // the main straight as the lane centre points converge at the exit.
-      const p = trackPoint(i, Math.min(-7.1, pitOffset(i, lane) + edge))
-      return [p.x, 0.063, p.z]
-    }
-    for (let i = pitEntry; i < pitExit; i++) {
-      vertices.push(
-        ...corner(i, -1.68),
-        ...corner(i + 1, -1.68),
-        ...corner(i, 1.68),
-        ...corner(i, 1.68),
-        ...corner(i + 1, -1.68),
-        ...corner(i + 1, 1.68),
-      )
-    }
-    const geo = new T.BufferGeometry()
-    geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
-    geo.computeVertexNormals()
-    mesh(g, geo, '#657077', 0, 0, 0)
     const gate = new T.Group()
     gate.position.copy(trackPoint(pitPick, pitOffset(pitPick, lane)))
     gate.rotation.y = heading(pitPick)
