@@ -3,26 +3,12 @@ import { batchCherryBody, buildCherryBody } from './vehicleFactory'
 import { vehicleKit } from './kitModel'
 import { combinePaintedParts } from './coloredMesh'
 import * as T from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { loadGlb } from './assetFile'
 import { mesh, box } from './scenery'
 /** Pre-hybrid voxel bodies, kept for ?vehicleArt=voxel comparisons. */
 const voxelAssets: Partial<Record<VehicleId, string>> = { V01: 'cherry-hd.glb', V02: 'mudhound.glb', V03: 'pocketrocket.glb' }
 export type CarModel = ReturnType<Awaited<ReturnType<typeof loadModel>>>
 
-async function loadBody(loader: GLTFLoader, asset: string) {
-  const base = import.meta.env.BASE_URL + 'assets/'
-  if (!import.meta.env.PROD || import.meta.env.MODE !== 'crazygames' || !asset.startsWith('vehicles/'))
-    return loader.loadAsync(base + asset)
-  const res = await fetch(base + asset + '.gz')
-  if (!res.ok) throw new Error('Vehicle asset unavailable: ' + asset)
-  const packed = await res.arrayBuffer()
-  const header = new Uint8Array(packed, 0, Math.min(2, packed.byteLength))
-  // A host may already have decoded the gzip body via Content-Encoding.
-  const data = header[0] === 0x1f && header[1] === 0x8b
-    ? await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-    : packed
-  return loader.parseAsync(data, base + 'vehicles/')
-}
 /**
  * Loads the race car bodies once and returns a factory for painted instances.
  * Wheels are built from the chassis (track, base, radius) so they line up with
@@ -34,18 +20,18 @@ export async function loadModel(ids: readonly VehicleId[] = playableVehicles()) 
   // ?vehicleArt=factory keeps the V3 Cherry Bomb factory body, =legacy the
   // first 1/16 m Cherry Bomb, =voxel the voxel bodies of every car; by
   // default the cars use their hybrid smooth bodies.
-  const art = new URLSearchParams(location.search).get('vehicleArt')
+  // The CrazyGames package leaves the older bodies out.
+  const art = import.meta.env.MODE === 'crazygames' ? null : new URLSearchParams(location.search).get('vehicleArt')
   const legacy = art === 'legacy',
     factory = art === 'factory',
     voxelArt = art === 'voxel'
-  const loader = new GLTFLoader()
   const bodies = new Map(
     await Promise.all(
       ids.filter((id) => !factory || id !== 'V01').map(
         async (id) =>
           [
             id,
-            await loadBody(loader, legacy && id === 'V01' ? 'cherry.glb' : (voxelArt && voxelAssets[id]) || vehicle(id).asset),
+            await loadGlb(legacy && id === 'V01' ? 'cherry.glb' : (voxelArt && voxelAssets[id]) || vehicle(id).asset),
           ] as const,
       ),
     ),

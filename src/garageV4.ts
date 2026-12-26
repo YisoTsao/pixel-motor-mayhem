@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { loadGlb } from './assetFile'
 
 /**
  * Driftfizz V4 garage (docs/redesign-v4/GARAGE_ENVIRONMENT_SPEC.md).
@@ -22,7 +22,7 @@ export interface GarageKit {
 }
 
 export async function loadGarageV4(anisotropy = 4): Promise<GarageKit> {
-  const { scene } = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL + 'assets/garage-v4.glb')
+  const { scene } = await loadGlb('garage-v4.glb')
   let atlas: T.Texture | undefined
   scene.traverse((o) => {
     if (!atlas && o instanceof T.Mesh && (o.material as T.MeshStandardMaterial).map)

@@ -630,7 +630,7 @@ button[aria-pressed='true'] {
   margin-inline: 0.55em;
 }
 .classification .finish-status {
-  font-size: 0.81em;
+  font-size: max(11px, 0.81em);
 }
 .hud,
 .speed,

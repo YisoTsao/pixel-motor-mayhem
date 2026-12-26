@@ -1,10 +1,8 @@
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { loadGlb } from './assetFile'
 import { combinePaintedParts } from './coloredMesh'
 
 export async function loadStationModel() {
-  const { scene } = await new GLTFLoader().loadAsync(
-    import.meta.env.BASE_URL + 'assets/motorville-soda-station.glb',
-  )
+  const { scene } = await loadGlb('motorville-soda-station.glb')
   combinePaintedParts(scene)
   scene.name = 'Motorville Soda Station'
   return scene

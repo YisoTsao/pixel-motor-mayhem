@@ -1,7 +1,7 @@
 import { line, heading, trackPoint } from './track'
 
 export const dinerSite = { x: -134, z: 5, yaw: 1.24 }
-export const grandstandSite = { origin: trackPoint(18, 16), yaw: heading(18) + Math.PI / 2 }
+export const grandstandSite = { origin: trackPoint(18, 16), yaw: heading(18) - Math.PI / 2 }
 
 export function landscapeLayout() {
   const trees: { x: number; z: number; s: number }[] = []

@@ -143,7 +143,8 @@ export const newProfile = (): Profile => ({
   stats: newStats(),
   marks: newMarks(),
 })
-const key = 'motorville.profile.1'
+export const profileKey = 'motorville.profile.1'
+const key = profileKey
 export function readProfile(): Profile {
   const p = newProfile()
   try {
@@ -253,7 +254,7 @@ export function saveProfile(p: Profile) {
   refresh(p)
   try {
     platform.storage.setItem(key, JSON.stringify(p))
-    return true
+    return platform.storage.level !== 'none'
   } catch {
     return false
   }

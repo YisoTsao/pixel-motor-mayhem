@@ -518,22 +518,31 @@ function dinerDressing(g: T.Object3D, rand: () => number) {
   site.rotation.y = dinerSite.yaw
   g.add(site)
   pylonSign(site, 'DINER', 'OPEN • SHAKES • BURGERS', -10.5, 7.5, 0.3, 7, { face: '#2a2142', ink: '#ff6fa8', edge: '#e05a8a', neon: '#6fe3e0' })
-  // Patio between the diner and the road.
-  for (let i = 0; i < 4; i++) {
-    const x = -5 + i * 3.4,
-      z = 7.2
+  // Patio between the diner and the road, on the side where the road leaves
+  // room behind the outer fence (13 m from the centreline).
+  const behindFence = (x: number, z: number) => {
+    const p = v(x, 0, z).applyAxisAngle(new T.Vector3(0, 1, 0), dinerSite.yaw)
+    return nearby(p.x + dinerSite.x, p.z + dinerSite.z).distance > 13.2
+  }
+  for (let i = 0; i < 3; i++) {
+    const x = -8.4 + i * 3.4,
+      z = 6.1
     mesh(site, new T.CylinderGeometry(0.55, 0.55, 0.06, 14), white, x, 0.8, z)
     strut(site, steel, v(x, 0, z), v(x, 2.6, z), 0.04, 5)
     const shade = mesh(site, new T.ConeGeometry(1.5, 0.55, 8), i % 2 ? red : teal, x, 2.75, z)
     shade.rotation.y = 0.2
     for (const dx of [-0.8, 0.8]) mesh(site, new T.CylinderGeometry(0.22, 0.22, 0.45, 10), red, x + dx, 0.23, z)
   }
-  people(site, rand, 10, (k) => ({ x: -5.8 + (k >> 1) * 3.4 + (k % 2 ? 1.6 : 0), z: 6.4 + (k % 2) * 1.6, yaw: k % 2 ? Math.PI : 0 }))
+  people(site, rand, 10, (k) => {
+    const x = -9.2 + (k >> 1) * 3.4 + (k % 2 ? 1.6 : 0),
+      z = 5.3 + (k % 2) * 1.6
+    return behindFence(x, z) ? { x, z, yaw: k % 2 ? Math.PI : 0 } : undefined
+  })
   palm(site, -12.5, 3, 9.5, rand)
   palm(site, 12, 2.5, 8.5, rand)
   palm(site, 11, -4.5, 10, rand)
-  // A checkered walk to the road.
-  for (let i = 0; i < 6; i++)
+  // A checkered walk toward the road, up to the fence.
+  for (let i = 0; i < 3; i++)
     for (let j = 0; j < 2; j++) mesh(site, new T.BoxGeometry(0.9, 0.04, 0.9), (i + j) % 2 ? ink : white, -0.45 + j * 0.9, 0.02, 3.8 + i * 0.9)
 }
 

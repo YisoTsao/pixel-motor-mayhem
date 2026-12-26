@@ -3,6 +3,8 @@
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import type { Car } from './physics'
+import { pastBarriers, railOffsetAt } from './guardrail'
+import { heading, nearby, offsetAt } from './track'
 import type { CockpitView } from './vehicles'
 
 export const View = { Chase: 0, Isometric: 1, Cockpit: 2 } as const
@@ -162,6 +164,7 @@ export class CameraRig {
       this.cockpit(frame, f, climb, pos, aim)
     } else {
       this.chaseView(frame, f, pos, aim)
+      this.insideRails(p, pos)
       this.avoidWalls(p, pos)
     }
     const prof = this.profile
@@ -246,7 +249,8 @@ export class CameraRig {
     const grid = frame.grid ?? 0
     c.rear += ((frame.rear ?? 0) - c.rear) * ease
     const rear = c.rear * (1 - grid)
-    const distance = prof.distance * size * (1 + 2.4 * grid) + 3.4 * rear
+    // A sliding car shows its flank, twice as wide as its tail: give it room.
+    const distance = prof.distance * size * (1 + 2.4 * grid + 0.6 * Math.abs(c.swing)) + 3.4 * rear
     pos.addScaledVector(back, -distance)
     pos.y += prof.height * size * (1 + 1.6 * grid) + 1.65 * rear - c.pitch * distance
     // Drift: slide the camera out toward the slide so the car's flank shows.
@@ -275,6 +279,29 @@ export class CameraRig {
     }
   }
 
+  /**
+   * A car turned away from the rail put the camera behind the fence, among the
+   * crowd: slide it back over the road, as far as it can go without crowding
+   * the car.
+   */
+  private insideRails(p: T.Vector3, pos: T.Vector3) {
+    const { index, distance } = nearby(pos.x, pos.z)
+    if (distance > 24) return
+    const side = offsetAt(pos.x, pos.z, index),
+      limit = railOffsetAt(index, Math.sign(side) || 1),
+      over = Math.max(0, Math.abs(side) - Math.abs(limit) + 0.5) * Math.sign(side)
+    if (!over) return
+    const a = heading(index)
+    for (let share = 1; share > 0; share -= 0.1) {
+      const x = pos.x - Math.cos(a) * over * share,
+        z = pos.z + Math.sin(a) * over * share
+      if (Math.hypot(x - p.x, z - p.z) < 5) continue
+      pos.x = x
+      pos.z = z
+      return
+    }
+  }
+
   /** Pull the chase camera in front of static geometry between it and the car. */
   private avoidWalls(p: T.Vector3, pos: T.Vector3) {
     const target = p.clone()
@@ -287,6 +314,9 @@ export class CameraRig {
       length,
       true,
       R.QueryFilterFlags.EXCLUDE_DYNAMIC,
+      // Rails never hide the car from up here; stopping at them put the lens on
+      // its boot whenever it turned across the road.
+      pastBarriers,
     )
     if (obstacle)
       pos.copy(target).addScaledVector(direction, Math.max(0.45, obstacle.timeOfImpact - 0.3))

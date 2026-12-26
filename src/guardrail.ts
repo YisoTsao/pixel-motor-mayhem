@@ -24,6 +24,12 @@ import {
   widthScale,
 } from './track'
 
+/** Collider of one rail piece, m: `height` counts from 0.65 m below the road. */
+const barrier = { depth: 0.8, height: 9 }
+/** Own collision group, so sight lines (the chase camera) can look past the rails. */
+const barrierGroup = 0x0004ffff
+export const pastBarriers = 0x0001fffb
+
 /** Distance from the centreline to the rail, m. */
 export const railOffset = 11
 
@@ -83,6 +89,7 @@ export interface RailSegment {
  */
 export function guardrails(art: T.Object3D, world?: R.World, draw?: (segment: RailSegment) => void) {
   const n = line.length
+  if (sprint) endWalls(art, world)
   const segment = (i: number, side: number, p: T.Vector3, q: T.Vector3) => {
     const mx = (p.x + q.x) / 2,
       mz = (p.z + q.z) / 2
@@ -106,10 +113,21 @@ export function guardrails(art: T.Object3D, world?: R.World, draw?: (segment: Ra
       stripe.rotation.copy(beam.rotation)
       box(art, '#59636b', p.x, roadHeight(p.z, p.x) + 0.38, p.z, 0.14, 0.76, 0.14)
     }
+    // The barrier is taller and deeper than the rail that is drawn (its inner
+    // face stays put): over a crest a fast car met the old 1.35 m collider
+    // above its top edge and landed outside the course (2026-12-26). It stands
+    // upright even on a slope and reaches lower by the piece's rise: pitched
+    // about its middle, a short steep piece slid its foot along and left a gap.
+    const half = (barrier.height + Math.abs(rise) / 2) / 2
     world?.createCollider(
-      R.ColliderDesc.cuboid(0.15, 0.75, length / 2 + 0.05)
-        .setTranslation(mx, y + 0.6, mz)
-        .setRotation(new T.Quaternion().setFromEuler(rotation))
+      R.ColliderDesc.cuboid(barrier.depth / 2, half, length / 2 + 0.05)
+        .setTranslation(
+          mx + Math.cos(yaw) * side * (barrier.depth / 2 - 0.15),
+          y - 0.65 + barrier.height / 2 - Math.abs(rise) / 4,
+          mz - Math.sin(yaw) * side * (barrier.depth / 2 - 0.15),
+        )
+        .setRotation(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw))
+        .setCollisionGroups(barrierGroup)
         .setFriction(0.05)
         .setRestitution(0.1),
     )
@@ -144,6 +162,34 @@ export function guardrails(art: T.Object3D, world?: R.World, draw?: (segment: Ra
       if (mid !== 'hard' && length <= 24) segment(last.i, side, last.p, p)
       last = { p, i }
     }
+  }
+}
+/**
+ * Sprint courses stop where the hidden return begins: a striped barrier closes
+ * the road at both ends, so a car coasting past the finish stays on it.
+ */
+function endWalls(art: T.Object3D, world?: R.World) {
+  const n = line.length
+  for (let i = 0; i < n; i++) {
+    if (hidden(i) || (!hidden(i + 1) && !hidden(i - 1))) continue
+    const p = trackPoint(i, 0),
+      yaw = heading(i),
+      width = railAt(i) * 2 + 0.6,
+      y = roadHeight(p.z, p.x)
+    const boards = Math.round(width / 2)
+    for (let k = 0; k < boards; k++) {
+      const q = trackPoint(i, ((k + 0.5) / boards - 0.5) * width)
+      const board = box(art, k % 2 ? '#d94b3d' : '#f5e6c8', q.x, y + 0.6, q.z, width / boards, 0.7, 0.3)
+      board.rotation.y = yaw
+    }
+    world?.createCollider(
+      R.ColliderDesc.cuboid(width / 2, barrier.height / 2, barrier.depth / 2)
+        .setTranslation(p.x, y - 0.65 + barrier.height / 2, p.z)
+        .setRotation(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw))
+        .setCollisionGroups(barrierGroup)
+        .setFriction(0.05)
+        .setRestitution(0.1),
+    )
   }
 }
 const xz = (p: T.Vector3) => [p.x, p.z] as const
