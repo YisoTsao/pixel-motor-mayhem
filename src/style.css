@@ -633,6 +633,26 @@ body.spectating .touch {
   background: #e2573a;
   color: #fff;
 }
+/* The player's own car: a gold arrow over the roof instead of a place. */
+.name-tag.own {
+  padding: 3px 9px;
+  background: #f2b84b;
+  color: #1e2430;
+  font-size: 13px;
+  text-transform: uppercase;
+  margin-top: -6px;
+}
+.name-tag.own i { display: none; }
+.name-tag.own::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  margin: -1px 0 0 -6px;
+  border: 6px solid transparent;
+  border-top-color: #f2b84b;
+  border-bottom: 0;
+}
 /* Results: token breakdown and standings. */
 .results {
   max-height: 92vh;
@@ -842,8 +862,9 @@ body.spectating .touch {
   transform: translateX(-50%);
   display: grid;
   gap: 2px;
-  max-width: min(75vw, 320px);
-  padding: 6px 12px;
+  max-width: min(75vw, 360px);
+  padding: 8px 16px;
+  font-size: 18px;
   border: 2px solid #e8b84d;
   border-radius: 5px;
   background: #162332;
@@ -853,6 +874,7 @@ body.spectating .touch {
   pointer-events: none;
 }
 .race-guide small {
+  font-size: 14px;
   color: #ffd56a;
   font-weight: 900;
 }

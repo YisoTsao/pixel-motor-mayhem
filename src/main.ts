@@ -25,6 +25,7 @@ import { LabRecording } from './telemetry'
 import {
   readProfile,
   saveProfile,
+  profileKey,
   award,
   lastAward,
   equip2,
@@ -68,6 +69,7 @@ import {
   line,
   heading,
   nearby,
+  offsetAt,
   trackSurface,
   pitEntry,
   pitExit,
@@ -82,7 +84,7 @@ import { findCorners, nextCorner, lookaheadFor } from './cornerGuide'
 import { drawParts, effectLines, parts, stock, modifiers, slots, partsIn, performanceSlots, type Part, type Slot } from './parts'
 import { fits } from './partsV2'
 import type { Kit } from './profile'
-import { compareRaceOrder, Entry, racePlace } from './race'
+import { Entry, raceOrder } from './race'
 import { updateDraft } from './drafting'
 import { platform } from './platform'
 import { installFullBleed } from './fullBleed'
@@ -95,6 +97,7 @@ import { bootDone, bootFailed, bootStage, reserve, track } from './bootProgress'
 import { DashFx, installComicShading, setComicShading } from './comic'
 import { AutoQuality, tier as tierNamed, type Tier } from './quality'
 import { readPrefs, storePrefs } from './preferences'
+import { SaveNotice } from './saveNotice'
 import { firstPodiumBonus, payout } from './rewards'
 import { botSkill, difficulties, levels } from './difficulty'
 import { nextGoal } from './goals'
@@ -446,6 +449,7 @@ async function boot() {
   scene.add(backdrop.group)
   const profile = readProfile()
   if (labCar) profile.vehicle = labCar
+  const saveNotice = new SaveNotice(platform.storage)
   let eventId = '',
     firstFinish = 0
   const colors = [
@@ -691,6 +695,7 @@ async function boot() {
     viewed = 0
     effects.clear()
     entries.forEach((e, i) => {
+      e.grid = i
       const t = 1 - (4 + Math.floor(i / 2) * 5.5) / route.getLength(),
         p = route.getPointAt(t),
         f = route.getTangentAt(t),
@@ -1208,7 +1213,7 @@ async function boot() {
     const minor = el('div', 'df-minor')
     for (const [key, glyph, go] of [
       ['Settings', 'gear', () => settings(home)],
-      ['Tutorial', 'book', help],
+      ['Tutorial', 'book', () => help()],
     ] as const) {
       const tile = button('', go)
       tile.className = 'df-tile'
@@ -2729,12 +2734,12 @@ async function boot() {
     plaques.className = 'plaques'
     const rate = profile.races ? Math.round((profile.wins / profile.races) * 100) + '%' : '—'
     for (const [glyph, key, value] of [
-      ['flag', 'Races', String(profile.races)],
+      ['flag', 'Events entered', String(profile.races)],
       ['trophy', 'Wins', String(profile.wins)],
       ['star', 'Win rate', rate],
       ['speed', 'GP best', profile.best ? raceTime(profile.best) : '—'],
       ['rotate', 'Fastest lap', secs(profile.lapBest)],
-      ['club', 'Crown hold', profile.crownBest ? t('{n} s', { n: profile.crownBest.toFixed(1) }) : '—'],
+      ['club', 'Drift time', profile.driftSeconds ? t('{n} s', { n: profile.driftSeconds.toFixed(0) }) : '—'],
     ] as const) {
       const plaque = document.createElement('div')
       plaque.className = 'plaque'
@@ -2760,36 +2765,34 @@ async function boot() {
       row.querySelector('b')!.textContent = n + ' / ' + total
       collection.append(row)
     }
-    // Course records board.
+    // Course records: one row per course with its race and time trial bests.
     const board = document.createElement('ol')
     board.className = 'record-board'
-    for (const [id, laps] of visibleTrackIds.flatMap((id) => lapOptions(id).map((n) => [id, n] as const))) {
-      const best = bestOf(id, laps)
-      const row = document.createElement('li')
-      row.innerHTML = '<span class="code"></span><b></b><em></em>'
-      row.querySelector('.code')!.textContent = tracks[id].code
-      row.querySelector('b')!.textContent =
-        t(tracks[id].name) + (lapOptions(id).length > 1 ? ' · ' + lapsLabel(laps) : '')
-      const time = row.querySelector('em')!
-      time.textContent = best ? raceTime(best) : t('Not raced')
-      if (!best) time.className = 'none'
-      board.append(row)
-    }
-    // Time trial board: best run and medal per course (2026-12-17).
-    const trials = document.createElement('ol')
-    trials.className = 'record-board trial-board'
     for (const id of visibleTrackIds) {
-      const key = raceKey(id, lapOptions(id)[0]),
-        best = profile.trials[key]?.[0] ?? 0,
+      const options = lapOptions(id),
+        key = raceKey(id, options[0]),
+        trial = profile.trials[key]?.[0] ?? 0,
         won = profile.medals[key] ?? 0
+      const bests = [
+        ...options.map((laps) => [options.length > 1 ? lapsLabel(laps) : t('Race'), bestOf(id, laps)] as const),
+        [t('Time Trial') + (won ? ' (' + t(medals[won - 1]) + ')' : ''), trial] as const,
+      ].filter(([, best]) => best)
       const row = document.createElement('li')
       row.innerHTML = '<span class="code"></span><b></b><em></em>'
       row.querySelector('.code')!.textContent = tracks[id].code
-      row.querySelector('b')!.textContent = t(tracks[id].name) + (won ? ' · ' + t(medals[won - 1]) : '')
-      const time = row.querySelector('em')!
-      time.textContent = best ? raceTime(best) : t('Not raced')
-      if (!best) time.className = 'none'
-      trials.append(row)
+      row.querySelector('b')!.textContent = t(tracks[id].name)
+      const cell = row.querySelector('em')!
+      if (bests.length)
+        for (const [label, best] of bests) {
+          const line = document.createElement('span')
+          line.append(Object.assign(document.createElement('small'), { textContent: label }), raceTime(best))
+          cell.append(line)
+        }
+      else {
+        cell.textContent = t('Not raced')
+        cell.className = 'none'
+      }
+      board.append(row)
     }
     // Link cards.
     const links = document.createElement('nav')
@@ -2797,7 +2800,7 @@ async function boot() {
     const claimable = challenges.filter((c) => profile.completed.includes(c.id) && !profile.claimed.includes(c.id)).length
     for (const [glyph, key, go] of [
       ['star', 'Challenges', challengeList],
-      ['book', 'Controls', help],
+      ['book', 'Controls', () => help(records)],
     ] as const) {
       const link = button('', go)
       link.className = 'df-tile'
@@ -2813,7 +2816,7 @@ async function boot() {
       links.append(link)
     }
     sheet.append(card, sectionBanner('trophy', 'Club log'), plaques, sectionBanner('star', 'Collection'), collection,
-      sectionBanner('flag', 'Course records'), board, sectionBanner('speed', 'Time Trial'), trials, links)
+      sectionBanner('flag', 'Course records'), board, links)
     actions.remove()
   }
   let closeSettings: (() => void) | undefined
@@ -2942,8 +2945,8 @@ async function boot() {
       if (list.childElementCount) sheet.append(sectionBanner(glyph, category.title), list)
     }
   }
-  function help() {
-    const { sheet, actions } = clubShell('club-help', 'Controls', records, 'Tutorial')
+  function help(back: () => void = home) {
+    const { sheet, actions } = clubShell('club-help', 'Controls', back, 'Tutorial')
     actions.remove()
     const keys = document.createElement('dl')
     keys.className = 'keycaps'
@@ -2954,9 +2957,8 @@ async function boot() {
       [['Space'], 'Drift'],
       [['Shift'], 'Turbo'],
       [['C'], 'Change view'],
-      [['R'], 'Back to last gate'],
+      [['R'], 'Back to last checkpoint'],
       [['Esc'], 'Pause'],
-      [['F3'], 'Wheel telemetry'],
     ] as const) {
       const dt = document.createElement('dt'),
         dd = document.createElement('dd')
@@ -3093,11 +3095,16 @@ async function boot() {
     document.body.append(modal)
     modal.showModal()
   }
-  let firstRaceGuide: 'drive' | 'drift' | 'boost' | 'done' = 'done'
-  let driftGuideStarted = 0
+  const guideSteps = ['accelerate', 'steer', 'drift', 'boost'] as const
+  type GuideStep = (typeof guideSteps)[number]
+  let guideStep: GuideStep | 'done' = 'done',
+    guideShown = 0
+  const guideDone = new Set<GuideStep>()
   function start(intro = false) {
     if (!intro && !landscapeAsked && mode === 'home') return suggestLandscape(start)
-    firstRaceGuide = intro ? 'drive' : 'done'
+    guideStep = intro ? (autoGas ? 'steer' : 'accelerate') : 'done'
+    guideShown = 0
+    guideDone.clear()
     testing = false
     labView(false)
     eventId = crypto.randomUUID()
@@ -3163,8 +3170,10 @@ async function boot() {
     }
     if (testing)
       ui.querySelector('.controls')!.append(
-        button(t('Tune'), tune),
-        button(t('Export'), () => recording.download(player.car, clock.dropped)),
+        // The tuning sliders and the telemetry file are for development.
+        ...(platform.crazyGamesBuild
+          ? [button(t('Leave test drive'), () => { home(); returnFromDrive() })]
+          : [button(t('Tune'), tune), button(t('Export'), () => recording.download(player.car, clock.dropped))]),
       )
     if (!testing) {
       const mini = document.createElement('canvas')
@@ -3184,13 +3193,13 @@ async function boot() {
         { autoGas, steer: prefs.touchSteer, stick: prefs.stickType, scale: prefs.touchScale, opacity: prefs.touchOpacity },
         button,
       )
-    } else if (firstRaceGuide === 'done') {
+    } else if (guideStep === 'done') {
       const hint = document.createElement('div')
       hint.className = 'hint'
       hint.textContent = t('WASD  Drive    /    SPACE  Drift    /    SHIFT  Turbo    /    R  Recover')
       ui.append(hint)
     }
-    if (firstRaceGuide !== 'done') {
+    if (guideStep !== 'done') {
       const guide = document.createElement('aside')
       guide.className = 'race-guide'
       guide.setAttribute('aria-live', 'polite')
@@ -3199,30 +3208,39 @@ async function boot() {
     }
     refresh()
   }
+  /**
+   * First race hints, one at a time: accelerate, steer, drift, nitro. Each stays
+   * until the player has done it (at least a second, so it can be read) and
+   * never blocks the controls; a move made early skips its hint.
+   */
   function refreshFirstRaceGuide() {
     const guide = ui.querySelector<HTMLElement>('.race-guide')
     if (!guide) return
-    if (time >= 48 || player.finish || (firstRaceGuide === 'boost' && player.car.boosting))
-      firstRaceGuide = 'done'
-    if (firstRaceGuide === 'drive' && (time >= 14 || (time >= 4 && Math.abs(lastInput.turn) > 0.2))) {
-      firstRaceGuide = 'drift'
-      driftGuideStarted = time
+    const racing = mode === 'race' && !player.finish,
+      car = player.car
+    if (racing) {
+      if ((lastInput.gas > 0 && car.speed > 4) || autoGas) guideDone.add('accelerate')
+      if (Math.abs(lastInput.turn) > 0.2) guideDone.add('steer')
+      if (car.drift > 0.5 && car.energy >= 25 && lastInput.drift) guideDone.add('drift')
+      if (car.boosting) guideDone.add('boost')
     }
-    if (firstRaceGuide === 'drift' && time - driftGuideStarted >= 5 && player.car.energy >= 25)
-      firstRaceGuide = 'boost'
-    if (firstRaceGuide === 'done') {
+    if (guideStep !== 'done' && guideDone.has(guideStep) && time - guideShown >= 1.2) {
+      guideStep = guideSteps.find((step) => !guideDone.has(step)) ?? 'done'
+      guideShown = time
+    }
+    if (guideStep === 'done' || player.finish) {
+      guideStep = 'done'
       guide.remove()
       return
     }
-    if (guide.dataset.step === firstRaceGuide) return
-    guide.dataset.step = firstRaceGuide
-    const [title, control] = firstRaceGuide === 'drive'
-      ? [raceLaps === 1 ? 'Finish the lap' : 'Finish 3 laps', touch
-        ? 'Steer with the left control'
-        : '↑ Accelerate · ← → Steer']
-      : firstRaceGuide === 'drift'
-        ? ['Drift to charge nitro', touch ? 'Steer and hold Drift' : 'Steer and hold SPACE']
-        : ['Nitro ready', touch ? 'Tap ⚡' : 'Press SHIFT']
+    if (guide.dataset.step === guideStep) return
+    guide.dataset.step = guideStep
+    const [title, control] = {
+      accelerate: ['Accelerate', touch ? 'Hold the gas pedal' : 'Hold W or ↑'],
+      steer: ['Steer', touch ? 'Steer with the left control' : 'A D or ← →'],
+      drift: ['Drift to charge nitro', touch ? 'Steer and hold Drift' : 'Steer and hold SPACE'],
+      boost: ['Nitro ready', touch ? 'Tap ⚡' : 'Press SHIFT'],
+    }[guideStep]
     guide.querySelector('small')!.textContent = t(title)
     guide.querySelector('span')!.textContent = t(control)
   }
@@ -3266,7 +3284,7 @@ async function boot() {
             ),
           ]
         : []),
-      button(t('Restart'), () => confirmExit(testing ? testDrive : start)),
+      button(t('Restart'), () => confirmExit(testing ? testDrive : start, true)),
       button(t('Home'), () => confirmExit(home)),
     )
     const settingsButton = button(t('Settings'), () => settings(resume))
@@ -3324,16 +3342,16 @@ async function boot() {
       button(t('Leave test drive'), () => { home(); returnFromDrive() }),
     )
   }
-  function confirmExit(action: () => void) {
+  function confirmExit(action: () => void, restart = false) {
     ui.innerHTML =
       '<section class="poster center modal" role="dialog" aria-modal="true"><small>' +
       t('RACE CONTROL') +
       '</small><h2>' +
-      t('Discard this race?') +
+      t(restart ? 'Restart from the grid?' : 'Leave this race?') +
       '</h2><p>' +
       t('Your current lap and race time will be lost.') +
       '</p><div class="modal-actions"></div></section>'
-    ui.querySelector('.modal-actions')!.append(button(t('Keep racing'), resume, true), button(t('Discard'), action))
+    ui.querySelector('.modal-actions')!.append(button(t('Keep racing'), resume, true), button(t(restart ? 'Restart' : 'Leave'), action))
   }
   function resume() {
     mode = previous
@@ -3368,7 +3386,7 @@ async function boot() {
     finishShown = time
     lockPause()
     feedback.tone(660, 880, 0.3)
-    const place = racePlace(entries, player)
+    const place = standing(player)
     const banner = document.createElement('section')
     banner.className = 'poster center finish-banner'
     const title = document.createElement('h2')
@@ -3401,7 +3419,7 @@ async function boot() {
     mode = 'results'
     platform.play(false)
     finishShown = 0
-    const order = entries.slice().sort(compareRaceOrder)
+    const order = raceOrder(entries)
     const cp = eventMode === 'CP',
       cpOrder = checkpoint.order(entries),
       cc = eventMode === 'CC',
@@ -3562,14 +3580,17 @@ async function boot() {
     total.className = 'total'
     total.textContent = t('Total +{n} · Balance {balance}', { n: reward, balance: profile.tokens })
     reward_.append(head, list, total)
-    for (const id of report.unlocked) {
-      const ch = challenges.find((c) => c.id === id)!
+    if (report.unlocked.length) {
+      // One line however many there are: a first win completes five at once and
+      // the list pushed the next step off the page.
+      const won = report.unlocked.map((id) => challenges.find((c) => c.id === id)!)
+      const n = won.reduce((sum, ch) => sum + ch.tokens, 0)
       const note = document.createElement('p')
       note.className = 'unlock'
-      note.textContent = t('Challenge complete · {title} · claim {n} in Challenges', {
-        title: t(ch.title),
-        n: ch.tokens,
-      })
+      note.textContent =
+        won.length === 1
+          ? t('Challenge complete · {title} · claim {n} in Challenges', { title: t(won[0].title), n })
+          : t('{count} challenges complete · claim {n} in Challenges', { count: won.length, n })
       reward_.append(note)
     }
     const goals = [
@@ -3582,13 +3603,21 @@ async function boot() {
         .slice(0, 1),
     ].sort((a, b) => a.price - b.price)
     if (goals.length) {
+      const usual = report.lines
+        .filter((line) => !/^First/.test(line.label))
+        .reduce((sum, line) => sum + line.tokens, 0)
       const goal = goals.find((g) => g.price > profile.tokens) ?? goals[0]
       const next = document.createElement('p')
       next.className = 'goal'
       next.textContent =
         goal.price <= profile.tokens
           ? t('You can afford {item} in the Garage', { item: goal.name })
-          : t('Next: {item} · {need} more', { item: goal.name, need: goal.price - profile.tokens })
+          : t('Next: {item} · {need} more', { item: goal.name, need: goal.price - profile.tokens }) +
+            // What a race here pays without its one-time bonuses.
+            ' · ' +
+            (goal.price - profile.tokens <= usual
+              ? t('about one more race')
+              : t('about {n} more races', { n: Math.ceil((goal.price - profile.tokens) / Math.max(5, usual)) }))
       reward_.append(next)
     }
     const body = document.createElement('div')
@@ -3850,14 +3879,16 @@ async function boot() {
       pit.hidden = false
       pit.textContent = t(touch ? 'Missed checkpoint · tap Reset to return' : 'Missed checkpoint · press R to return')
     }
-    // Stopped against something without backing up: say how to reverse.
+    // Held against something with the throttle down: say how to reverse. A car
+    // that merely stands (after a reset, or hands off) gets no hint.
     const hint = ui.querySelector<HTMLElement>('.reverse-hint')!
-    const stopped = mode === 'race' && !testing && !player.finish && time > 3 && Math.abs(c.speed) < 1 && c.gear !== 0
+    const stopped = mode === 'race' && !testing && !player.finish && time > 3 && Math.abs(c.speed) < 1 && c.gear !== 0 && lastInput.gas > 0 && !lastInput.brake
     if (!stopped) stoppedSince = -1
     else if (stoppedSince < 0) stoppedSince = time
     hint.hidden = !stopped || time - stoppedSince < 1.2 || !pit.hidden
     if (!hint.hidden) hint.textContent = t(touch ? 'Hold Brake to back up' : 'Hold S / ↓ to back up')
-    turnGuide(c, !pit.hidden || !hint.hidden)
+    // The start plate (GO!) uses the same place for its first second or so.
+    turnGuide(c, !pit.hidden || !hint.hidden || time < 1.5)
     const countEl = ui.querySelector<HTMLElement>('.count')!
     const countText =
       mode === 'grid'
@@ -3943,14 +3974,28 @@ async function boot() {
   }
   /** Running elimination cars, leader first. */
   function runningOrder() {
-    return entries
-      .map((_, i) => i)
+    return raceOrder(entries)
+      .map((e) => entries.indexOf(e))
       .filter((i) => !elimination.out[i])
-      .sort((a, b) => compareRaceOrder(entries[a], entries[b]))
   }
-  /** The place shown for a car in this event. */
+  /**
+   * Places of all cars, worked out once per physics step (`time` and the mode
+   * change with it): the HUD and the name tags read the same list.
+   */
+  let places: number[] = [],
+    placesAt = ''
   function standing(e: Entry) {
-    return eventMode === 'EL' ? elimination.place(entries.indexOf(e), runningOrder()) : racePlace(entries, e)
+    // Countdown: the grid slots (the start line runs through a bend, so metres
+    // along the road would shuffle the rows).
+    if (mode === 'grid') return e.grid + 1
+    const at = mode + time + eventId + elimination.order.length
+    if (at !== placesAt) {
+      placesAt = at
+      const running = runningOrder(),
+        order = raceOrder(entries)
+      places = entries.map((x, i) => (eventMode === 'EL' ? elimination.place(i, running) : order.indexOf(x) + 1))
+    }
+    return places[entries.indexOf(e)]
   }
   let knockout = { name: '', at: -10 }
   // Time trial ghost: the best run so far (saved per race), and this run's tape.
@@ -4030,7 +4075,7 @@ async function boot() {
       input =
         autopilot && active && !testing && !player.finish
           ? {
-              ...player.drive(),
+              ...player.drive(entries),
               drift: keys.has('Space'),
               boost: keys.has('ShiftLeft'),
               ...(keys.has('KeyA') ? { turn: 1 } : keys.has('KeyD') ? { turn: -1 } : {}),
@@ -4070,10 +4115,10 @@ async function boot() {
               ? crown.drive(entries, i)
               : eventMode === 'CP'
                 ? checkpoint.drive(e)
-                : e.drive()
+                : e.drive(entries)
             : // Finished: the bot driver takes the player's car round (cool-down lap).
               e.finish
-              ? e.drive()
+              ? e.drive(entries)
               : input
           : idle(),
       ),
@@ -4316,6 +4361,9 @@ async function boot() {
     document.body.classList.toggle('spectating', spectating())
     if (!show) return
     const box = renderer.domElement.getBoundingClientRect()
+    // The HUD panel refreshes every 90 ms; its place must match the tags now.
+    const shown = ui.querySelector('.hud.rank b')
+    if (shown && shown.textContent !== String(standing(player))) shown.textContent = String(standing(player))
     // The countdown / GO plate sits over the front of the grid: tags that
     // would land on it hide until it clears (2026-12-18, user).
     const plate = ui.querySelector<HTMLElement>('.count b')?.getBoundingClientRect()
@@ -4339,14 +4387,17 @@ async function boot() {
       const distance = tagAt.distanceTo(camera.position)
       tagAt.project(camera)
       // A car right by the camera (passing the followed one) would throw its tag across the view.
-      const visible = i !== viewed && !benched(i) && distance > 7 && distance < 90 && tagAt.z < 1 && Math.abs(tagAt.x) < 1.05 && Math.abs(tagAt.y) < 1.05
+      // The followed player car keeps a plain YOU arrow, except from its own seat.
+      const own = i === 0 && viewed === 0
+      tag.classList.toggle('own', own)
+      const visible = (own ? cam !== View.Cockpit && !player.finish : i !== viewed && distance > 7) && !benched(i) && distance < 90 && tagAt.z < 1 && Math.abs(tagAt.x) < 1.05 && Math.abs(tagAt.y) < 1.05
       tag.style.visibility = visible ? 'visible' : 'hidden'
       if (!visible) return
       tag.querySelector('i')!.textContent = String(standing(e))
       tag.querySelector('b')!.textContent = i ? e.name : t('You')
       const x = box.left + ((tagAt.x + 1) / 2) * box.width,
         y = box.top + ((1 - tagAt.y) / 2) * box.height
-      if (plate) {
+      if (plate && !own) {
         const half = tag.offsetWidth / 2 + 6,
           h = tag.offsetHeight + 6
         if (x + half > plate.left && x - half < plate.right && y > plate.top - 6 && y - h < plate.bottom) {
@@ -4354,8 +4405,53 @@ async function boot() {
           return
         }
       }
-      tag.style.opacity = String(Math.min(1, (90 - distance) / 30))
+      tag.style.opacity = own ? '1' : String(Math.min(1, (90 - distance) / 30))
       tag.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`
+    })
+  }
+  // A rival between the lens and the followed car turns to glass while it is
+  // in the way, so the player's own car always shows (2026-12-26). Nothing
+  // disappears: the rival, its shadow and its name tag stay.
+  const glass = models.map(() => ({ level: 1, meshes: null as { mesh: T.Mesh; solid: T.Material | T.Material[]; clear: T.Material | T.Material[] }[] | null }))
+  function seeThrough(camera: T.Camera, on: boolean) {
+    const eye = camera.position,
+      goal = models[viewed].root.position,
+      dx = goal.x - eye.x,
+      dz = goal.z - eye.z,
+      length = Math.hypot(dx, dz) || 1
+    models.forEach((m, i) => {
+      const p = m.root.position,
+        along = ((p.x - eye.x) * dx + (p.z - eye.z) * dz) / length,
+        across = Math.abs((p.x - eye.x) * dz - (p.z - eye.z) * dx) / length
+      const blocks = on && i !== viewed && !benched(i) && along > -2.5 && along < length - 1.6 && across < 2 && Math.abs(p.y - goal.y) < 4,
+        g = glass[i],
+        before = g.level
+      g.level += ((blocks ? 0.22 : 1) - g.level) * (1 - Math.exp(-Math.min(frameMs, 100) / 70))
+      if (g.level > 0.97) g.level = 1
+      if (g.level === before && g.level === 1) return
+      if (!g.meshes) {
+        const made = new Map<T.Material, T.Material>()
+        const clear = (material: T.Material) => {
+          let c = made.get(material)
+          if (!c) {
+            c = material.clone()
+            c.transparent = true
+            c.depthWrite = false
+            c.userData.solid = material.opacity
+            made.set(material, c)
+          }
+          return c
+        }
+        g.meshes = []
+        m.root.traverse((o) => {
+          if (o instanceof T.Mesh) g.meshes!.push({ mesh: o, solid: o.material, clear: Array.isArray(o.material) ? o.material.map(clear) : clear(o.material) })
+        })
+      }
+      for (const { mesh, solid, clear } of g.meshes) {
+        mesh.material = g.level === 1 ? solid : clear
+        for (const c of Array.isArray(clear) ? clear : [clear]) c.opacity = c.userData.solid * g.level
+      }
+      if (g.level === 1) g.meshes = null
     })
   }
   function watch(snap = false) {
@@ -4409,6 +4505,7 @@ async function boot() {
       cockpit: vehicle(followed.car.vehicleId).cockpit,
       grid,
     })
+    seeThrough(used, view === View.Chase && !testing)
     nameTags(used)
     if (shotOverride && used instanceof T.PerspectiveCamera) {
       used.position.set(...shotOverride.eye)
@@ -4471,7 +4568,7 @@ async function boot() {
       if (mode === 'race' || mode === 'grid') {
         if (e.code === 'KeyC') cycle()
         if (e.code === 'KeyR') resetPlayer()
-        if (e.code === 'F3') {
+        if (e.code === 'F3' && !platform.crazyGamesBuild) {
           e.preventDefault()
           debug = !debug
           refresh()
@@ -4602,6 +4699,21 @@ async function boot() {
     if (requestedMenu === 'help') help()
   }
   platform.loaded()
+  // Signing in or out on the platform swaps the save underneath: take the
+  // stored profile over instead of overwriting it with this session's.
+  platform.onAccountChange(() => {
+    const stored = platform.peek(profileKey)
+    if (stored === platform.storage.getItem(profileKey)) return
+    if (stored === null) {
+      platform.storage.retry()
+      return
+    }
+    platform.storage.forget()
+    Object.assign(profile, readProfile())
+    if (mode !== 'home') return
+    applyPlayerCar()
+    home()
+  })
   // iOS may only resume Web Audio inside touchend / click handlers. Keep
   // listening on every gesture until the context is actually running.
   const unlockEvents = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const
@@ -4611,10 +4723,7 @@ async function boot() {
       if (primed) return
       primed = true
       // Fetch the short clips now, so the first grid sting and hover play.
-      if (!platform.muted) {
-        if (prefs.soundVolume > 0) void feedback.prepareRace()
-        if (prefs.musicVolume > 0) feedback.prepareMusic()
-      }
+      if (!platform.muted && prefs.soundVolume > 0) void feedback.prepareRace()
     } else {
       if (mode === 'grid' && event.isTrusted && event.type !== 'pointerdown') requestedSound = true
       sound()
@@ -4668,6 +4777,7 @@ async function boot() {
       }
     }
     platform.play(mode === 'race')
+    saveNotice.update(mode === 'home' || mode === 'results')
     feedback.musicVolume = prefs.musicVolume
     feedback.soundVolume = prefs.soundVolume
     feedback.muted = platform.muted
@@ -4896,6 +5006,32 @@ async function boot() {
         contacts: player.car.contacts,
         carsOnScreen: carsOnScreen(),
       }),
+    })
+  if (new URLSearchParams(location.search).has('telemetry'))
+    // QA (tools/qa): every car's place, pose and picture this frame. Reads only.
+    Object.defineProperty(window, 'raceField', {
+      get: () => {
+        const boxes = carsOnScreen()
+        return {
+          mode,
+          time,
+          cam,
+          count,
+          hud: ui.querySelector('.hud.rank b')?.textContent ?? null,
+          hint: ui.querySelector<HTMLElement>('.reverse-hint')?.hidden === false,
+          cars: entries.map((e, i) => {
+            const p = e.car.body.translation(),
+              near = nearby(p.x, p.z),
+              tag = tags[i]
+            return {
+              place: standing(e), name: e.name, car: e.car.vehicleId, x: p.x, y: p.y - roadHeight(p.z, p.x), z: p.z,
+              index: near.index, side: offsetAt(p.x, p.z, near.index), speed: e.car.speed, lap: e.lap, finish: e.finish,
+              resets: e.resets, benched: benched(i), box: boxes[i] ?? null, far: shownCamera ? models[i].root.position.distanceTo(shownCamera.position) : 0,
+              tag: tag?.style.visibility === 'visible' ? tag.querySelector('i')!.textContent : null,
+            }
+          }),
+        }
+      },
     })
   if (new URLSearchParams(location.search).has('telemetry'))
     // Capture tooling only: hold the chase camera at a fixed eye / target

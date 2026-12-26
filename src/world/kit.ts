@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { loadGlb } from '../assetFile'
 import { atlasMaterial } from './atlas'
 // Blender kit of the loaded 3D course (public/assets/<site>-kit.glb, built by
 // tools/blender_<site>.py on tools/pixel_kit.py). Each asset is one node; its TEXCOORD_0 is the
@@ -19,8 +19,8 @@ export const instancedMaterial = atlasMaterial()
 export const tintedMaterial = atlasMaterial()
 export const kitReady = () => geometries.size > 0
 
-export async function loadKit(id: string, base = import.meta.env.BASE_URL) {
-  const gltf = await new GLTFLoader().loadAsync(base + 'assets/' + id + '-kit.glb')
+export async function loadKit(id: string) {
+  const gltf = await loadGlb(id + '-kit.glb')
   gltf.scene.traverse((o) => {
     if (!(o instanceof T.Mesh)) return
     const g = (o.geometry as T.BufferGeometry).clone()
@@ -31,6 +31,13 @@ export async function loadKit(id: string, base = import.meta.env.BASE_URL) {
     g.setAttribute('aTile', cell)
     g.deleteAttribute('uv')
     g.deleteAttribute('uv1')
+    // Loose stones and shrubs were modelled above their origin (up to 3 m), so
+    // they hung in the air: seat each on the ground, its foot a little buried.
+    g.computeBoundingBox()
+    if (/^(rock|shrub|tetrapod)/.test(o.name)) {
+      const { min, max } = g.boundingBox!
+      if (min.y > 0) g.translate(0, -min.y - 0.18 * (max.y - min.y), 0)
+    }
     g.computeBoundingSphere()
     geometries.set(o.name, g)
   })

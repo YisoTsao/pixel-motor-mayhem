@@ -1,5 +1,7 @@
 # Driftfizz CrazyGames 上架與 Preview QA 手冊
 
+> 2026-12-26 重送版：商店頁文字以 [CRAZYGAMES_STORE_COPY.md](CRAZYGAMES_STORE_COPY.md) 為準，驗收結果見 [CRAZYGAMES_RESUBMIT_QA.md](CRAZYGAMES_RESUBMIT_QA.md)。本文件的包體大小與商店文字為舊資料。
+
 更新日期 2026-12-18。對象：Driftfizz（repo 名 pixel-motor-mayhem），Basic Launch。
 
 本文件整理：Data Module 串接方式、Preview QA 要怎麼跑、商店頁要填的文字，以及目前的缺口。標示「未驗證」的內容，是程式碼或官方文件無法直接確認的部分，需要在 Portal Preview 實測。

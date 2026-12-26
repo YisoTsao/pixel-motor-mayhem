@@ -154,3 +154,42 @@ test('after the finish the bot driver takes the car round without resets (specta
   assert.ok(moved > line.length * 0.5, `drove on ${moved} points from ${from}`)
   w.free()
 })
+
+test('places are always 1 to 8 without repeats: on the grid, level on a sample, over the line together', () => {
+  const world = createWorld()
+  try {
+    const field = Array.from({ length: 8 }, (_, i) => {
+      const e = new Entry(new Car(world), 'C' + i, 0)
+      e.grid = i
+      return e
+    })
+    const put = (e: Entry, index: number, ahead: number, across = 0) => {
+      const n = line.length,
+        i = (index + n) % n,
+        a = heading(i)
+      e.car.body.setTranslation({
+        x: line[i].x + Math.sin(a) * ahead + Math.cos(a) * across,
+        y: 1,
+        z: line[i].z + Math.cos(a) * ahead - Math.sin(a) * across,
+      }, true)
+      e.index = nearby(line[i].x, line[i].z).index
+    }
+    const places = () => field.map((e) => racePlace(field, e))
+    // Countdown: everyone is behind the line with the same (zero) progress.
+    field.forEach((e, i) => put(e, -2 - 2 * Math.floor(i / 2), 0, i % 2 ? 2 : -2))
+    assert.ok(field.every((e) => e.progress === field[0].progress))
+    assert.deepEqual(places(), [1, 2, 3, 4, 5, 6, 7, 8])
+    // A pack on one centreline sample: the car further along leads.
+    field.forEach((e, i) => put(e, 12, (i - 4) * 0.2))
+    assert.deepEqual(places(), [8, 7, 6, 5, 4, 3, 2, 1])
+    // Exactly level: the grid slot decides, and nobody shares a place.
+    field.forEach((e) => put(e, 12, 0))
+    assert.deepEqual(places(), [1, 2, 3, 4, 5, 6, 7, 8])
+    // Two cars finishing in the same step keep separate places.
+    field[5].finish = field[2].finish = 90
+    assert.deepEqual([...places()].sort(), [1, 2, 3, 4, 5, 6, 7, 8])
+    assert.deepEqual([racePlace(field, field[2]), racePlace(field, field[5])], [1, 2])
+  } finally {
+    world.free()
+  }
+})

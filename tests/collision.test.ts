@@ -16,7 +16,7 @@ import {
   pitEntry,
   pitExit,
   pitOffset,
-  world3d, hidden, widthScale } from '../src/track'
+  world3d, hidden, sprint, widthScale } from '../src/track'
 import { setupFixtures, setupLab } from '../src/fixtures'
 import { dressTrack } from '../src/props'
 import { railOffsetAt } from '../src/guardrail'
@@ -54,12 +54,20 @@ function blocked(x: number, z: number, yaw: number) {
   return hit !== null && hit !== undefined
 }
 
+const courseEnd = (i: number) => sprint && !hidden(i) && (hidden(i + 1) || hidden(i - 1))
+
 test(`${trackId}: main road and pit lanes are free of colliders`, () => {
   const hits: string[] = []
   for (let i = 0; i < line.length; i++) {
     // The sprint's hidden return (M14) is not road; its road is narrower.
     if (hidden(i)) continue
     const w = widthScale(i)
+    // A sprint's last visible points carry the walls that close the course.
+    if (courseEnd(i)) {
+      const p = trackPoint(i, 0)
+      assert.ok(blocked(p.x, p.z, heading(i)), `end wall missing at index ${i}`)
+      continue
+    }
     const offsets = [-5.5, -2.75, 0, 2.75, 5.5].map((o) => o * w)
     if (i >= pitEntry && i <= pitExit)
       for (let lane = 0; lane < 3; lane++) offsets.push(pitOffset(i, lane))

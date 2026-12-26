@@ -89,7 +89,7 @@ export function readPrefs(): Preferences {
 export function storePrefs(p: Preferences) {
   try {
     platform.storage.setItem('pmm.settings', JSON.stringify({ ...p, langV: 2, qualityV: 2 }))
-    return true
+    return platform.storage.level !== 'none'
   } catch {
     return false
   }

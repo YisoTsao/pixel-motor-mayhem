@@ -29,22 +29,54 @@ const withoutMoonlit = {
       await unlink(join(dir, file))
   },
 }
-export default defineConfig(({ mode }) => ({
-  base: './',
-  plugins: mode === 'crazygames' ? [withoutMoonlit, {
-    name: 'compress-vehicle-assets',
-    apply: 'build',
-    async writeBundle({ dir }) {
-      if (!dir) throw new Error('CrazyGames build requires an output directory')
-      const vehicles = join(dir, 'assets', 'vehicles')
-      for (const file of await readdir(vehicles)) {
-        if (!file.endsWith('.glb')) continue
-        const path = join(vehicles, file)
+/**
+ * rapier3d-compat carries its WebAssembly as base64 inside the script (4.3 MB,
+ * parsed on every start). The package ships it as one gzipped file instead.
+ */
+const rapierFile = {
+  name: 'rapier-file',
+  enforce: 'pre' as const,
+  apply: 'build' as const,
+  transform(this: { emitFile(file: { type: 'asset'; name: string; source: Uint8Array }): string }, code: string, id: string) {
+    if (!/rapier3d-compat\/dist\/rapier\.mjs/.test(id.replaceAll('\\', '/'))) return
+    const inline = /\w+\.toByteArray\("(AGFzbQ[\w+/=]+)"\)\.buffer/.exec(code)
+    if (!inline) throw new Error('rapier3d-compat: inlined WebAssembly not found')
+    const file = this.emitFile({ type: 'asset', name: 'rapier.wasm.gz', source: gzipSync(Buffer.from(inline[1], 'base64'), { level: 9 }) })
+    const load = `(async () => {
+      const res = await fetch(import.meta.ROLLUP_FILE_URL_${file})
+      if (!res.ok) throw new Error('Physics engine unavailable')
+      const data = await res.arrayBuffer(), head = new Uint8Array(data, 0, 2)
+      return head[0] === 0x1f && head[1] === 0x8b ? new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : data
+    })()`
+    return { code: code.replace(inline[0], () => load), map: null }
+  },
+}
+/** Only for the art comparisons and the labs, which the package does not have. */
+const unused = [
+  'cherry.glb', 'cherry.json', 'cherry-stack.png', 'cherry-hd.glb', 'cherry-hd.json', 'cherry-hd-stack.png',
+  'mudhound.glb', 'mudhound.json', 'mudhound-stack.png', 'pocketrocket.glb', 'pocketrocket.json', 'pocketrocket-stack.png',
+  'nature-kit.glb', 'pixel-atlas.png', 'pixel-atlas.json',
+]
+/** Gzips the models and the nature kit (src/assetFile.ts unpacks them) and drops the unused files. */
+const packAssets = {
+  name: 'pack-assets',
+  apply: 'build' as const,
+  async writeBundle({ dir }: { dir?: string }) {
+    if (!dir) throw new Error('CrazyGames build requires an output directory')
+    const assets = join(dir, 'assets')
+    for (const file of unused) await unlink(join(assets, file))
+    for (const folder of [assets, join(assets, 'vehicles')])
+      for (const file of await readdir(folder)) {
+        if (!file.endsWith('.glb') && file !== 'nature-kit.json') continue
+        const path = join(folder, file)
         await writeFile(path + '.gz', gzipSync(await readFile(path), { level: 9 }))
         await unlink(path)
       }
-    },
-  }] : [],
+  },
+}
+export default defineConfig(({ mode }) => ({
+  base: './',
+  plugins: mode === 'crazygames' ? [withoutMoonlit, rapierFile, packAssets] : [],
   build: {
     rollupOptions: {
       input:

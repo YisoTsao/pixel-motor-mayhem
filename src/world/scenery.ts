@@ -3,7 +3,7 @@ import { lampHeads, nightProfile, railReflectors } from './nightProfile'
 import R from '@dimforge/rapier3d-compat'
 import { guardrails, type RailSegment } from '../guardrail'
 import { atlasReady, atlasUniforms, setGlowTiles, setTerrainTiles } from './atlas'
-import { kitReady, Scatter, type Placement } from './kit'
+import { kitGeometry, kitReady, Scatter, type Placement } from './kit'
 import { buildFarTerrain, buildTerrain, computeTerrain, grid, shapedHeight, type Terrain } from './terrain'
 import { buildRoad } from './road'
 import { buildWater, waterMaterial } from './water'
@@ -131,6 +131,17 @@ export function worldScenery(scene: T.Scene, world?: R.World): WorldScene {
     animate = dress.landmarks({ art, ground }) || undefined
     lap('landmarks')
     const placements = baked?.scatter ?? dress.scatter({ terrain, ground })
+    // Big stones reached over the guardrail and, on a steep bank, their downhill
+    // side hung in the air: keep each behind the rail and rest it on the
+    // lowest ground under it.
+    for (const p of placements)
+      if (/^(rock|basalt)/.test(p.name)) {
+        const { min, max } = kitGeometry(p.name).boundingBox!
+        const reach = Math.max(-min.x, max.x, -min.z, max.z)
+        p.scale = Math.min(p.scale, Math.max(0.3, (terrain.roadDistance(p.x, p.z) - 12.5) / reach))
+        const r = 0.8 * reach * p.scale
+        for (let k = 0; k < 8; k++) p.y = Math.min(p.y, ground(p.x + r * Math.cos(k * Math.PI / 4), p.z + r * Math.sin(k * Math.PI / 4)))
+      }
     Object.assign(stats, scatterStats(placements))
     lap('scatter')
     // M14's 10 km road sees across the mountain: drop chunks in the fog.

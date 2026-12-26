@@ -53,7 +53,7 @@ async function check(name, options, { touch = false, blocked = false } = {}) {
     await page.waitForFunction(() => window.raceTelemetry?.mode === 'race', null, { polling: 150 })
     console.log(`${name}: reached gameplay`)
     assert.equal(await page.locator('.landscape-hint, .df-home').count(), 0)
-    assert.equal(await page.locator('.race-guide small').textContent(), 'Finish 3 laps')
+    assert.equal(await page.locator('.race-guide small').textContent(), touch ? 'Steer' : 'Accelerate')
     if (!blocked) {
       result.environment = await page.evaluate(() => window.CrazyGames.SDK.environment)
       result.muted = await page.evaluate(() => window.CrazyGames.SDK.game.settings.muteAudio)

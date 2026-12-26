@@ -49,6 +49,8 @@ export const pacePlan = (() => {
 })()
 export class Entry {
   seed = 0
+  /** Start slot, 0 at the front: the last tie-break of the race order. */
+  grid = 0
   /** Bot driving skill, 0.9–1 of the pace plan (the player ignores it). */
   skill = 1
   /** Learned corner margin: drops when the car runs wide, creeps back after. */
@@ -167,17 +169,68 @@ export class Entry {
       this.lastGate = gate
       if (this.next === 0 || (sprint && this.next === gateIndices.length - 1)) {
         // Sprint: the last checkpoint is the finish line at the foot.
-        const elapsed = time - this.lastLapStart
-        this.lastLapStart = time
+        // When inside this step the car met the line: two cars crossing in the
+        // same step still finish apart.
+        const cross = time - (dt * signed) / (signed - this.lastDistance)
+        const elapsed = cross - this.lastLapStart
+        this.lastLapStart = cross
         if (!this.bestLap || elapsed < this.bestLap) this.bestLap = elapsed
-        if ((sprint || ++this.lap > raceLaps) && !this.endless) this.finish = time
+        if ((sprint || ++this.lap > raceLaps) && !this.endless) this.finish = cross
       }
       this.next = (this.next + 1) % gateIndices.length
       this.lastDistance = 0
     } else this.lastDistance = signed
     this.lastAcross = across
   }
-  drive() {
+  /** Metres the bot moves off its lane to pass or give room, eased. */
+  private dodge = 0
+  /**
+   * Room for the cars around (2026-12-26): pass a slower car on the free
+   * side, keep apart from one alongside, and tuck in behind when both sides
+   * are taken instead of leaning on it. Returns the speed that allows.
+   */
+  private traffic(others: readonly Entry[]) {
+    const p = this.car.body.translation(),
+      a = heading(this.index),
+      side = offsetAt(p.x, p.z, this.index),
+      edge = 4.6 * widthScale(this.index)
+    const seen = others.flatMap((o) => {
+      if (o === this || !o.car.body.isEnabled()) return []
+      const q = o.car.body.translation(),
+        dx = q.x - p.x,
+        dz = q.z - p.z
+      if (Math.abs(dx) > 24 || Math.abs(dz) > 24) return []
+      const ahead = dx * Math.sin(a) + dz * Math.cos(a),
+        across = dx * Math.cos(a) - dz * Math.sin(a)
+      return [{ ahead, across, at: side + across, speed: o.car.speed, slot: o.grid }]
+    })
+    let want = 0,
+      limit = Infinity
+    const block = seen
+      .filter((o) => o.ahead > 1.5 && o.ahead < 8 + Math.max(0, this.car.speed - o.speed) * 1.6 && Math.abs(o.across) < 2.5 && o.speed < this.car.speed + 1)
+      .sort((x, y) => x.ahead - y.ahead)[0]
+    if (block) {
+      const free = [block.at - 3, block.at + 3].filter(
+        (c) => Math.abs(c) <= edge && !seen.some((o) => o !== block && o.ahead > -5 && o.ahead < block.ahead + 6 && Math.abs(o.at - c) < 2.3),
+      )
+      if (free.length) want = free.sort((x, y) => Math.abs(x - side) - Math.abs(y - side))[0] - this.lane
+      else {
+        want = side - this.lane
+        limit = Math.max(6, block.speed + (block.ahead - 6) * 0.9)
+      }
+    }
+    for (const o of seen)
+      if (Math.abs(o.ahead) < 4.6 && Math.abs(o.across) < 2.6) {
+        // Level cars split by grid slot, so both never pick the same side.
+        const away = Math.abs(o.across) > 0.2 ? -Math.sign(o.across) : this.grid < o.slot ? -1 : 1
+        want = Math.max(-edge, Math.min(edge, o.at + away * 3)) - this.lane
+        // Nose to tail and overlapping: the car behind lets go first.
+        if (o.ahead > 1.5 && Math.abs(o.across) < 1.6) limit = Math.min(limit, Math.max(6, o.speed - 1.5))
+      }
+    this.dodge += Math.max(-4 * dt, Math.min(4 * dt, want - this.dodge))
+    return limit
+  }
+  drive(others: readonly Entry[] = []) {
     const car = this.car,
       p = car.body.translation()
     // Past the finish of the sprint: brake to a stop on the run-off.
@@ -191,7 +244,7 @@ export class Entry {
       wide =
         !inPits &&
         !this.onBranch &&
-        nearby(p.x, p.z).distance - Math.abs(this.lane) > 4.2
+        nearby(p.x, p.z).distance - Math.abs(this.lane + this.dodge) > 4.2
     this.margin = Math.min(1, Math.max(0.72, this.margin + (wide ? -0.004 : 0.0003)))
     const i = this.index,
       look = circuit
@@ -202,7 +255,8 @@ export class Entry {
       a = heading((i + look) % line.length)
     const ahead = (i + look) % line.length,
       pitting = this.pits && this.lap < raceLaps && this.lane > 0 && ahead >= pitEntry && ahead <= pitExit,
-      offset = pitting ? pitOffset(ahead, Math.abs(Math.floor(this.lane * 3)) % 3) : this.lane
+      offset = pitting ? pitOffset(ahead, Math.abs(Math.floor(this.lane * 3)) % 3) : this.lane + this.dodge
+    const room = pitting || inPits ? Infinity : this.traffic(others)
     // Pit lane speed limit: the lane swing and the gantry posts need a slow car.
     const pitLimit =
       pitting || (this.pits && this.lap < raceLaps && this.lane > 0 && i >= pitEntry - 4 && i <= pitExit + 3)
@@ -234,7 +288,7 @@ export class Entry {
       target.x + Math.cos(a) * offset - p.x,
       target.z - Math.sin(a) * offset - p.z,
     )
-    return this.steerToward(yaw, Math.min(this.pace(), pitLimit))
+    return this.steerToward(yaw, Math.min(this.pace(), pitLimit, room))
   }
   /** Planned speed a little ahead of the car, scaled by skill and grip. */
   pace() {
@@ -343,7 +397,7 @@ export class Entry {
         this.stuck = this.overturned = this.lastDistance = this.branchDistance = 0
         this.stalled = 0
         this.bestProgress = this.progress
-        this.pinned = this.backing = 0
+        this.pinned = this.backing = this.dodge = 0
         this.index = nearby(spot.x, spot.z).index
         this.onBranch = !!marker
         return true
@@ -356,6 +410,19 @@ export class Entry {
     if (this.onBranch) return false
     const past = (this.index - gateIndices[this.next] + line.length) % line.length
     return past > 12 && past < 60
+  }
+  /**
+   * Centreline samples since the last gate, measured between samples and
+   * negative on the grid. Orders cars whose `progress` is the same.
+   */
+  get along() {
+    const p = this.car.body.translation(),
+      c = line[this.index],
+      a = heading(this.index),
+      n = line.length,
+      ahead = ((p.x - c.x) * Math.sin(a) + (p.z - c.z) * Math.cos(a)) / (route.getLength() / n)
+    // To a hundredth: rounding noise must not decide between level cars.
+    return Math.round((((this.index - this.lastGate + n * 1.5) % n) - n / 2 + ahead) * 100) / 100
   }
   get progress() {
     if (this.onBranch && this.next >= 3 && this.next <= 5)
@@ -370,12 +437,23 @@ export class Entry {
   }
 }
 
+/**
+ * Leader first, never a tie: finish time, then race progress, then metres
+ * along the road (cars on the same centreline sample, or still behind the
+ * start line), then the grid slot.
+ */
 export function compareRaceOrder(a: Entry, b: Entry) {
-  if (a.finish && b.finish) return a.finish - b.finish
-  if (a.finish || b.finish) return a.finish ? -1 : 1
-  return b.progress - a.progress
+  if (a.finish || b.finish) {
+    if (!a.finish) return 1
+    if (!b.finish) return -1
+    return a.finish - b.finish || a.grid - b.grid
+  }
+  return b.progress - a.progress || b.along - a.along || a.grid - b.grid
 }
 
+/** Every car in race order; places are the index plus one, so 1…n without repeats. */
+export const raceOrder = (entries: readonly Entry[]) => entries.slice().sort(compareRaceOrder)
+
 export function racePlace(entries: readonly Entry[], player: Entry) {
-  return 1 + entries.filter((entry) => compareRaceOrder(entry, player) < 0).length
+  return raceOrder(entries).indexOf(player) + 1
 }

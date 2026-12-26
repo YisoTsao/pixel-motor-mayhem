@@ -1,10 +1,11 @@
 import type { Car } from './physics'
 
-// Each track lists its Ogg first and an MP3 fallback for browsers without Ogg.
+// One MP3 each: every browser decodes it. The files are mastered to -16, -14 and
+// -13 LUFS with peaks under -1 dBTP (2026-12-26), so one music gain fits all three.
 const tracks = {
-  garage: ['chilllofir-loop.ogg', 'chilllofir-loop.mp3'],
-  race: ['black_diamond_racing.mp3'],
-  results: ['Winning_the_race.ogg', 'Winning_the_race.mp3'],
+  garage: 'chilllofir-loop.mp3',
+  race: 'black_diamond_racing.mp3',
+  results: 'Winning_the_race.mp3',
 } as const
 type Track = keyof typeof tracks
 type MusicScene = Track | 'menu' | 'results'
@@ -175,17 +176,13 @@ export class Feedback {
     await Promise.all([...raceEffects, 'ui_hover' as const].map(name => this.loadClip(this.effectPath(name))))
   }
   /** Share in-flight downloads between preloading and playback. */
-  prepareMusic(selected: readonly Track[] = ['garage', 'results']) {
+  prepareMusic(selected: readonly Track[]) {
     for (const track of selected) {
       if (this.musicTracks.has(track)) continue
       const request = (async () => {
-        for (const path of tracks[track]) {
-          const buffer = await this.loadClip(path)
-          if (buffer) {
-            this.musicBuffers.set(track, buffer)
-            return buffer
-          }
-        }
+        const buffer = await this.loadClip(tracks[track])
+        if (buffer) this.musicBuffers.set(track, buffer)
+        return buffer
       })()
       this.musicTracks.set(track, request)
     }
@@ -287,6 +284,8 @@ export class Feedback {
     this.fx.gain.setTargetAtTime(this.soundVolume, now, 0.025)
     this.musicGain.gain.setTargetAtTime(0.25 * this.musicVolume, now, 0.025)
     const musicOn = audible && !this.muted && this.musicVolume > 0 && this.audio.state === 'running'
+    // The results track loads during the race, well after the start.
+    if (musicOn && this.musicPlaying?.track === 'race' && now - this.musicPlaying.startedAt > 15) this.prepareMusic(['results'])
     this.updateMusic(now, musicOn && (scene === 'garage' || scene === 'race' || scene === 'results') ? scene : undefined)
     if (musicOn && scene !== 'results' && !this.musicPlaying) {
       // An original eight-bar shuffle. Schedule off the audio clock, with short

@@ -1,3 +1,4 @@
+import { assetData } from './assetFile'
 import * as T from 'three'
 // Shared voxel nature kit (trees, bushes, rocks) sculpted by
 // tools/voxel_props.py and reviewed in art/environments/nature-kit.blend.
@@ -29,9 +30,7 @@ export function setNatureKit(data: NatureKit) {
   cache.clear()
 }
 export async function loadNatureKit() {
-  const res = await fetch(import.meta.env.BASE_URL + 'assets/nature-kit.json')
-  if (!res.ok) throw new Error('Nature kit is unavailable')
-  setNatureKit(await res.json())
+  setNatureKit(JSON.parse(new TextDecoder().decode(await assetData('nature-kit.json'))))
 }
 export const natureKitReady = () => kit !== undefined
 export function kitNames(prefix: string) {
